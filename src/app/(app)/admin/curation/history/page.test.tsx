@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@lib/curation", () => ({
   fetchCurationStatus: async () => ({ appliedExportOn: null, pendingCount: 0 }),
-  fetchCurationLists: async () => [{ name: "canonical_parent" }],
+  fetchCurationLists: async () => [{ name: "global_parent_additions" }],
   fetchCurationHistory: (...args: unknown[]) => fetchHistoryMock(...args),
 }));
 vi.mock("@components/features/curation/CurationHistory", () => ({ default: () => null }));
@@ -46,19 +46,19 @@ describe("CurationHistoryPage", () => {
   );
 
   it("keeps the filter across pages", async () => {
-    render(await CurationHistoryPage(props({ list: "canonical_parent", page: "2" })));
+    render(await CurationHistoryPage(props({ list: "global_parent_additions", page: "2" })));
 
     expect(fetchHistoryMock).toHaveBeenCalledWith(
-      { list: "canonical_parent", entry: undefined, itemId: undefined },
+      { list: "global_parent_additions", entry: undefined, itemId: undefined },
       { page: 2, pageSize: 50 },
     );
     expect(screen.getByRole("link", { name: "Précédent" })).toHaveAttribute(
       "href",
-      "/admin/curation/history?list=canonical_parent",
+      "/admin/curation/history?list=global_parent_additions",
     );
     expect(screen.getByRole("link", { name: "Suivant" })).toHaveAttribute(
       "href",
-      "/admin/curation/history?list=canonical_parent&page=3",
+      "/admin/curation/history?list=global_parent_additions&page=3",
     );
   });
 

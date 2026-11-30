@@ -4,13 +4,15 @@ export const CURATION_GROUPS: { title: string; lists: Record<string, string> }[]
     lists: {
       umbrella_non_stylistic_genres: "Appellations non stylistiques",
       umbrella_stylistic_genres: "Genres parapluie (à affiner)",
-      canonical_genre_pop_side: "Côté pop des racines",
+      global_genre_pop_side: "Côté pop des racines",
+      global_roots: "Racines acceptées",
+      global_genre_scene: "Scène commerciale ou underground",
     },
   },
   {
     title: "Parenté",
     lists: {
-      canonical_parent_additions: "Parents canoniques ajoutés",
+      global_parent_additions: "Parents globaux ajoutés",
       overview_reclassifications: "Genres reclassés en vue régionale",
     },
   },
@@ -34,7 +36,7 @@ export const CURATION_GROUPS: { title: string; lists: Record<string, string> }[]
   {
     title: "Régional",
     lists: {
-      forced_canonical_genres: "Genres maintenus canoniques",
+      forced_global_genres: "Genres maintenus globaux",
       regional_overview_additions: "Vues régionales ajoutées",
     },
   },

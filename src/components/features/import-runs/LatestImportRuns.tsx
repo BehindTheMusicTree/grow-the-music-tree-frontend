@@ -3,10 +3,13 @@ import { AbsoluteTime, formatRelative } from "@components/features/import-runs/i
 import { IMPORT_KIND_LABELS, type LatestImportRuns as Runs } from "@schemas/api/import-runs";
 
 const ROWS = [
-  ["canonical_tree", "canonicalTree"],
+  ["global_tree", "globalTree"],
   ["regional_tree", "regionalTree"],
   ["songs", "songs"],
+  ["artists", "artists"],
   ["unresolved_genre_tags", "unresolvedGenreTags"],
+  ["genealogy", "genealogy"],
+  ["region_map", "regionMap"],
 ] as const;
 
 export default function LatestImportRuns({ runs, now }: { runs: Runs; now: number }) {

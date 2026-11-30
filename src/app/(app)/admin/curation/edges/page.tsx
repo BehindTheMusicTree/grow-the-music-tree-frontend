@@ -4,10 +4,13 @@ import CurationEdges from "@components/features/curation/CurationEdges";
 import CurationStatus from "@components/features/curation/CurationStatus";
 import { auth } from "@lib/auth";
 import { fetchCurationEdges, fetchCurationStatus } from "@lib/curation";
-import { EDGE_RELATIONS, type EdgeRelation } from "@schemas/api/curation";
+import { isEdgeRelation } from "@schemas/api/curation";
 
 type SearchParams = { page?: string; q?: string; relation?: string; qid?: string };
 type Props = { searchParams: Promise<SearchParams> };
+
+/** Relations a bookmarked `?relation=` may still name. */
+const FORMER_CLASSIFICATION_RELATIONS = ["canonical_parent", "regional_genre_parent"];
 
 export default async function CurationEdgesPage({ searchParams }: Props) {
   const session = await auth();
@@ -16,7 +19,8 @@ export default async function CurationEdgesPage({ searchParams }: Props) {
   const { page: pageParam, q: qParam, relation: relationParam, qid } = await searchParams;
   const page = pageParam && /^[1-9]\d{0,5}$/.test(pageParam) ? Number(pageParam) : 1;
   const q = qParam?.trim() ?? "";
-  const relation = relationParam && relationParam in EDGE_RELATIONS ? (relationParam as EdgeRelation) : null;
+  const requested = FORMER_CLASSIFICATION_RELATIONS.includes(relationParam ?? "") ? "classification" : relationParam;
+  const relation = isEdgeRelation(requested) ? requested : null;
   const showQid = qid === "1";
 
   const [edges, status] = await Promise.all([
@@ -36,7 +40,7 @@ export default async function CurationEdgesPage({ searchParams }: Props) {
     <Page title="Arêtes de genres" data-page="admin-curation-edges">
       <div className="flex flex-col gap-4 p-4">
         <CurationStatus status={status} />
-        <p>Parents canoniques et régionaux, racines acceptées, vues régionales et parents secondaires.</p>
+        <p>Classification, dérivations et influences entre genres, affirmées ou interdites.</p>
         <CurationEdges
           edges={edges}
           q={q}

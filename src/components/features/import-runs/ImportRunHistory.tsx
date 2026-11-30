@@ -3,7 +3,13 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Pagination, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@behindthemusictree/ui";
 import { AbsoluteTime } from "@components/features/import-runs/importedOn";
-import { IMPORT_KIND_LABELS, ImportKindSchema, type ImportKind, type ImportRunsPage } from "@schemas/api/import-runs";
+import {
+  IMPORT_KIND_LABELS,
+  importKindLabel,
+  ImportKindSchema,
+  type ImportKind,
+  type ImportRunsPage,
+} from "@schemas/api/import-runs";
 
 export default function ImportRunHistory({ runs, kind }: { runs: ImportRunsPage; kind?: ImportKind }) {
   const router = useRouter();
@@ -55,7 +61,7 @@ export default function ImportRunHistory({ runs, kind }: { runs: ImportRunsPage;
                 <TableCell>
                   <AbsoluteTime iso={run.importedOn} />
                 </TableCell>
-                <TableCell>{IMPORT_KIND_LABELS[run.kind]}</TableCell>
+                <TableCell>{importKindLabel(run.kind)}</TableCell>
                 <TableCell>{run.count}</TableCell>
                 <TableCell>{run.skippedCount ?? "—"}</TableCell>
               </TableRow>
