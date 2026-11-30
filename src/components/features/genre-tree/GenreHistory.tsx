@@ -8,11 +8,11 @@ import { getGrowBackendBaseUrl } from "@lib/site-urls";
 function describeEntry({ action, oldValue, newValue }: GenreHistoryEntry): string {
   switch (action) {
     case "renamed":
-      return `Renamed ${oldValue} → ${newValue}`;
+      return `Renamed ${oldValue ?? "—"} → ${newValue ?? "—"}`;
     case "parent_changed":
       return `Moved from ${oldValue ?? "root"} to ${newValue ?? "root"}`;
     case "side_changed":
-      return `Side changed ${oldValue} → ${newValue}`;
+      return `Side changed ${oldValue ?? "—"} → ${newValue ?? "—"}`;
     case "created":
       return "Created";
     case "excluded":
