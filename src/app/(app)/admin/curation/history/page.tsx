@@ -12,7 +12,7 @@ import {
   fetchCurationStatus,
   type CurationHistoryFilter,
 } from "@lib/curation";
-import { curationListTitle } from "@lib/curationGroups";
+import { curationListTitle, renamedCurationList } from "@lib/curationGroups";
 import { ITEM_ID_PATTERN } from "@schemas/api/curation";
 
 const PAGE_SIZE = 50;
@@ -35,6 +35,8 @@ export default async function CurationHistoryPage({ searchParams }: Props) {
   if (!session || session.error) redirect("/admin");
 
   const { list, entry, item_id: itemId, page: pageParam } = await searchParams;
+  const renamed = list ? renamedCurationList(list) : undefined;
+  if (renamed) redirect(historyHref({ list: renamed, entry, itemId }, Number(pageParam) || 1));
   const lists = await fetchCurationLists();
   if (list && !lists.some((candidate) => candidate.name === list)) notFound();
   if (entry && !z.string().uuid().safeParse(entry).success) notFound();

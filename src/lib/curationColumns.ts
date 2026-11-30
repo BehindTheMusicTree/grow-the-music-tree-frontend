@@ -11,6 +11,7 @@ const COLUMN_TITLES: Record<string, string> = {
   relation: "Relation",
   action: "Action",
   decision_id: "Décision",
+  exclude_other_parents: "Exclure les autres parents",
   word: "Mot",
   capitalized: "Forme capitalisée",
   display_label: "Libellé affiché",

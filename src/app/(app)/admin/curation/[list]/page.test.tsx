@@ -32,6 +32,19 @@ describe("CurationListPage", () => {
     expect(fetchListsMock).not.toHaveBeenCalled();
   });
 
+  it("redirects a former list name, keeping the query", async () => {
+    authMock.mockResolvedValue({ user: {} });
+
+    await expect(
+      CurationListPage({
+        params: Promise.resolve({ list: "canonical_roots" }),
+        searchParams: Promise.resolve({ q: "rock", page: "2" }),
+      }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirectMock).toHaveBeenCalledWith("/admin/curation/global_roots?q=rock&page=2");
+    expect(fetchListsMock).not.toHaveBeenCalled();
+  });
+
   it("404s on a list the registry doesn't have", async () => {
     authMock.mockResolvedValue({ user: {} });
     fetchListsMock.mockResolvedValue([

@@ -129,6 +129,33 @@ describe("CurationHistory", () => {
     expect(screen.queryByRole("link", { name: "later_relation" })).not.toBeInTheDocument();
   });
 
+  it("keeps an edge snapshot recorded before edges were typed readable", () => {
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={labels}
+        items={[
+          item({
+            action: "deleted",
+            oldValue: JSON.stringify({
+              relation: "secondary_parent",
+              item_id: "Q1",
+              parent_item_id: "Q2",
+              action: "remove",
+              exclude_other_parents: true,
+            }),
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Pop/ })).toHaveAttribute("href", "/admin/curation/genre/Q2");
+    expect(screen.getByText(/Parent secondaire/)).toBeInTheDocument();
+    expect(screen.getByText("Retirer")).toBeInTheDocument();
+    expect(screen.getByText("Exclure les autres parents")).toBeInTheDocument();
+    expect(screen.getByText("Oui")).toBeInTheDocument();
+  });
+
   it("degrades only the item whose snapshot is unreadable", () => {
     render(
       <CurationHistory

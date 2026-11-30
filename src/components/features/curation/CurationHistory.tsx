@@ -15,6 +15,16 @@ import {
 
 type Snapshot = Record<string, string | boolean | null>;
 
+/** `parent_item_id` and the former labels only occur in history recorded before edges were typed. */
+const EDGE_GENRE_COLUMNS = ["item_id", "target_item_id", "parent_item_id"];
+const FORMER_EDGE_RELATIONS: Partial<Record<string, string>> = {
+  canonical_parent: "Parent canonique",
+  regional_genre_parent: "Parent régional",
+  regional_overview: "Vue régionale",
+  secondary_parent: "Parent secondaire",
+};
+const FORMER_EDGE_ACTIONS: Partial<Record<string, string>> = { add: "Ajouter", remove: "Retirer" };
+
 const ACTION_LABELS: Partial<Record<string, string>> = {
   created: "Ajout",
   parent_changed: "Parent modifié",
@@ -49,14 +59,26 @@ type Context = { lists: CurationList[]; labels: Record<string, string> };
 function Value({ column, snapshot, lists, labels }: Context & { column: string; snapshot: Snapshot }) {
   const value = snapshot[column];
   const list = lists.find((candidate) => candidate.name === snapshot.list_name);
-  const isEdgeGenre = typeof snapshot.relation === "string" && (column === "item_id" || column === "target_item_id");
-  const kind = isEdgeGenre ? "item_id" : list ? curationColumnKind(list, column) : "text";
+  const isEdge = typeof snapshot.relation === "string";
+  const kind =
+    isEdge && EDGE_GENRE_COLUMNS.includes(column)
+      ? "item_id"
+      : isEdge && column === "exclude_other_parents"
+        ? "bool"
+        : list
+          ? curationColumnKind(list, column)
+          : "text";
   if (kind === "bool") return value === true || value === "true" ? "Oui" : "Non";
   if (kind === "item_id" && typeof value === "string" && value) {
     return <GenreRef id={value} label={labels[value]} showQid />;
   }
-  if (column === "relation" && typeof value === "string" && isEdgeRelation(value)) return EDGE_RELATIONS[value];
-  if (column === "action" && typeof value === "string" && isEdgeAction(value)) return EDGE_ACTIONS[value];
+  if (column === "relation" && typeof value === "string") {
+    return isEdgeRelation(value) ? EDGE_RELATIONS[value] : (FORMER_EDGE_RELATIONS[value] ?? value);
+  }
+  if (column === "action" && typeof value === "string") {
+    if (isEdgeAction(value)) return EDGE_ACTIONS[value];
+    if (isEdge) return FORMER_EDGE_ACTIONS[value] ?? value;
+  }
   return value || "—";
 }
 
@@ -78,7 +100,7 @@ function changedColumns(item: CurationHistoryItem, before: Snapshot, after: Snap
 function Subject({ snapshot, lists }: { snapshot: Snapshot; lists: CurationList[] }) {
   const { relation, list_name: listName } = snapshot;
   if (typeof relation === "string") {
-    if (!isEdgeRelation(relation)) return relation;
+    if (!isEdgeRelation(relation)) return FORMER_EDGE_RELATIONS[relation] ?? relation;
     return (
       <Link href={`/admin/curation/edges?relation=${relation}`} className="underline">
         {EDGE_RELATIONS[relation]}

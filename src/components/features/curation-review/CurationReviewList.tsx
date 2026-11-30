@@ -139,6 +139,34 @@ function ListLink({ list, itemId }: { list: string | null; itemId: string }) {
   );
 }
 
+function ItemLinks({ itemId, label }: { itemId: string; label?: string }) {
+  return (
+    <>
+      <GenreRef id={itemId} label={label} showQid={false} />
+      <span className="flex gap-2 text-caption">
+        <a
+          href={`${WIKIDATA_URL}${itemId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${itemId} sur Wikidata`}
+          className="underline"
+        >
+          Wikidata
+        </a>
+        <a
+          href={`${WIKIDATA_URL}${itemId}?action=history`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Historique de ${itemId} sur Wikidata`}
+          className="underline"
+        >
+          Historique
+        </a>
+      </span>
+    </>
+  );
+}
+
 export default function CurationReviewList({ items }: { items: CurationReviewItem[] }) {
   return (
     <table className="text-left">
@@ -160,27 +188,12 @@ export default function CurationReviewList({ items }: { items: CurationReviewIte
                 <ListLink list={list} itemId={itemId} />
               </td>
               <td className="pr-4">
-                <GenreRef id={itemId} label={target ? undefined : evidence?.label} showQid={false} />
-                <span className="flex gap-2 text-caption">
-                  <a
-                    href={`${WIKIDATA_URL}${itemId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${itemId} sur Wikidata`}
-                    className="underline"
-                  >
-                    Wikidata
-                  </a>
-                  <a
-                    href={`${WIKIDATA_URL}${itemId}?action=history`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Historique de ${itemId} sur Wikidata`}
-                    className="underline"
-                  >
-                    Historique
-                  </a>
-                </span>
+                {itemId ? (
+                  <ItemLinks itemId={itemId} label={target ? undefined : (evidence?.label ?? evidence?.name)} />
+                ) : (
+                  // A genre kept outside the graph may have no QID: only its name identifies it.
+                  (evidence?.name ?? "—")
+                )}
               </td>
               <td className="pr-4">
                 <p>{REASONS[reason]?.label ?? reason}</p>

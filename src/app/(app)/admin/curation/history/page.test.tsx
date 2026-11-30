@@ -45,6 +45,13 @@ describe("CurationHistoryPage", () => {
     },
   );
 
+  it("redirects a former list name, keeping the filter", async () => {
+    await expect(CurationHistoryPage(props({ list: "canonical_parent_additions", page: "2" }))).rejects.toThrow(
+      "NEXT_REDIRECT /admin/curation/history?list=global_parent_additions&page=2",
+    );
+    expect(fetchHistoryMock).not.toHaveBeenCalled();
+  });
+
   it("keeps the filter across pages", async () => {
     render(await CurationHistoryPage(props({ list: "global_parent_additions", page: "2" })));
 

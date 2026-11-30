@@ -56,6 +56,19 @@ export const CURATION_GROUPS: { title: string; lists: Record<string, string> }[]
   },
 ];
 
+/** Former names a bookmarked admin URL may still use. */
+const RENAMED_CURATION_LISTS: Partial<Record<string, string>> = {
+  canonical_roots: "global_roots",
+  canonical_parent_additions: "global_parent_additions",
+  canonical_genre_scene: "global_genre_scene",
+  canonical_genre_pop_side: "global_genre_pop_side",
+  forced_canonical_genres: "forced_global_genres",
+};
+
+export function renamedCurationList(name: string): string | undefined {
+  return Object.hasOwn(RENAMED_CURATION_LISTS, name) ? RENAMED_CURATION_LISTS[name] : undefined;
+}
+
 export const UNGROUPED_TITLE = "Non classées";
 
 export function curationListTitle(name: string): string {

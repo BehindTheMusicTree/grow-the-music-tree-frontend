@@ -184,6 +184,7 @@ const optionalString = z.string().optional().catch(undefined);
 /** The API leaves evidence free-form: a field of another shape is dropped without hiding the others. */
 export const CurationReviewEvidenceSchema = z.object({
   label: optionalString,
+  name: optionalString,
   modified: optionalString,
   instanceOf: EvidenceItemsSchema.optional().catch(undefined),
   subclassOf: EvidenceItemsSchema.optional().catch(undefined),

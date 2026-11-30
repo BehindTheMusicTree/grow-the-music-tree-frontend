@@ -293,6 +293,27 @@ describe("CurationReviewList", () => {
     expect(screen.queryByText(/déjà présent/)).not.toBeInTheDocument();
   });
 
+  it("names a kept genre without a QID and links nowhere", () => {
+    render(
+      <CurationReviewList
+        items={[
+          {
+            ...base,
+            key: null,
+            list: null,
+            itemId: "",
+            reason: "genre_not_in_graph",
+            target: null,
+            evidence: { name: "Local genre" },
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Local genre")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("links the QID to Wikidata and its history in a new tab", () => {
     render(<CurationReviewList items={[{ ...base, list: "a", itemId: "Q7", reason: "missing", target: null }]} />);
 

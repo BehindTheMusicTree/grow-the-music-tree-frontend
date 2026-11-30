@@ -89,6 +89,14 @@ describe("CurationEdgeEditor", () => {
     expect(screen.getByRole("textbox", { name: "Influencé par" })).toBeInTheDocument();
   });
 
+  it("shows a missing target under its field's title without calling the server", async () => {
+    renderEditor({ itemId: "Q2" });
+    save();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Parent : Choisir un genre");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("shows a server error on targetItemId under the target field's title", async () => {
     fetchMock.mockRejectedValue(
       Object.assign(new Error("Bad Request"), {
