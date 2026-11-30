@@ -236,7 +236,7 @@ describe("GenreTreePage", () => {
   it("opens regional search results in the tree and places on the map", async () => {
     regionMapIndexMock.mockReturnValue({
       data: {
-        regions: [{ id: "Q142", name: "France", kind: "country", parentId: null, overviewItemId: null, genres: [{ itemId: "Q1", relation: "regional" }, { itemId: "Q2", relation: "canonical" }] }],
+        regions: [{ id: "Q142", name: "France", kind: "country", parentId: null, overviewItemId: null, genres: [{ itemId: "Q1", relation: "regional" }, { itemId: "Q2", relation: "global" }] }],
       },
       isPending: false,
       isError: false,

@@ -375,7 +375,7 @@ describe("RegionMapView", () => {
     data = RegionMapIndexSchema.parse({
       ...fixture,
       regions: fixture.regions.map((region) =>
-        region.id === "Q183" ? { ...region, genres: [{ itemId: "Q1", rule: "anchor", relation: "regional" }] } : region,
+        region.id === "Q183" ? { ...region, genres: [{ itemId: "Q1", relation: "regional" }] } : region,
       ),
     });
     setSearch("genre=" + makeGenreUuid("relative"));

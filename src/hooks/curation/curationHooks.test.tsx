@@ -24,7 +24,11 @@ vi.mock("sonner", () => ({
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
 vi.mock("@behindthemusictree/app-kit/transport", () => ({
   useFetchWrapper: () => ({ fetch: fetchMock }),
-  useValidatedMutation: (options: Parameters<typeof useMutation>[0]) => useMutation(options),
+  useValidatedMutation: (options: {
+    outputSchema: { parse: (value: unknown) => unknown };
+    mutationFn: (input: unknown) => Promise<unknown>;
+  }) =>
+    useMutation({ ...options, mutationFn: async (input: unknown) => options.outputSchema.parse(await options.mutationFn(input)) }),
 }));
 
 function setup<T>(useHook: () => T) {
@@ -34,6 +38,22 @@ function setup<T>(useHook: () => T) {
   );
   return { queryClient, ...renderHook(useHook, { wrapper }) };
 }
+
+const genreDetailed = (uuid: string, parent: { uuid: string; name: string } | null) => ({
+  uuid,
+  name: "Folk",
+  wikidataId: null,
+  parent,
+  ascendants: [],
+  root: { uuid: parent?.uuid ?? uuid, name: parent?.name ?? "Folk", wikidataId: null },
+  children: [],
+  criteriaPlaylist: { uuid: makeGenreUuid("p1"), name: "Folk", genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: {} },
+  tracksCount: 0,
+  side: null,
+  essentialSongs: [],
+  createdOn: "2026-01-01T00:00:00Z",
+  catalogue: {},
+});
 
 async function run<T extends { mutate: (input: never) => void }>(hook: { current: T }, input: unknown) {
   act(() => hook.current.mutate(input as never));
@@ -66,6 +86,7 @@ describe("curation hooks", () => {
   });
 
   it("makes a genre a root without offering an undo", async () => {
+    fetchMock.mockResolvedValueOnce(genreDetailed(makeGenreUuid("g1"), null));
     const { result } = setup(useSetGenreRoot);
     const [message, options] = await run(result, { uuid: makeGenreUuid("g1"), name: "Folk" });
     expect(message).toBe("Made Folk a root");
@@ -75,7 +96,18 @@ describe("curation hooks", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][3].body)).toEqual({ parent: null });
   });
 
+  it("reports an error when the genre PUT answers an incomplete genre", async () => {
+    fetchMock.mockResolvedValueOnce({ uuid: makeGenreUuid("g1") });
+    const { result } = setup(useSetGenreRoot);
+
+    act(() => result.current.mutate({ uuid: makeGenreUuid("g1"), name: "Folk" }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
   it("updates the summary optimistically and undoes it", async () => {
+    fetchMock.mockResolvedValue(genreDetailed(makeGenreUuid("g1"), { uuid: makeGenreUuid("g2"), name: "Music" }));
     const { result, queryClient } = setup(useUpdateGenreSummary);
     queryClient.setQueryData(genreQueryKeys.reference.overview(makeGenreUuid("g1")), { summary: "old" });
     const [message, options] = await run(result, { uuid: makeGenreUuid("g1"), summary: "new", previous: "old" });
@@ -86,6 +118,7 @@ describe("curation hooks", () => {
   });
 
   it("updates essential tracks optimistically and undoes them", async () => {
+    fetchMock.mockResolvedValue(genreDetailed(makeGenreUuid("g1"), null));
     const { result, queryClient } = setup(useEssentialSongs);
     queryClient.setQueryData(genreQueryKeys.reference.overview(makeGenreUuid("g1")), { essentialSongs: [] });
     const track = { uuid: "t1", title: "T" };

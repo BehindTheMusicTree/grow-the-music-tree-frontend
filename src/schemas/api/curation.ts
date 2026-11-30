@@ -1,3 +1,4 @@
+import { zV1GenresUpdateResponse } from "@behindthemusictree/grow-api";
 import { z } from "zod";
 
 // Mirrors app-kit's GenreUuidSchema: its genre-tree entry is client-only, and this module is also used server-side.
@@ -312,11 +313,12 @@ export const UpdateGenreParentInputSchema = z.object({
   previous: ParentSchema.nullable(),
 });
 export type UpdateGenreParentInput = z.infer<typeof UpdateGenreParentInputSchema>;
-export const UpdateGenreOutputSchema = UuidOutputSchema;
+// The PUT answers a full genre; only `uuid` is kept, which also drops its int64 fields parsed as bigint.
+export const UpdateGenreOutputSchema = zV1GenresUpdateResponse.transform(({ uuid }) => ({ uuid }));
 
 export const SetGenreRootInputSchema = z.object({ uuid: GenreUuidSchema, name: z.string() });
 export type SetGenreRootInput = z.infer<typeof SetGenreRootInputSchema>;
-export const SetGenreRootOutputSchema = UuidOutputSchema;
+export const SetGenreRootOutputSchema = UpdateGenreOutputSchema;
 
 const EssentialSongSchema = z.object({
   uuid: z.string(),

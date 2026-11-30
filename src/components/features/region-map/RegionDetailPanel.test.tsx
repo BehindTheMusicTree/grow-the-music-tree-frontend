@@ -125,13 +125,20 @@ describe("RegionDetailPanel", () => {
       bbox: null,
       mainBbox: null,
       centroid: null,
-      genres: [{ itemId: "Q3121396", rule: "P495", relation: "regional" }],
+      genres: [{ itemId: "Q3121396", relation: "regional" }],
     };
     render(<RegionDetailPanel {...props} region={region} />);
     fireEvent.click(screen.getByRole("button", { name: "Basque music" }));
     expect(props.onSelectGenre).toHaveBeenCalledWith(uuid);
     expect(screen.queryByRole("button", { name: /Zoom/ })).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent(`Boundary unavailable for ${region.name}`);
+  });
+
+  it("lists only the global and regional genres of a region without an overview", () => {
+    const genres = ["global", "regional", "tradition", "future"].map((relation) => ({ itemId: `Q-${relation}`, relation }));
+    render(<RegionDetailPanel {...props} region={{ ...withOverview(null), genres }} />);
+
+    expect(screen.getByRole("list", { name: "Region genres" }).children).toHaveLength(2);
   });
 
   it("closes on Escape", () => {

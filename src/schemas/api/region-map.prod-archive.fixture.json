@@ -1,0 +1,166 @@
+{
+  "regions": [
+    {
+      "bbox": [
+        172.476085,
+        18.906117,
+        293.022675,
+        71.412502
+      ],
+      "centroid": [
+        -98.18658020057677,
+        39.116021873123174
+      ],
+      "childIds": [
+        "Q1261"
+      ],
+      "drillable": true,
+      "genreCount": 941,
+      "genres": [
+        {
+          "itemId": "Q1026089",
+          "relation": "regional",
+          "rule": "P495"
+        },
+        {
+          "itemId": "Q1045541",
+          "relation": "canonical",
+          "rule": "P495"
+        },
+        {
+          "itemId": "Q1151663",
+          "relation": "tradition",
+          "rule": "P495"
+        }
+      ],
+      "id": "Q30",
+      "kind": "country",
+      "mainBbox": [
+        -124.734607,
+        25.121405,
+        -66.977325,
+        49.369494
+      ],
+      "name": "United States",
+      "overviewItemId": "Q2267955",
+      "parentId": "world",
+      "songCount": 5438715,
+      "zoneIds": [
+        "Q49",
+        "Q828"
+      ]
+    },
+    {
+      "bbox": [
+        -109.046625,
+        36.999809,
+        -102.039569,
+        40.999833
+      ],
+      "centroid": [
+        -105.543097,
+        38.999821
+      ],
+      "childIds": [],
+      "drillable": false,
+      "genreCount": 0,
+      "genres": [],
+      "id": "Q1261",
+      "kind": "admin_unit",
+      "mainBbox": [
+        -109.046625,
+        36.999809,
+        -102.039569,
+        40.999833
+      ],
+      "name": "Colorado",
+      "overviewItemId": null,
+      "parentId": "Q30",
+      "songCount": 0,
+      "zoneIds": []
+    },
+    {
+      "bbox": [
+        3.349415,
+        -55.918504,
+        348.62318,
+        83.634101
+      ],
+      "centroid": [
+        -105.69813770932004,
+        46.087455876922604
+      ],
+      "childIds": [
+        "Q30"
+      ],
+      "drillable": true,
+      "genreCount": 20,
+      "genres": [
+        {
+          "itemId": "Q3328669",
+          "relation": "regional",
+          "rule": "label"
+        }
+      ],
+      "id": "Q828",
+      "kind": "zone",
+      "mainBbox": [
+        -168.137441,
+        -53.886,
+        -34.793609,
+        72.002143
+      ],
+      "name": "Americas",
+      "overviewItemId": "Q3328669",
+      "parentId": null,
+      "songCount": 0,
+      "zoneIds": [
+        "Q49"
+      ]
+    },
+    {
+      "bbox": [
+        27.588724,
+        5.515082,
+        348.62318,
+        83.634101
+      ],
+      "centroid": [
+        -105.69817120055771,
+        46.08749689045335
+      ],
+      "childIds": [
+        "Q30"
+      ],
+      "drillable": true,
+      "genreCount": 9,
+      "genres": [
+        {
+          "itemId": "Q107718737",
+          "relation": "regional",
+          "rule": "label"
+        }
+      ],
+      "id": "Q49",
+      "kind": "zone",
+      "mainBbox": [
+        -168.137441,
+        7.205715,
+        -55.616526,
+        72.002143
+      ],
+      "name": "North America",
+      "overviewItemId": "Q107718737",
+      "parentId": null,
+      "songCount": 22016,
+      "zoneIds": []
+    }
+  ],
+  "tileset": "5a8175d5efea82e5a4106a1e9b3498b213a7550e3171788c5a5aa8a38edea788",
+  "worldChildIds": [
+    "Q30"
+  ],
+  "worldZoneIds": [
+    "Q828"
+  ]
+}

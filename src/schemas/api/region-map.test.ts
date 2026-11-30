@@ -1,5 +1,8 @@
+import { zGrowResponseRegionMap } from "@behindthemusictree/grow-api";
 import { describe, it, expect } from "vitest";
+import current from "./region-map.current.fixture.json";
 import fixture from "./region-map.fixture.json";
+import prodArchive from "./region-map.prod-archive.fixture.json";
 import { RegionMapIndexSchema } from "./region-map";
 
 describe("RegionMapIndexSchema", () => {
@@ -54,10 +57,10 @@ describe("RegionMapIndexSchema", () => {
     expect(parse("FRA")).toBe(false);
   });
 
-  it("accepts missing boundaries and hidden regions together", () => {
-    const missing = { ...fixture.regions[0], boundaryStatus: "missing", bbox: null, mainBbox: null, centroid: null };
+  it("reads an archive carrying hidden regions inline and leaves them out", () => {
     const hidden = { id: "hidden", name: "Hidden", kind: "admin_unit", parentId: "world", centroid: [1, 2] };
-    expect(RegionMapIndexSchema.safeParse({ ...fixture, regions: [missing], hiddenRegions: [hidden] }).success).toBe(true);
+
+    expect(RegionMapIndexSchema.parse({ ...fixture, hiddenRegions: [hidden] })).not.toHaveProperty("hiddenRegions");
   });
 
   it("accepts a bbox that crosses the antimeridian", () => {
@@ -74,12 +77,42 @@ describe("RegionMapIndexSchema", () => {
     ).toBe(false);
   });
 
-  it("requires both overview keys on every region, null when there is none", () => {
-    const withoutOwn = { ...fixture.regions[0], overviewItemId: undefined };
-    const withoutInherited = { ...fixture.regions[0], inheritedOverviewItemId: undefined };
+  it("requires overviewItemId on every region", () => {
+    for (const index of [fixture, current]) {
+      const regions = [{ ...index.regions[0], overviewItemId: undefined }];
+      expect(RegionMapIndexSchema.safeParse({ ...index, regions }).success).toBe(false);
+    }
+  });
 
-    expect(RegionMapIndexSchema.safeParse({ ...fixture, regions: [withoutOwn] }).success).toBe(false);
-    expect(RegionMapIndexSchema.safeParse({ ...fixture, regions: [withoutInherited] }).success).toBe(false);
+  it("rejects a current index without inheritedOverviewItemId instead of reading it as an archive", () => {
+    const regions = current.regions.map((region) => ({ ...region, inheritedOverviewItemId: undefined }));
+
+    expect(RegionMapIndexSchema.safeParse({ ...current, regions }).success).toBe(false);
+  });
+
+  it("reads the current contract, which the generated schema accepts", () => {
+    expect(zGrowResponseRegionMap.safeParse(current).success).toBe(true);
+    const parsed = RegionMapIndexSchema.parse(current);
+
+    expect(parsed.worldChildIds).toEqual(current.worldChildIds);
+    expect(parsed.regions.find((region) => region.id === "Q1261")?.inheritedOverviewItemId).toBe("Q2267955");
+    expect(parsed.regions[0].genres.map((genre) => genre.relation)).toEqual(["regional", "global", "tradition"]);
+  });
+
+  it("reads production's archive, with world arrays and canonical genres, into the same shape", () => {
+    const parsed = RegionMapIndexSchema.parse(prodArchive);
+
+    expect(parsed.regions[0].genres.map((genre) => genre.relation)).toEqual(["regional", "global", "tradition"]);
+    expect(parsed.regions.every((region) => region.inheritedOverviewItemId === null)).toBe(true);
+    expect(parsed.regions.map((region) => region.drillable)).toEqual(prodArchive.regions.map((region) => region.drillable));
+    expect(Object.keys(parsed.regions[0]).sort()).toEqual(Object.keys(RegionMapIndexSchema.parse(current).regions[0]).sort());
+  });
+
+  it("renames canonical to global on the oldest archive too", () => {
+    const relations = RegionMapIndexSchema.parse(fixture).regions.flatMap((region) => region.genres.map((g) => g.relation));
+
+    expect(relations).toContain("global");
+    expect(relations).not.toContain("canonical");
   });
 
   it("accepts a city point region and the cityIds of its admin unit", () => {
@@ -108,23 +141,26 @@ describe("RegionMapIndexSchema", () => {
       "Q672134",
     );
     expect(
-      RegionMapIndexSchema.safeParse({ ...fixture, regions: [{ ...normandie, inheritedOverviewItemId: null }] })
-        .success,
-    ).toBe(true);
-    expect(
       RegionMapIndexSchema.safeParse({ ...fixture, regions: [{ ...normandie, inheritedOverviewItemId: "" }] }).success,
     ).toBe(false);
   });
 
-  it("rejects unknown keys (including the removed files map) and an unknown kind", () => {
-    expect(RegionMapIndexSchema.safeParse({ ...fixture, extra: 1 }).success).toBe(false);
-    expect(RegionMapIndexSchema.safeParse({ ...fixture, regions: [{ ...fixture.regions[0], extra: 1 }] }).success).toBe(
-      false,
-    );
-    expect(RegionMapIndexSchema.safeParse({ ...fixture, files: {} }).success).toBe(false);
-    expect(
-      RegionMapIndexSchema.safeParse({ ...fixture, regions: [{ ...fixture.regions[0], kind: "village" }] }).success,
-    ).toBe(false);
+  it("ignores additional keys and keeps a kind and a relation added later", () => {
+    for (const index of [fixture, current]) {
+      const region = { ...index.regions[0], extra: 1, kind: "village", genres: [{ itemId: "Q1", relation: "future" }] };
+      const parsed = RegionMapIndexSchema.parse({ ...index, extra: 1, regions: [region] });
+
+      expect(parsed).not.toHaveProperty("extra");
+      expect(parsed.regions[0]).not.toHaveProperty("extra");
+      expect(parsed.regions[0]).toMatchObject({ kind: "village", genres: [{ itemId: "Q1", relation: "future" }] });
+    }
+  });
+
+  it("rejects empty ids and an empty region list", () => {
+    for (const index of [fixture, current]) {
+      expect(RegionMapIndexSchema.safeParse({ ...index, regions: [] }).success).toBe(false);
+      expect(RegionMapIndexSchema.safeParse({ ...index, regions: [{ ...index.regions[0], id: "" }] }).success).toBe(false);
+    }
   });
 
   it("fills the world level from parentId while the index predates worldChildIds", () => {
@@ -141,20 +177,5 @@ describe("RegionMapIndexSchema", () => {
 
     expect(parsed.worldChildIds).toEqual(["Q183"]);
     expect(parsed.worldZoneIds).toEqual([]);
-  });
-
-  it("accepts hidden regions outside the drawn ones and refuses unknown keys on them", () => {
-    const normandy = {
-      id: "Q18677875",
-      name: "Normandy",
-      kind: "admin_unit",
-      parentId: "Q142",
-      centroid: [1.02, 49.38],
-    };
-
-    expect(RegionMapIndexSchema.safeParse({ ...fixture, hiddenRegions: [normandy] }).success).toBe(true);
-    expect(
-      RegionMapIndexSchema.safeParse({ ...fixture, hiddenRegions: [{ ...normandy, bbox: [0, 0, 1, 1] }] }).success,
-    ).toBe(false);
   });
 });
