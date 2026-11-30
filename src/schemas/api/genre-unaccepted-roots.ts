@@ -1,9 +1,5 @@
-import { z } from "zod";
+import type { V1GenresUnacceptedRootsListResponse } from "@behindthemusictree/grow-api";
 
-// Not built on app-kit's CriteriaMinimumSchema: app-kit's barrels create React contexts at import,
-// which breaks the server components that fetch this.
-export const UnacceptedRootsSchema = z.array(
-  z.object({ uuid: z.string().uuid(), name: z.string(), wikidataId: z.string().nullable() }),
-);
+type UnacceptedRootRow = V1GenresUnacceptedRootsListResponse[number];
 
-export type UnacceptedRoot = z.infer<typeof UnacceptedRootsSchema>[number];
+export type UnacceptedRoot = Pick<UnacceptedRootRow, "uuid" | "name"> & { wikidataId: string | null };
