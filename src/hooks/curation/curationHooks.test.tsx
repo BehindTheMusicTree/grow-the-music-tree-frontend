@@ -70,8 +70,9 @@ describe("curation hooks", () => {
     const [message, options] = await run(result, { uuid: makeGenreUuid("g1"), name: "Folk" });
     expect(message).toBe("Made Folk a root");
     expect(options.action).toBeUndefined();
-    expect(fetchMock.mock.calls[0][0]).toBe(`genres/${makeGenreUuid("g1")}/set-root/`);
-    expect(fetchMock.mock.calls[0][3].method).toBe("POST");
+    expect(fetchMock.mock.calls[0][0]).toBe(`genres/${makeGenreUuid("g1")}/`);
+    expect(fetchMock.mock.calls[0][3].method).toBe("PUT");
+    expect(JSON.parse(fetchMock.mock.calls[0][3].body)).toEqual({ parent: null });
   });
 
   it("updates the summary optimistically and undoes it", async () => {
