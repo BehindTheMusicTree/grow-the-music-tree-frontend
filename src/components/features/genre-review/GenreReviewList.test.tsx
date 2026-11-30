@@ -13,7 +13,9 @@ vi.mock("@behindthemusictree/app-kit/transport", () => ({
   useValidatedMutation: () => ({ mutate: mutateMock, formErrors: formErrorsMock(), isPending: false }),
 }));
 
+const listFields = { createdOn: "2026-09-30T10:00:00Z", primaryParents: [], secondaryParents: [] };
 const canonical = {
+  ...listFields,
   uuid: "11111111-1111-4111-8111-111111111111",
   name: "Pub rock",
   wikidataId: "Q1431327",
@@ -21,6 +23,7 @@ const canonical = {
   hasNameConflict: false,
 };
 const flagged = {
+  ...listFields,
   uuid: "22222222-2222-4222-8222-222222222222",
   name: "Pub rock (Q16250593)",
   wikidataId: "Q16250593",

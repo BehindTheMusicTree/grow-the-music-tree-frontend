@@ -35,6 +35,9 @@ importers:
       '@behindthemusictree/brand':
         specifier: 12.15.0
         version: 12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+      '@behindthemusictree/grow-api':
+        specifier: 0.1.0-next.4
+        version: 0.1.0-next.4(zod@4.6.7)
       '@behindthemusictree/ui':
         specifier: 0.26.0
         version: 0.26.0(@behindthemusictree/brand@12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -373,6 +376,11 @@ packages:
       '@behindthemusictree/ui': ^0.21.2 || ^0.25.0 || ^0.26.0
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
+
+  '@behindthemusictree/grow-api@0.1.0-next.4':
+    resolution: {integrity: sha512-s0Ma7uD6A5FtoQckb/Z6Ssfrl++0Eeu+Ln7KB0HcZkrBFPGpY8rWV9GbGvSeU5wS/Z7TCtJufr1hurg9ejialA==}
+    peerDependencies:
+      zod: ^4.6.0
 
   '@behindthemusictree/ui@0.26.0':
     resolution: {integrity: sha512-I2AT5VSRq+8wshrAzCyZvrd6iwKBX8MyJTE8qAf6YxM05uZ4Mjpx4hnH2HPbfvyYSI8Q9qGCD+ZXB7BTyjlv4Q==}
@@ -4537,6 +4545,10 @@ snapshots:
       react: 19.1.0
       react-dom: 19.1.0(react@19.1.0)
       react-icons: 5.7.0(react@19.1.0)
+
+  '@behindthemusictree/grow-api@0.1.0-next.4(zod@4.6.7)':
+    dependencies:
+      zod: 4.6.7
 
   '@behindthemusictree/ui@0.26.0(@behindthemusictree/brand@12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
     dependencies:
