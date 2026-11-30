@@ -59,6 +59,21 @@ describe("GenealogyChart", () => {
     expect(association?.getAttribute("marker-end")).toBeNull();
   });
 
+  it("does not draw a link of a kind it does not know", () => {
+    const [link] = data.traditionLinks;
+    const { container } = render(
+      <GenealogyChart
+        data={{ ...data, traditionLinks: [...data.traditionLinks, { ...link, kind: "future" }] }}
+        selectedId={null}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector('[data-link="future"]')).toBeNull();
+    expect(container.querySelectorAll("[data-link]")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-tradition]")).toHaveLength(5);
+  });
+
   it("selects a tradition from its marker, with the mouse or the keyboard", () => {
     const { onSelect } = renderChart();
     const tradition = data.traditions.find((entry) => entry.anchorId && entry.start !== null)!;

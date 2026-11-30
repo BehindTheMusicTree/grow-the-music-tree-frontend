@@ -50,7 +50,7 @@ export default function RegionDetailPanel({
         />
         <ul className="flex flex-col gap-3" aria-label="Region genres">
           {region.genres
-            .filter((genre) => genre.relation !== "tradition")
+            .filter((genre) => genre.relation === "global" || genre.relation === "regional")
             .map((genre) => (
               <RegionGenreChoice key={genre.itemId} itemId={genre.itemId} onSelect={onSelectGenre} />
             ))}

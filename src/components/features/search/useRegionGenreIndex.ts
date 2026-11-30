@@ -4,13 +4,14 @@ import type { Region, RegionMapIndex } from "@schemas/api/region-map";
 
 export type RegionGenreEntry = {
   genre: RegionGenreLexiconEntry;
-  /** Every region listing the genre: its own overviews first, then regional or tradition, then canonical, by name. */
+  /** Every region listing the genre: its own overviews first, then regional or tradition, then global, then unknown relations, by name. */
   regions: readonly Region[];
   /** The genre is the "Music of X" of at least one region. */
   isOverview: boolean;
 };
 
-const RELATION_RANK = { regional: 0, tradition: 0, canonical: 1 } as const;
+const RELATION_RANK: Partial<Record<string, number>> = { regional: 0, tradition: 0, global: 1 };
+const UNKNOWN_RELATION_RANK = 2;
 // An overview is the region's own "Music of X": it outranks every genre listing.
 const OVERVIEW_RANK = -1;
 
@@ -30,7 +31,7 @@ export function buildRegionGenreEntries(index: RegionMapIndex, lexicon: readonly
 
   for (const region of index.regions) {
     if (region.overviewItemId) offer(region.overviewItemId, region, OVERVIEW_RANK);
-    for (const { itemId, relation } of region.genres) offer(itemId, region, RELATION_RANK[relation]);
+    for (const { itemId, relation } of region.genres) offer(itemId, region, RELATION_RANK[relation] ?? UNKNOWN_RELATION_RANK);
   }
   return Array.from(found.values()).map(({ genre, ranks }) => ({
     genre,

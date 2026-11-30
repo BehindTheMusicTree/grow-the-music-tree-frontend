@@ -1,0 +1,195 @@
+{
+  "regions": [
+    {
+      "bbox": [
+        172.4761,
+        18.9061,
+        293.0227,
+        71.4125
+      ],
+      "centroid": [
+        -98.1866,
+        39.116
+      ],
+      "childIds": [
+        "Q1261"
+      ],
+      "genreCount": 1891,
+      "genres": [
+        {
+          "itemId": "Q10363599",
+          "relation": "regional"
+        },
+        {
+          "itemId": "Q1045541",
+          "relation": "global"
+        },
+        {
+          "itemId": "Q1151663",
+          "relation": "tradition"
+        }
+      ],
+      "id": "Q30",
+      "inheritedOverviewItemId": null,
+      "isoCode": "US",
+      "kind": "country",
+      "mainBbox": [
+        -124.7346,
+        25.1214,
+        -66.9773,
+        49.3695
+      ],
+      "name": "United States",
+      "overviewItemId": "Q2267955",
+      "parentId": "world",
+      "songCount": 5386526,
+      "zoneIds": [
+        "Q49",
+        "Q828"
+      ]
+    },
+    {
+      "bbox": [
+        -109.0466,
+        36.9998,
+        -102.0396,
+        40.9998
+      ],
+      "centroid": [
+        -105.5431,
+        38.9998
+      ],
+      "childIds": [],
+      "cityIds": [
+        "Q16554"
+      ],
+      "genreCount": 411,
+      "genres": [
+        {
+          "itemId": "Q6942063",
+          "relation": "regional"
+        }
+      ],
+      "id": "Q1261",
+      "inheritedOverviewItemId": "Q2267955",
+      "kind": "admin_unit",
+      "name": "Colorado",
+      "overviewItemId": null,
+      "parentId": "Q30",
+      "songCount": 514738,
+      "zoneIds": [
+        "Q49",
+        "Q828"
+      ]
+    },
+    {
+      "bbox": [
+        -104.9847,
+        39.7392,
+        -104.9847,
+        39.7392
+      ],
+      "centroid": [
+        -104.9847,
+        39.7392
+      ],
+      "childIds": [],
+      "genreCount": 1,
+      "genres": [
+        {
+          "itemId": "Q6942063",
+          "relation": "regional"
+        }
+      ],
+      "id": "Q16554",
+      "inheritedOverviewItemId": null,
+      "kind": "city",
+      "name": "Denver",
+      "overviewItemId": "Q6942063",
+      "parentId": "Q1261",
+      "songCount": 0,
+      "zoneIds": []
+    },
+    {
+      "bbox": [
+        172.4761,
+        -55.9185,
+        348.6232,
+        83.6341
+      ],
+      "centroid": [
+        -105.6981,
+        46.0875
+      ],
+      "childIds": [
+        "Q30"
+      ],
+      "genreCount": 410,
+      "genres": [
+        {
+          "itemId": "Q3328669",
+          "relation": "regional"
+        }
+      ],
+      "id": "Q828",
+      "inheritedOverviewItemId": null,
+      "kind": "zone",
+      "mainBbox": [
+        -168.1374,
+        -53.886,
+        -34.7936,
+        72.0021
+      ],
+      "name": "Americas",
+      "overviewItemId": "Q3328669",
+      "parentId": null,
+      "songCount": 514738,
+      "zoneIds": [
+        "Q49"
+      ]
+    },
+    {
+      "bbox": [
+        172.4761,
+        5.5151,
+        348.6232,
+        83.6341
+      ],
+      "centroid": [
+        -105.6982,
+        46.0875
+      ],
+      "childIds": [
+        "Q30"
+      ],
+      "genreCount": 238,
+      "genres": [
+        {
+          "itemId": "Q107718737",
+          "relation": "regional"
+        }
+      ],
+      "id": "Q49",
+      "inheritedOverviewItemId": null,
+      "kind": "zone",
+      "mainBbox": [
+        -168.1374,
+        7.2057,
+        -55.6165,
+        72.0021
+      ],
+      "name": "North America",
+      "overviewItemId": "Q107718737",
+      "parentId": null,
+      "songCount": 461614,
+      "zoneIds": []
+    }
+  ],
+  "tileset": "0d32f91288f5bc504926608ac6b5b2d320f5cbb9101b509f3ffd2a5be002fe81",
+  "worldChildIds": [
+    "Q30"
+  ],
+  "worldZoneIds": [
+    "Q828"
+  ]
+}

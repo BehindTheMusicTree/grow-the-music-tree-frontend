@@ -5,7 +5,7 @@ import { linkVertical, select, zoom, zoomIdentity, type ZoomBehavior, type ZoomT
 import { labelHalo, ZoomControls } from "@behindthemusictree/ui";
 import { useHoverTooltip } from "@hooks/useHoverTooltip";
 import { useIsAdmin } from "@hooks/useIsAdmin";
-import type { Genealogy, GenealogyLane, GenealogyTradition } from "@schemas/api/genealogy";
+import { TRADITION_LINK_KINDS, type Genealogy, type GenealogyLane, type GenealogyTradition } from "@schemas/api/genealogy";
 import GenealogyColumnHeader from "./GenealogyColumnHeader";
 import { formatSpan, formatYear } from "./format";
 import { anchorPosition, AXIS_WIDTH, buildAnchorIndex, COLUMN_WIDTH, columnX, headerHeight, TOP_MARGIN } from "./geometry";
@@ -289,7 +289,7 @@ export default function GenealogyChart({ data, selectedId, onSelect }: Props) {
             {data.traditionLinks.map(({ sourceId, targetId, kind }) => {
               const source = markerById.get(sourceId);
               const target = markerById.get(targetId);
-              if (!source || !target) return null;
+              if (!source || !target || !(TRADITION_LINK_KINDS as readonly string[]).includes(kind)) return null;
               const isLineage = kind === "lineage";
               return (
                 <line

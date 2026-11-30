@@ -138,6 +138,21 @@ describe("RegionMapSearch", () => {
     expect(onPick).toHaveBeenCalledWith("Q12130", null);
   });
 
+  it("shows no kind label for a place of a kind it does not know", () => {
+    const village = { ...brittany, id: "village", name: "Brocéliande", kind: "village", parentId: null };
+    render(
+      <RegionMapSearch
+        index={index} regions={new Map(regions).set(village.id, village)} onPick={vi.fn()} onPickArtist={vi.fn()}
+        onPickSong={vi.fn()} selectedRegion={undefined} selectedGenreUuid={null} selectedArtistUuid={null}
+        selectedSongUuid={null} onClosePanel={vi.fn()}
+      />,
+    );
+    fireEvent.focus(searchInput());
+    fireEvent.change(searchInput(), { target: { value: "Brocéliande" } });
+
+    expect(screen.getByRole("option", { name: "Brocéliande" })).toBeTruthy();
+  });
+
   it("opens a picked genre without choosing a region", () => {
     const onPick = setup();
     const input = screen.getByRole("combobox", { name: "Search the map" });

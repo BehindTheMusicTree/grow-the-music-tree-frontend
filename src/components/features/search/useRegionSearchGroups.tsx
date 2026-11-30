@@ -1,17 +1,19 @@
 import { useMemo } from "react";
 import { SEARCH_QUERY_MIN_LENGTH, createNameIndex, rankNameIndex } from "@behindthemusictree/app-kit/genre-tree";
 import { searchStatus, type SearchGroup } from "@behindthemusictree/app-kit-ui/genre-tree";
-import type { Region } from "@schemas/api/region-map";
+import type { KnownRegionKind, Region } from "@schemas/api/region-map";
 import type { RegionGenreEntry } from "./useRegionGenreIndex";
 
 const MAX_LOCAL_RESULTS = 8;
 
-const KIND_LABEL: Record<Region["kind"], string> = {
+const KIND_LABEL: Record<KnownRegionKind, string> = {
   country: "Country",
   admin_unit: "Region",
   zone: "Zone",
   city: "City",
 };
+
+const kindLabel = (kind: Region["kind"]) => (Object.hasOwn(KIND_LABEL, kind) ? KIND_LABEL[kind as KnownRegionKind] : undefined);
 
 type Source = { ready: boolean; isError: boolean };
 
@@ -44,7 +46,7 @@ export function usePlaceSearchGroup(
         content: (
           <Option
             name={region.name}
-            detail={[KIND_LABEL[region.kind], region.parentId ? regions?.get(region.parentId)?.name : undefined].filter(Boolean).join(" · ")}
+            detail={[kindLabel(region.kind), region.parentId ? regions?.get(region.parentId)?.name : undefined].filter(Boolean).join(" · ")}
           />
         ),
         onSelect: () => onSelect(region),
@@ -59,7 +61,7 @@ const regionNames = (regions: readonly Region[]) =>
   regions.slice(0, SHOWN_REGIONS).map((region) => region.name).join(" · ") +
   (regions.length > SHOWN_REGIONS ? ` +${regions.length - SHOWN_REGIONS}` : "");
 
-/** Overviews and regional, tradition and canonical genres linked to a region, ranked locally. */
+/** Overviews and regional, tradition and global genres linked to a region, ranked locally. */
 export function useRegionGenreSearchGroup(
   entries: readonly RegionGenreEntry[],
   source: Source,

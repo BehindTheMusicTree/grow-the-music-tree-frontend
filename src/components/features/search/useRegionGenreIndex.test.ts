@@ -37,6 +37,22 @@ describe("buildRegionGenreEntries", () => {
     expect(entry.regions[0].id).toBe("Q142");
   });
 
+  it("ranks global listings after regional ones, and unknown relations last", () => {
+    const listing = (name: string, relation: string) => ({
+      ...index.regions[0],
+      id: name,
+      name,
+      overviewItemId: null,
+      genres: [{ itemId: "Q2", relation }],
+    });
+    const [entry] = buildRegionGenreEntries(
+      { ...index, regions: [listing("A", "future"), listing("B", "global"), listing("C", "regional")] },
+      [lexiconEntry("Q2", "Celtic music")],
+    );
+
+    expect(entry.regions.map((region) => region.id)).toEqual(["C", "B", "A"]);
+  });
+
   it("leaves out items the lexicon does not know", () => {
     expect(buildRegionGenreEntries(index, [])).toEqual([]);
   });
