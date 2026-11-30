@@ -109,6 +109,38 @@ describe("GenreHistory", () => {
     expect(items[1]).toHaveTextContent("Created by Pipeline");
   });
 
+  it("renders known and future rows carrying extra keys", async () => {
+    fetchMock.mockResolvedValue([
+      entry({ action: "created", extra: 1 }),
+      entry({ action: "description_changed", actorPseudo: "alice", extra: 1 }),
+    ]);
+
+    renderHistory();
+
+    const items = within(await screen.findByRole("list")).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Created by Pipeline");
+    expect(items[1]).toHaveTextContent("Modified by alice");
+  });
+
+  it("shows dashes when the old and new values are absent", async () => {
+    const renamed: Record<string, unknown> = entry({ action: "renamed" });
+    delete renamed.oldValue;
+    delete renamed.newValue;
+    fetchMock.mockResolvedValue([renamed]);
+
+    renderHistory();
+
+    expect(await screen.findByText(/Renamed — → —/)).toBeInTheDocument();
+  });
+
+  it("shows an error when the date is not ISO 8601", async () => {
+    fetchMock.mockResolvedValue([entry({ action: "created", createdOn: "yesterday" })]);
+
+    renderHistory();
+
+    expect(await screen.findByText("Could not load modifications.")).toBeInTheDocument();
+  });
+
   it.each([42, " \t"])("shows an error when the action is malformed (%j)", async (action) => {
     fetchMock.mockResolvedValue([entry({ action })]);
 
