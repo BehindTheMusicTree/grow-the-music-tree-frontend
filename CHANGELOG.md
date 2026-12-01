@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Admin curation** follows the Grow API contract that renames the canonical tree to `global` and types genre edges (#598, #606): curation lists, edge rules (relation, target and action), review, history and import runs read the new shapes only, so these pages need a Grow API that serves it.
+- The region map's darkest density colour is now a medium blue instead of navy.
 - Update app-kit and app-kit-ui to 43.1.4 so genre-tree dragging starts immediately from labels and chips.
 - Update app-kit and app-kit-ui to 43.1.3 for smoother touch pan and zoom in the genre tree.
 
