@@ -13,6 +13,10 @@ const REASONS: Partial<Record<string, { label: string; explanation: string }>> =
     label: "Fusion en conflit",
     explanation: "L'élément a été fusionné sur Wikidata vers un élément déjà présent dans la liste.",
   },
+  redirect_self_edge: {
+    label: "Fusion auto-référente",
+    explanation: "Fusionné vers l'élément porteur de la règle lui-même (règle auto-référente).",
+  },
   missing: { label: "Supprimé sur Wikidata", explanation: "L'élément n'existe plus sur Wikidata." },
   not_in_tree: {
     label: "Hors de l'arbre",
@@ -70,16 +74,12 @@ function joinLabels(items: NonNullable<CurationReviewEvidence["instanceOf"]>) {
 const MUSIC_GENRE_QID = "Q188451";
 
 function explain({
-  key,
-  column,
   reason,
   target,
   evidence,
-}: Pick<CurationReviewItem, "key" | "column" | "reason" | "target"> & { evidence: CurationReviewEvidence | null }) {
+}: Pick<CurationReviewItem, "reason" | "target"> & { evidence: CurationReviewEvidence | null }) {
   const fallback = REASONS[reason]?.explanation ?? UNKNOWN_EXPLANATION;
-  if (reason === "redirect_conflict" && column !== "item_id" && key !== null && target === key)
-    return "Fusionné vers l'élément porteur de la règle lui-même (règle auto-référente).";
-  if (!evidence) return fallback;
+  if (!evidence || reason === "redirect_self_edge") return fallback;
   const { modified, instanceOf, subclassOf, hasIndigenousTo, conflictList, detail } = evidence;
   if (reason === "redirect_conflict") {
     return conflictList
@@ -197,7 +197,7 @@ export default function CurationReviewList({ items }: { items: CurationReviewIte
               </td>
               <td className="pr-4">
                 <p>{REASONS[reason]?.label ?? reason}</p>
-                <p className="text-body text-gray-600">{explain({ key, column, reason, target, evidence })}</p>
+                <p className="text-body text-gray-600">{explain({ reason, target, evidence })}</p>
               </td>
               <td className="pr-4">{column !== "item_id" && <Rule list={list} rowKey={key} column={column} />}</td>
               <td>{target && <GenreRef id={target} label={evidence?.label} showQid={false} />}</td>
