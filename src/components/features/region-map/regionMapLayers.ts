@@ -56,12 +56,13 @@ export function depthOf(region: Region, regions: ReadonlyMap<string, Region>): n
 }
 
 // Regions with songs start at a clear green; the pale yellow below it is kept for areas only covered by a zone or a
-// parent with songs.
+// parent with songs. They stop at a medium blue, short of the navy end of the ramp.
 const SONGS_TINT_START = 0.4;
+const SONGS_TINT_END = 0.65;
 const ZONE_ONLY_FILL = interpolateYlGnBu(0);
 
 const songsScale = (max: number) =>
-  scaleSequentialSqrt((t) => interpolateYlGnBu(SONGS_TINT_START + (1 - SONGS_TINT_START) * t)).domain([0, max]);
+  scaleSequentialSqrt((t) => interpolateYlGnBu(SONGS_TINT_START + (SONGS_TINT_END - SONGS_TINT_START) * t)).domain([0, max]);
 
 /**
  * Square-root scale over the songs of the admin regions of the same depth: countries are compared with countries and

@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The region map's darkest density colour is now a medium blue instead of navy.
 - Update app-kit and app-kit-ui to 43.1.4 so genre-tree dragging starts immediately from labels and chips.
 - Update app-kit and app-kit-ui to 43.1.3 for smoother touch pan and zoom in the genre tree.
 

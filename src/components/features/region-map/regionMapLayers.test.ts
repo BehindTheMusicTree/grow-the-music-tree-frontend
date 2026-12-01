@@ -54,6 +54,10 @@ describe("depthColors", () => {
     expect(colors.get("Q142")).toMatch(/^rgb\(/);
   });
 
+  it("stops the most populated region at a medium blue", () => {
+    expect(depthColors(regions).get("Q142")).toBe("rgb(33, 134, 185)");
+  });
+
   it("tints a region without songs when one of its zones has some", () => {
     const zone = regions.get("Q236626")!;
     const covered = new Map(regions)
