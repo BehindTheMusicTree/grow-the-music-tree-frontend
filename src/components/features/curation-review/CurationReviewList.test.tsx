@@ -55,7 +55,9 @@ describe("CurationReviewList", () => {
   it("shows a dash for an item without a list, a rule id or a key", () => {
     render(
       <CurationReviewList
-        items={[{ ...base, list: null, key: null, column: "parent_item_id", itemId: "Q1", reason: "missing", target: null }]}
+        items={[
+          { ...base, list: null, key: null, column: "parent_item_id", itemId: "Q1", reason: "missing", target: null },
+        ]}
       />,
     );
 
@@ -65,6 +67,7 @@ describe("CurationReviewList", () => {
 
   it.each([
     ["redirect_conflict", "Fusion en conflit"],
+    ["redirect_self_edge", "Fusion auto-référente"],
     ["missing", "Supprimé sur Wikidata"],
     ["not_in_tree", "Hors de l'arbre"],
     ["invalid_rule", "Règle invalide"],
@@ -84,7 +87,9 @@ describe("CurationReviewList", () => {
   });
 
   it("shows an unknown reason as it is, with a generic explanation", () => {
-    render(<CurationReviewList items={[{ ...base, list: "a", itemId: "Q1", reason: "future_reason", target: null }]} />);
+    render(
+      <CurationReviewList items={[{ ...base, list: "a", itemId: "Q1", reason: "future_reason", target: null }]} />,
+    );
 
     expect(screen.getByText("future_reason")).toBeInTheDocument();
     expect(screen.getByText("Raison inconnue de cette version de l'interface.")).toBeInTheDocument();
@@ -269,7 +274,7 @@ describe("CurationReviewList", () => {
     ).toBeInTheDocument();
   });
 
-  it("flags a parent merged into its own item as self-referencing", () => {
+  it("explains a self-referencing redirect without the conflict-list sentence", () => {
     render(
       <CurationReviewList
         items={[
@@ -279,7 +284,7 @@ describe("CurationReviewList", () => {
             column: "parent_item_id",
             list: "global_parent_additions",
             itemId: "Q99",
-            reason: "redirect_conflict",
+            reason: "redirect_self_edge",
             target: "Q10",
             evidence: { conflictList: "global_parent_additions" },
           },

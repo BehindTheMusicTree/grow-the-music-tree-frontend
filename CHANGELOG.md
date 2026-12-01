@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Curation review: show the `redirect_self_edge` reason (a merge that points a rule onto its own item) with its own label, now decided by the API instead of inferred from the target (#634).
 - Recover artists from an eligible historical Gold run in the admin history.
 - Depend on `@behindthemusictree/grow-api` `0.1.0-next.5`: the genre history read and the server reads of genre name conflicts and unaccepted roots validate responses with the published contract schemas (#598). It is a prerelease: before the next release, Grow API must serve these contracts in production, and the package must be stable or the `next` pin explicitly approved. The region map now reads the contract's `global` index and archived indexes, which repairs `/map` against the current API; genealogy and genre update (PUT) responses are validated against the contract too.
 - The region map outlines every region that lists the selected genre and frames them all together, taking the short way round the antimeridian (#609). A genre search result now opens the genre without choosing a region, and its detail lists the first two regions followed by `+N`.
