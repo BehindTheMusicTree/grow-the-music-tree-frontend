@@ -56,13 +56,20 @@ export const CURATION_GROUPS: { title: string; lists: Record<string, string> }[]
   },
 ];
 
-/** Former names a bookmarked admin URL may still use. */
+/** Former names a bookmarked admin URL or an old history snapshot may still use. Mirrors grow-api `FORMER_LIST_NAMES`. */
 const RENAMED_CURATION_LISTS: Partial<Record<string, string>> = {
   canonical_roots: "global_roots",
   canonical_parent_additions: "global_parent_additions",
   canonical_genre_scene: "global_genre_scene",
   canonical_genre_pop_side: "global_genre_pop_side",
   forced_canonical_genres: "forced_global_genres",
+  canonical_overrides: "forced_global_genres",
+  non_stylistic_genres: "umbrella_non_stylistic_genres",
+  umbrella_canonical_genres: "umbrella_non_stylistic_genres",
+  umbrella_genres: "umbrella_stylistic_genres",
+  recording_genre: "song_genre",
+  essential_tracks: "essential_songs",
+  overview_status_overrides: "regional_overview_types",
 };
 
 export function renamedCurationList(name: string): string | undefined {

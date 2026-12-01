@@ -1,7 +1,7 @@
 import Link from "next/link";
 import GenreRef from "@components/features/curation/GenreRef";
 import { curationColumnTitle } from "@lib/curationColumns";
-import { curationListTitle } from "@lib/curationGroups";
+import { curationListTitle, renamedCurationList } from "@lib/curationGroups";
 import {
   CurationSnapshotSchema,
   curationColumnKind,
@@ -56,14 +56,21 @@ function parseSnapshot(value: string | null | undefined): Snapshot | null {
 
 type Context = { lists: CurationList[]; labels: Record<string, string> };
 
+const currentListName = (name: string) => renamedCurationList(name) ?? name;
+
+function findList(lists: CurationList[], name: Snapshot[string] | undefined) {
+  if (typeof name !== "string") return undefined;
+  return lists.find((candidate) => candidate.name === currentListName(name));
+}
+
 function Value({ column, snapshot, lists, labels }: Context & { column: string; snapshot: Snapshot }) {
   const value = snapshot[column];
-  const list = lists.find((candidate) => candidate.name === snapshot.list_name);
+  const list = findList(lists, snapshot.list_name);
   const isEdge = typeof snapshot.relation === "string";
   const kind =
     isEdge && EDGE_GENRE_COLUMNS.includes(column)
       ? "item_id"
-      : isEdge && column === "exclude_other_parents"
+      : isEdge && column === "exclude_other_parents" && value !== null
         ? "bool"
         : list
           ? curationColumnKind(list, column)
@@ -108,10 +115,12 @@ function Subject({ snapshot, lists }: { snapshot: Snapshot; lists: CurationList[
     );
   }
   if (typeof listName !== "string") return "liste inconnue";
-  if (!lists.some((list) => list.name === listName)) return curationListTitle(listName);
+  const title = curationListTitle(currentListName(listName));
+  const list = findList(lists, listName);
+  if (!list) return title;
   return (
-    <Link href={`/admin/curation/${listName}`} className="underline">
-      {curationListTitle(listName)}
+    <Link href={`/admin/curation/${list.name}`} className="underline">
+      {title}
     </Link>
   );
 }

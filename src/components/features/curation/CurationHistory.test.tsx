@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
 import CurationHistory from "./CurationHistory";
+import { curationListTitle } from "@lib/curationGroups";
 import type { CurationHistoryItem } from "@schemas/api/curation";
 
 const item = (overrides: Partial<CurationHistoryItem>): CurationHistoryItem => ({
@@ -138,10 +139,10 @@ describe("CurationHistory", () => {
           item({
             action: "deleted",
             oldValue: JSON.stringify({
-              relation: "secondary_parent",
+              relation: "canonical_parent",
               item_id: "Q1",
               parent_item_id: "Q2",
-              action: "remove",
+              action: null,
               exclude_other_parents: true,
             }),
           }),
@@ -150,11 +151,60 @@ describe("CurationHistory", () => {
     );
 
     expect(screen.getByRole("link", { name: /Pop/ })).toHaveAttribute("href", "/admin/curation/genre/Q2");
-    expect(screen.getByText(/Parent secondaire/)).toBeInTheDocument();
-    expect(screen.getByText("Retirer")).toBeInTheDocument();
+    expect(screen.getByText(/Parent canonique/)).toBeInTheDocument();
     expect(screen.getByText("Exclure les autres parents")).toBeInTheDocument();
     expect(screen.getByText("Oui")).toBeInTheDocument();
   });
+
+  it("shows no choice for a flag an old secondary parent never had", () => {
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={labels}
+        items={[
+          item({
+            action: "deleted",
+            oldValue: JSON.stringify({
+              relation: "secondary_parent",
+              item_id: "Q1",
+              parent_item_id: "Q2",
+              action: "remove",
+              exclude_other_parents: null,
+            }),
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(/Parent secondaire/)).toBeInTheDocument();
+    expect(screen.getByText("Retirer")).toBeInTheDocument();
+    expect(screen.queryByText("Non")).not.toBeInTheDocument();
+  });
+
+  it.each(["canonical_parent_additions", "canonical_overrides"])(
+    "reads a snapshot stored under the former list name %s with the current list",
+    (formerName) => {
+      const current = formerName === "canonical_overrides" ? "forced_global_genres" : "global_parent_additions";
+      render(
+        <CurationHistory
+          lists={[{ ...parentAdditions, name: current }]}
+          labels={labels}
+          items={[
+            item({
+              action: "created",
+              newValue: JSON.stringify({ list_name: formerName, item_id: "Q1" }),
+            }),
+          ]}
+        />,
+      );
+
+      expect(screen.getByRole("link", { name: curationListTitle(current) })).toHaveAttribute(
+        "href",
+        `/admin/curation/${current}`,
+      );
+      expect(screen.getByRole("link", { name: /Rock/ })).toBeInTheDocument();
+    },
+  );
 
   it("degrades only the item whose snapshot is unreadable", () => {
     render(
