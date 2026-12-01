@@ -14,6 +14,9 @@ import { curationColumnTitle } from "@lib/curationColumns";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import {
   curationColumnKind,
+  curationValueText,
+  isEditableCurationList,
+  toCurationRow,
   type CurationEntriesPage,
   type CurationEntry,
   type CurationList,
@@ -59,17 +62,17 @@ function Cell({
 }) {
   const value = entry.row[column];
   const kind = curationColumnKind(list, column);
-  if (kind === "bool") return value ? "Oui" : "Non";
+  if (kind === "bool" && typeof value === "boolean") return value ? "Oui" : "Non";
   if (kind === "item_id" && typeof value === "string" && value) {
     return <GenreRef id={value} label={labels[value]} showQid={showQid} />;
   }
-  return value;
+  return curationValueText(value);
 }
 
 function entryName(list: CurationList, entry: CurationEntry, labels: Record<string, string>) {
   return list.keyColumns
     .map((column) => {
-      const value = String(entry.row[column] ?? "");
+      const value = curationValueText(entry.row[column]);
       return labels[value] || value;
     })
     .join(" / ");
@@ -91,6 +94,7 @@ function EntryActions({
   const router = useRouter();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const name = entryName(list, entry, labels);
+  const editable = isEditableCurationList(list) && toCurationRow(list, entry.row) !== null;
   const remove = useValidatedMutation({
     inputSchema: z.null(),
     outputSchema: z.null(),
@@ -109,7 +113,7 @@ function EntryActions({
         </span>
       )}
       <div className="flex gap-2">
-        <Button onClick={onEdit} disabled={remove.isPending} aria-label={`Modifier ${name}`}>
+        <Button onClick={onEdit} disabled={!editable || remove.isPending} aria-label={`Modifier ${name}`}>
           Modifier
         </Button>
         <Button
@@ -141,8 +145,9 @@ function Toolbar({
   q,
   ordering,
   showQid,
+  canAdd,
   onAdd,
-}: Omit<Props, "list" | "entries" | "appliedExportOn"> & { onAdd: () => void }) {
+}: Omit<Props, "list" | "entries" | "appliedExportOn"> & { canAdd: boolean; onAdd: () => void }) {
   const updateQuery = useUpdateQuery();
   const [text, setText] = useState(q);
   const search = useDebouncedValue(text.trim(), 300);
@@ -176,13 +181,12 @@ function Toolbar({
         </Select>
       </label>
       <label className="flex items-center gap-2 py-2 text-body">
-        <Checkbox
-          checked={showQid}
-          onChange={(event) => updateQuery({ qid: event.target.checked ? "1" : null })}
-        />
+        <Checkbox checked={showQid} onChange={(event) => updateQuery({ qid: event.target.checked ? "1" : null })} />
         Afficher les QID
       </label>
-      <Button onClick={onAdd}>Ajouter</Button>
+      <Button onClick={onAdd} disabled={!canAdd}>
+        Ajouter
+      </Button>
     </div>
   );
 }
@@ -277,7 +281,13 @@ export default function CurationEntries({ list, entries, q, ordering, showQid, a
 
   return (
     <div className="flex flex-col gap-4">
-      <Toolbar q={q} ordering={ordering} showQid={showQid} onAdd={() => setEditing("new")} />
+      <Toolbar
+        q={q}
+        ordering={ordering}
+        showQid={showQid}
+        canAdd={isEditableCurationList(list)}
+        onAdd={() => setEditing("new")}
+      />
       <p className="text-body text-gray-600">
         {entries.overallTotal} entrée{entries.overallTotal > 1 ? "s" : ""}
         {q && ` pour « ${q} »`}

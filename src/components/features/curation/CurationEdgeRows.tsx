@@ -7,7 +7,14 @@ import { Button } from "@behindthemusictree/ui";
 import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/app-kit/transport";
 import GenreRef from "@components/features/curation/GenreRef";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
-import { EDGE_ACTIONS, EDGE_RELATIONS, type CurationEdge } from "@schemas/api/curation";
+import {
+  EDGE_ACTIONS,
+  EDGE_RELATIONS,
+  EDGE_TARGET_TITLES,
+  isEdgeAction,
+  isEdgeRelation,
+  type CurationEdge,
+} from "@schemas/api/curation";
 
 type Props = {
   edges: CurationEdge[];
@@ -21,20 +28,29 @@ const isPending = (edge: CurationEdge, appliedExportOn: string | null) =>
   appliedExportOn !== null && Date.parse(edge.updatedOn ?? edge.createdOn) > Date.parse(appliedExportOn);
 
 function edgeName(edge: CurationEdge, labels: Record<string, string>) {
-  const { item_id: item, parent_item_id: parent } = edge.row;
-  return `${labels[item] || item} → ${parent ? labels[parent] || parent : "racine"}`;
+  const { item_id: item, target_item_id: target } = edge.row;
+  return `${labels[item] || item} → ${labels[target] || target}`;
 }
 
-function Genre({ id, labels, showQid }: { id: string | null; labels: Record<string, string>; showQid: boolean }) {
-  return id ? <GenreRef id={id} label={labels[id]} showQid={showQid} /> : <span className="text-gray-600">Racine</span>;
+const relationTitle = (relation: string) => (isEdgeRelation(relation) ? EDGE_RELATIONS[relation] : relation);
+
+const targetTitle = (relation: string) => (isEdgeRelation(relation) ? EDGE_TARGET_TITLES[relation] : "Cible");
+
+function Genre({ id, labels, showQid }: { id: string; labels: Record<string, string>; showQid: boolean }) {
+  return <GenreRef id={id} label={labels[id]} showQid={showQid} />;
 }
 
 function Details({ edge }: { edge: CurationEdge }) {
-  const { action, exclude_other_parents: exclusive, reason } = edge.row;
+  const { action, reason } = edge.row;
   return (
     <>
-      {action && <span>{EDGE_ACTIONS[action]}</span>}
-      {exclusive && <span>Exclut les autres parents</span>}
+      {action === "prohibit" ? (
+        <span className="self-start px-2 py-0.5 text-caption font-medium text-red-900 bg-red-100 rounded-full">
+          Interdit
+        </span>
+      ) : (
+        <span>{isEdgeAction(action) ? EDGE_ACTIONS[action] : action}</span>
+      )}
       {reason && <span className="text-gray-600">{reason}</span>}
     </>
   );
@@ -54,6 +70,7 @@ function EdgeActions({
   const router = useRouter();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const name = edgeName(edge, labels);
+  const editable = isEdgeRelation(edge.row.relation) && isEdgeAction(edge.row.action);
   const remove = useValidatedMutation({
     inputSchema: z.null(),
     outputSchema: z.null(),
@@ -72,7 +89,7 @@ function EdgeActions({
         </span>
       )}
       <div className="flex gap-2">
-        <Button onClick={onEdit} disabled={remove.isPending} aria-label={`Modifier ${name}`}>
+        <Button onClick={onEdit} disabled={!editable || remove.isPending} aria-label={`Modifier ${name}`}>
           Modifier
         </Button>
         <Button
@@ -107,7 +124,7 @@ export default function CurationEdgeRows({ edges, labels, showQid, appliedExport
         <table className="w-full text-left">
           <thead>
             <tr>
-              {["Relation", "Genre", "Parent", "Détails"].map((title) => (
+              {["Relation", "Genre", "Cible", "Détails"].map((title) => (
                 <th key={title} className="p-2 text-body font-medium text-gray-600">
                   {title}
                 </th>
@@ -120,12 +137,12 @@ export default function CurationEdgeRows({ edges, labels, showQid, appliedExport
           <tbody>
             {edges.map((edge) => (
               <tr key={edge.uuid} className="align-top border-t">
-                <td className="p-2">{EDGE_RELATIONS[edge.row.relation]}</td>
+                <td className="p-2">{relationTitle(edge.row.relation)}</td>
                 <td className="p-2">
                   <Genre id={edge.row.item_id} labels={labels} showQid={showQid} />
                 </td>
                 <td className="p-2">
-                  <Genre id={edge.row.parent_item_id} labels={labels} showQid={showQid} />
+                  <Genre id={edge.row.target_item_id} labels={labels} showQid={showQid} />
                 </td>
                 <td className="flex flex-col gap-1 p-2">
                   <Details edge={edge} />
@@ -149,14 +166,14 @@ export default function CurationEdgeRows({ edges, labels, showQid, appliedExport
             <article className="flex flex-col gap-3 p-3 border rounded-lg">
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                 <dt className="text-body text-gray-600">Relation</dt>
-                <dd>{EDGE_RELATIONS[edge.row.relation]}</dd>
+                <dd>{relationTitle(edge.row.relation)}</dd>
                 <dt className="text-body text-gray-600">Genre</dt>
                 <dd className="break-words">
                   <Genre id={edge.row.item_id} labels={labels} showQid={showQid} />
                 </dd>
-                <dt className="text-body text-gray-600">Parent</dt>
+                <dt className="text-body text-gray-600">{targetTitle(edge.row.relation)}</dt>
                 <dd className="break-words">
-                  <Genre id={edge.row.parent_item_id} labels={labels} showQid={showQid} />
+                  <Genre id={edge.row.target_item_id} labels={labels} showQid={showQid} />
                 </dd>
                 <dt className="text-body text-gray-600">Détails</dt>
                 <dd className="flex flex-col break-words">

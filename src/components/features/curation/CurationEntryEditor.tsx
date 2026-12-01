@@ -34,7 +34,8 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
   const id = useId();
   const router = useRouter();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
-  const [row, setRow] = useState<CurationRow>(() => toCurationRow(list, entry?.row ?? initialRow ?? {}));
+  // Never null here: editing is disabled for the rows `toCurationRow` cannot read.
+  const [row, setRow] = useState<CurationRow>(() => toCurationRow(list, entry?.row ?? initialRow ?? {})!);
   const inputSchema = useMemo(() => z.object({ row: buildCurationRowSchema(list) }), [list]);
   const path = entry ? `curation/${list.name}/entries/${entry.uuid}/` : `curation/${list.name}/entries/`;
   const { mutate, formErrors, isPending } = useValidatedMutation({

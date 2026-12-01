@@ -4,7 +4,7 @@ import CurationStatus from "@components/features/curation/CurationStatus";
 import CurationEntries from "@components/features/curation/CurationEntries";
 import { auth } from "@lib/auth";
 import { fetchCurationEntries, fetchCurationLists, fetchCurationStatus } from "@lib/curation";
-import { curationListTitle } from "@lib/curationGroups";
+import { curationListTitle, renamedCurationList } from "@lib/curationGroups";
 import { CURATION_ORDERINGS } from "@schemas/api/curation";
 
 type SearchParams = { page?: string; q?: string; ordering?: string; qid?: string };
@@ -15,6 +15,11 @@ export default async function CurationListPage({ params, searchParams }: Props) 
   if (!session || session.error) redirect("/admin");
 
   const { list: listName } = await params;
+  const renamed = renamedCurationList(listName);
+  if (renamed) {
+    const query = new URLSearchParams(await searchParams).toString();
+    redirect(`/admin/curation/${renamed}${query ? `?${query}` : ""}`);
+  }
   const list = (await fetchCurationLists()).find((candidate) => candidate.name === listName);
   if (!list) notFound();
 

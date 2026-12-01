@@ -1,4 +1,17 @@
-import { zV1GenresUpdateResponse } from "@behindthemusictree/grow-api";
+import {
+  knownOrFallback,
+  zGenreEdgeActionEnum,
+  zGrowResponseCurationEdgesPage,
+  zGrowResponseCurationEntriesPage,
+  zGrowResponseCurationHistoryPage,
+  zGrowResponseCurationRule,
+  zGrowResponseCurationRules,
+  zGrowResponseCurationStatus,
+  zRelationEnum,
+  zV1CurationListsListResponse,
+  zV1CurationReviewListResponse,
+  zV1GenresUpdateResponse,
+} from "@behindthemusictree/grow-api";
 import { z } from "zod";
 
 // Mirrors app-kit's GenreUuidSchema: its genre-tree entry is client-only, and this module is also used server-side.
@@ -16,117 +29,75 @@ const PATTERN_KINDS = {
   int: { pattern: INT_PATTERN, message: "Must be a whole number" },
 } as const;
 
-export const CurationColumnSpecSchema = z.object({
-  name: z.string(),
-  kind: z.enum(["item_id", "tradition_id", "entity_id", "int", "bool", "text"]),
-  optional: z.boolean(),
-});
-
-export type CurationColumnSpec = z.infer<typeof CurationColumnSpecSchema>;
-
-export const CurationListsSchema = z.array(
-  z.object({
-    name: z.string(),
-    keyColumns: z.array(z.string()),
-    columns: z.array(z.string()),
-    columnSpecs: z.array(CurationColumnSpecSchema),
-    description: z.string(),
-    count: z.number(),
-  }),
-);
+export const CurationListsSchema = zV1CurationListsListResponse;
 
 export type CurationList = z.infer<typeof CurationListsSchema>[number];
+export type CurationColumnSpec = CurationList["columnSpecs"][number];
 
-export const CurationEntrySchema = z.object({
-  uuid: z.string().uuid(),
-  row: z.record(z.string(), z.union([z.string(), z.boolean()])),
-  createdOn: z.string(),
-  updatedOn: z.string().nullable(),
-});
+/** `row` keeps the list's own columns: `toCurationRow` reads it against the list. */
+export const CurationEntrySchema = zGrowResponseCurationRule;
 
 export type CurationEntry = z.infer<typeof CurationEntrySchema>;
 
 // Not app-kit's PaginatedResponseSchema: app-kit's barrels create React contexts at import,
 // which breaks the server components that fetch this.
-export const CurationEntriesPageSchema = z.object({
-  overallTotal: z.number(),
-  page: z.number(),
-  totalPages: z.number(),
-  results: z.array(CurationEntrySchema),
-  labels: z.record(z.string(), z.string()),
-});
+export const CurationEntriesPageSchema = zGrowResponseCurationEntriesPage;
 
 export type CurationEntriesPage = z.infer<typeof CurationEntriesPageSchema>;
 
 export const EDGE_RELATIONS = {
-  canonical_parent: "Parent canonique",
-  regional_genre_parent: "Parent régional",
-  regional_overview: "Vue régionale",
-  secondary_parent: "Parent secondaire",
-} as const;
+  classification: "Classification",
+  derivation: "Dérivation",
+  influence: "Influence",
+} as const satisfies Record<z.infer<typeof zRelationEnum>, string>;
 
 export type EdgeRelation = keyof typeof EDGE_RELATIONS;
 
-export const EDGE_ACTIONS = { add: "Ajouter", remove: "Retirer" } as const;
+export const EDGE_ACTIONS = {
+  assert: "Affirmer",
+  prohibit: "Interdire",
+} as const satisfies Record<z.infer<typeof zGenreEdgeActionEnum>, string>;
 
-export const CurationEdgeSchema = z.object({
-  uuid: z.string().uuid(),
-  // Stays snake_case on the wire, like a list entry's row.
-  row: z.object({
-    id: z.string().uuid(),
-    relation: z.enum(["canonical_parent", "regional_genre_parent", "regional_overview", "secondary_parent"]),
-    item_id: z.string(),
-    /** Null on an accepted canonical root. */
-    parent_item_id: z.string().nullable(),
-    /** Secondary parents only. */
-    action: z.enum(["add", "remove"]).nullable(),
-    /** Null on a secondary parent. */
-    exclude_other_parents: z.boolean().nullable(),
-    reason: z.string(),
-  }),
-  createdOn: z.string(),
-  updatedOn: z.string().nullable(),
+export type EdgeAction = keyof typeof EDGE_ACTIONS;
+
+/** What `target_item_id` is to `item_id`, which is always the child side of the edge. */
+export const EDGE_TARGET_TITLES: Record<EdgeRelation, string> = {
+  classification: "Parent",
+  derivation: "Dérivé de",
+  influence: "Influencé par",
+};
+
+export const isEdgeRelation = (value: string | null | undefined): value is EdgeRelation =>
+  knownOrFallback(value ?? "", zRelationEnum.options, null) !== null;
+
+export const isEdgeAction = (value: string | null | undefined): value is EdgeAction =>
+  knownOrFallback(value ?? "", zGenreEdgeActionEnum.options, null) !== null;
+
+/** An edge's `row` is snake_case on the wire; its relation and action stay open to later values. */
+export const CurationEdgeRowSchema = z.object({
+  decision_id: z.string().nullable().optional(),
+  item_id: z.string(),
+  relation: z.string(),
+  target_item_id: z.string(),
+  action: z.string(),
+  reason: z.string(),
 });
+
+export const CurationEdgeSchema = zGrowResponseCurationRule.extend({ row: CurationEdgeRowSchema });
 
 export type CurationEdge = z.infer<typeof CurationEdgeSchema>;
 
-export const CurationEdgesPageSchema = z.object({
-  overallTotal: z.number(),
-  page: z.number(),
-  totalPages: z.number(),
+export const CurationEdgesPageSchema = zGrowResponseCurationEdgesPage.extend({
   results: z.array(CurationEdgeSchema),
-  labels: z.record(z.string(), z.string()),
 });
 
 export type CurationEdgesPage = z.infer<typeof CurationEdgesPageSchema>;
 
-export const CurationRulesSchema = z.object({
-  results: z.array(CurationEntrySchema.extend({ listName: z.string() })),
-  edges: z.array(CurationEdgeSchema),
-  labels: z.record(z.string(), z.string()),
-});
+export const CurationRulesSchema = zGrowResponseCurationRules.extend({ edges: z.array(CurationEdgeSchema) });
 
 export type CurationRules = z.infer<typeof CurationRulesSchema>;
 
-export const CurationHistoryPageSchema = z.object({
-  overallTotal: z.number(),
-  page: z.number(),
-  totalPages: z.number(),
-  results: z.array(
-    z.object({
-      uuid: z.string().uuid(),
-      action: z.enum(["created", "updated", "deleted"]),
-      /** Null when the pipeline made the edit. */
-      actorPseudo: z.string().nullable(),
-      /** JSON snapshots of `{list_name, ...row}`. */
-      oldValue: z.string().nullable(),
-      newValue: z.string().nullable(),
-      createdOn: z.string(),
-      entry: z.string().uuid(),
-    }),
-  ),
-  labels: z.record(z.string(), z.string()),
-});
+export const CurationHistoryPageSchema = zGrowResponseCurationHistoryPage;
 
 export type CurationHistoryPage = z.infer<typeof CurationHistoryPageSchema>;
 export type CurationHistoryItem = CurationHistoryPage["results"][number];
@@ -134,11 +105,7 @@ export type CurationHistoryItem = CurationHistoryPage["results"][number];
 /** A history snapshot's row; `list_name` sits next to the columns. */
 export const CurationSnapshotSchema = z.record(z.string(), z.union([z.string(), z.boolean(), z.null()]));
 
-export const CurationStatusSchema = z.object({
-  /** When the pipeline last applied an export to the canonical tree; null before its first run. */
-  appliedExportOn: z.string().nullable(),
-  pendingCount: z.number(),
-});
+export const CurationStatusSchema = zGrowResponseCurationStatus;
 
 export type CurationStatus = z.infer<typeof CurationStatusSchema>;
 
@@ -147,7 +114,13 @@ export type CurationOrdering = (typeof CURATION_ORDERINGS)[number];
 
 export type CurationRow = Record<string, string>;
 
-function buildColumnSchema({ kind, optional }: CurationColumnSpec, isKey: boolean) {
+const SUPPORTED_KINDS = ["item_id", "tradition_id", "entity_id", "int", "bool", "text"] as const;
+type SupportedKind = (typeof SUPPORTED_KINDS)[number];
+
+/** Null on a kind this build cannot validate. */
+const supportedKind = (kind: string): SupportedKind | null => knownOrFallback(kind, SUPPORTED_KINDS, null);
+
+function buildColumnSchema(kind: SupportedKind, optional: boolean, isKey: boolean) {
   if (kind === "bool") return z.enum(["true", ""]);
   const value = z.string().trim();
   const filled = optional ? value : value.min(1, "Required");
@@ -159,70 +132,70 @@ function buildColumnSchema({ kind, optional }: CurationColumnSpec, isKey: boolea
     : keyed.regex(pattern, message);
 }
 
+/** Only for a list that `isEditableCurationList` accepts. */
 export function buildCurationRowSchema(list: CurationList): z.ZodType<CurationRow> {
   return z.object(
     Object.fromEntries(
-      list.columnSpecs.map((spec) => [spec.name, buildColumnSchema(spec, list.keyColumns.includes(spec.name))]),
+      list.columnSpecs.map(({ name, kind, optional }) => {
+        const known = supportedKind(kind);
+        if (!known) throw new Error(`Unsupported column kind in ${list.name}: ${kind}`);
+        return [name, buildColumnSchema(known, optional, list.keyColumns.includes(name))];
+      }),
     ),
   ) as z.ZodType<CurationRow>;
 }
 
-/** The column kind of `column` in `list`, text when unknown. */
-export function curationColumnKind(list: CurationList, column: string): CurationColumnSpec["kind"] {
-  return list.columnSpecs.find((spec) => spec.name === column)?.kind ?? "text";
+export function isEditableCurationList(list: CurationList): boolean {
+  return list.columnSpecs.every((spec) => supportedKind(spec.kind) !== null);
 }
 
-export function toCurationRow(list: CurationList, row: CurationEntry["row"]): CurationRow {
-  return Object.fromEntries(
-    list.columns.map((column) => {
-      const value = row[column];
-      return [column, typeof value === "boolean" ? (value ? "true" : "") : (value ?? "")];
-    }),
-  );
+/** The column kind of `column` in `list`, text when unknown. */
+export function curationColumnKind(list: CurationList, column: string): SupportedKind {
+  return supportedKind(list.columnSpecs.find((spec) => spec.name === column)?.kind ?? "text") ?? "text";
+}
+
+const CurationValueSchema = z.union([z.string(), z.boolean(), z.null()]).optional();
+
+/** The row as form values, null when a value cannot be edited without losing it. */
+export function toCurationRow(list: CurationList, row: Record<string, unknown>): CurationRow | null {
+  const values: [string, string][] = [];
+  for (const column of list.columns) {
+    const parsed = CurationValueSchema.safeParse(row[column]);
+    if (!parsed.success) return null;
+    const value = parsed.data;
+    values.push([column, typeof value === "boolean" ? (value ? "true" : "") : (value ?? "")]);
+  }
+  return Object.fromEntries(values);
+}
+
+/** A cell's text, for a value of any shape. */
+export function curationValueText(value: unknown): string {
+  if (value === undefined || value === null) return "";
+  return typeof value === "string" ? value : JSON.stringify(value);
 }
 
 export const CurationItemSearchSchema = z.object({
   results: z.array(z.object({ id: z.string(), label: z.string() })),
 });
 
-export const CurationReviewReasonSchema = z.enum([
-  "redirect_conflict",
-  "missing",
-  "not_in_tree",
-  "invalid_rule",
-  "exclusive_parent_regional",
-]);
+const EvidenceItemsSchema = z.array(z.object({ id: z.string(), label: z.string().nullable() }));
+const optionalString = z.string().optional().catch(undefined);
 
-export type CurationReviewReason = z.infer<typeof CurationReviewReasonSchema>;
-
-const EvidenceItemSchema = z.object({ id: z.string(), label: z.string().nullable() });
-
+/** The API leaves evidence free-form: a field of another shape is dropped without hiding the others. */
 export const CurationReviewEvidenceSchema = z.object({
-  label: z.string().optional(),
-  modified: z.string().optional(),
-  instanceOf: z.array(EvidenceItemSchema).optional(),
-  subclassOf: z.array(EvidenceItemSchema).optional(),
-  hasIndigenousTo: z.boolean().optional(),
-  conflictList: z.string().optional(),
-  detail: z.string().optional(),
+  label: optionalString,
+  name: optionalString,
+  modified: optionalString,
+  instanceOf: EvidenceItemsSchema.optional().catch(undefined),
+  subclassOf: EvidenceItemsSchema.optional().catch(undefined),
+  hasIndigenousTo: z.boolean().optional().catch(undefined),
+  conflictList: optionalString,
+  detail: optionalString,
 });
 
 export type CurationReviewEvidence = z.infer<typeof CurationReviewEvidenceSchema>;
 
-export const CurationReviewItemsSchema = z.array(
-  z.object({
-    /** Set when the dropped rule is a genre edge rather than a list entry. */
-    ruleId: z.string().uuid().nullable(),
-    list: z.string(),
-    key: z.string(),
-    column: z.string(),
-    itemId: z.string(),
-    reason: CurationReviewReasonSchema,
-    target: z.string().nullable(),
-    reportedOn: z.string(),
-    evidence: CurationReviewEvidenceSchema.nullish(),
-  }),
-);
+export const CurationReviewItemsSchema = zV1CurationReviewListResponse;
 
 export type CurationReviewItem = z.infer<typeof CurationReviewItemsSchema>[number];
 

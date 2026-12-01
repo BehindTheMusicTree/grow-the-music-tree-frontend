@@ -2,7 +2,12 @@
 
 import { useId, useState } from "react";
 import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/app-kit/transport";
-import { useGenreRemoteSearch, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
+import {
+  genreEndpoints,
+  GenreSearchResultsSchema,
+  useRemoteSearch,
+  type GenreUuid,
+} from "@behindthemusictree/app-kit/genre-tree";
 import { Combobox } from "@behindthemusictree/ui";
 import { useDebouncedValue } from "@hooks/useDebouncedValue";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -16,7 +21,7 @@ type Props = {
   onChange: (itemId: string, name?: string, uuid?: GenreUuid) => void;
   /** Umbrella genres cannot hold songs directly, so assignment targets leave them out. */
   excludeUmbrellas?: boolean;
-  /** Searches every known Wikidata item, pruned ones included, instead of the canonical genres. */
+  /** Searches every known Wikidata item, pruned ones included, instead of the global genres. */
   catalog?: boolean;
 };
 
@@ -24,7 +29,7 @@ const GENRE_LIMIT = 25;
 
 type Option = { key: string; name: string; itemId: string; uuid?: GenreUuid };
 
-/** Finds a canonical genre by name, or takes a QID / LOCAL:<slug> typed as is. */
+/** Finds a global genre by name, or takes a QID / LOCAL:<slug> typed as is. */
 export default function GenrePicker({
   label,
   value,
@@ -40,9 +45,14 @@ export default function GenrePicker({
   const search = useDebouncedValue(text.trim(), 250);
   const isItemId = ITEM_ID_PATTERN.test(search);
   const enabled = open && search.length >= 2 && !isItemId;
-  const genres = useGenreRemoteSearch(getGrowBackendBaseUrl, enabled && !catalog ? text.trim() : "", {
-    treeName: "canonical",
-    limit: GENRE_LIMIT,
+  // Not useGenreRemoteSearch: app-kit 43 types its treeName as canonical | regional.
+  const genres = useRemoteSearch(getGrowBackendBaseUrl, {
+    queryKey: (q) => ["curationGenreSearch", q],
+    endpoint: genreEndpoints.search(),
+    params: (q) => ({ q, treeName: "global", limit: GENRE_LIMIT }),
+    schema: GenreSearchResultsSchema,
+    context: "GenrePicker",
+    text: enabled && !catalog ? text.trim() : "",
   });
   const items = useQueryWithParse({
     queryKey: ["curationItemPicker", search],
@@ -54,7 +64,7 @@ export default function GenrePicker({
   const isFetching = genres.pending || items.isFetching;
   const options: Option[] = catalog
     ? (items.data?.results ?? []).map((item) => ({ key: item.id, name: item.label, itemId: item.id }))
-    : genres.genres.flatMap((genre) =>
+    : genres.results.flatMap((genre) =>
         genre.wikidataId === null || (excludeUmbrellas && genre.isUmbrella)
           ? []
           : [{ key: genre.uuid, name: genre.name, itemId: genre.wikidataId, uuid: genre.uuid }],

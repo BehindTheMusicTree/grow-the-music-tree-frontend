@@ -10,8 +10,13 @@ vi.mock("@behindthemusictree/app-kit/transport", () => ({
   useQueryWithParse: () => ({ data: undefined, isFetching: false }),
 }));
 vi.mock("@behindthemusictree/app-kit/genre-tree", () => ({
-  useGenreRemoteSearch: (...args: unknown[]) => searchMock(...args),
+  genreEndpoints: { search: () => "genres/search/" },
+  GenreSearchResultsSchema: {},
+  useRemoteSearch: (...args: unknown[]) => searchMock(...args),
 }));
+
+const lastSearch = () =>
+  searchMock.mock.lastCall![1] as { text: string; endpoint: string; params: (query: string) => unknown };
 
 const genre = (n: number, extra: Record<string, unknown> = {}) => ({
   uuid: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
@@ -29,28 +34,28 @@ const renderPicker = (props: { excludeUmbrellas?: boolean; onChange?: () => void
 describe("GenrePicker", () => {
   beforeEach(() => {
     searchMock.mockReset();
-    searchMock.mockReturnValue({ genres: [], isError: false, settled: true, pending: false });
+    searchMock.mockReturnValue({ results: [], isError: false, settled: true, pending: false });
   });
   afterEach(cleanup);
 
-  it("searches the canonical tree with the typed text once the list is open", async () => {
+  it("searches the global tree with the typed text once the list is open", async () => {
     renderPicker();
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Main parent" }), { key: "ArrowDown" });
 
-    await waitFor(() =>
-      expect(searchMock).toHaveBeenLastCalledWith(expect.any(Function), "genre", { treeName: "canonical", limit: 25 }),
-    );
+    await waitFor(() => expect(lastSearch().text).toBe("genre"));
+    expect(lastSearch().endpoint).toBe("genres/search/");
+    expect(lastSearch().params("genre")).toEqual({ q: "genre", treeName: "global", limit: 25 });
   });
 
   it("does not search before the text is long enough", () => {
     render(<GenrePicker label="Main parent" value="" defaultText="" onChange={vi.fn()} />);
 
-    expect(searchMock).toHaveBeenLastCalledWith(expect.any(Function), "", expect.anything());
+    expect(lastSearch().text).toBe("");
   });
 
   it("lists the hits, leaving out genres without a Wikidata id", () => {
     searchMock.mockReturnValue({
-      genres: [genre(1), genre(2, { wikidataId: null })],
+      results: [genre(1), genre(2, { wikidataId: null })],
       isError: false,
       settled: true,
       pending: false,
@@ -62,7 +67,7 @@ describe("GenrePicker", () => {
 
   it("leaves out umbrellas when asked to", () => {
     searchMock.mockReturnValue({
-      genres: [genre(1), genre(2, { isUmbrella: true })],
+      results: [genre(1), genre(2, { isUmbrella: true })],
       isError: false,
       settled: true,
       pending: false,

@@ -1,11 +1,12 @@
 "use client";
 
-import { Checkbox, Select, Textarea } from "@behindthemusictree/ui";
+import { Select, Textarea } from "@behindthemusictree/ui";
 import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { BasePopup } from "@behindthemusictree/app-kit-ui/popup";
 import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/app-kit/transport";
+import { zGenreEdgeActionEnum, zRelationEnum } from "@behindthemusictree/grow-api";
 import GenrePicker from "@components/features/curation/GenrePicker";
 import { BANNER_HEIGHT } from "@lib/constants/layout";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -13,7 +14,10 @@ import {
   CurationEdgeSchema,
   EDGE_ACTIONS,
   EDGE_RELATIONS,
+  EDGE_TARGET_TITLES,
+  ITEM_ID_PATTERN,
   type CurationEdge,
+  type EdgeAction,
   type EdgeRelation,
 } from "@schemas/api/curation";
 
@@ -29,70 +33,49 @@ type Props = {
 const FIELD_TITLES: Record<string, string> = {
   relation: "Relation",
   item_id: "Genre",
-  parent_item_id: "Parent",
   action: "Action",
-  exclude_other_parents: "Exclure les autres parents",
   reason: "Raison",
 };
 
 const EdgeInputSchema = z.object({
-  relation: z.enum(["canonical_parent", "regional_genre_parent", "regional_overview", "secondary_parent"]),
+  relation: zRelationEnum,
   item_id: z.string().min(1, "Choisir un genre"),
-  parent_item_id: z.string().nullable(),
-  action: z.enum(["add", "remove"]).nullable(),
-  exclude_other_parents: z.boolean().nullable(),
+  target_item_id: z.string().regex(ITEM_ID_PATTERN, "Choisir un genre"),
+  action: zGenreEdgeActionEnum,
   reason: z.string(),
 });
 
 type EdgeInput = z.infer<typeof EdgeInputSchema>;
 
-/** An edge's shape depends on its relation: secondary parents carry an action, the others an exclusion flag. */
-function reshape(input: EdgeInput, relation: EdgeRelation): EdgeInput {
-  const secondary = relation === "secondary_parent";
-  return {
-    ...input,
-    relation,
-    action: secondary ? (input.action ?? "add") : null,
-    exclude_other_parents: secondary ? null : (input.exclude_other_parents ?? false),
-    parent_item_id: relation === "canonical_parent" ? input.parent_item_id : (input.parent_item_id ?? ""),
-  };
-}
+/** Server error keys come back camelCased (`targetItemId`); form errors are keyed like the body. */
+const errorField = (field: string) =>
+  field.replace(/^edge\./, "").replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
 export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Props) {
   const id = useId();
   const router = useRouter();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
+  // Editing is disabled for the edges whose relation or action this build does not know.
   const [input, setInput] = useState<EdgeInput>(() =>
     edge
-      ? { ...edge.row }
-      : reshape(
-          {
-            relation: "canonical_parent",
-            item_id: itemId ?? "",
-            parent_item_id: "",
-            action: null,
-            exclude_other_parents: null,
-            reason: "",
-          },
-          "canonical_parent",
-        ),
+      ? {
+          relation: edge.row.relation as EdgeRelation,
+          item_id: edge.row.item_id,
+          target_item_id: edge.row.target_item_id,
+          action: edge.row.action as EdgeAction,
+          reason: edge.row.reason,
+        }
+      : { relation: "classification", item_id: itemId ?? "", target_item_id: "", action: "assert", reason: "" },
   );
   const inputSchema = useMemo(() => z.object({ edge: EdgeInputSchema }), []);
   const { mutate, formErrors, isPending } = useValidatedMutation({
     inputSchema,
     outputSchema: CurationEdgeSchema,
     mutationFn: ({ edge: data }) => {
-      const body = edge
-        ? {
-            parent_item_id: data.parent_item_id,
-            action: data.action,
-            exclude_other_parents: data.exclude_other_parents,
-            reason: data.reason,
-          }
-        : data;
+      const { item_id, ...patch } = data;
       return fetch(edge ? `curation/edges/${edge.uuid}/` : "curation/edges/", true, false, {
         method: edge ? "PATCH" : "POST",
-        body: JSON.stringify(body),
+        body: JSON.stringify(edge ? patch : { item_id, ...patch }),
       });
     },
     onSuccess: () => {
@@ -104,8 +87,7 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
   const submit = () => mutate({ edge: input });
   const set = <K extends keyof EdgeInput>(field: K, value: EdgeInput[K]) =>
     setInput((current) => ({ ...current, [field]: value }));
-  const secondary = input.relation === "secondary_parent";
-  const root = input.relation === "canonical_parent" && input.parent_item_id === null;
+  const titles: Record<string, string> = { ...FIELD_TITLES, target_item_id: EDGE_TARGET_TITLES[input.relation] };
 
   return (
     <BasePopup
@@ -136,8 +118,7 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
           <Select
             id={`${id}-relation`}
             value={input.relation}
-            disabled={Boolean(edge)}
-            onChange={(event) => setInput(reshape(input, event.target.value as EdgeRelation))}
+            onChange={(event) => set("relation", event.target.value as EdgeRelation)}
           >
             {Object.entries(EDGE_RELATIONS).map(([relation, title]) => (
               <option key={relation} value={relation}>
@@ -160,73 +141,42 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
             catalog
           />
         )}
-        {input.relation === "canonical_parent" && (
-          <label className="flex items-center gap-2 text-body font-medium text-gray-700">
-            <Checkbox
-              checked={root}
-              onChange={(event) =>
-                setInput((current) => ({
-                  ...current,
-                  parent_item_id: event.target.checked ? null : "",
-                  exclude_other_parents: event.target.checked ? true : current.exclude_other_parents,
-                }))
-              }
-            />
-            Racine acceptée (sans parent)
+        <GenrePicker
+          label={titles.target_item_id}
+          value={input.target_item_id}
+          defaultText={labels[input.target_item_id] || input.target_item_id}
+          onChange={(value) => set("target_item_id", value)}
+          catalog
+        />
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-action`} className="text-body font-medium text-gray-700">
+            {FIELD_TITLES.action}
           </label>
-        )}
-        {!root && (
-          <GenrePicker
-            label={FIELD_TITLES.parent_item_id}
-            value={input.parent_item_id ?? ""}
-            defaultText={labels[input.parent_item_id ?? ""] || input.parent_item_id || ""}
-            onChange={(value) => set("parent_item_id", value)}
-            catalog
-          />
-        )}
-        {secondary ? (
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-action`} className="text-body font-medium text-gray-700">
-              {FIELD_TITLES.action}
-            </label>
-            <Select
-              id={`${id}-action`}
-              value={input.action ?? "add"}
-              onChange={(event) => set("action", event.target.value as "add" | "remove")}
-            >
-              {Object.entries(EDGE_ACTIONS).map(([action, title]) => (
-                <option key={action} value={action}>
-                  {title}
-                </option>
-              ))}
-            </Select>
-          </div>
-        ) : (
-          <label className="flex items-center gap-2 text-body font-medium text-gray-700">
-            <Checkbox
-              checked={input.exclude_other_parents === true}
-              onChange={(event) => set("exclude_other_parents", event.target.checked)}
-            />
-            {FIELD_TITLES.exclude_other_parents}
-          </label>
-        )}
+          <Select
+            id={`${id}-action`}
+            value={input.action}
+            onChange={(event) => set("action", event.target.value as EdgeAction)}
+          >
+            {Object.entries(EDGE_ACTIONS).map(([action, title]) => (
+              <option key={action} value={action}>
+                {title}
+              </option>
+            ))}
+          </Select>
+        </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-reason`} className="text-body font-medium text-gray-700">
             {FIELD_TITLES.reason}
           </label>
-          <Textarea
-            id={`${id}-reason`}
-            value={input.reason}
-            onChange={(event) => set("reason", event.target.value)}
-          />
+          <Textarea id={`${id}-reason`} value={input.reason} onChange={(event) => set("reason", event.target.value)} />
         </div>
         {formErrors.length > 0 && (
           <div role="alert" className="flex flex-col gap-1 text-red-500">
             {formErrors.map((error, index) => {
-              const field = error.field.replace(/^edge\./, "");
+              const field = errorField(error.field);
               return (
                 <p key={index}>
-                  {FIELD_TITLES[field] ? `${FIELD_TITLES[field]} : ` : ""}
+                  {titles[field] ? `${titles[field]} : ` : ""}
                   {error.message}
                 </p>
               );

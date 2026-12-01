@@ -2,24 +2,62 @@ import Link from "next/link";
 import GenreRef from "@components/features/curation/GenreRef";
 import { curationColumnTitle } from "@lib/curationColumns";
 import { curationListTitle } from "@lib/curationGroups";
-import type { CurationReviewEvidence, CurationReviewItem, CurationReviewReason } from "@schemas/api/curation";
+import {
+  CurationReviewEvidenceSchema,
+  type CurationReviewEvidence,
+  type CurationReviewItem,
+} from "@schemas/api/curation";
 
-const REASON_LABELS: Record<CurationReviewReason, string> = {
-  redirect_conflict: "Fusion en conflit",
-  missing: "Supprimé sur Wikidata",
-  not_in_tree: "Hors de l'arbre",
-  invalid_rule: "Règle invalide",
-  exclusive_parent_regional: "Exclusion impossible",
+const REASONS: Partial<Record<string, { label: string; explanation: string }>> = {
+  redirect_conflict: {
+    label: "Fusion en conflit",
+    explanation: "L'élément a été fusionné sur Wikidata vers un élément déjà présent dans la liste.",
+  },
+  missing: { label: "Supprimé sur Wikidata", explanation: "L'élément n'existe plus sur Wikidata." },
+  not_in_tree: {
+    label: "Hors de l'arbre",
+    explanation: "L'élément ne répond plus au critère d'appartenance à l'arbre.",
+  },
+  invalid_rule: { label: "Règle invalide", explanation: "La règle contredit Wikidata : le pipeline l'a ignorée." },
+  unreached_genre: {
+    label: "Genre non rattaché",
+    explanation:
+      "Genre régional sans chemin vers une vue « musique de <lieu> » ni vers une racine globale : ajouter une arête de classification, l'accepter comme racine ou l'élaguer.",
+  },
+  synthetic_overview_superseded: {
+    label: "Vue générée remplaçable",
+    explanation: "Wikidata a désormais une vue pour cette région : choisir une résolution.",
+  },
+  synthetic_overview_orphaned: {
+    label: "Vue générée orpheline",
+    explanation: "La région de cette vue générée n'a plus aucun genre.",
+  },
+  synthetic_overview_renamed: {
+    label: "Vue générée renommée",
+    explanation: "La vue générée est conservée sous son ancien nom.",
+  },
+  genre_not_in_graph: {
+    label: "Genre absent du graphe",
+    explanation: "Genre conservé par l'import bien qu'absent du graphe de référence.",
+  },
+  classification_cardinality: {
+    label: "Plusieurs parents globaux",
+    explanation: "Le genre a plus de parents de classification que permis.",
+  },
+  alias_target_missing: { label: "Cible d'alias absente", explanation: "Le genre visé par l'alias n'existe pas." },
+  alias_target_ineligible: {
+    label: "Cible d'alias inéligible",
+    explanation: "Le genre visé par l'alias ne peut pas en recevoir.",
+  },
+  alias_source_auto_resolved: {
+    label: "Alias devenu inutile",
+    explanation: "Le nom source de l'alias est désormais reconnu automatiquement.",
+  },
 };
 
-const FALLBACK_EXPLANATIONS: Record<CurationReviewReason, string> = {
-  redirect_conflict: "L'élément a été fusionné sur Wikidata vers un élément déjà présent dans la liste.",
-  missing: "L'élément n'existe plus sur Wikidata.",
-  not_in_tree: "L'élément ne répond plus au critère d'appartenance à l'arbre.",
-  invalid_rule: "La règle contredit Wikidata : le pipeline l'a ignorée.",
-  exclusive_parent_regional:
-    "L'élément reste régional malgré l'exclusion des autres parents : à déplacer dans « Genres maintenus canoniques ».",
-};
+const UNKNOWN_EXPLANATION = "Raison inconnue de cette version de l'interface.";
+
+const EDGE_LIST = "genre_edges";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Europe/Paris" });
 
@@ -37,19 +75,19 @@ function explain({
   reason,
   target,
   evidence,
-}: Pick<CurationReviewItem, "key" | "column" | "reason" | "target" | "evidence">) {
-  if (reason === "redirect_conflict" && column !== "item_id" && target === key)
+}: Pick<CurationReviewItem, "key" | "column" | "reason" | "target"> & { evidence: CurationReviewEvidence | null }) {
+  const fallback = REASONS[reason]?.explanation ?? UNKNOWN_EXPLANATION;
+  if (reason === "redirect_conflict" && column !== "item_id" && key !== null && target === key)
     return "Fusionné vers l'élément porteur de la règle lui-même (règle auto-référente).";
-  if (!evidence) return FALLBACK_EXPLANATIONS[reason];
+  if (!evidence) return fallback;
   const { modified, instanceOf, subclassOf, hasIndigenousTo, conflictList, detail } = evidence;
-  if (reason === "invalid_rule") return detail ?? FALLBACK_EXPLANATIONS.invalid_rule;
-  if (reason === "exclusive_parent_regional") return FALLBACK_EXPLANATIONS.exclusive_parent_regional;
-  if (reason === "missing") return FALLBACK_EXPLANATIONS.missing;
   if (reason === "redirect_conflict") {
     return conflictList
       ? `Fusionné vers un élément déjà présent dans la liste ${curationListTitle(conflictList)}.`
-      : FALLBACK_EXPLANATIONS.redirect_conflict;
+      : fallback;
   }
+  if (reason === "missing") return fallback;
+  if (reason !== "not_in_tree") return detail ?? fallback;
   const redirected = Boolean(target);
   const lead = redirected ? `Fusionné vers « ${evidence.label ?? target} », qui ` : "";
   if (hasIndigenousTo !== false && instanceOf?.some(({ id }) => id === MUSIC_GENRE_QID))
@@ -74,7 +112,9 @@ function explain({
   return sentences.join(" ");
 }
 
-function Rule({ rowKey, column }: { rowKey: string; column: string }) {
+function Rule({ list, rowKey, column }: { list: string | null; rowKey: string | null; column: string }) {
+  // An edge rule is keyed by its decision id, which names no genre.
+  if (list === EDGE_LIST || rowKey === null) return curationColumnTitle(column);
   const owner = <GenreRef id={rowKey} showQid={false} />;
   if (column === "parent_item_id" || column === "parent_id")
     return <span className="flex gap-1">Parent de {owner}</span>;
@@ -83,6 +123,47 @@ function Rule({ rowKey, column }: { rowKey: string; column: string }) {
     <span className="flex gap-1">
       {curationColumnTitle(column)} de {owner}
     </span>
+  );
+}
+
+function ListLink({ list, itemId }: { list: string | null; itemId: string }) {
+  if (!list) return "—";
+  const href =
+    list === EDGE_LIST
+      ? `/admin/curation/edges?${new URLSearchParams({ q: itemId })}`
+      : `/admin/curation/${encodeURIComponent(list)}`;
+  return (
+    <Link href={href} className="underline">
+      {list}
+    </Link>
+  );
+}
+
+function ItemLinks({ itemId, label }: { itemId: string; label?: string }) {
+  return (
+    <>
+      <GenreRef id={itemId} label={label} showQid={false} />
+      <span className="flex gap-2 text-caption">
+        <a
+          href={`${WIKIDATA_URL}${itemId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${itemId} sur Wikidata`}
+          className="underline"
+        >
+          Wikidata
+        </a>
+        <a
+          href={`${WIKIDATA_URL}${itemId}?action=history`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Historique de ${itemId} sur Wikidata`}
+          className="underline"
+        >
+          Historique
+        </a>
+      </span>
+    </>
   );
 }
 
@@ -99,51 +180,30 @@ export default function CurationReviewList({ items }: { items: CurationReviewIte
         </tr>
       </thead>
       <tbody>
-        {items.map(({ ruleId, list, key, column, itemId, reason, target, evidence }) => (
-          <tr key={`${list}|${key}|${column}`}>
-            <td className="pr-4">
-              <Link
-                href={
-                  ruleId
-                    ? `/admin/curation/genre/${encodeURIComponent(key.split("\t")[0])}`
-                    : `/admin/curation/${encodeURIComponent(list)}`
-                }
-                className="underline"
-              >
-                {list}
-              </Link>
-            </td>
-            <td className="pr-4">
-              <GenreRef id={itemId} label={target ? undefined : evidence?.label} showQid={false} />
-              <span className="flex gap-2 text-caption">
-                <a
-                  href={`${WIKIDATA_URL}${itemId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${itemId} sur Wikidata`}
-                  className="underline"
-                >
-                  Wikidata
-                </a>
-                <a
-                  href={`${WIKIDATA_URL}${itemId}?action=history`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Historique de ${itemId} sur Wikidata`}
-                  className="underline"
-                >
-                  Historique
-                </a>
-              </span>
-            </td>
-            <td className="pr-4">
-              <p>{REASON_LABELS[reason]}</p>
-              <p className="text-body text-gray-600">{explain({ key, column, reason, target, evidence })}</p>
-            </td>
-            <td className="pr-4">{column !== "item_id" && <Rule rowKey={key} column={column} />}</td>
-            <td>{target && <GenreRef id={target} label={evidence?.label} showQid={false} />}</td>
-          </tr>
-        ))}
+        {items.map(({ ruleId, list, key, column, itemId, reason, target, evidence: rawEvidence }, index) => {
+          const evidence = rawEvidence ? (CurationReviewEvidenceSchema.safeParse(rawEvidence).data ?? null) : null;
+          return (
+            <tr key={`${ruleId}|${list}|${key}|${column}|${itemId}|${reason}|${index}`}>
+              <td className="pr-4">
+                <ListLink list={list} itemId={itemId} />
+              </td>
+              <td className="pr-4">
+                {itemId ? (
+                  <ItemLinks itemId={itemId} label={target ? undefined : (evidence?.label ?? evidence?.name)} />
+                ) : (
+                  // A genre kept outside the graph may have no QID: only its name identifies it.
+                  (evidence?.name ?? "—")
+                )}
+              </td>
+              <td className="pr-4">
+                <p>{REASONS[reason]?.label ?? reason}</p>
+                <p className="text-body text-gray-600">{explain({ key, column, reason, target, evidence })}</p>
+              </td>
+              <td className="pr-4">{column !== "item_id" && <Rule list={list} rowKey={key} column={column} />}</td>
+              <td>{target && <GenreRef id={target} label={evidence?.label} showQid={false} />}</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

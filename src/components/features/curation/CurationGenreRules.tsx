@@ -10,6 +10,7 @@ import CurationEntryEditor from "@components/features/curation/CurationEntryEdit
 import { curationListTitle } from "@lib/curationGroups";
 import {
   curationColumnKind,
+  isEditableCurationList,
   type CurationEdge,
   type CurationEntry,
   type CurationList,
@@ -30,7 +31,7 @@ export default function CurationGenreRules({ itemId, lists, rules, appliedExport
   const { results, edges, labels } = rules;
   const [editing, setEditing] = useState<Editing | null>(null);
   const [editingEdge, setEditingEdge] = useState<CurationEdge | "new" | null>(null);
-  const addable = lists.filter(genreKeyColumn);
+  const addable = lists.filter((list) => genreKeyColumn(list) && isEditableCurationList(list));
   const [addTo, setAddTo] = useState(addable[0]?.name ?? "");
   const sections = lists
     .map((list) => ({ list, entries: results.filter((entry) => entry.listName === list.name) }))

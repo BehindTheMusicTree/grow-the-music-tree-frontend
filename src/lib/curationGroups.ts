@@ -4,13 +4,15 @@ export const CURATION_GROUPS: { title: string; lists: Record<string, string> }[]
     lists: {
       umbrella_non_stylistic_genres: "Appellations non stylistiques",
       umbrella_stylistic_genres: "Genres parapluie (à affiner)",
-      canonical_genre_pop_side: "Côté pop des racines",
+      global_genre_pop_side: "Côté pop des racines",
+      global_roots: "Racines acceptées",
+      global_genre_scene: "Scène commerciale ou underground",
     },
   },
   {
     title: "Parenté",
     lists: {
-      canonical_parent_additions: "Parents canoniques ajoutés",
+      global_parent_additions: "Parents globaux ajoutés",
       overview_reclassifications: "Genres reclassés en vue régionale",
     },
   },
@@ -34,7 +36,7 @@ export const CURATION_GROUPS: { title: string; lists: Record<string, string> }[]
   {
     title: "Régional",
     lists: {
-      forced_canonical_genres: "Genres maintenus canoniques",
+      forced_global_genres: "Genres maintenus globaux",
       regional_overview_additions: "Vues régionales ajoutées",
     },
   },
@@ -53,6 +55,26 @@ export const CURATION_GROUPS: { title: string; lists: Record<string, string> }[]
     },
   },
 ];
+
+/** Former names a bookmarked admin URL or an old history snapshot may still use. Mirrors grow-api `FORMER_LIST_NAMES`. */
+const RENAMED_CURATION_LISTS: Partial<Record<string, string>> = {
+  canonical_roots: "global_roots",
+  canonical_parent_additions: "global_parent_additions",
+  canonical_genre_scene: "global_genre_scene",
+  canonical_genre_pop_side: "global_genre_pop_side",
+  forced_canonical_genres: "forced_global_genres",
+  canonical_overrides: "forced_global_genres",
+  non_stylistic_genres: "umbrella_non_stylistic_genres",
+  umbrella_canonical_genres: "umbrella_non_stylistic_genres",
+  umbrella_genres: "umbrella_stylistic_genres",
+  recording_genre: "song_genre",
+  essential_tracks: "essential_songs",
+  overview_status_overrides: "regional_overview_types",
+};
+
+export function renamedCurationList(name: string): string | undefined {
+  return Object.hasOwn(RENAMED_CURATION_LISTS, name) ? RENAMED_CURATION_LISTS[name] : undefined;
+}
 
 export const UNGROUPED_TITLE = "Non classées";
 

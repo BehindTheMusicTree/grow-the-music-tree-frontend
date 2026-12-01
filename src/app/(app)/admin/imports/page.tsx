@@ -18,7 +18,9 @@ export default async function ImportsPage({ searchParams }: Props) {
   const session = await auth();
   if (!session || session.error) redirect("/admin");
 
-  const { kind: kindParam, page: pageParam, runsPage: runsPageParam } = await searchParams;
+  const { kind: requestedKind, page: pageParam, runsPage: runsPageParam } = await searchParams;
+  // The global tree was imported as "canonical_tree": old bookmarks still use it.
+  const kindParam = requestedKind === "canonical_tree" ? "global_tree" : requestedKind;
   const kind = kindParam === undefined ? undefined : ImportKindSchema.safeParse(kindParam).data;
   if (kindParam !== undefined && !kind) notFound();
   const page = parsePage(pageParam);

@@ -4,7 +4,7 @@ import CurationGenreRules from "./CurationGenreRules";
 
 vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@behindthemusictree/app-kit/genre-tree")>()),
-  useGenreRemoteSearch: () => ({ genres: [], isError: false, settled: true, pending: false }),
+  useRemoteSearch: () => ({ results: [], isError: false, settled: true, pending: false }),
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
@@ -22,8 +22,8 @@ vi.mock("@behindthemusictree/app-kit/transport", () => ({
   useQueryWithParse: () => ({ data: undefined, isFetching: false }),
 }));
 
-const canonicalParent = {
-  name: "canonical_parent_additions",
+const parentAdditions = {
+  name: "global_parent_additions",
   keyColumns: ["item_id"],
   columns: ["item_id", "reason", "parent_item_id"],
   columnSpecs: [
@@ -43,7 +43,7 @@ const capitalized = {
   count: 0,
 };
 const rule = {
-  listName: "canonical_parent_additions",
+  listName: "global_parent_additions",
   uuid: "11111111-1111-4111-8111-111111111111",
   row: { item_id: "Q2", reason: "Because", parent_item_id: "Q1" },
   createdOn: "2026-10-01T00:00:00Z",
@@ -57,16 +57,16 @@ describe("CurationGenreRules", () => {
     render(
       <CurationGenreRules
         itemId="Q1"
-        lists={[capitalized, canonicalParent]}
+        lists={[capitalized, parentAdditions]}
         rules={{ results: [rule], edges: [], labels: { Q1: "Rock", Q2: "Palaeo" } }}
         appliedExportOn={null}
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Parents canoniques ajoutés" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Parents canoniques ajoutés" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Parents globaux ajoutés" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Parents globaux ajoutés" })).toHaveAttribute(
       "href",
-      "/admin/curation/canonical_parent_additions",
+      "/admin/curation/global_parent_additions",
     );
     expect(within(screen.getByRole("table")).getByRole("link", { name: "Palaeo" })).toHaveAttribute(
       "href",
@@ -79,7 +79,7 @@ describe("CurationGenreRules", () => {
     render(
       <CurationGenreRules
         itemId="Q1"
-        lists={[capitalized, canonicalParent]}
+        lists={[capitalized, parentAdditions]}
         rules={{ results: [], edges: [], labels: {} }}
         appliedExportOn={null}
       />,
@@ -91,7 +91,7 @@ describe("CurationGenreRules", () => {
       within(select)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["Parents canoniques ajoutés"]);
+    ).toEqual(["Parents globaux ajoutés"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
 
@@ -104,12 +104,11 @@ describe("CurationGenreRules", () => {
     const edge = {
       uuid: "22222222-2222-4222-8222-222222222222",
       row: {
-        id: "33333333-3333-4333-8333-333333333333",
-        relation: "canonical_parent" as const,
+        decision_id: "33333333-3333-4333-8333-333333333333",
         item_id: "Q2",
-        parent_item_id: "Q1",
-        action: null,
-        exclude_other_parents: false,
+        relation: "classification",
+        target_item_id: "Q1",
+        action: "assert",
         reason: "",
       },
       createdOn: "2026-10-01T00:00:00Z",
@@ -130,7 +129,7 @@ describe("CurationGenreRules", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter une arête" }));
 
     const dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getByRole("combobox", { name: "Relation" })).toHaveValue("canonical_parent");
+    expect(dialog.getByRole("combobox", { name: "Relation" })).toHaveValue("classification");
     expect(dialog.getByRole("combobox", { name: "Genre" })).toHaveValue("Rock");
     expect(dialog.getByText("QID : Q1")).toBeInTheDocument();
   });

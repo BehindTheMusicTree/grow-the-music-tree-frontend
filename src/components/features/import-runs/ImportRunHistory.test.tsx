@@ -17,7 +17,7 @@ const RUNS: ImportRunsPage = {
   totalPages: 3,
   results: [
     { kind: "songs", importedOn: "2026-10-05T09:00:00Z", count: 50, skippedCount: 4 },
-    { kind: "canonical_tree", importedOn: "2026-10-04T09:00:00Z", count: 1200, skippedCount: null },
+    { kind: "global_tree", importedOn: "2026-10-04T09:00:00Z", count: 1200, skippedCount: null },
   ],
 };
 
@@ -34,8 +34,14 @@ describe("ImportRunHistory", () => {
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
       "5 Oct 2026, 11:00Songs504",
-      "4 Oct 2026, 11:00Canonical tree1200—",
+      "4 Oct 2026, 11:00Global tree1200—",
     ]);
+  });
+
+  it("shows a kind this build does not know as is", () => {
+    render(<ImportRunHistory runs={{ ...RUNS, results: [{ ...RUNS.results[0], kind: "labels" }] }} />);
+
+    expect(screen.getByRole("cell", { name: "labels" })).toBeInTheDocument();
   });
 
   it("keeps the kind filter when paginating", () => {

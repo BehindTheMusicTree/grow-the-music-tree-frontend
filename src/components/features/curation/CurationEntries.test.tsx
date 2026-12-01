@@ -11,7 +11,7 @@ let searchParams = new URLSearchParams();
 
 vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@behindthemusictree/app-kit/genre-tree")>()),
-  useGenreRemoteSearch: () => ({ genres: [], isError: false, settled: true, pending: false }),
+  useRemoteSearch: () => ({ results: [], isError: false, settled: true, pending: false }),
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
@@ -19,7 +19,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceMock, push: pushMock, refresh: vi.fn() }),
-  usePathname: () => "/admin/curation/canonical_parent",
+  usePathname: () => "/admin/curation/global_parent_additions",
   useSearchParams: () => searchParams,
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
@@ -33,7 +33,7 @@ vi.mock("@behindthemusictree/app-kit/transport", () => ({
 }));
 
 const list = {
-  name: "canonical_parent",
+  name: "global_parent_additions",
   keyColumns: ["item_id"],
   columns: ["item_id", "reason", "parent_item_id", "exclude_other_parents"],
   columnSpecs: [
@@ -51,7 +51,7 @@ const entry = {
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
 };
-const entries = { overallTotal: 1, page: 1, totalPages: 1, results: [entry], labels: { Q1: "Palaeo", Q2: "Rock" } };
+const entries = { overallTotal: 1, page: 1, pageSize: 50, totalPages: 1, next: null, previous: null, results: [entry], labels: { Q1: "Palaeo", Q2: "Rock" } };
 
 const renderEntries = (props: Partial<{ q: string; showQid: boolean; appliedExportOn: string | null }> = {}) =>
   render(
@@ -107,7 +107,7 @@ describe("CurationEntries", () => {
     searchParams = new URLSearchParams("page=2");
     renderEntries();
     fireEvent.click(screen.getByRole("checkbox", { name: "Afficher les QID" }));
-    expect(replaceMock).toHaveBeenCalledWith("/admin/curation/canonical_parent?page=2&qid=1");
+    expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?page=2&qid=1");
   });
 
   it("searches once typing settles, back on page 1", () => {
@@ -116,7 +116,7 @@ describe("CurationEntries", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher" }), { target: { value: " rock " } });
     expect(replaceMock).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(300));
-    expect(replaceMock).toHaveBeenCalledWith("/admin/curation/canonical_parent?qid=1&q=rock");
+    expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?qid=1&q=rock");
   });
 
   it("deletes an entry after confirmation", () => {
@@ -131,7 +131,7 @@ describe("CurationEntries", () => {
     renderEntries();
     expect(within(screen.getByRole("table")).getByRole("link", { name: "Historique de Palaeo" })).toHaveAttribute(
       "href",
-      "/admin/curation/history?list=canonical_parent&entry=11111111-1111-4111-8111-111111111111",
+      "/admin/curation/history?list=global_parent_additions&entry=11111111-1111-4111-8111-111111111111",
     );
   });
 
