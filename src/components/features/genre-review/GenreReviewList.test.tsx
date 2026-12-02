@@ -13,7 +13,17 @@ vi.mock("@behindthemusictree/app-kit/transport", () => ({
   useValidatedMutation: () => ({ mutate: mutateMock, formErrors: formErrorsMock(), isPending: false }),
 }));
 
-const listFields = { createdOn: "2026-09-30T10:00:00Z", primaryParents: [], secondaryParents: [] };
+const listFields = {
+  createdOn: "2026-09-30T10:00:00Z",
+  primaryParents: [],
+  secondaryParents: [],
+  side: null,
+  summary: null,
+  treeName: "global",
+  isUnacceptedRoot: false,
+  isUmbrella: false,
+  scene: null,
+};
 const canonical = {
   ...listFields,
   uuid: "11111111-1111-4111-8111-111111111111",

@@ -146,13 +146,14 @@ describe("RegionMapIndexSchema", () => {
   });
 
   it("ignores additional keys and keeps a kind and a relation added later", () => {
-    for (const index of [fixture, current]) {
-      const region = { ...index.regions[0], extra: 1, kind: "village", genres: [{ itemId: "Q1", relation: "future" }] };
+    // The current contract types a region by kind, so only an archive can carry a kind added later.
+    for (const [index, kind] of [[fixture, "village"], [current, "country"]] as const) {
+      const region = { ...index.regions[0], extra: 1, kind, genres: [{ itemId: "Q1", relation: "future" }] };
       const parsed = RegionMapIndexSchema.parse({ ...index, extra: 1, regions: [region] });
 
       expect(parsed).not.toHaveProperty("extra");
       expect(parsed.regions[0]).not.toHaveProperty("extra");
-      expect(parsed.regions[0]).toMatchObject({ kind: "village", genres: [{ itemId: "Q1", relation: "future" }] });
+      expect(parsed.regions[0]).toMatchObject({ kind, genres: [{ itemId: "Q1", relation: "future" }] });
     }
   });
 

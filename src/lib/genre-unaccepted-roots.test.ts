@@ -8,9 +8,16 @@ const row = {
   name: "Pala",
   wikidataId: "Q15724583",
   parent: null,
+  hasNameConflict: false,
   createdOn: "2026-09-30T10:00:00Z",
   primaryParents: [],
   secondaryParents: [],
+  side: null,
+  summary: null,
+  treeName: "global",
+  isUnacceptedRoot: false,
+  isUmbrella: false,
+  scene: null,
 };
 
 function respondWith(body: unknown, status = 200) {
@@ -37,8 +44,8 @@ describe("fetchUnacceptedRoots", () => {
     ]);
   });
 
-  it("reads a missing Wikidata ID as null", async () => {
-    respondWith([{ ...row, wikidataId: undefined }]);
+  it("reads a null Wikidata ID", async () => {
+    respondWith([{ ...row, wikidataId: null }]);
 
     await expect(fetchUnacceptedRoots()).resolves.toEqual([{ uuid: row.uuid, name: "Pala", wikidataId: null }]);
   });

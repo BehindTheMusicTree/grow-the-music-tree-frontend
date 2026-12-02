@@ -122,11 +122,8 @@ describe("GenreHistory", () => {
     expect(items[1]).toHaveTextContent("Modified by alice");
   });
 
-  it("shows dashes when the old and new values are absent", async () => {
-    const renamed: Record<string, unknown> = entry({ action: "renamed" });
-    delete renamed.oldValue;
-    delete renamed.newValue;
-    fetchMock.mockResolvedValue([renamed]);
+  it("shows dashes when the old and new values are null", async () => {
+    fetchMock.mockResolvedValue([entry({ action: "renamed" })]);
 
     renderHistory();
 
