@@ -33,6 +33,8 @@
       "inheritedOverviewItemId": null,
       "isoCode": "US",
       "kind": "country",
+      "startYear": null,
+      "endYear": null,
       "mainBbox": [
         -124.7346,
         25.1214,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useRegionGenreLexicon, useFetchGenreDetail, useArtist, useSong, useSearchQueryState, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
+import { useRegionGenreLexicon, useFetchGenreDetail, useArtist, useSong, useSearchQueryState, GenreUuidSchema, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
 import { SearchBox, useArtistSearchGroup, useGenreRemoteSearchGroup, useSongSearchGroup } from "@behindthemusictree/app-kit-ui/genre-tree";
 import { useRegionGenreIndex } from "@components/features/search/useRegionGenreIndex";
 import { usePlaceSearchGroup, useRegionGenreSearchGroup } from "@components/features/search/useRegionSearchGroups";
@@ -51,11 +51,11 @@ export default function RegionMapSearch({ index, regions, onPick, onPickArtist, 
   const { query, setQuery, isTyping, clear } = useSearchQueryState({ selectedName, onClear: onClosePanel });
   const text = isTyping ? query : "";
   const places = usePlaceSearchGroup(regions, { ready: true, isError: false }, text, useCallback((region: Region) => onPick(region.id, null), [onPick]));
-  const regionGenres = useRegionGenreSearchGroup(entries, source, text, useCallback((entry) => onPick(null, entry.genre.uuid), [onPick]));
+  const regionGenres = useRegionGenreSearchGroup(entries, source, text, useCallback((entry) => onPick(null, GenreUuidSchema.parse(entry.genre.uuid)), [onPick]));
   const otherGenres = useGenreRemoteSearchGroup(
     getGrowBackendBaseUrl,
     text,
-    (genre) => onPick(null, genre.uuid),
+    (genre) => onPick(null, GenreUuidSchema.parse(genre.uuid)),
     {
       key: "other-genres",
       label: "Other genres",

@@ -36,7 +36,7 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
       ? [
           {
             wikidataId: "Q2",
-            uuid: "uuid-q2",
+            uuid: "00000000-0000-4000-8000-0000000000a2",
             name: "Breton music",
             treeName: "regional",
             genrePlaylistUuid: null,
@@ -159,7 +159,7 @@ describe("RegionMapSearch", () => {
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: "breton" } });
     fireEvent.mouseDown(screen.getByRole("option", { name: /Breton music/ }));
-    expect(onPick).toHaveBeenCalledWith(null, "uuid-q2");
+    expect(onPick).toHaveBeenCalledWith(null, "00000000-0000-4000-8000-0000000000a2");
   });
 
   it.each([

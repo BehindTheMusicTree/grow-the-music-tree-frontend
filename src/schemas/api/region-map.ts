@@ -72,6 +72,8 @@ function isArchive(raw: unknown): boolean {
 function normalizeRegion(region: ArchiveRegion | CurrentRegion) {
   const bbox = region.bbox as [number, number, number, number] | null;
   const mainBbox = region.mainBbox as [number, number, number, number] | null | undefined;
+  // Only archived indexes carry `drillable`; the current contract derives it from `childIds`.
+  const archiveDrillable = (region as { drillable?: unknown }).drillable;
   return {
     id: region.id,
     name: region.name,
@@ -85,7 +87,7 @@ function normalizeRegion(region: ArchiveRegion | CurrentRegion) {
     mainBbox: mainBbox === undefined ? bbox : mainBbox,
     centroid: region.centroid as [number, number] | null,
     boundaryStatus: bbox === null ? ("missing" as const) : ("available" as const),
-    drillable: typeof region.drillable === "boolean" ? region.drillable : region.childIds.length > 0,
+    drillable: typeof archiveDrillable === "boolean" ? archiveDrillable : region.childIds.length > 0,
     overviewItemId: region.overviewItemId,
     // Absent from archives. The pipeline owns the inheritance rule, so it is not recomputed here.
     inheritedOverviewItemId: region.inheritedOverviewItemId ?? null,

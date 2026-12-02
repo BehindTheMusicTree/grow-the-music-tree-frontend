@@ -9,5 +9,5 @@ export async function fetchUnacceptedRoots(): Promise<UnacceptedRoot[]> {
   });
   if (!response.ok) throw new Error(`Failed to list unaccepted roots: ${response.status}`);
   const roots = zV1GenresUnacceptedRootsListResponse.parse(await response.json());
-  return roots.map(({ uuid, name, wikidataId }) => ({ uuid, name, wikidataId: wikidataId ?? null }));
+  return roots.map(({ uuid, name, wikidataId }) => ({ uuid, name, wikidataId }));
 }

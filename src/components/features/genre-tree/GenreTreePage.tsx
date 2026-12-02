@@ -260,7 +260,7 @@ function GrowSearchGroups({ query, focused, children, onSelectGenre }: GenreSear
     useCallback((region: Region) => router.push(mapRegionHref(region.id)), [router]),
   );
   const regionGenreGroup = useGenreRemoteSearchGroup(getBackendBaseUrl, query,
-    (genre) => onSelectGenre(genre.uuid),
+    (genre) => onSelectGenre(GenreUuidSchema.parse(genre.uuid)),
     { key: "regional-genres", treeName: "regional", label: "Regional genres", enabled: focused },
   );
   const extraSearchGroups = useMemo(

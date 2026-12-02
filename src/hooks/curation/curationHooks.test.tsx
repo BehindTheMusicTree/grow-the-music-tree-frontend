@@ -43,16 +43,18 @@ const genreDetailed = (uuid: string, parent: { uuid: string; name: string } | nu
   uuid,
   name: "Folk",
   wikidataId: null,
+  summary: null,
   parent,
   ascendants: [],
   root: { uuid: parent?.uuid ?? uuid, name: parent?.name ?? "Folk", wikidataId: null },
   children: [],
-  criteriaPlaylist: { uuid: makeGenreUuid("p1"), name: "Folk", genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: {} },
+  criteriaPlaylist: { uuid: makeGenreUuid("p1"), name: "Folk", genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 0 } },
   tracksCount: 0,
   side: null,
   essentialSongs: [],
   createdOn: "2026-01-01T00:00:00Z",
-  catalogue: {},
+  updatedOn: null,
+  catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 0 } },
 });
 
 async function run<T extends { mutate: (input: never) => void }>(hook: { current: T }, input: unknown) {
