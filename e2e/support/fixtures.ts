@@ -48,13 +48,25 @@ export type GenreKey = "rock" | "punk" | "jazz" | "pop";
 const wikidata = { rock: "Q11399", punk: "Q3071", jazz: "Q8341", pop: "Q37073" } as const;
 
 const criteria = (key: GenreKey) => ({ uuid: ids[key], name: names[key], wikidataId: wikidata[key] });
+const fullCriteria = (key: GenreKey) => ({
+  ...criteria(key),
+  parent: null,
+  createdOn: NOW,
+  side: null,
+  treeName: "global",
+  primaryParents: [],
+  secondaryParents: [],
+});
 const playlistRef = (key: GenreKey) => ({ uuid: ids[`${key}Playlist`], name: names[key] });
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
 const catalogue = counts;
 
 const treePlaylist = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
   ...playlistRef(key),
-  criteria: criteria(key),
+  criteria: fullCriteria(key),
+  isUmbrella: false,
+  scene: null,
+  songsCount: 1,
   parent: parent ? playlistRef(parent) : null,
   root: playlistRef(root),
   tracksCount: 1,
@@ -67,6 +79,8 @@ const treePlaylist = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz
 
 const genreDetail = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
   ...criteria(key),
+  side: null,
+  createdOn: NOW,
   summary: `${names[key]} summary.`,
   parent: parent ? criteria(parent) : null,
   ascendants: parent ? [{ ascendant: criteria(parent), degree: 1 }] : [],
@@ -88,7 +102,7 @@ export const genreDetails = {
   [ids.pop]: ReferenceGenreDetailedSchema.parse(genreDetail("pop", null, "pop")),
 };
 
-export const tree = ReferenceGenrePlaylistSchema.array().parse([
+export const tree = ReferenceGenrePlaylistSchema.parse([
   treePlaylist("rock", null, "rock"),
   treePlaylist("punk", "rock", "rock"),
   treePlaylist("jazz", null, "jazz"),
@@ -133,7 +147,7 @@ export const lexicon = zRegionMapGenresResponse.parse([
     wikidataId: wikidata.punk,
     uuid: ids.punk,
     name: names.punk,
-    treeName: "canonical",
+    treeName: "global",
     genrePlaylistUuid: ids.punkPlaylist,
     isUmbrella: false,
     viewsCount: 1,
