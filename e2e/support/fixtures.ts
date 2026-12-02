@@ -1,10 +1,10 @@
+import { zRegionMapGenresResponse } from "@behindthemusictree/grow-api";
 import {
   ArtistDetailedSchema,
   ArtistGenreCountSchema,
   CriteriaOverviewSchema,
   ReferenceGenreDetailedSchema,
   ReferenceGenrePlaylistSchema,
-  RegionGenreLexiconSchema,
   SongDetailedSchema,
 } from "@behindthemusictree/app-kit/genre-tree";
 import { RegionMapIndexSchema } from "../../src/schemas/api/region-map";
@@ -128,7 +128,7 @@ export const song = SongDetailedSchema.parse({
   musicbrainzRecordingId: null,
 });
 
-export const lexicon = RegionGenreLexiconSchema.parse([
+export const lexicon = zRegionMapGenresResponse.parse([
   {
     wikidataId: wikidata.punk,
     uuid: ids.punk,

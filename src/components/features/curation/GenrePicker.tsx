@@ -2,9 +2,9 @@
 
 import { useId, useState } from "react";
 import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/app-kit/transport";
+import { zV1GenresSearchListResponse } from "@behindthemusictree/grow-api";
 import {
   genreEndpoints,
-  GenreSearchResultsSchema,
   useRemoteSearch,
   type GenreUuid,
 } from "@behindthemusictree/app-kit/genre-tree";
@@ -50,7 +50,7 @@ export default function GenrePicker({
     queryKey: (q) => ["curationGenreSearch", q],
     endpoint: genreEndpoints.search(),
     params: (q) => ({ q, treeName: "global", limit: GENRE_LIMIT }),
-    schema: GenreSearchResultsSchema,
+    schema: zV1GenresSearchListResponse,
     context: "GenrePicker",
     text: enabled && !catalog ? text.trim() : "",
   });
