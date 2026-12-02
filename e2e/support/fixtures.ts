@@ -1,13 +1,26 @@
-import { zRegionMapGenresResponse } from "@behindthemusictree/grow-api";
+import {
+  zRegionMapGenresResponse,
+  zV1ArtistsGenreCountsListResponse,
+  zV1ArtistsRetrieveResponse,
+  zV1GenresOverviewRetrieveResponse,
+  zV1LibrarySongsRetrieveResponse,
+} from "@behindthemusictree/grow-api";
 import {
   ArtistDetailedSchema,
-  ArtistGenreCountSchema,
-  CriteriaOverviewSchema,
   ReferenceGenreDetailedSchema,
   ReferenceGenrePlaylistSchema,
   SongDetailedSchema,
 } from "@behindthemusictree/app-kit/genre-tree";
 import { RegionMapIndexSchema } from "../../src/schemas/api/region-map";
+
+/**
+ * Validates a fixture against the grow-api response schema the app parses it with, and serves it raw: parsed output is
+ * not valid input, and a UI-shape schema accepts payloads the app rejects.
+ */
+const wire = <T>(schema: { parse: (input: unknown) => unknown }, input: T): T => {
+  schema.parse(input);
+  return input;
+};
 
 /**
  * Frozen API world for the browser journeys. Each payload is parsed with the schema the app parses it with, so a
@@ -96,20 +109,22 @@ const genreDetail = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz"
 const artistRef = { uuid: ids.artist, name: names.artist };
 
 export const genreDetails = {
-  [ids.rock]: ReferenceGenreDetailedSchema.parse(genreDetail("rock", null, "rock")),
-  [ids.punk]: ReferenceGenreDetailedSchema.parse(genreDetail("punk", "rock", "rock")),
-  [ids.jazz]: ReferenceGenreDetailedSchema.parse(genreDetail("jazz", null, "jazz")),
-  [ids.pop]: ReferenceGenreDetailedSchema.parse(genreDetail("pop", null, "pop")),
+  [ids.rock]: wire(ReferenceGenreDetailedSchema, genreDetail("rock", null, "rock")),
+  [ids.punk]: wire(ReferenceGenreDetailedSchema, genreDetail("punk", "rock", "rock")),
+  [ids.jazz]: wire(ReferenceGenreDetailedSchema, genreDetail("jazz", null, "jazz")),
+  [ids.pop]: wire(ReferenceGenreDetailedSchema, genreDetail("pop", null, "pop")),
 };
 
-export const tree = ReferenceGenrePlaylistSchema.parse([
+// Served raw: the app parses the wire payload itself, and the parsed output no longer satisfies the schema.
+export const tree = [
   treePlaylist("rock", null, "rock"),
   treePlaylist("punk", "rock", "rock"),
   treePlaylist("jazz", null, "jazz"),
   treePlaylist("pop", null, "pop"),
-]);
+];
+ReferenceGenrePlaylistSchema.parse(tree);
 
-export const artist = ArtistDetailedSchema.parse({
+export const artist = wire(zV1ArtistsRetrieveResponse, {
   ...artistRef,
   musicbrainzArtistId: null,
   type: "group",
@@ -125,22 +140,42 @@ export const artist = ArtistDetailedSchema.parse({
   playableTracksCount: 1,
   image: null,
   origin: { name: "Paris", kind: "City", source: "begin_area", wikidataId: "Q90", longitude: 2.35, latitude: 48.85, regionId: "FR" },
+  createdOn: NOW,
+  updatedOn: NOW,
 });
+ArtistDetailedSchema.parse(artist);
 
-export const artistGenreCounts = ArtistGenreCountSchema.array().parse([
+export const artistGenreCounts = wire(zV1ArtistsGenreCountsListResponse, [
   { ...counts, catalogue, genrePlaylist: ids.punkPlaylist, songsCount: 1, tracksCount: 1 },
 ]);
 
-export const song = SongDetailedSchema.parse({
+export const song = wire(zV1LibrarySongsRetrieveResponse, {
   uuid: ids.song,
+  relativeUrl: `/library/songs/${ids.song}/`,
   title: names.song,
-  artists: [artistRef],
+  artists: [{ ...artistRef, isSpecialPurpose: false }],
+  album: null,
+  trackNumber: null,
   genre: criteria("punk"),
+  rating: null,
+  language: null,
+  playlists: [],
   playCount: 0,
-  createdOn: NOW,
-  youtubeVideo: { id: "dQw4w9WgXcQ", unplayableReason: null },
+  youtubeVideo: {
+    id: "dQw4w9WgXcQ",
+    unplayableReason: null,
+    viewCount: null,
+    availability: { status: "eligible", reason: null, country: null },
+  },
+  youtubeVideoId: "dQw4w9WgXcQ",
   musicbrainzRecordingId: null,
+  youtubeUnplayableReason: null,
+  createdOn: NOW,
+  updatedOn: NOW,
+  firstReleaseYear: null,
+  essentialGenres: [],
 });
+SongDetailedSchema.parse(song);
 
 export const lexicon = zRegionMapGenresResponse.parse([
   {
@@ -158,6 +193,8 @@ const france = {
   id: "FR",
   name: names.region,
   kind: "country",
+  startYear: null,
+  endYear: null,
   parentId: "world",
   childIds: [],
   zoneIds: [],
@@ -167,25 +204,30 @@ const france = {
   drillable: false,
   overviewItemId: null,
   inheritedOverviewItemId: null,
-  genres: [{ itemId: wikidata.punk, rule: "origin", relation: "canonical" }],
+  genres: [{ itemId: wikidata.punk, rule: "origin", relation: "global" }],
   songCount: 1,
   genreCount: 1,
 };
 
-export const regionIndex = RegionMapIndexSchema.parse({
+/** Served as is: the app parses it itself, so it must be the wire payload, not the parser's normalized output. */
+export const regionIndex = {
   regions: [france],
   tileset: ids.tileset,
   worldChildIds: ["FR"],
   worldZoneIds: [],
-});
+};
+RegionMapIndexSchema.parse(regionIndex);
 
 export const genreOverview = (key: GenreKey) =>
-  CriteriaOverviewSchema.parse({
+  wire(zV1GenresOverviewRetrieveResponse, {
     uuid: ids[key],
     name: names[key],
     summary: `${names[key]} summary.`,
     description: null,
     summarySourceUrl: null,
+    side: null,
+    image: null,
+    essentialSongs: [],
   });
 
 export const artistSongsPage = {
