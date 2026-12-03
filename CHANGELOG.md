@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `AGENTS.md`: `src/components/ui/` is a local folder, unrelated to the `@behindthemusictree/ui` package.
 - Depend on `@behindthemusictree/grow-api` `0.1.0-next.13` and `@behindthemusictree/app-kit` / `app-kit-ui` `44.0.2`: reference reads follow the generated contract, so the `canonical` scope is `global`, country regions carry `startYear` / `endYear`, and a current region map rejects a region kind the contract does not list (archives still accept one) (#647, #648).
 - Curation review: show the `redirect_self_edge` reason (a merge that points a rule onto its own item) with its own label, now decided by the API instead of inferred from the target (#634).
 - Recover artists from an eligible historical Gold run in the admin history.
