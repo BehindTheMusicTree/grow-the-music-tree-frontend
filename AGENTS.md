@@ -67,6 +67,7 @@ Git workflow, PRs, releases, versioning: read `CONTRIBUTING.md`, `docs/VERSIONIN
 - **Versioning**: prepare `package.json` and `CHANGELOG.md` on `release/*` or
   `hotfix/*` without creating a tag. After the PR merges into `main`, the shared
   release workflow creates the matching immutable tag. See `docs/VERSIONING.md`.
+- **`src/components/ui/`** is a local folder, unrelated to the `@behindthemusictree/ui` package.
 - **Styling**: Tailwind utility classes only. No `.module.css` files, no inline
   styles. Class order: Layout → Typography → Visual → Interactive → States (see
   `docs/STYLE_GUIDE.md`).
