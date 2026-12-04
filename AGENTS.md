@@ -74,8 +74,6 @@ Git workflow, PRs, releases, versioning: read `CONTRIBUTING.md`, `docs/VERSIONIN
 - **Testing**: prefer `getByRole` > `getByLabelText` > `getByText` > `getByTestId`;
   never `document.querySelector`. Vitest unit/component tests run *without* React
   Strict Mode — don't wrap in `<StrictMode>`.
-- **PR descriptions**: draft in `.pr-descriptions/<branch-name>.md` (git-ignored,
-  never commit it) before pasting into the GitHub UI — see CONTRIBUTING.md §6.2.
 - **Comments**: only when the *why* is non-obvious — no placeholder comments
   (`// changed`, `// fix`, `// temp`, etc.).
 - **Env vars**: only `NEXT_PUBLIC_*`-prefixed vars are exposed to the browser.
