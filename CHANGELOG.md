@@ -96,6 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Selected countries and subdivisions stand out in emerald on the region map, even when they have no songs.
+
 - The region map frames nested zones by their member regions and recognizes countries reached through a subzone.
 
 - Browser journeys (Playwright) serve the current Grow API payloads again: since app-kit 44 the app rejected the frozen stubs, which failed 23 of 28 journeys.

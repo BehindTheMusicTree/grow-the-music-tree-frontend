@@ -13,7 +13,9 @@ export const REGION_HIT_LAYER = "region-hit";
 export const REGION_BACKDROP_LAYER = "region-backdrop";
 export const REGION_FILL_LAYER = "region-fill";
 export const REGION_LINE_LAYER = "region-line";
+export const REGION_SELECTED_FILL_LAYER = "region-selected-fill";
 export const REGION_SELECTED_LAYER = "region-selected-line";
+const REGION_SELECTED_FILL = "#10b981";
 export const REGION_GENRE_LAYER = "region-genre-line";
 export const REGION_LABEL_LAYER = "region-labels";
 export const ZONE_FILL_LAYER = "zone-fill";
@@ -185,40 +187,16 @@ export function boundsOf(list: readonly Region[], regions: ReadonlyMap<string, R
 export const regionBounds = (region: Region | undefined, regions: ReadonlyMap<string, Region>): LngLatBoundsLike =>
   region ? boundsOf([region], regions) : WORLD_BOUNDS;
 
-/**
- * What keeps its colours while a selection is in focus: an admin region and its subdivisions, nothing for a zone (its
- * own outline is filled instead). `null` when nothing is in focus: no selection, or a city, too small to spotlight.
- */
-const descendantsByRegions = new WeakMap<ReadonlyMap<string, Region>, Map<string, Set<string>>>();
-
-export function focusIds(selectedId: string | null, regions: ReadonlyMap<string, Region>): Set<string> | null {
-  const selected = selectedId === null ? undefined : regions.get(selectedId);
-  if (!selected || selected.kind === "city" || selected.boundaryStatus === "missing") return null;
-  if (selected.kind === "zone") return new Set();
-  let descendants = descendantsByRegions.get(regions);
-  if (!descendants) {
-    descendants = new Map();
-    for (const region of Array.from(regions.values())) {
-      if (!isAdmin(region)) continue;
-      for (const ancestor of ancestry(region, regions)) {
-        let ids = descendants.get(ancestor.id);
-        if (!ids) descendants.set(ancestor.id, ids = new Set());
-        ids.add(region.id);
-      }
-    }
-    descendantsByRegions.set(regions, descendants);
-  }
-  return new Set(descendants.get(selected.id));
+export function selectedFillId(region: Region | undefined, hiddenIds: readonly string[] = []): string | null {
+  return region && isAdmin(region) && region.boundaryStatus !== "missing" && !hiddenIds.includes(region.id)
+    ? region.id
+    : null;
 }
 
-/** The colours outside the focus lose their hue but keep their lightness, so the rest of the map recedes to greys. */
-export function greyed(
-  colors: ReadonlyMap<string, string>,
-  keep: ReadonlySet<string> = new Set(),
-): Map<string, string> {
+/** Drop hue but keep lightness so the map recedes behind the selected geometry. */
+export function greyed(colors: ReadonlyMap<string, string>): Map<string, string> {
   return new Map(
     Array.from(colors, ([id, color]) => {
-      if (keep.has(id)) return [id, color];
       const grey = hcl(color);
       grey.c = 0;
       return [id, grey.formatHex()];
@@ -360,6 +338,7 @@ type StyleOptions = {
   zoneId: string | null;
   supranationalIds: readonly string[];
   selectedId: string | null;
+  selectedFillId: string | null;
   colors: ReadonlyMap<string, string>;
   backdrop: ReadonlyMap<string, string>;
   zoneFill: string | null;
@@ -373,6 +352,7 @@ export function buildStyle({
   zoneId,
   supranationalIds,
   selectedId,
+  selectedFillId,
   colors,
   backdrop,
   zoneFill,
@@ -429,6 +409,15 @@ export function buildStyle({
         filter: visibility[REGION_FILL_LAYER],
         layout: { "fill-sort-key": depth },
         paint: { "fill-color": fillColorExpression(colors) },
+      },
+      {
+        // Cover the whole selection even past its zoom band, above subdivision fills but below borders.
+        id: REGION_SELECTED_FILL_LAYER,
+        type: "fill",
+        source: TILES_SOURCE,
+        "source-layer": REGIONS_SOURCE_LAYER,
+        filter: idFilter(selectedFillId),
+        paint: { "fill-color": REGION_SELECTED_FILL },
       },
       {
         // Drawn from the zone's own outline, so only its share of a country is lit.
