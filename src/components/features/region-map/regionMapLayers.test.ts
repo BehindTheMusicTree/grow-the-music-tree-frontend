@@ -3,7 +3,7 @@ import fixture from "@schemas/api/region-map.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
 import {
   ancestry,
-  focusIds,
+  selectedFillId,
   greyed,
   backdropColors,
   backdropFilter,
@@ -101,34 +101,18 @@ describe("greyed", () => {
   });
 });
 
-describe("focusIds", () => {
-  it("does not let a caller mutate the cached focus set", () => {
-    focusIds("Q142", regions)!.clear();
-    expect(focusIds("Q142", regions)).toEqual(new Set(["Q142", "Q12130"]));
-    expect(focusIds("Q12130", regions)).toEqual(new Set(["Q12130"]));
-    const replacement = new Map(regions);
-    replacement.delete("Q12130");
-    expect(focusIds("Q142", replacement)).toEqual(new Set(["Q142"]));
+describe("selectedFillId", () => {
+  it("selects a country or subdivision even when it has no songs", () => {
+    expect(selectedFillId({ ...france, songCount: 0 }, [])).toBe(france.id);
+    expect(selectedFillId({ ...brittany, songCount: 0 }, [])).toBe(brittany.id);
   });
 
-  it("keeps an admin region and its subdivisions, nothing for a zone, no focus for a city or none", () => {
-    expect(focusIds(null, regions)).toBeNull();
-    expect(focusIds("Q142", regions)).toEqual(new Set(["Q142", "Q12130"]));
-    expect(focusIds("Q12130", regions)).toEqual(new Set(["Q12130"]));
-    expect(focusIds("Q236626", regions)).toEqual(new Set());
-    const city = { ...brittany, id: "Q90", kind: "city" as const };
-    expect(focusIds("Q90", new Map(regions).set("Q90", city))).toBeNull();
-  });
-
-  it("leaves the kept colours untouched", () => {
-    const colors = new Map([
-      ["Q142", "#41b6c4"],
-      ["Q183", "#41b6c4"],
-    ]);
-    const shown = greyed(colors, new Set(["Q142"]));
-
-    expect(shown.get("Q142")).toBe("#41b6c4");
-    expect(shown.get("Q183")).not.toBe("#41b6c4");
+  it("does not fill zones, cities, unselected, hidden or unmapped regions", () => {
+    expect(selectedFillId(regions.get("Q236626"), [])).toBeNull();
+    expect(selectedFillId({ ...brittany, kind: "city" }, [])).toBeNull();
+    expect(selectedFillId(undefined, [])).toBeNull();
+    expect(selectedFillId(france, [france.id])).toBeNull();
+    expect(selectedFillId({ ...france, boundaryStatus: "missing" }, [])).toBeNull();
   });
 });
 
@@ -291,6 +275,7 @@ describe("buildStyle", () => {
       zoneId: null,
       supranationalIds: [],
       selectedId: null,
+      selectedFillId: null,
       colors: new Map([["Q12130", "#123456"]]),
       backdrop: new Map([["Q142", "#abcdef"]]),
       zoneFill: null,
@@ -353,6 +338,7 @@ describe("buildStyle", () => {
       "region-hit",
       "region-backdrop",
       "region-fill",
+      "region-selected-fill",
       "zone-fill",
       "rivers",
       "region-line",

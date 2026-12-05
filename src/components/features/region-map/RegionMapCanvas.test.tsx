@@ -518,19 +518,32 @@ describe("RegionMapCanvas", () => {
     expect(onRegionClick).toHaveBeenCalledWith(expect.objectContaining({ id: "Q236626" }));
   });
 
-  it("outlines the selected region and enlarges a selected city", async () => {
+  it("fills and outlines the selected region, restoring the palette on deselection", async () => {
     const { rerender } = mount();
     const map = fakeMap();
     await act(() => map.emit("load"));
+    const fillPaint = () => map.calls.setPaintProperty.findLast(([layer, property]) =>
+      layer === "region-fill" && property === "fill-color",
+    );
+    const originalPaint = fillPaint();
+    expect(originalPaint).toBeDefined();
 
     rerender({ selectedId: "Q183" });
 
+    expect(map.calls.setFilter).toContainEqual(["region-selected-fill", ["==", ["get", "id"], "Q183"]]);
     expect(map.calls.setFilter).toContainEqual(["region-selected-line", ["==", ["get", "id"], "Q183"]]);
+    expect(fillPaint()).not.toEqual(originalPaint);
     expect(map.calls.setPaintProperty).toContainEqual([
       "cities",
       "circle-radius",
       ["case", ["==", ["get", "id"], "Q183"], 6, 4],
     ]);
+
+    rerender({ selectedId: null });
+
+    expect(map.calls.setFilter.findLast(([layer]) => layer === "region-selected-fill"))
+      .toEqual(["region-selected-fill", ["==", ["get", "id"], ""]]);
+    expect(fillPaint()).toEqual(originalPaint);
   });
 
   it("paints the backdrop of regions with songs once loaded", async () => {

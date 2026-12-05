@@ -30,6 +30,7 @@ import {
   REGION_FILL_LAYER,
   REGION_HIT_LAYER,
   REGION_LABEL_LAYER,
+  REGION_SELECTED_FILL_LAYER,
   REGION_SELECTED_LAYER,
   REGIONS_SOURCE_LAYER,
   boundsOf,
@@ -47,7 +48,7 @@ import {
   ZONE_SUPRA_SELECTED_LAYER,
   regionVisibilityFilters,
   zoneFilters,
-  focusIds,
+  selectedFillId,
   greyed,
   zoneColor,
   supranationalZoneIds,
@@ -184,15 +185,17 @@ export default function RegionMapCanvas({
   });
 
   const depth = useMemo(() => depthColors(regions), [regions]);
-  const focused = useMemo(() => focusIds(selectedId, regions), [selectedId, regions]);
-  const colors = useMemo(() => (focused === null ? depth : greyed(depth, focused)), [focused, depth]);
+  const selected = selectedId === null ? undefined : regions.get(selectedId);
+  const fillId = selectedFillId(selected, hiddenIds);
+  const dimmed = fillId !== null || (selected?.kind === "zone" && selected.boundaryStatus !== "missing");
+  const colors = useMemo(() => (dimmed ? greyed(depth) : depth), [dimmed, depth]);
   const supranationalIds = useMemo(() => supranationalZoneIds(regions), [regions]);
   const supranationalRef = useRef(supranationalIds);
   supranationalRef.current = supranationalIds;
   const colorsRef = useRef(colors);
   colorsRef.current = colors;
   const lit = useMemo(() => backdropColors(regions), [regions]);
-  const backdrop = useMemo(() => (focused === null ? lit : greyed(lit, focused)), [focused, lit]);
+  const backdrop = useMemo(() => (dimmed ? greyed(lit) : lit), [dimmed, lit]);
   const backdropRef = useRef(backdrop);
   backdropRef.current = backdrop;
 
@@ -220,6 +223,7 @@ export default function RegionMapCanvas({
           zoneId: initialZone,
           supranationalIds: supranationalRef.current,
           selectedId: initialSelected,
+          selectedFillId: selectedFillId(initialSelected === null ? undefined : regionsRef.current.get(initialSelected), hiddenIdsRef.current),
           colors: colorsRef.current,
           backdrop: backdropRef.current,
           zoneFill: zoneColor(initialZone, regionsRef.current),
@@ -371,9 +375,10 @@ export default function RegionMapCanvas({
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
+    map.setFilter(REGION_SELECTED_FILL_LAYER, idFilter(fillId));
     map.setFilter(REGION_SELECTED_LAYER, idFilter(selectedId));
     map.setPaintProperty(CITY_LAYER, "circle-radius", cityRadius(selectedId));
-  }, [ready, selectedId]);
+  }, [ready, selectedId, fillId]);
 
   useEffect(() => {
     const map = mapRef.current;
