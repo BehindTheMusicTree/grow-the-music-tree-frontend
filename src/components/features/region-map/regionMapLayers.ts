@@ -133,16 +133,24 @@ export function homeCenter(country: string | null, regions: ReadonlyMap<string, 
 
 type Bbox = NonNullable<Region["mainBbox"]>;
 
+function* zoneMembers(zone: Region, regions: ReadonlyMap<string, Region>): Generator<Region> {
+  const seen = new Set([zone.id]);
+  const pending = [...zone.childIds];
+  while (pending.length > 0) {
+    const id = pending.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const child = regions.get(id);
+    if (child?.kind === "zone") pending.push(...child.childIds);
+    else if (child) yield child;
+  }
+}
+
 /** The boxes to frame for a region: a zone's members (its own box spans the antimeridian through overseas members). */
 export function regionBoxes(region: Region, regions: ReadonlyMap<string, Region>): Bbox[] {
   if (region.mainBbox === null) return [];
   const members =
-    region.kind === "zone"
-      ? region.childIds.flatMap((id) => {
-          const box = regions.get(id)?.mainBbox;
-          return box ? [box] : [];
-        })
-      : [];
+    region.kind === "zone" ? Array.from(zoneMembers(region, regions)).flatMap(({ mainBbox }) => (mainBbox ? [mainBbox] : [])) : [];
   return members.length > 0 ? members : [region.mainBbox];
 }
 
@@ -283,7 +291,7 @@ export const zoneLineFilter = (zoneId: string | null): ExpressionSpecification =
 /** Zones spanning several countries: their outline is only drawn while hovered or selected. */
 export const supranationalZoneIds = (regions: ReadonlyMap<string, Region>): string[] =>
   Array.from(regions.values())
-    .filter((r) => r.kind === "zone" && r.childIds.some((id) => regions.get(id)?.kind === "country"))
+    .filter((r) => r.kind === "zone" && Array.from(zoneMembers(r, regions)).some((member) => member.kind === "country"))
     .map((r) => r.id);
 
 const isSupranational = (ids: readonly string[]): ExpressionSpecification => [

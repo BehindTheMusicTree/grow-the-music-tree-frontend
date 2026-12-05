@@ -195,6 +195,19 @@ describe("regionBounds", () => {
       [15, 55],
     ]);
   });
+
+  it("frames a zone by the admin members reached through nested and overlapping zones", () => {
+    const zone: Region = { ...regions.get("Q236626")!, childIds: ["west", "east"], mainBbox: [-180, -90, 180, 90] };
+    const west: Region = { ...zone, id: "west", childIds: ["Q142", "east"] };
+    const east: Region = { ...zone, id: "east", childIds: ["Q142", "Q183"] };
+    const germany: Region = { ...regions.get("Q183")!, mainBbox: [6, 47, 15, 55] };
+    const withMembers = new Map(regions).set("west", west).set("east", east).set("Q183", germany);
+
+    expect(regionBounds(zone, withMembers)).toEqual([
+      [-5, 42],
+      [15, 55],
+    ]);
+  });
 });
 
 describe("boundsOf", () => {
@@ -417,6 +430,14 @@ describe("buildStyle", () => {
 
     expect(supranationalZoneIds(withCountry)).toContain(zone.id);
     expect(supranationalZoneIds(new Map(regions).set(zone.id, { ...zone, childIds: [] }))).not.toContain(zone.id);
+  });
+
+  it("classifies a zone with a country reached through a subzone as supranational", () => {
+    const zone = regions.get("Q236626")!;
+    const subzone = { ...zone, id: "subzone", childIds: ["Q142"] };
+    const withSubzone = new Map(regions).set(zone.id, { ...zone, childIds: [subzone.id] }).set(subzone.id, subzone);
+
+    expect(supranationalZoneIds(withSubzone)).toEqual(expect.arrayContaining([zone.id, subzone.id]));
   });
 
   it("reveals cities and rivers from their Natural Earth min_zoom", () => {
