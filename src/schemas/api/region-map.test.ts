@@ -104,6 +104,7 @@ describe("RegionMapIndexSchema", () => {
 
     expect(parsed.regions[0].genres.map((genre) => genre.relation)).toEqual(["regional", "global", "tradition"]);
     expect(parsed.regions.every((region) => region.inheritedOverviewItemId === null)).toBe(true);
+    expect(parsed.regions.some((region) => region.isFormerState)).toBe(false);
     expect(parsed.regions.map((region) => region.drillable)).toEqual(prodArchive.regions.map((region) => region.drillable));
     expect(Object.keys(parsed.regions[0]).sort()).toEqual(Object.keys(RegionMapIndexSchema.parse(current).regions[0]).sort());
   });

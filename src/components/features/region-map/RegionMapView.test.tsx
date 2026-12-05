@@ -2,6 +2,7 @@ import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import current from "@schemas/api/region-map.current.fixture.json";
 import fixture from "@schemas/api/region-map.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
 import RegionMapView from "./RegionMapView";
@@ -146,6 +147,34 @@ afterEach(() => {
 
 describe("RegionMapView", () => {
   beforeEach(() => useIsAdminMock.mockReturnValue(false));
+
+  it("keeps former countries out of the present-day map and ignores a deep link to one", async () => {
+    const country = current.regions.find((region) => region.kind === "country")!;
+    const zone = current.regions.find((region) => region.kind === "zone")!;
+    const former = { id: "Q15180", name: "Former state", startYear: 1922, endYear: 1991 };
+    data = RegionMapIndexSchema.parse({
+      ...current,
+      worldChildIds: [...current.worldChildIds, former.id],
+      regions: [
+        ...current.regions.map((region) => region === country ? {
+          ...country,
+          members: [former, { id: country.id, name: country.name, startYear: 1991, endYear: null }],
+        } : region),
+        { ...country, ...former, childIds: [], zoneIds: [] },
+      ],
+    });
+    setSearch(`region=${former.id}&artist=artist-1`);
+    render(<RegionMapView />);
+    await flushNavigation();
+
+    expect(screen.queryByRole("button", { name: `click ${former.id}` })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `click ${country.id}` })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `click ${zone.id}` })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: `Panel ${former.name}` })).not.toBeInTheDocument();
+    expect(lastProps.focus).toBeNull();
+    expect(lastProps.selectedId).toBeNull();
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/map?artist=artist-1");
+  });
 
   it("shows the genre history (Modifications) to admins only", () => {
     setSearch(`genre=${makeGenreUuid("regional")}`);

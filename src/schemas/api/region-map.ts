@@ -78,6 +78,8 @@ function normalizeRegion(region: ArchiveRegion | CurrentRegion) {
     id: region.id,
     name: region.name,
     kind: knownOrFallback(region.kind, REGION_KINDS, region.kind) as RegionKind,
+    // A lineage head's dates include predecessors. Only standalone dated countries are former states.
+    isFormerState: region.kind === "country" && region.members === undefined && typeof region.endYear === "number" && Number.isInteger(region.endYear),
     parentId: region.parentId,
     isoCode: region.isoCode,
     childIds: region.childIds,

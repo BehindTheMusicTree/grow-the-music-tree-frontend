@@ -184,6 +184,29 @@ describe("RegionMapCanvas", () => {
     expect(hoisted.addProtocol).toHaveBeenCalledWith("pmtiles", expect.any(Function));
   });
 
+  it("excludes former states from fills, borders, labels and hit areas even after an index refresh", async () => {
+    const { rerender } = mount({ hiddenIds: ["Q15180"] });
+    const map = fakeMap();
+    const blocked = (id: string) => ["!", ["in", ["get", "id"], ["literal", [id]]]];
+    const layers = ["region-fill", "region-line", "region-labels", "region-hit"];
+    expect(map.options).toMatchObject({
+      style: {
+        layers: expect.arrayContaining(layers.map((id) => expect.objectContaining({
+          id, filter: ["all", expect.any(Array), blocked("Q15180")],
+        }))),
+      },
+    });
+
+    await act(() => map.emit("load"));
+    rerender({ hiddenIds: ["Q34266"] });
+    for (const id of layers) {
+      expect(map.calls.setFilter.filter(([layer]) => layer === id).at(-1)).toEqual([
+        id, ["all", expect.any(Array), blocked("Q34266")],
+      ]);
+    }
+    expect(fakeMap()).toBe(map);
+  });
+
   it("adds the starfield on top, then the moon, the sun and the night shade, once the style has loaded, not before", async () => {
     mount();
     const map = fakeMap();

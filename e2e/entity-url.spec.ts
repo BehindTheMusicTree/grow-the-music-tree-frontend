@@ -17,6 +17,17 @@ const toMap = (page: Page) => page.getByRole("link", { name: "Region map" }).cli
 const toTree = (page: Page) => page.getByRole("link", { name: "GrowTheMusicTree home" }).click();
 const param = (page: Page, key: string) => new URL(page.url()).searchParams.get(key);
 
+test("a former-state link preserves the other map selections without adding history", async ({ page }) => {
+  await page.goto("/");
+  await page.goto(`/map?region=${ids.formerState}&artist=${ids.artist}&at=2,46,3`);
+  await expect(page).toHaveURL((url) => !url.searchParams.has("region"));
+  await expectState(page, { title: names.artist, panel: names.artist });
+  expect(param(page, "at")).toBe("2,46,3");
+  expect(param(page, "artist")).toBe(ids.artist);
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+});
+
 test("the map button toggles night shading without navigation and remembers it across views", async ({ page }) => {
   await page.goto(`/?genre=${ids.punk}`);
   await expectState(page, { title: APP_TITLE, panel: names.punk });
