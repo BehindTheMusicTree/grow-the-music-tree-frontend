@@ -179,6 +179,7 @@ SongDetailedSchema.parse(song);
 
 export const lexicon = zRegionMapGenresResponse.parse([
   {
+    itemId: wikidata.punk,
     wikidataId: wikidata.punk,
     uuid: ids.punk,
     name: names.punk,
