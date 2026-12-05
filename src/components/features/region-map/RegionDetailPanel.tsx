@@ -1,12 +1,12 @@
 "use client";
 
-import { useGenreByWikidataId } from "@behindthemusictree/app-kit/genre-tree";
 import { GenreDetailPanel } from "@behindthemusictree/app-kit-ui/genre-tree";
 import { ActionBand, ActionButton, Button, DetailPanel, FieldList, PanelBleed } from "@behindthemusictree/ui";
 import { ZoomIn } from "lucide-react";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
 import type { Region } from "@schemas/api/region-map";
+import { useRegionLexiconEntry } from "./useRegionLexiconEntry";
 import { useRegionOverview } from "./useRegionOverview";
 
 type Props = {
@@ -98,7 +98,7 @@ function BoundaryNote({ name }: { name: string }) {
 }
 
 function RegionGenreChoice({ itemId, onSelect }: { itemId: string; onSelect: (uuid: string) => void }) {
-  const genre = useGenreByWikidataId(itemId, "reference", getGrowBackendBaseUrl);
+  const genre = useRegionLexiconEntry(itemId);
   if (genre.isError || genre.data === null) return <li>Genre {itemId} is unavailable.</li>;
   if (!genre.data) return <li aria-busy>Loading genre…</li>;
   const resolved = genre.data;

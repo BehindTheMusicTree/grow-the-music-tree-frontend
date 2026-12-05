@@ -6,17 +6,16 @@ import RegionDetailPanel from "./RegionDetailPanel";
 
 const index = RegionMapIndexSchema.parse(fixture);
 const france = index.regions.find((region) => region.id === "Q142") as Region;
-let lookup: { data: { uuid: string; name?: string } | null | undefined; isError: boolean } = {
-  data: undefined,
-  isError: false,
-};
-const lookedUp = vi.fn();
+type Lexicon = { entries: { itemId: string; uuid: string; name: string }[]; isPending: boolean; isError: boolean };
+const loaded = (...entries: Lexicon["entries"]): Lexicon => ({ entries, isPending: false, isError: false });
+let lexicon: Lexicon = { entries: [], isPending: true, isError: false };
+const lexiconEnabled = vi.fn();
 
 vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGenreByWikidataId: (wikidataId: string | null) => {
-    lookedUp(wikidataId);
-    return wikidataId === null ? { data: undefined, isError: false } : lookup;
+  useRegionGenreLexicon: (_getBaseUrl: unknown, enabled: boolean) => {
+    lexiconEnabled(enabled);
+    return enabled ? lexicon : { entries: [], isPending: false, isError: false };
   },
 }));
 
@@ -64,13 +63,13 @@ const withOverview = (id: string | null, inherited: string | null = null): Regio
 
 afterEach(() => {
   cleanup();
-  lookup = { data: undefined, isError: false };
+  lexicon = { entries: [], isPending: true, isError: false };
   vi.clearAllMocks();
 });
 
 describe("RegionDetailPanel", () => {
   it("shows the overview genre of the region without a focus button", () => {
-    lookup = { data: { uuid: "11111111-1111-4111-8111-111111111111" }, isError: false };
+    lexicon = loaded({ itemId: "Q672134", uuid: "11111111-1111-4111-8111-111111111111", name: "French music" });
     const region = withOverview("Q672134");
     render(<RegionDetailPanel {...props} region={region} />);
 
@@ -78,31 +77,59 @@ describe("RegionDetailPanel", () => {
     expect(screen.queryByRole("button", { name: /Zoom|Focus/ })).toBeNull();
   });
 
+  it("shows a placeholder while the lexicon loads, requesting it on a cold load", () => {
+    render(<RegionDetailPanel {...props} region={withOverview("LOCAL:region-q10690")} />);
+
+    expect(lexiconEnabled).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("region", { name: /Genre/ })).toBeNull();
+  });
+
+  it.each([
+    ["direct", withOverview("LOCAL:region-q10690")],
+    ["inherited", withOverview(null, "LOCAL:region-q10690")],
+  ])("opens a LOCAL %s overview by its uuid", (_label, region) => {
+    lexicon = loaded({ itemId: "LOCAL:region-q10690", uuid: "44444444-4444-4444-8444-444444444444", name: "Music of Aquitaine" });
+    render(<RegionDetailPanel {...props} region={region} />);
+
+    expect(screen.getByRole("region", { name: "Genre 44444444-4444-4444-8444-444444444444" })).toBeTruthy();
+  });
+
+  it("reports a lexicon that fails to load", () => {
+    lexicon = { entries: [], isPending: false, isError: true };
+    render(<RegionDetailPanel {...props} region={withOverview("Q672134")} />);
+
+    expect(screen.getByRole("alert").textContent).toBe(`The music genre covering ${france.name} could not be loaded.`);
+  });
+
   it("reports an overview genre the API does not know", () => {
-    lookup = { data: null, isError: false };
+    lexicon = loaded();
     render(<RegionDetailPanel {...props} region={withOverview("Q672134")} />);
 
     expect(screen.getByRole("alert").textContent).toBe(`The music genre covering ${france.name} could not be loaded.`);
   });
 
   it("prefers the region's own overview over an inherited one", () => {
+    lexicon = loaded(
+      { itemId: "Q672134", uuid: "11111111-1111-4111-8111-111111111111", name: "Own" },
+      { itemId: "Q1", uuid: "55555555-5555-4555-8555-555555555555", name: "Inherited" },
+    );
     render(<RegionDetailPanel {...props} region={withOverview("Q672134", "Q1")} />);
 
-    expect(lookedUp).toHaveBeenLastCalledWith("Q672134");
+    expect(screen.getByRole("region", { name: "Genre 11111111-1111-4111-8111-111111111111" })).toBeTruthy();
   });
 
   it("shows the inherited overview genre when the region has none of its own", () => {
-    lookup = { data: { uuid: "22222222-2222-4222-8222-222222222222" }, isError: false };
+    lexicon = loaded({ itemId: "Q672134", uuid: "22222222-2222-4222-8222-222222222222", name: "French music" });
     const region = withOverview(null, "Q672134");
     render(<RegionDetailPanel {...props} region={region} />);
 
-    expect(lookedUp).toHaveBeenLastCalledWith("Q672134");
     expect(screen.getByRole("region", { name: /Genre 22222222/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Zoom|Focus/ })).toBeNull();
   });
 
   it("does not name an inherited overview after the region when it fails to load", () => {
-    lookup = { data: null, isError: false };
+    lexicon = loaded();
     render(<RegionDetailPanel {...props} region={withOverview(null, "Q672134")} />);
 
     expect(screen.getByRole("alert").textContent).toBe(`The music genre covering ${france.name} could not be loaded.`);
@@ -118,7 +145,7 @@ describe("RegionDetailPanel", () => {
 
   it("opens retained genres for a missing boundary with no overview", () => {
     const uuid = "33333333-3333-4333-8333-333333333333";
-    lookup = { data: { uuid, name: "Basque music" }, isError: false };
+    lexicon = loaded({ itemId: "Q3121396", uuid, name: "Basque music" });
     const region: Region = {
       ...withOverview(null),
       boundaryStatus: "missing",
@@ -132,6 +159,20 @@ describe("RegionDetailPanel", () => {
     expect(props.onSelectGenre).toHaveBeenCalledWith(uuid);
     expect(screen.queryByRole("button", { name: /Zoom/ })).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent(`Boundary unavailable for ${region.name}`);
+  });
+
+  it("opens a LOCAL regional genre choice by its uuid and reports an unknown one", () => {
+    const uuid = "66666666-6666-4666-8666-666666666666";
+    lexicon = loaded({ itemId: "LOCAL:region-q10690", uuid, name: "Music of Aquitaine" });
+    const genres = [
+      { itemId: "LOCAL:region-q10690", relation: "regional" },
+      { itemId: "Q404", relation: "global" },
+    ];
+    render(<RegionDetailPanel {...props} region={{ ...withOverview(null), genres }} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Music of Aquitaine" }));
+    expect(props.onSelectGenre).toHaveBeenCalledWith(uuid);
+    expect(screen.getByText("Genre Q404 is unavailable.")).toBeTruthy();
   });
 
   it("lists only the global and regional genres of a region without an overview", () => {
@@ -161,7 +202,7 @@ describe("RegionDetailPanel", () => {
   });
 
   it("forwards its collapse state and edge tab to the genre panel", () => {
-    lookup = { data: { uuid: "11111111-1111-4111-8111-111111111111" }, isError: false };
+    lexicon = loaded({ itemId: "Q672134", uuid: "11111111-1111-4111-8111-111111111111", name: "French music" });
     render(<RegionDetailPanel {...props} collapsed region={withOverview("Q672134")} />);
 
     expect(screen.getByRole("region", { name: /Genre 11111111/ }).getAttribute("data-collapsed")).toBe("true");

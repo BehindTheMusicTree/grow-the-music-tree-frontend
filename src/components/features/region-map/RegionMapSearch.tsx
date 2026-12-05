@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useRegionGenreLexicon, useFetchGenreDetail, useArtist, useSong, useSearchQueryState, GenreUuidSchema, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
+import { useFetchGenreDetail, useArtist, useSong, useSearchQueryState, GenreUuidSchema, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
 import { SearchBox, useArtistSearchGroup, useGenreRemoteSearchGroup, useSongSearchGroup } from "@behindthemusictree/app-kit-ui/genre-tree";
 import { useRegionGenreIndex } from "@components/features/search/useRegionGenreIndex";
 import { usePlaceSearchGroup, useRegionGenreSearchGroup } from "@components/features/search/useRegionSearchGroups";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import type { Region, RegionMapIndex } from "@schemas/api/region-map";
 import { useRegionOverview } from "./useRegionOverview";
+import { useRegionLexicon } from "./useRegionLexiconEntry";
 import { SearchAccountAction } from "@components/features/menu/SearchAccountAction";
 
 type Props = {
@@ -29,7 +30,7 @@ type Props = {
 /** Places, region genres, other genres, artists and songs in one box. The lexicon loads on the first focus. */
 export default function RegionMapSearch({ index, regions, onPick, onPickArtist, onPickSong, selectedRegion, selectedGenreUuid, selectedArtistUuid, selectedSongUuid, onClosePanel, className }: Props) {
   const [focused, setFocused] = useState(false);
-  const lexicon = useRegionGenreLexicon(getGrowBackendBaseUrl, focused);
+  const lexicon = useRegionLexicon(focused);
   const entries = useRegionGenreIndex(index, lexicon.entries);
   const source = { ready: !lexicon.isPending, isError: lexicon.isError };
   const lexiconUuids = useMemo(() => new Set(entries.map((entry) => entry.genre.uuid)), [entries]);

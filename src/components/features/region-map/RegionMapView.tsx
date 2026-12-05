@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { GenreUuidSchema, useRegionGenreLexicon } from "@behindthemusictree/app-kit/genre-tree";
+import { GenreUuidSchema } from "@behindthemusictree/app-kit/genre-tree";
 import { EntityDetailPanel, GenreDetailPanel } from "@behindthemusictree/app-kit-ui/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
@@ -18,6 +18,7 @@ import { renderArtistLink } from "@components/features/artist/renderArtistLink";
 import { renderPlaceLink } from "@components/features/artist/renderPlaceLink";
 import { renderSongLink } from "@components/features/song/renderSongLink";
 import { useRegionGenreIndex } from "@components/features/search/useRegionGenreIndex";
+import { useRegionLexicon } from "./useRegionLexiconEntry";
 import type { GenreTreeShareTarget } from "@behindthemusictree/app-kit-ui/genre-tree";
 import type { Region, RegionMapIndex } from "@schemas/api/region-map";
 import RegionDetailPanel from "./RegionDetailPanel";
@@ -94,7 +95,7 @@ function LoadedRegionMap({ index }: { index: RegionMapIndex }) {
   }, [selectedId, selectedExists, flyTo]);
 
   // A genre selected from anywhere (family links, URL) frames the region the map lists it under.
-  const lexicon = useRegionGenreLexicon(getGrowBackendBaseUrl, genreUuid !== null);
+  const lexicon = useRegionLexicon(genreUuid !== null);
   const genreEntries = useRegionGenreIndex(index, lexicon.entries);
   const genreRegions = useMemo(
     () => (state.genre === null ? [] : (genreEntries.find((entry) => entry.genre.uuid === state.genre)?.regions ?? [])),
