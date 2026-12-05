@@ -15,13 +15,13 @@ const UNKNOWN_RELATION_RANK = 2;
 // An overview is the region's own "Music of X": it outranks every genre listing.
 const OVERVIEW_RANK = -1;
 
-/** Resolves the index's Wikidata ids to lexicon genres, each with all the regions that list it. */
+/** Resolves the index's item IDs (QIDs or `LOCAL:` graph IDs) to lexicon genres, each with all the regions that list it. */
 export function buildRegionGenreEntries(index: RegionMapIndex, lexicon: readonly RegionGenreLexiconEntry[]): RegionGenreEntry[] {
-  const byQid = new Map(lexicon.map((entry) => [entry.wikidataId, entry]));
+  const byItemId = new Map(lexicon.map((entry) => [entry.itemId, entry]));
   const found = new Map<string, { genre: RegionGenreLexiconEntry; ranks: Map<Region, number> }>();
 
-  const offer = (qid: string, region: Region, rank: number) => {
-    const genre = byQid.get(qid);
+  const offer = (itemId: string, region: Region, rank: number) => {
+    const genre = byItemId.get(itemId);
     if (!genre) return;
     let held = found.get(genre.uuid);
     if (!held) found.set(genre.uuid, (held = { genre, ranks: new Map() }));

@@ -68,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The region map resolves its genres by the lexicon's `itemId` instead of `wikidataId` (#662): map search, direct and inherited region overviews and the regional/global genre choices of a region all read the map lexicon and open genres by uuid, so `LOCAL:` graph identities without a Wikidata ID are searchable and open. A selected region requests the lexicon itself, including on a cold deep link. Depends on `@behindthemusictree/grow-api` `0.1.0-next.17` and needs Grow API with BehindTheMusicTree/grow-the-music-tree-api#719. Genealogy keeps its Wikidata lookup.
 - **Admin curation** follows the Grow API contract that renames the canonical tree to `global` and types genre edges (#598, #606): curation lists, edge rules (relation, target and action), review, history and import runs read the new shapes only, so these pages need a Grow API that serves it.
 - The region map's darkest density colour is now a medium blue instead of navy.
 - Update app-kit and app-kit-ui to 43.1.4 so genre-tree dragging starts immediately from labels and chips.

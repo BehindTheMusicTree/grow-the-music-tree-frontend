@@ -243,8 +243,8 @@ describe("GenreTreePage", () => {
     });
     lexiconMock.mockReturnValue({
       entries: [
-        { wikidataId: "Q1", uuid: "g-regional", name: "Fra regional", treeName: "regional", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 1 },
-        { wikidataId: "Q2", uuid: "g-canonical", name: "Fra canonical", treeName: "canonical", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 1 },
+        { itemId: "Q1", wikidataId: "Q1", uuid: "g-regional", name: "Fra regional", treeName: "regional", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 1 },
+        { itemId: "Q2", wikidataId: "Q2", uuid: "g-canonical", name: "Fra canonical", treeName: "canonical", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 1 },
       ],
       isPending: false,
       isError: false,

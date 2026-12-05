@@ -12,10 +12,10 @@ const regions = new Map(index.regions.map((region) => [region.id, region]));
 const lexiconEnabled = vi.fn();
 const selectedGenre = { uuid: "8f14e45f-ceea-467f-a1d3-2e6f7c1b9a10", name: "Breton punk" };
 const brittany = index.regions.find((region) => region.id === "Q12130") as Region;
-let overviewLookup: { data: { uuid: string; name: string } | null | undefined; isError: boolean } = {
-  data: undefined,
-  isError: false,
-};
+const lexiconEntry = (itemId: string, uuid: string, name: string) =>
+  ({ itemId, wikidataId: itemId, uuid, name, treeName: "regional", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 3 }) as unknown as RegionGenreLexiconEntry;
+const bretonMusic = lexiconEntry("Q2", "00000000-0000-4000-8000-0000000000a2", "Breton music");
+let lexicon = { extra: [] as RegionGenreLexiconEntry[], isPending: false, isError: false };
 const remoteGenre = {
   uuid: "f2234c80-5949-4ee5-90f5-cd689bd0c693", name: "Breton rock", treeName: "regional",
   genrePlaylistUuid: null, wikidataId: "Q47005557", isUmbrella: false,
@@ -28,24 +28,10 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   useSong: (uuid: string | null) =>
     uuid === "song-1" ? { status: "success", song: { title: "Zouk la se sel medikaman" } } : { status: "idle" },
   useFetchGenreDetail: (uuid: string | null) => (uuid === selectedGenre.uuid ? { status: "success", genre: selectedGenre } : { status: uuid === null ? "idle" : "not-found" }),
-  useGenreByWikidataId: (wikidataId: string | null) =>
-    wikidataId === null ? { data: undefined, isError: false } : overviewLookup,
   useRegionGenreLexicon: (_getBaseUrl: unknown, enabled: boolean) => {
     lexiconEnabled(enabled);
-    const entries = enabled
-      ? [
-          {
-            wikidataId: "Q2",
-            uuid: "00000000-0000-4000-8000-0000000000a2",
-            name: "Breton music",
-            treeName: "regional",
-            genrePlaylistUuid: null,
-            isUmbrella: false,
-            viewsCount: 3,
-          } as unknown as RegionGenreLexiconEntry,
-        ]
-      : [];
-    return { entries, isPending: !enabled, isError: false };
+    if (!enabled) return { entries: [], isPending: false, isError: false };
+    return { entries: [bretonMusic, ...lexicon.extra], isPending: lexicon.isPending, isError: lexicon.isError };
   },
 }));
 
@@ -71,7 +57,7 @@ vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => (
 
 afterEach(() => {
   cleanup();
-  overviewLookup = { data: undefined, isError: false };
+  lexicon = { extra: [], isPending: false, isError: false };
   vi.clearAllMocks();
 });
 
@@ -124,9 +110,37 @@ describe("RegionMapSearch", () => {
 
   it("loads the lexicon only once the input is focused", () => {
     setup();
-    expect(lexiconEnabled).toHaveBeenLastCalledWith(false);
+    expect(lexiconEnabled).not.toHaveBeenCalledWith(true);
     fireEvent.focus(screen.getByRole("combobox", { name: "Search the map" }));
-    expect(lexiconEnabled).toHaveBeenLastCalledWith(true);
+    expect(lexiconEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it("finds a LOCAL overview genre by its item ID and opens it by uuid", () => {
+    const local = "LOCAL:region-q10690";
+    const uuid = "44444444-4444-4444-8444-444444444444";
+    lexicon.extra = [lexiconEntry(local, uuid, "Music of Aquitaine")];
+    const withLocal = RegionMapIndexSchema.parse({
+      ...fixture,
+      regions: fixture.regions.map((region) => (region.id === "Q12130" ? { ...region, overviewItemId: local } : region)),
+    });
+    const onPick = vi.fn();
+    render(
+      <RegionMapSearch
+        index={withLocal} regions={regions} onPick={onPick} onPickArtist={vi.fn()} onPickSong={vi.fn()}
+        selectedRegion={undefined} selectedGenreUuid={null} selectedArtistUuid={null} selectedSongUuid={null}
+        onClosePanel={vi.fn()}
+      />,
+    );
+    fireEvent.focus(searchInput());
+    fireEvent.change(searchInput(), { target: { value: "aquitaine" } });
+    fireEvent.mouseDown(screen.getByRole("option", { name: /Music of Aquitaine/ }));
+
+    expect(onPick).toHaveBeenCalledWith(null, uuid);
+  });
+
+  it("requests the lexicon for a selected region's overview before any focus", () => {
+    setupSelected({ region: withOverview("LOCAL:region-q10690") });
+    expect(lexiconEnabled).toHaveBeenCalledWith(true);
   });
 
   it("opens a picked place", () => {
@@ -195,19 +209,20 @@ describe("RegionMapSearch", () => {
   });
 
   it("waits for the overview genre before naming a region", () => {
+    lexicon.isPending = true;
     setupSelected({ region: withOverview("Q1") });
     expect(searchInput()).toHaveProperty("value", "");
     expect(closeButton()).not.toBeNull();
   });
 
   it("shows the overview genre's name for a region that has one", () => {
-    overviewLookup = { data: { uuid: "uuid-overview", name: "Music of Brittany" }, isError: false };
+    lexicon.extra = [lexiconEntry("Q1", "uuid-overview", "Music of Brittany")];
     setupSelected({ region: withOverview("Q1") });
     expect(searchInput()).toHaveProperty("value", "Music of Brittany");
   });
 
   it("falls back to the region's name when its overview fails", () => {
-    overviewLookup = { data: undefined, isError: true };
+    lexicon.isError = true;
     setupSelected({ region: withOverview("Q1") });
     expect(searchInput()).toHaveProperty("value", brittany.name);
   });

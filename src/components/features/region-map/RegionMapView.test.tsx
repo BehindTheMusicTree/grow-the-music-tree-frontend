@@ -47,7 +47,7 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@behindthemusictree/app-kit/genre-tree")>()),
   useArtist: () => ({ status: "idle" }),
   useSong: () => ({ status: "idle" }),
-  useRegionGenreLexicon: () => ({ entries: [{ wikidataId: "Q1", uuid: makeGenreUuid("relative"), name: "Relative" }], isPending: false, isError: false }),
+  useRegionGenreLexicon: () => ({ entries: [{ itemId: "Q1", wikidataId: "Q1", uuid: makeGenreUuid("relative"), name: "Relative" }], isPending: false, isError: false }),
 }));
 
 vi.mock("./RegionMapSearch", () => ({

@@ -5,10 +5,11 @@ import { RegionMapIndexSchema } from "@schemas/api/region-map";
 import { buildRegionGenreEntries } from "./useRegionGenreIndex";
 
 const index = RegionMapIndexSchema.parse(fixture);
-const lexiconEntry = (wikidataId: string, name: string) =>
+const lexiconEntry = (itemId: string, name: string) =>
   ({
-    wikidataId,
-    uuid: `uuid-${wikidataId}`,
+    itemId,
+    wikidataId: itemId,
+    uuid: `uuid-${itemId}`,
     name,
     treeName: "regional",
     genrePlaylistUuid: null,
@@ -51,6 +52,26 @@ describe("buildRegionGenreEntries", () => {
     );
 
     expect(entry.regions.map((region) => region.id)).toEqual(["C", "B", "A"]);
+  });
+
+  it("resolves a LOCAL overview by its item ID", () => {
+    const local = "LOCAL:region-q10690";
+    const withLocal = RegionMapIndexSchema.parse({
+      ...fixture,
+      regions: fixture.regions.map((region) => (region.id === "Q142" ? { ...region, overviewItemId: local } : region)),
+    });
+    const [entry] = buildRegionGenreEntries(withLocal, [lexiconEntry(local, "Music of France")]);
+
+    expect(entry.genre.uuid).toBe(`uuid-${local}`);
+    expect(entry.isOverview).toBe(true);
+    expect(entry.regions[0].id).toBe("Q142");
+  });
+
+  it("joins on itemId, not on the deprecated wikidataId alias", () => {
+    const entry = { ...lexiconEntry("Q2", "Celtic music"), wikidataId: "Q-other" } as RegionGenreLexiconEntry;
+    expect(buildRegionGenreEntries(index, [entry])).toHaveLength(1);
+    const stale = { ...lexiconEntry("Q-other", "Celtic music"), wikidataId: "Q2" } as RegionGenreLexiconEntry;
+    expect(buildRegionGenreEntries(index, [stale])).toEqual([]);
   });
 
   it("leaves out items the lexicon does not know", () => {
