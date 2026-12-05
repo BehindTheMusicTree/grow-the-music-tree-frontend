@@ -96,6 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The region map frames nested zones by their member regions and recognizes countries reached through a subzone.
+
 - Browser journeys (Playwright) serve the current Grow API payloads again: since app-kit 44 the app rejected the frozen stubs, which failed 23 of 28 journeys.
 
 - "Set as root" sends `PUT genres/{uuid}/` with `parent: null`, since grow-api 17.0.0 removed `POST genres/{uuid}/set-root/` (`growApi.minVersion` 17.0.0) (#598).
