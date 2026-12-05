@@ -45,6 +45,7 @@ import {
   ZONE_LABEL_LAYER,
   ZONE_LINE_LAYER,
   ZONE_SUPRA_SELECTED_LAYER,
+  regionVisibilityFilters,
   zoneFilters,
   focusIds,
   greyed,
@@ -69,6 +70,7 @@ type Props = {
   /** sha256 of the vector tileset (`regions/<sha256>.pmtiles` in the tiles bucket), from the index; immutable per content hash. */
   tileset: string;
   regions: ReadonlyMap<string, Region>;
+  hiddenIds?: readonly string[];
   /** Top-level admin regions, the roots of the region list shown when the map cannot render. */
   rootIds: readonly string[];
   selectedId: string | null;
@@ -139,6 +141,7 @@ const byName = (a: Region, b: Region) => a.name.localeCompare(b.name);
 export default function RegionMapCanvas({
   tileset,
   regions,
+  hiddenIds,
   rootIds,
   selectedId,
   zoneId,
@@ -153,6 +156,7 @@ export default function RegionMapCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const regionsRef = useRef(regions);
+  const hiddenIdsRef = useRef(hiddenIds);
   const onClickRef = useRef(onRegionClick);
   const onClearRef = useRef(onClearSelection);
   const onCameraRef = useRef(onCameraChange);
@@ -173,6 +177,7 @@ export default function RegionMapCanvas({
 
   useEffect(() => {
     regionsRef.current = regions;
+    hiddenIdsRef.current = hiddenIds;
     onClickRef.current = onRegionClick;
     onClearRef.current = onClearSelection;
     onCameraRef.current = onCameraChange;
@@ -209,6 +214,7 @@ export default function RegionMapCanvas({
       map = new MapLibreMap({
         container,
         style: buildStyle({
+          hiddenIds: hiddenIdsRef.current,
           tilesetUrl: `${TILES_BASE_URL}/regions/${tileset}.pmtiles`,
           glyphsUrl: `${TILES_BASE_URL}/fonts/{fontstack}/{range}.pbf`,
           zoneId: initialZone,
@@ -334,6 +340,14 @@ export default function RegionMapCanvas({
       setReady(false);
     };
   }, [tileset, showTooltip, hideTooltip]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    for (const [layer, filter] of Object.entries(regionVisibilityFilters(hiddenIds ?? []))) {
+      map.setFilter(layer, filter);
+    }
+  }, [ready, hiddenIds]);
 
   useEffect(() => {
     const map = mapRef.current;

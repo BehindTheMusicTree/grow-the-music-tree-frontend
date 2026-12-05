@@ -42,6 +42,7 @@ export const ids = {
   artist: uuid(21),
   song: uuid(31),
   tileset: "a".repeat(64),
+  formerState: "Q15180",
 } as const;
 
 /** Punk is placed in France (via its Wikidata id); Jazz has no region. */
@@ -212,9 +213,18 @@ const france = {
 
 /** Served as is: the app parses it itself, so it must be the wire payload, not the parser's normalized output. */
 export const regionIndex = {
-  regions: [france],
+  regions: [france, {
+    ...france,
+    id: ids.formerState,
+    name: "Soviet Union",
+    startYear: 1922,
+    endYear: 1991,
+    genres: [],
+    songCount: 0,
+    genreCount: 0,
+  }],
   tileset: ids.tileset,
-  worldChildIds: ["FR"],
+  worldChildIds: ["FR", ids.formerState],
   worldZoneIds: [],
 };
 RegionMapIndexSchema.parse(regionIndex);

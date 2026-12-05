@@ -334,7 +334,19 @@ function textPaint(color: string, size: number) {
   return { "text-color": color, "text-halo-color": halo.color, "text-halo-width": halo.width };
 }
 
+export function regionVisibilityFilters(hiddenIds: readonly string[]) {
+  const visible = (filter: ExpressionSpecification): ExpressionSpecification =>
+    hiddenIds.length === 0 ? filter : ["all", filter, ["!", idsFilter(hiddenIds)]];
+  return {
+    [REGION_HIT_LAYER]: visible(byMinZoom),
+    [REGION_FILL_LAYER]: visible(inBand),
+    [REGION_LINE_LAYER]: visible(byMinZoom),
+    [REGION_LABEL_LAYER]: visible(inBand),
+  };
+}
+
 type StyleOptions = {
+  hiddenIds?: readonly string[];
   tilesetUrl: string;
   glyphsUrl: string;
   zoneId: string | null;
@@ -347,6 +359,7 @@ type StyleOptions = {
 };
 
 export function buildStyle({
+  hiddenIds = [],
   tilesetUrl,
   glyphsUrl,
   zoneId,
@@ -358,6 +371,7 @@ export function buildStyle({
   sun,
 }: StyleOptions): StyleSpecification {
   const zone = zoneFilters(zoneId, supranationalIds);
+  const visibility = regionVisibilityFilters(hiddenIds);
   return {
     version: 8,
     projection: { type: "globe" },
@@ -387,7 +401,7 @@ export function buildStyle({
         type: "fill",
         source: TILES_SOURCE,
         "source-layer": REGIONS_SOURCE_LAYER,
-        filter: byMinZoom,
+        filter: visibility[REGION_HIT_LAYER],
         paint: { "fill-color": EMPTY_FILL, "fill-opacity": 0 },
       },
       {
@@ -404,7 +418,7 @@ export function buildStyle({
         type: "fill",
         source: TILES_SOURCE,
         "source-layer": REGIONS_SOURCE_LAYER,
-        filter: inBand,
+        filter: visibility[REGION_FILL_LAYER],
         layout: { "fill-sort-key": depth },
         paint: { "fill-color": fillColorExpression(colors) },
       },
@@ -431,7 +445,7 @@ export function buildStyle({
         type: "line",
         source: TILES_SOURCE,
         "source-layer": REGIONS_SOURCE_LAYER,
-        filter: byMinZoom,
+        filter: visibility[REGION_LINE_LAYER],
         layout: { ...ROUND_LINE, "line-sort-key": ["-", 0, depth] },
         paint: {
           "line-color": ["case", hovered, "#111827", "#1f2937"],
@@ -572,7 +586,7 @@ export function buildStyle({
         type: "symbol",
         source: TILES_SOURCE,
         "source-layer": "region_labels",
-        filter: inBand,
+        filter: visibility[REGION_LABEL_LAYER],
         layout: {
           "text-field": ["get", "name"],
           "text-font": FONT,

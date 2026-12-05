@@ -40,10 +40,23 @@ export default function RegionMapView() {
   if (isPending) return <Skeleton />;
   if (isError) return <p className="text-red-600">Could not load the region map.</p>;
   if (index === null) return null;
-  return <LoadedRegionMap index={index} />;
+  return <LoadedRegionMap sourceIndex={index} />;
 }
 
-function LoadedRegionMap({ index }: { index: RegionMapIndex }) {
+function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
+  const { index, hiddenIds } = useMemo(() => {
+    const hiddenIds = sourceIndex.regions.filter((region) => region.isFormerState).map((region) => region.id);
+    if (hiddenIds.length === 0) return { index: sourceIndex, hiddenIds };
+    const hidden = new Set(hiddenIds);
+    return {
+      hiddenIds,
+      index: {
+        ...sourceIndex,
+        regions: sourceIndex.regions.filter((region) => !hidden.has(region.id)),
+        worldChildIds: sourceIndex.worldChildIds.filter((id) => !hidden.has(id)),
+      },
+    };
+  }, [sourceIndex]);
   const isAdmin = useIsAdmin();
   const { state, update } = useRegionMapUrlState();
   const pathname = usePathname();
@@ -175,7 +188,8 @@ function LoadedRegionMap({ index }: { index: RegionMapIndex }) {
           tileset={index.tileset}
           regions={regions}
           rootIds={index.worldChildIds}
-          selectedId={state.region}
+          hiddenIds={hiddenIds}
+          selectedId={selected?.id ?? null}
           zoneId={selected?.kind === "zone" ? selected.id : null}
           initialCamera={initial.camera}
           homeCenter={home.current.center}
