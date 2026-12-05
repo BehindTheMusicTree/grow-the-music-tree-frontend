@@ -13,7 +13,7 @@ const lexiconEnabled = vi.fn();
 const selectedGenre = { uuid: "8f14e45f-ceea-467f-a1d3-2e6f7c1b9a10", name: "Breton punk" };
 const brittany = index.regions.find((region) => region.id === "Q12130") as Region;
 const lexiconEntry = (itemId: string, uuid: string, name: string) =>
-  ({ itemId, wikidataId: itemId, uuid, name, treeName: "regional", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 3 }) as unknown as RegionGenreLexiconEntry;
+  ({ itemId, uuid, name, treeName: "regional", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 3 }) as unknown as RegionGenreLexiconEntry;
 const bretonMusic = lexiconEntry("Q2", "00000000-0000-4000-8000-0000000000a2", "Breton music");
 let lexicon = { extra: [] as RegionGenreLexiconEntry[], isPending: false, isError: false };
 const remoteGenre = {

@@ -8,7 +8,6 @@ const index = RegionMapIndexSchema.parse(fixture);
 const lexiconEntry = (itemId: string, name: string) =>
   ({
     itemId,
-    wikidataId: itemId,
     uuid: `uuid-${itemId}`,
     name,
     treeName: "regional",
@@ -65,13 +64,6 @@ describe("buildRegionGenreEntries", () => {
     expect(entry.genre.uuid).toBe(`uuid-${local}`);
     expect(entry.isOverview).toBe(true);
     expect(entry.regions[0].id).toBe("Q142");
-  });
-
-  it("joins on itemId, not on the deprecated wikidataId alias", () => {
-    const entry = { ...lexiconEntry("Q2", "Celtic music"), wikidataId: "Q-other" } as RegionGenreLexiconEntry;
-    expect(buildRegionGenreEntries(index, [entry])).toHaveLength(1);
-    const stale = { ...lexiconEntry("Q-other", "Celtic music"), wikidataId: "Q2" } as RegionGenreLexiconEntry;
-    expect(buildRegionGenreEntries(index, [stale])).toEqual([]);
   });
 
   it("leaves out items the lexicon does not know", () => {
