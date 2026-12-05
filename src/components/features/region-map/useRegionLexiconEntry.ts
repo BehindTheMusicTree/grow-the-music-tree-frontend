@@ -1,17 +1,16 @@
 "use client";
 
 import { useMemo } from "react";
-import { useRegionGenreLexicon, type RegionGenreLexiconEntry } from "@behindthemusictree/app-kit/genre-tree";
+import {
+  useRegionGenreLexicon,
+  type RegionGenreLexicon,
+  type RegionGenreLexiconEntry,
+} from "@behindthemusictree/app-kit/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 
-type RegionLexicon = { entries: readonly RegionGenreLexiconEntry[]; isError: boolean; isPending: boolean };
-
-/**
- * The lexicon typed from the installed grow-api schema, which the hook parses with at runtime.
- * app-kit 44.0.4 declares its return with the fields of the grow-api it was built against, without `itemId`.
- */
-export function useRegionLexicon(enabled: boolean): RegionLexicon {
-  return useRegionGenreLexicon(getGrowBackendBaseUrl, enabled) as unknown as RegionLexicon;
+/** The region map lexicon from the Grow backend. */
+export function useRegionLexicon(enabled: boolean): RegionGenreLexicon {
+  return useRegionGenreLexicon(getGrowBackendBaseUrl, enabled);
 }
 
 export type RegionLexiconLookup = {
