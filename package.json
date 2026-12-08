@@ -23,8 +23,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@behindthemusictree/app-kit": "44.1.1",
-    "@behindthemusictree/app-kit-ui": "44.1.1",
+    "@behindthemusictree/app-kit": "44.2.0",
+    "@behindthemusictree/app-kit-ui": "44.2.0",
     "@behindthemusictree/brand": "12.15.0",
     "@behindthemusictree/grow-api": "0.1.0-next.18",
     "@behindthemusictree/ui": "0.26.0",

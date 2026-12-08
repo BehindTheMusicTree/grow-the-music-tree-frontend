@@ -10,12 +10,17 @@ import { ConnectivityErrorProvider, useConnectivityError, NetworkError, ErrorCod
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useRouter: () => ({ replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@behindthemusictree/app-kit/player")>();
   return { ...actual, usePlayer: () => ({ playerTrackObject: null }) };
 });
+
+vi.mock("@hooks/useMobilePlayer", () => ({
+  useMobilePlayer: () => ({ isMobile: false, presentation: "hidden", expand: vi.fn(), collapse: vi.fn() }),
+}));
 
 vi.mock("@lib/sentry", () => ({ initSentry: vi.fn() }));
 

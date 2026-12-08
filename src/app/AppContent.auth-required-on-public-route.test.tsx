@@ -13,6 +13,7 @@ const authRequiredError = new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED);
 vi.mock("next/navigation", () => ({
   usePathname: () => pathnameRef.current,
   useRouter: () => ({ replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => {
@@ -28,6 +29,10 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => {
     TrackListSidebar: () => null,
   };
 });
+
+vi.mock("@hooks/useMobilePlayer", () => ({
+  useMobilePlayer: () => ({ isMobile: false, presentation: "hidden", expand: vi.fn(), collapse: vi.fn() }),
+}));
 
 vi.mock("@lib/sentry", () => ({ initSentry: vi.fn() }));
 
