@@ -7,15 +7,19 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of [390, 640]) {
-  test(`/map: expanded sheet stays resizable beside search at ${width}px`, async ({ page }) => {
+  test(`/map: expanded sheet covers search and stays resizable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(`/map?genre=${ids.punk}`);
     const handle = page.getByRole("button", { name: "Resize panel", exact: true });
     await expect(handle).toHaveAttribute("aria-expanded", "false");
     await handle.click();
     await expect(handle).toHaveAttribute("aria-expanded", "true");
-    await page.getByRole("combobox").click({ trial: true });
-    await page.getByRole("button", { name: "Sign in", exact: true }).click({ trial: true });
+    const search = (await page.getByRole("combobox").boundingBox())!;
+    const coveredBySheet = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-detail-panel]") != null,
+      { x: search.x + search.width / 2, y: search.y + search.height / 2 },
+    );
+    expect(coveredBySheet).toBe(true);
     await handle.click();
     await expect(handle).toHaveAttribute("aria-expanded", "false");
   });
