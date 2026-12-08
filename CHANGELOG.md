@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Mobile player: a mini bar while paused, a compact player above the navigation, and a full-screen expanded player (`?player=true`), all on one video surface so playback continues across them. Depends on `@behindthemusictree/app-kit` / `app-kit-ui` `44.2.0`.
 - Depend on `@behindthemusictree/grow-api` `0.1.0-next.18`: the region map lexicon (`GET regions/map/genres/`) no longer returns `wikidataId` (BehindTheMusicTree/grow-the-music-tree-api#727). Nothing in production code read it; the map lexicon fixtures drop it (#667).
 - `AGENTS.md`: `src/components/ui/` is a local folder, unrelated to the `@behindthemusictree/ui` package.
 - Depend on `@behindthemusictree/grow-api` `0.1.0-next.13` and `@behindthemusictree/app-kit` / `app-kit-ui` `44.0.2`: reference reads follow the generated contract, so the `canonical` scope is `global`, country regions carry `startYear` / `endYear`, and a current region map rejects a region kind the contract does not list (archives still accept one) (#647, #648).
