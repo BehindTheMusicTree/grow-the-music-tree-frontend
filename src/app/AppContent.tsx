@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, ReactNode } from "react";
+import { Suspense, useEffect, ReactNode } from "react";
 import { usePopup, useConnectivityErrorPopup } from "@behindthemusictree/app-kit/popup";
 import { usePlayer } from "@behindthemusictree/app-kit/player";
 import { initSentry } from "@lib/sentry";
@@ -17,12 +17,10 @@ import NetworkErrorPopup from "@components/ui/popup/child/NetworkErrorPopup";
 import { PlayerPanelProvider } from "@contexts/PlayerPanelProvider";
 import { GenreTreeViewModeProvider } from "@contexts/GenreTreeViewModeProvider";
 import { NightModeProvider } from "@contexts/NightModeProvider";
-import { useMobilePlayer } from "@hooks/useMobilePlayer";
 
 export default function AppContent({ children }: { children: ReactNode }) {
   const { playerTrackObject } = usePlayer();
   const { activePopup } = usePopup();
-  const { isMobile, presentation } = useMobilePlayer();
 
   useEffect(() => {
     initSentry();
@@ -44,25 +42,12 @@ export default function AppContent({ children }: { children: ReactNode }) {
     },
   });
 
-  // Expose --mobile-player-h for content padding
-  // hidden/expanded: 0, mini: 3.5rem (56px), compact: video + controls row + padding (~260px)
-  const mobilePlayerHeight = !isMobile
-    ? "0px"
-    : presentation === "mini"
-    ? "3.75rem"
-    : presentation === "compact"
-      ? "260px"
-      : "0px";
-
   return (
     <PlayerPanelProvider>
     <GenreTreeViewModeProvider>
     <NightModeProvider>
-      <div
-        className="h-screen [--mobile-nav-h:4rem] md:[--mobile-nav-h:0rem] phone-landscape:![--mobile-nav-h:4rem] phone-landscape:[--detail-panel-obscured-edge:left]"
-        style={{ "--mobile-player-h": mobilePlayerHeight } as React.CSSProperties}
-      >
-        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h)+var(--mobile-player-h))] top-0 flex">
+      <div className="h-screen [--mobile-nav-h:4rem] md:[--mobile-nav-h:0rem] phone-landscape:![--mobile-nav-h:4rem] phone-landscape:[--detail-panel-obscured-edge:left]">
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h)+var(--mobile-player-h,0px))] top-0 flex">
           <div
             className={cn(
               "group relative flex min-h-0 w-full flex-grow",
@@ -84,7 +69,10 @@ export default function AppContent({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <Player className={activePopup ? "blur-sm pointer-events-none" : undefined} />
+        {/* Player reads the URL; this boundary keeps the rest of the app prerendered. */}
+        <Suspense fallback={null}>
+          <Player className={activePopup ? "blur-sm pointer-events-none" : undefined} />
+        </Suspense>
         {activePopup}
       </div>
     </NightModeProvider>

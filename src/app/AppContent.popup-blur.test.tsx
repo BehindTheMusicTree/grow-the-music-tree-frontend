@@ -18,10 +18,6 @@ vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => {
   return { ...actual, usePlayer: () => ({ playerTrackObject: null }) };
 });
 
-vi.mock("@hooks/useMobilePlayer", () => ({
-  useMobilePlayer: () => ({ isMobile: false, presentation: "hidden", expand: vi.fn(), collapse: vi.fn() }),
-}));
-
 vi.mock("@lib/sentry", () => ({ initSentry: vi.fn() }));
 
 vi.mock("@components/features/menu/NavButtons", () => ({ default: () => <nav aria-label="Nav buttons" /> }));

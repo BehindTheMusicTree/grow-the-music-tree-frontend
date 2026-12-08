@@ -24,7 +24,6 @@ const setTracklistExpandedMock = vi.fn();
 vi.mock("@contexts/PlayerPanelProvider", () => ({
   usePlayerPanel: () => ({
     isVisible: false,
-    dismiss: vi.fn(),
     isExpanded: tracklistExpanded,
     setExpanded: setTracklistExpandedMock,
   }),

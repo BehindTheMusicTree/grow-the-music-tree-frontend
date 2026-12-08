@@ -9,10 +9,15 @@ import { trackEvent } from "@lib/analytics";
 import { renderArtistLink } from "@components/features/artist/renderArtistLink";
 import { useMobilePlayer } from "@hooks/useMobilePlayer";
 
+// DOM id of the PlayerPanel root (also its aria-controls target).
+const PLAYER_PANEL_ID = "player-panel";
+const MOBILE_PLAYER_HEIGHT_VAR = "--mobile-player-h";
+
 interface PlayerProps {
   className?: string;
 }
 
+/** Uses `useSearchParams` (through `useMobilePlayer`): render it inside a local `<Suspense>`. */
 export default function Player({ className }: PlayerProps) {
   const { playerTrackObject } = usePlayer();
   const { isVisible, isExpanded, setExpanded } = usePlayerPanel();
@@ -26,35 +31,44 @@ export default function Player({ className }: PlayerProps) {
   const isMini = isMobile && presentation === "mini";
   const isCompact = isMobile && presentation === "compact";
   const isExpandedMobile = isMobile && presentation === "expanded";
-  
-  // Desktop: use panel presentation, isVisible from context
-  // Mobile: use derived presentation, isVisible = presentation !== "hidden"
+  const reservesSpace = isMini || isCompact;
+
+  // The mini and compact bars sit above the mobile nav: publish their measured height so the
+  // content area ends above them. The expanded player covers the page, so it reserves nothing.
+  useEffect(() => {
+    const root = document.documentElement;
+    const panel = document.getElementById(PLAYER_PANEL_ID);
+    if (!reservesSpace || !panel) {
+      root.style.removeProperty(MOBILE_PLAYER_HEIGHT_VAR);
+      return;
+    }
+    const publish = () => root.style.setProperty(MOBILE_PLAYER_HEIGHT_VAR, `${panel.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty(MOBILE_PLAYER_HEIGHT_VAR);
+    };
+  }, [reservesSpace]);
+
   const panelPresentation: MobilePresentation = isMobile && presentation !== "hidden" ? presentation : "panel";
   const panelIsVisible = isMobile ? presentation !== "hidden" : isVisible;
 
-  // Positioning classes
-  const positionClasses = cn(
-    isMini &&
-      "inset-x-0 top-auto bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h))] h-14 max-h-none",
-    isCompact &&
-      "inset-x-0 top-auto bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h))] h-auto max-h-none",
-    isExpandedMobile &&
-      "inset-x-0 top-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h))] pt-[env(safe-area-inset-top)] w-full h-auto max-h-none rounded-none",
-    !isMobile &&
-      "phone-landscape:max-h-[calc(100dvh-var(--layout-band-top)-var(--mobile-nav-h)-env(safe-area-inset-bottom)-var(--layout-gutter))] phone-landscape:[&>div:last-child]:overflow-y-auto max-md:max-h-[calc(100dvh-var(--layout-band-top)-var(--mobile-nav-h)-env(safe-area-inset-bottom)-var(--layout-gutter))] max-md:[&>div:last-child]:overflow-y-auto",
-    className,
-  );
-
-  // z-index: expanded should be above tree, search, detail panel, UserMenu (z-50)
-  const zIndexClasses = cn(
-    isExpandedMobile && "z-50",
-    (isMini || isCompact) && "z-40",
-    !isMobile && "z-40",
-  );
-
   return (
     <PlayerPanel
-      className={cn(positionClasses, zIndexClasses)}
+      className={cn(
+        isMini &&
+          "inset-x-0 top-auto bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h))] z-40 h-14 max-h-none",
+        isCompact &&
+          "inset-x-0 top-auto bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h))] z-40 h-auto max-h-none",
+        // Above the tree, search, detail panel and user menu (z-50 siblings rendered earlier).
+        isExpandedMobile &&
+          "inset-x-0 top-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h))] z-50 h-auto max-h-none w-full rounded-none pt-[env(safe-area-inset-top)]",
+        !isMobile &&
+          "z-40 phone-landscape:max-h-[calc(100dvh-var(--layout-band-top)-var(--mobile-nav-h)-env(safe-area-inset-bottom)-var(--layout-gutter))] phone-landscape:[&>div:last-child]:overflow-y-auto max-md:max-h-[calc(100dvh-var(--layout-band-top)-var(--mobile-nav-h)-env(safe-area-inset-bottom)-var(--layout-gutter))] max-md:[&>div:last-child]:overflow-y-auto",
+        className,
+      )}
       isVisible={panelIsVisible}
       expanded={isExpanded}
       onExpandedChange={setExpanded}

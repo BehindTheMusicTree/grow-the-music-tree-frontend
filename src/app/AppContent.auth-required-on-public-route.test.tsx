@@ -30,10 +30,6 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => {
   };
 });
 
-vi.mock("@hooks/useMobilePlayer", () => ({
-  useMobilePlayer: () => ({ isMobile: false, presentation: "hidden", expand: vi.fn(), collapse: vi.fn() }),
-}));
-
 vi.mock("@lib/sentry", () => ({ initSentry: vi.fn() }));
 
 vi.mock("@components/features/menu/NavButtons", () => ({ default: () => null }));
