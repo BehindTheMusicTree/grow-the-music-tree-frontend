@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, ReactNode } from "react";
+import { Suspense, useEffect, ReactNode } from "react";
 import { usePopup, useConnectivityErrorPopup } from "@behindthemusictree/app-kit/popup";
 import { usePlayer } from "@behindthemusictree/app-kit/player";
 import { initSentry } from "@lib/sentry";
@@ -47,7 +47,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
     <GenreTreeViewModeProvider>
     <NightModeProvider>
       <div className="h-screen [--mobile-nav-h:4rem] md:[--mobile-nav-h:0rem] phone-landscape:![--mobile-nav-h:4rem] phone-landscape:[--detail-panel-obscured-edge:left]">
-        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h))] top-0 flex">
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h)+var(--mobile-player-h,0px))] top-0 flex">
           <div
             className={cn(
               "group relative flex min-h-0 w-full flex-grow",
@@ -69,7 +69,10 @@ export default function AppContent({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <Player className={activePopup ? "blur-sm pointer-events-none" : undefined} />
+        {/* Player reads the URL; this boundary keeps the rest of the app prerendered. */}
+        <Suspense fallback={null}>
+          <Player className={activePopup ? "blur-sm pointer-events-none" : undefined} />
+        </Suspense>
         {activePopup}
       </div>
     </NightModeProvider>

@@ -13,6 +13,7 @@ const authRequiredError = new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED);
 vi.mock("next/navigation", () => ({
   usePathname: () => pathnameRef.current,
   useRouter: () => ({ replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => {

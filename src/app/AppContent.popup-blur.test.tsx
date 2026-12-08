@@ -10,6 +10,7 @@ import { ConnectivityErrorProvider, useConnectivityError, NetworkError, ErrorCod
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useRouter: () => ({ replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => {
