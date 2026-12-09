@@ -108,6 +108,10 @@ All contributors (including maintainers) should update `CHANGELOG.md` when creat
 
 ## [Unreleased]
 
+### Fixed
+
+- CI: the `grow-api contract (prod)` check runs in its own workflow (`grow-api-contract.yml`, pull requests to `main` only). Its job in `validate.yml` had an `if` that could skip it on a push run, which the required-checks checker rejects on `main`. The required check name is unchanged. Refs BehindTheMusicTree/github-config#195.
+
 ## [3.22.1] - 2026-11-25
 
 ### CI
