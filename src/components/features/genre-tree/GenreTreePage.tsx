@@ -400,7 +400,6 @@ function GenreTreePageContent() {
       handleGenreCreationAction={showCriteriaCreationPopup}
       handleGenreRenameAction={showGenreRenamePopup}
       getBackendBaseUrl={getBackendBaseUrl}
-      viewMode="pop-core"
       readOnly={!isAdmin}
       selectedGenreUuid={selectedGenreUuid}
       setSelectedGenreUuid={setSelectedGenreUuid}
