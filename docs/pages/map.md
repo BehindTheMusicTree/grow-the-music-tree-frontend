@@ -47,11 +47,11 @@ Written by `useGenreTreeUrlState` and `GenreTreePage`.
 | `artist` | Artist UUID (filters the tree) | yes | push | `genre`, `about`, `song` | yes |
 | `song` | Song UUID | yes | push | `genre`, `artist`, `about` | yes |
 | `view` | Viewport `x,y,zoom` | no | replace | nothing | no |
-| `zoom` | Focused genre (pop-core mode only) | no | push (replace when rejected) | `view` | no |
+| `zoom` | Focused genre | no | push (replace when rejected) | `view` | no |
 | `size` | Node size metric, `views` or default `songs` | no | replace | nothing | no |
 | `about` | About panel | no | push (close) | nothing | no |
 
-Changing the view mode drops `view`, and `zoom` outside pop-core, with replace.
+A malformed `view` is dropped with replace.
 
 ## Tab title
 

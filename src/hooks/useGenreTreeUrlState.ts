@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { updateUrlQuery } from "@lib/urlQuery";
@@ -27,11 +27,7 @@ export function formatViewport({ x, y, zoom }: GenreTreeViewport): string {
   return `${x.toFixed(1)},${y.toFixed(1)},${zoom.toFixed(2)}`;
 }
 
-interface UseGenreTreeUrlStateOptions {
-  viewMode: string;
-}
-
-export function useGenreTreeUrlState({ viewMode }: UseGenreTreeUrlStateOptions) {
+export function useGenreTreeUrlState() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const genre = readQueryParam(searchParams, GENRE_PARAM);
@@ -41,8 +37,7 @@ export function useGenreTreeUrlState({ viewMode }: UseGenreTreeUrlStateOptions) 
   const song = readQueryParam(searchParams, SONG_PARAM);
   const sizeMetric: SizeMetric = searchParams.get(SIZE_PARAM) === "views" ? "views" : "songs";
   // Mount-only seed: the library ignores later changes, and later URL writes must not feed back.
-  const [defaultViewport, setDefaultViewport] = useState(() => parseViewport(view));
-  const previousViewMode = useRef(viewMode);
+  const [defaultViewport] = useState(() => parseViewport(view));
   const setSelectedGenreUuid = useCallback(
     (id: string | null, method: "push" | "replace" = "push") =>
       updateUrlQuery((params) => {
@@ -111,19 +106,9 @@ export function useGenreTreeUrlState({ viewMode }: UseGenreTreeUrlStateOptions) 
   }, [pathname]);
 
   useEffect(() => {
-    const modeChanged = previousViewMode.current !== viewMode;
-    previousViewMode.current = viewMode;
-    if (modeChanged) setDefaultViewport(undefined);
-
-    const stripView = modeChanged && view !== null;
-    const stripZoom = zoom !== null && viewMode !== "pop-core";
-    const malformedView = view !== null && parseViewport(view) === undefined;
-    if (!stripView && !stripZoom && !malformedView) return;
-    updateUrlQuery((params) => {
-      if (stripView || malformedView) params.delete(VIEW_PARAM);
-      if (stripZoom) params.delete(ZOOM_PARAM);
-    }, "replace", pathname);
-  }, [viewMode, view, zoom, pathname]);
+    if (view === null || parseViewport(view) !== undefined) return;
+    updateUrlQuery((params) => params.delete(VIEW_PARAM), "replace", pathname);
+  }, [view, pathname]);
 
   return {
     selectedGenreUuid: genre,

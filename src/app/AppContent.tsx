@@ -15,7 +15,6 @@ import Player from "@components/features/player/Player";
 import NetworkErrorPopup from "@components/ui/popup/child/NetworkErrorPopup";
 
 import { PlayerPanelProvider } from "@contexts/PlayerPanelProvider";
-import { GenreTreeViewModeProvider } from "@contexts/GenreTreeViewModeProvider";
 import { NightModeProvider } from "@contexts/NightModeProvider";
 
 export default function AppContent({ children }: { children: ReactNode }) {
@@ -44,7 +43,6 @@ export default function AppContent({ children }: { children: ReactNode }) {
 
   return (
     <PlayerPanelProvider>
-    <GenreTreeViewModeProvider>
     <NightModeProvider>
       <div className="h-screen [--mobile-nav-h:4rem] md:[--mobile-nav-h:0rem] phone-landscape:![--mobile-nav-h:4rem] phone-landscape:[--detail-panel-obscured-edge:left]">
         <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h)+var(--mobile-player-h,0px))] top-0 flex">
@@ -76,7 +74,6 @@ export default function AppContent({ children }: { children: ReactNode }) {
         {activePopup}
       </div>
     </NightModeProvider>
-    </GenreTreeViewModeProvider>
     </PlayerPanelProvider>
   );
 }
