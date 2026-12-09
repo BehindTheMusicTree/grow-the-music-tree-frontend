@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 function renderState() {
-  return renderHook(() => useGenreTreeUrlState({ viewMode: "pop-core" }));
+  return renderHook(() => useGenreTreeUrlState());
 }
 
 // URL writes are batched in a microtask; this lets the batch flush.

@@ -46,7 +46,6 @@ import { renderArtistLink } from "@components/features/artist/renderArtistLink";
 import { renderPlaceLink } from "@components/features/artist/renderPlaceLink";
 import { renderSongLink } from "@components/features/song/renderSongLink";
 import { Page } from "@behindthemusictree/ui";
-import { useGenreTreeViewMode } from "@contexts/GenreTreeViewModeProvider";
 import { useIsAdmin } from "@hooks/useIsAdmin";
 import { regionMapLookup } from "@lib/region-map-index";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
@@ -56,23 +55,17 @@ import type { Region } from "@schemas/api/region-map";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { trackEvent } from "@lib/analytics";
 
-// Reads viewMode from context (rather than receiving it as a prop) because next/dynamic's
-// `loading` render prop isn't passed the wrapped component's own props — this renders before
-// GenreTreeView ever mounts, so it must source the view mode independently.
-//
 // `ssr:false` on next/dynamic below only skips the wrapped component itself — Next.js still
 // invokes this `loading` fallback on the server. GenreTreeWheelSkeleton (used by
-// GenreTreeViewSkeleton for "wheel"/"pop-core") rounds its SVG coordinates well below float
+// GenreTreeViewSkeleton for "pop-core") rounds its SVG coordinates well below float
 // precision noise, so it renders byte-identically on server and client and can safely SSR.
 function GenreTreeViewLoadingFallback() {
-  const { viewMode } = useGenreTreeViewMode();
-
   return (
     <div className="relative flex h-full flex-col">
       <div className="actions-container absolute left-5 top-5 z-30 flex justify-start">
         <div className="flex justify-start" />
       </div>
-      <GenreTreeViewSkeleton viewMode={viewMode} />
+      <GenreTreeViewSkeleton viewMode="pop-core" />
     </div>
   );
 }
@@ -273,7 +266,6 @@ function GrowSearchGroups({ query, focused, children, onSelectGenre }: GenreSear
 
 function GenreTreePageContent() {
   const getBackendBaseUrl = getGrowBackendBaseUrl;
-  const { viewMode, setCanShowPopCore } = useGenreTreeViewMode();
   const isAdmin = useIsAdmin();
   const { showPopup, hidePopup } = usePopup();
   const [expanded, setExpanded] = useState(false);
@@ -290,11 +282,10 @@ function GenreTreePageContent() {
     setFocus,
     defaultViewport,
     onViewportChange,
-  } = useGenreTreeUrlState({ viewMode });
+  } = useGenreTreeUrlState();
 
   // Shares the react-query cache with GenreTreeView's internal fetches (same queryKeys), so this
-  // doesn't trigger extra network requests. Also drives whether the "pop-core" view mode is
-  // available, so AppHeader can grey out its toggle button accordingly.
+  // doesn't trigger extra network requests. Also checks the tree can be shown in pop-core.
   const { genrePlaylists, isLoading: isLoadingGenrePlaylists } = useVisibleGenrePlaylists({
     scope: "reference",
     getBackendBaseUrl,
@@ -316,18 +307,9 @@ function GenreTreePageContent() {
     );
   }, [genrePlaylists]);
 
-  useEffect(() => {
-    setCanShowPopCore(canShowPopCore);
-  }, [canShowPopCore, setCanShowPopCore]);
-
   // No data after loading means the fetch failed; GenreTreeView surfaces that error itself.
-  if (
-    (viewMode === "pop-core" || viewMode === "outline") &&
-    !isLoadingGenrePlaylists &&
-    genrePlaylists.length > 0 &&
-    !canShowPopCore
-  ) {
-    throw new Error(`Cannot show "${viewMode}" view: the loaded genre tree has no "Mainstream Pop" root`);
+  if (!isLoadingGenrePlaylists && genrePlaylists.length > 0 && !canShowPopCore) {
+    throw new Error('Cannot show "pop-core" view: the loaded genre tree has no "Mainstream Pop" root');
   }
 
   const criteriaByPlaylist = useMemo(
@@ -418,7 +400,7 @@ function GenreTreePageContent() {
       handleGenreCreationAction={showCriteriaCreationPopup}
       handleGenreRenameAction={showGenreRenamePopup}
       getBackendBaseUrl={getBackendBaseUrl}
-      viewMode={viewMode}
+      viewMode="pop-core"
       readOnly={!isAdmin}
       selectedGenreUuid={selectedGenreUuid}
       setSelectedGenreUuid={setSelectedGenreUuid}
@@ -428,7 +410,7 @@ function GenreTreePageContent() {
       setSongUuid={setSongUuid}
       sizeMetric={sizeMetric}
       onSizeMetricChange={setSizeMetric}
-      focus={viewMode === "pop-core" ? { focusGenreUuid, onFocusGenreChange: setFocus } : undefined}
+      focus={{ focusGenreUuid, onFocusGenreChange: setFocus }}
       defaultViewport={defaultViewport}
       onViewportChange={onViewportChange}
       renderGenreDetailExtras={isAdmin ? (overview) => <GenreHistory genreUuid={overview.uuid} /> : undefined}

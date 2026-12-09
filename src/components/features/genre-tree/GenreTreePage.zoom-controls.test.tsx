@@ -1,10 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { useEffect } from "react";
 import { render, screen, cleanup } from "@testing-library/react";
 import Providers from "@app/providers";
 import GenreTreePage from "./GenreTreePage";
-import { GenreTreeViewModeProvider, useGenreTreeViewMode } from "@contexts/GenreTreeViewModeProvider";
-import type { GenreTreeViewMode } from "@behindthemusictree/app-kit-ui/genre-tree";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -62,21 +59,10 @@ function jsonResponse(body: unknown) {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 
-function ForceViewMode({ viewMode }: { viewMode: GenreTreeViewMode }) {
-  const { setViewMode } = useGenreTreeViewMode();
-  useEffect(() => {
-    setViewMode(viewMode);
-  }, [setViewMode, viewMode]);
-  return null;
-}
-
-function renderGenreTreePage(viewMode: GenreTreeViewMode) {
+function renderGenreTreePage() {
   return render(
     <Providers>
-      <GenreTreeViewModeProvider>
-        <ForceViewMode viewMode={viewMode} />
-        <GenreTreePage />
-      </GenreTreeViewModeProvider>
+      <GenreTreePage />
     </Providers>,
   );
 }
@@ -106,7 +92,7 @@ describe("GenreTreePage zoom controls", () => {
   });
 
   it("floats the pop-core zoom controls in the bottom-right wrapper, out of the actions row", async () => {
-    renderGenreTreePage("pop-core");
+    renderGenreTreePage();
 
     await screen.findByRole("button", { name: "Zoom in" }, { timeout: 4000 });
     for (const name of ["Zoom in", "Zoom out", "Fit to frame"]) {
@@ -117,16 +103,9 @@ describe("GenreTreePage zoom controls", () => {
   });
 
   it("hides the zoom controls on touch screens by default", async () => {
-    renderGenreTreePage("pop-core");
+    renderGenreTreePage();
 
     const zoomIn = await screen.findByRole("button", { name: "Zoom in" }, { timeout: 4000 });
     expect(zoomIn.closest(".gtv-zoom-controls--auto")).not.toBeNull();
-  });
-
-  it("renders no zoom controls in the outline view", async () => {
-    renderGenreTreePage("outline");
-
-    expect(await screen.findByText("Mainstream Pop")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
   });
 });

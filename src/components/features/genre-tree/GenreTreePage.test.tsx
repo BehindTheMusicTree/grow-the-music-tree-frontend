@@ -1,11 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { act, render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 import type { GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
 import type { GenreTreeViewProps } from "@behindthemusictree/app-kit-ui/genre-tree";
 import GenreTreePage from "./GenreTreePage";
-import { GenreTreeViewModeProvider, useGenreTreeViewMode } from "@contexts/GenreTreeViewModeProvider";
 
 // URL writes are batched into a microtask, so history assertions run after it.
 const flushNavigation = () => act(async () => {});
@@ -175,31 +174,8 @@ vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => {
 });
 });
 
-function ForceWheelViewMode() {
-  const { setViewMode } = useGenreTreeViewMode();
-  useEffect(() => {
-    setViewMode("wheel");
-  }, [setViewMode]);
-  return null;
-}
-
-/** Forces the provider's view mode to "pop-core" on mount, mirroring what clicking the
- * "Pop/Core" toggle in AppSubheader does, without needing to render AppSubheader itself. */
-function ForcePopCoreViewMode() {
-  const { setViewMode } = useGenreTreeViewMode();
-  useEffect(() => {
-    setViewMode("pop-core");
-  }, [setViewMode]);
-  return null;
-}
-
-function renderGenreTreePage({ forcePopCore = false }: { forcePopCore?: boolean } = {}) {
-  return render(
-    <GenreTreeViewModeProvider>
-      {forcePopCore && <ForcePopCoreViewMode />}
-      <GenreTreePage />
-    </GenreTreeViewModeProvider>,
-  );
+function renderGenreTreePage() {
+  return render(<GenreTreePage />);
 }
 
 describe("GenreTreePage", () => {
@@ -340,11 +316,7 @@ describe("GenreTreePage", () => {
     await screen.findByRole("region", { name: "TheMusicTree" });
 
     tracklistExpanded = true;
-    rerender(
-      <GenreTreeViewModeProvider>
-        <GenreTreePage />
-      </GenreTreeViewModeProvider>,
-    );
+    rerender(<GenreTreePage />);
 
     await waitFor(() => expect(replaceState).toHaveBeenCalledWith(null, "", "/"));
   });
@@ -354,11 +326,7 @@ describe("GenreTreePage", () => {
     await screen.findByTestId("genre-tree-view");
 
     tracklistExpanded = true;
-    rerender(
-      <GenreTreeViewModeProvider>
-        <GenreTreePage />
-      </GenreTreeViewModeProvider>,
-    );
+    rerender(<GenreTreePage />);
 
     await flushNavigation();
     expect(replaceState).not.toHaveBeenCalled();
@@ -450,7 +418,7 @@ describe("GenreTreePage", () => {
         isLoading: false,
       });
 
-      renderGenreTreePage({ forcePopCore: true });
+      renderGenreTreePage();
 
       const view = await screen.findByTestId("genre-tree-view");
       expect(view.dataset.viewmode).toBe("pop-core");
@@ -511,20 +479,16 @@ describe("GenreTreePage", () => {
       expect(setTracklistExpandedMock).toHaveBeenCalledWith(false);
 
       tracklistExpanded = true;
-      rerender(
-        <GenreTreeViewModeProvider>
-          <GenreTreePage />
-        </GenreTreeViewModeProvider>,
-      );
+      rerender(<GenreTreePage />);
       await waitFor(() => expect(screen.getByTestId("artist-expanded")).toHaveTextContent("false"));
     });
   });
 
-  it("keeps the pop-core view mode (radial wheel skeleton) while genre playlists are still loading", async () => {
+  it("shows the pop-core view while genre playlists are still loading", async () => {
     useVisibleGenrePlaylistsMock.mockReturnValue({ genrePlaylists: [], isLoading: true });
     hasMainstreamPopRootMock.mockReturnValue(false);
 
-    renderGenreTreePage({ forcePopCore: true });
+    renderGenreTreePage();
 
     const view = await screen.findByTestId("genre-tree-view");
     expect(view.dataset.viewmode).toBe("pop-core");
@@ -539,7 +503,7 @@ describe("GenreTreePage", () => {
     // Swallow React's console.error noise from the thrown render error in this test only.
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(() => renderGenreTreePage({ forcePopCore: true })).toThrow(
+    expect(() => renderGenreTreePage()).toThrow(
       'Cannot show "pop-core" view: the loaded genre tree has no "Mainstream Pop" root',
     );
 
@@ -550,7 +514,7 @@ describe("GenreTreePage", () => {
     useVisibleGenrePlaylistsMock.mockReturnValue({ genrePlaylists: [], isLoading: false });
     hasMainstreamPopRootMock.mockReturnValue(false);
 
-    renderGenreTreePage({ forcePopCore: true });
+    renderGenreTreePage();
 
     expect(await screen.findByTestId("genre-tree-view")).toBeInTheDocument();
   });
@@ -585,7 +549,7 @@ describe("GenreTreePage", () => {
     it("passes ?zoom= to the pop-core view as is", async () => {
       setSearch("zoom=pop-rock&other=1");
 
-      renderGenreTreePage({ forcePopCore: true });
+      renderGenreTreePage();
 
       await waitFor(() => expect(screen.getByTestId("genre-tree-view").dataset.focus).toBe("pop-rock"));
       await flushNavigation();
@@ -595,7 +559,7 @@ describe("GenreTreePage", () => {
     it("replaces ?zoom= away when the view rejects it", async () => {
       setSearch("zoom=unknown&other=1");
 
-      renderGenreTreePage({ forcePopCore: true });
+      renderGenreTreePage();
 
       fireEvent.click(await screen.findByRole("button", { name: "Reject zoom" }));
       await flushNavigation();
@@ -603,26 +567,10 @@ describe("GenreTreePage", () => {
       expect(pushState).not.toHaveBeenCalled();
     });
 
-    it("passes no focus props outside pop-core and drops ?zoom=", async () => {
-      setSearch("zoom=rock");
-
-      render(
-        <GenreTreeViewModeProvider>
-          <ForceWheelViewMode />
-          <GenreTreePage />
-        </GenreTreeViewModeProvider>,
-      );
-
-      await waitFor(() => expect(screen.getByTestId("genre-tree-view").dataset.viewmode).toBe("wheel"));
-      expect(screen.getByTestId("genre-tree-view").dataset.focus).toBe("absent");
-      expect(screen.queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
-      await waitFor(() => expect(replaceState).toHaveBeenCalledWith(null, "", "/"));
-    });
-
     it("pushes the zoomed uuid and removes the param when the user zooms back out", async () => {
       setSearch("zoom=pop-rock&other=1");
 
-      renderGenreTreePage({ forcePopCore: true });
+      renderGenreTreePage();
 
       fireEvent.click(await screen.findByRole("button", { name: "Zoom in" }));
       await flushNavigation();
@@ -693,25 +641,11 @@ describe("GenreTreePage", () => {
     it("drops ?view= when the user zooms into a frame", async () => {
       setSearch("view=1,2,1");
 
-      renderGenreTreePage({ forcePopCore: true });
+      renderGenreTreePage();
 
       fireEvent.click(await screen.findByRole("button", { name: "Zoom in" }));
       await flushNavigation();
       expect(pushState).toHaveBeenLastCalledWith(null, "", "/?zoom=rock");
-    });
-
-    it("drops ?view= and the seed when the view mode changes", async () => {
-      setSearch("view=1,2,1");
-
-      render(
-        <GenreTreeViewModeProvider>
-          <ForceWheelViewMode />
-          <GenreTreePage />
-        </GenreTreeViewModeProvider>,
-      );
-
-      await waitFor(() => expect(replaceState).toHaveBeenCalledWith(null, "", "/"));
-      expect(screen.getByTestId("default-viewport")).toHaveTextContent("null");
     });
 
     it("hands an unknown genre to the view as is and leaves the URL alone", async () => {
@@ -741,11 +675,7 @@ describe("GenreTreePage", () => {
         genrePlaylists: [{ uuid: "rock", name: "rock", root: { uuid: "rock" } }],
         isLoading: false,
       });
-      rerender(
-        <GenreTreeViewModeProvider>
-          <GenreTreePage />
-        </GenreTreeViewModeProvider>,
-      );
+      rerender(<GenreTreePage />);
       await flushNavigation();
       expect(replaceState).not.toHaveBeenCalled();
     });
@@ -760,11 +690,7 @@ describe("GenreTreePage", () => {
       await screen.findByTestId("genre-tree-view");
 
       setSearch("genre=just-created");
-      rerender(
-        <GenreTreeViewModeProvider>
-          <GenreTreePage />
-        </GenreTreeViewModeProvider>,
-      );
+      rerender(<GenreTreePage />);
       await flushNavigation();
       expect(replaceState).not.toHaveBeenCalled();
     });

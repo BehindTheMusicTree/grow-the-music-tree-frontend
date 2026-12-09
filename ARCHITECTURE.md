@@ -83,9 +83,8 @@ See [docs/frontend-auth.md](docs/frontend-auth.md).
   (`PopupProvider`/`usePopup`), track-list sidebar visibility (`TrackListSidebarVisibilityProvider`)
   — all from `@behindthemusictree/app-kit`, composed in `providers.tsx`. This app supplies the
   `loadTrack` callback and the list/detail endpoints; app-kit owns the state shape.
-- **Local React context**: `GenreTreeViewModeProvider` (`src/contexts/`) holds the tree view mode
-  (always the wheel, `pop-core`, while the outline view is deactivated) and `canShowPopCore`, which
-  the tree page pushes up once it has loaded the tree data.
+- **Local React context** (`src/contexts/`): `NightModeProvider` (region map night side) and
+  `PlayerPanelProvider` (player panel layout). The genre tree always renders the pop-core view.
 - No Redux/Zustand/Jotai — nothing beyond React Query + the above context providers.
 
 ## Build/deploy
