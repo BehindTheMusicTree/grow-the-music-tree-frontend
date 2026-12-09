@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Region map, below `md`: the selected region's or genre's name and its Close control move from the search field to the panel header, so the search field stays empty. Depends on `@behindthemusictree/app-kit` / `app-kit-ui` `45.0.0` and `@behindthemusictree/ui` `0.28.0` (app-kit#633).
 - The region map displays present-day countries and hides former states from the map and place search (#664).
 - The region map resolves its genres by the lexicon's `itemId` instead of `wikidataId` (#662): map search, direct and inherited region overviews and the regional/global genre choices of a region all read the map lexicon and open genres by uuid, so `LOCAL:` graph identities without a Wikidata ID are searchable and open. A selected region requests the lexicon itself, including on a cold deep link. Depends on `@behindthemusictree/grow-api` `0.1.0-next.17` and needs Grow API with BehindTheMusicTree/grow-the-music-tree-api#719. Genealogy keeps its Wikidata lookup.
 - Update app-kit and app-kit-ui to 44.1.0, whose `useRegionGenreLexicon` types its entries from the installed grow-api, so the region lexicon no longer casts its result to get `itemId` (#662).

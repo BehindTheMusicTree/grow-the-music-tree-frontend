@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import type { GenreSearchResult, RegionGenreLexiconEntry } from "@behindthemusictree/app-kit/genre-tree";
 import fixture from "@schemas/api/region-map.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
@@ -247,5 +248,46 @@ describe("RegionMapSearch", () => {
     fireEvent.change(searchInput(), { target: { value: "brittany" } });
     fireEvent.mouseDown(screen.getByRole("option", { name: /Brittany/ }));
     expect(searchInput()).toHaveProperty("value", brittany.name);
+  });
+
+  describe("below md", () => {
+    const stubViewport = (mobile: boolean) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: mobile && query === SHEET_VIEWPORT_QUERY,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+    };
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("leaves the search empty and offers no close button for a selected genre", () => {
+      stubViewport(true);
+      setupSelected({ genre: selectedGenre.uuid });
+      expect(searchInput()).toHaveProperty("value", "");
+      expect(closeButton()).toBeNull();
+    });
+
+    it("offers no close button for typed text while a panel is open", () => {
+      stubViewport(true);
+      setupSelected({ genre: selectedGenre.uuid });
+      fireEvent.change(searchInput(), { target: { value: "brittany" } });
+      expect(closeButton()).toBeNull();
+    });
+
+    it("keeps the search empty after picking the item already shown", () => {
+      stubViewport(true);
+      setupSelected({ region: withOverview(null) });
+      fireEvent.focus(searchInput());
+      fireEvent.change(searchInput(), { target: { value: "brittany" } });
+      fireEvent.mouseDown(screen.getByRole("option", { name: /Brittany/ }));
+      expect(searchInput()).toHaveProperty("value", "");
+    });
+
+    it("shows the selected name and its close button from md", () => {
+      stubViewport(false);
+      setupSelected({ genre: selectedGenre.uuid });
+      expect(searchInput()).toHaveProperty("value", selectedGenre.name);
+      expect(closeButton()).not.toBeNull();
+    });
   });
 });
