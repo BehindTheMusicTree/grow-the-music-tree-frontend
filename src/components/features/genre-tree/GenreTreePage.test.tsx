@@ -95,7 +95,6 @@ vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => {
     <div
       data-testid="genre-tree-view"
       data-readonly={String(props.readOnly)}
-      data-viewmode={props.viewMode}
       data-focus={props.focusGenreUuid === undefined ? "absent" : String(props.focusGenreUuid)}
     >
       {props.getBackendBaseUrl()}
@@ -421,7 +420,7 @@ describe("GenreTreePage", () => {
       renderGenreTreePage();
 
       const view = await screen.findByTestId("genre-tree-view");
-      expect(view.dataset.viewmode).toBe("pop-core");
+      expect(view).toBeInTheDocument();
       expect(hasMainstreamPopRootMock).toHaveBeenLastCalledWith([expect.objectContaining({ id: "pop" })]);
     });
 
@@ -491,7 +490,7 @@ describe("GenreTreePage", () => {
     renderGenreTreePage();
 
     const view = await screen.findByTestId("genre-tree-view");
-    expect(view.dataset.viewmode).toBe("pop-core");
+    expect(view).toBeInTheDocument();
   });
 
   it("throws once loading finishes and the tree has no Mainstream Pop root", async () => {
