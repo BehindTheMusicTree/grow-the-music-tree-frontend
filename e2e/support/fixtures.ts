@@ -69,7 +69,6 @@ const fullCriteria = (key: GenreKey) => ({
   side: null,
   treeName: "global",
   primaryParents: [],
-  secondaryParents: [],
 });
 const playlistRef = (key: GenreKey) => ({ uuid: ids[`${key}Playlist`], name: names[key] });
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
@@ -98,6 +97,7 @@ const genreDetail = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz"
   summary: `${names[key]} summary.`,
   parent: parent ? criteria(parent) : null,
   ascendants: parent ? [{ ascendant: criteria(parent), degree: 1 }] : [],
+  ancestorEdges: parent ? [{ parentUuid: ids[parent], childUuid: ids[key] }] : [],
   root: criteria(root),
   children: key === "rock" ? [criteria("punk")] : [],
   catalogue,
