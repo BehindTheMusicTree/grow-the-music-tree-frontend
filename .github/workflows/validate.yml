@@ -22,6 +22,7 @@ jobs:
   lint:
     name: Lint Code
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -47,6 +48,7 @@ jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -69,6 +71,7 @@ jobs:
   build-check:
     name: Build Check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [lint, test]
     steps:
       - name: Checkout code
@@ -92,6 +95,7 @@ jobs:
   e2e:
     name: Browser journeys
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [lint, test]
     # Browsers and their system libraries ship in the image, so the job never touches the Ubuntu apt mirrors.
     container:
