@@ -1,0 +1,201 @@
+import { once } from "node:events";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { expect, test } from "@playwright/test";
+import type { GeoJSONSourceSpecification, StyleSpecification } from "maplibre-gl";
+import {
+  buildStyle,
+  REGION_FILL_LAYER,
+  REGION_HIT_LAYER,
+  REGION_LABEL_LAYER,
+  REGION_LINE_LAYER,
+  REGION_SELECTED_FILL_LAYER,
+  REGIONS_SOURCE_LAYER,
+  ZONE_LABEL_LAYER,
+} from "@components/features/region-map/regionMapLayers";
+import { ids } from "./support/fixtures";
+
+const regionLayers = [REGION_FILL_LAYER, REGION_LINE_LAYER, REGION_LABEL_LAYER, REGION_HIT_LAYER];
+const country = { id: "FR", name: "France", lng: -2 };
+const former = { id: ids.formerState, name: "Soviet Union", lng: 2 };
+const zone = { id: "zone", name: "Cultural zone", lng: 0, lat: 1.6 };
+
+type Fixture = typeof country & { lat?: number; minZoom?: number; maxZoom?: number; halfSize?: number };
+
+function source(entries: Fixture[], polygons = false): GeoJSONSourceSpecification {
+  return {
+    type: "geojson",
+    promoteId: "id",
+    data: {
+      type: "FeatureCollection",
+      features: entries.map(({ id, name, lng, lat = 0, minZoom = 0, maxZoom, halfSize = 1 }) => ({
+        type: "Feature",
+        properties: { id, name, min_zoom: minZoom, depth: 0, ...(maxZoom === undefined ? {} : { max_zoom: maxZoom }) },
+        geometry: polygons ? {
+          type: "Polygon",
+          coordinates: [[
+            [lng - halfSize, -halfSize], [lng + halfSize, -halfSize], [lng + halfSize, halfSize],
+            [lng - halfSize, halfSize], [lng - halfSize, -halfSize],
+          ]],
+        } : { type: "Point", coordinates: [lng, lat] },
+      })),
+    },
+  };
+}
+
+function fixtureStyle(hiddenIds: string[], selectedFillId: string | null = null, polygons = [country, former]): StyleSpecification {
+  const { layers, projection } = buildStyle({
+    hiddenIds,
+    tilesetUrl: "unused",
+    glyphsUrl: "unused",
+    zoneId: null,
+    supranationalIds: [],
+    selectedId: null,
+    selectedFillId,
+    colors: new Map(),
+    backdrop: new Map(),
+    zoneFill: null,
+    sun: [1, 0, 0],
+  });
+  return {
+    version: 8,
+    projection,
+    sources: {
+      [REGIONS_SOURCE_LAYER]: source(polygons, true),
+      region_labels: source([country, former]),
+      zone_labels: source([zone]),
+    },
+    // Keep the production layer definitions; substitute local GeoJSON for the vector source layers.
+    layers: layers.flatMap((layer) => {
+      if (!("source-layer" in layer) || !layer["source-layer"] || ![...regionLayers, REGION_SELECTED_FILL_LAYER, ZONE_LABEL_LAYER].includes(layer.id)) return [];
+      const { "source-layer": source, ...rest } = layer;
+      return [{ ...rest, source }];
+    }),
+  };
+}
+
+const testRendering = test.extend<{ fixtureUrl: string }>({
+  fixtureUrl: async ({}, runWithFixtureUrl) => {
+    const modules = new Map(["maplibre-gl.mjs", "maplibre-gl-shared.mjs", "maplibre-gl-worker.mjs"].map((file) =>
+      [`/${file}`, readFileSync(require.resolve(`maplibre-gl/dist/${file}`))],
+    ));
+    // Chromium's module worker imports do not all go through Playwright routing.
+    const server = createServer((request, response) => {
+      const path = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+      if (path === "/") {
+        response.writeHead(200, { "Content-Type": "text/html" });
+        response.end("<!doctype html><div id='map' style='width:800px;height:500px'></div>");
+        return;
+      }
+      const asset = modules.get(path);
+      response.writeHead(asset ? 200 : 404, { "Content-Type": "text/javascript" });
+      response.end(asset);
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    try {
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("Missing fixture server port");
+      await runWithFixtureUrl(`http://127.0.0.1:${address.port}`);
+    } finally {
+      server.close();
+      server.closeAllConnections();
+    }
+  },
+});
+
+testRendering("MapLibre renders and hit-tests only present-day countries", async ({ fixtureUrl, page }) => {
+  await page.goto(fixtureUrl);
+
+  const results = await page.evaluate(async ({ moduleUrl, styles, layers }) => {
+    const { Map }: typeof import("maplibre-gl") = await import(moduleUrl);
+    const collected = [];
+    for (const json of styles) {
+      const style: StyleSpecification = JSON.parse(json);
+      const map = new Map({ container: "map", style, center: [0, 0], zoom: 4, interactive: false });
+      try {
+        const waitForRender = () => Promise.race([
+          map.once("idle"),
+          map.once("error").then(({ error }) => { throw error; }),
+        ]);
+        const renderedIds = () => Object.fromEntries(layers.map((layer) => [layer, Array.from(new Set(
+          map.queryRenderedFeatures({ layers: [layer] }).map((feature) => String(feature.properties.id)),
+        )).sort()]));
+        await waitForRender();
+        collected.push(renderedIds());
+        const zoomed = waitForRender();
+        map.jumpTo({ zoom: 6 });
+        await zoomed;
+        collected.push(renderedIds());
+      } finally {
+        map.remove();
+      }
+    }
+    return collected;
+  }, {
+    moduleUrl: "/maplibre-gl.mjs",
+    styles: [fixtureStyle([]), fixtureStyle([former.id])].map((style) => JSON.stringify(style)),
+    layers: [...regionLayers, ZONE_LABEL_LAYER],
+  });
+
+  const expected = (countries: string[]) => ({
+    ...Object.fromEntries(regionLayers.map((layer) => [layer, countries])),
+    [ZONE_LABEL_LAYER]: [zone.id],
+  });
+  const all = expected([country.id, former.id].sort());
+  const present = expected([country.id]);
+  expect(results).toEqual([all, all, present, present]);
+});
+
+testRendering("renders emerald over the selected country and its subdivisions at both zoom levels", async ({ fixtureUrl, page }) => {
+  await page.goto(fixtureUrl);
+  const polygons = [
+    { ...country, maxZoom: 5 },
+    { id: "subdivision", name: "Subdivision", lng: country.lng, minZoom: 5, halfSize: 0.5 },
+  ];
+  const style = fixtureStyle([], country.id, polygons);
+  style.layers = style.layers.filter(({ id }) => id !== REGION_LABEL_LAYER && id !== ZONE_LABEL_LAYER);
+  const samples = await page.evaluate(async ({ moduleUrl, styleJson, center, selectionLayer, baseLayer }) => {
+    const { Map }: typeof import("maplibre-gl") = await import(moduleUrl);
+    const style: StyleSpecification = JSON.parse(styleJson);
+    const map = new Map({
+      container: "map", style, center, zoom: 4, interactive: false,
+      canvasContextAttributes: { preserveDrawingBuffer: true },
+    });
+    try {
+      const sample = () => {
+        const canvas = map.getCanvas();
+        const copy = document.createElement("canvas");
+        copy.width = canvas.width;
+        copy.height = canvas.height;
+        const context = copy.getContext("2d")!;
+        context.drawImage(canvas, 0, 0);
+        const pixel = context.getImageData(copy.width / 2, copy.height / 2, 1, 1);
+        const baseIds = Array.from(new Set(map.queryRenderedFeatures(map.project(center), { layers: [baseLayer] })
+          .map(({ properties }) => properties.id)));
+        return { color: Array.from(pixel.data), baseIds };
+      };
+      await map.once("idle");
+      const overview = sample();
+      map.jumpTo({ zoom: 6 });
+      await map.once("idle");
+      const detail = sample();
+      map.setFilter(selectionLayer, ["==", ["get", "id"], ""]);
+      await map.once("idle");
+      return { overview, detail, cleared: sample() };
+    } finally {
+      map.remove();
+    }
+  }, {
+    moduleUrl: "/maplibre-gl.mjs",
+    styleJson: JSON.stringify(style),
+    center: [country.lng - 0.25, 0.25] as [number, number],
+    selectionLayer: REGION_SELECTED_FILL_LAYER,
+    baseLayer: REGION_FILL_LAYER,
+  });
+
+  const emerald = [16, 185, 129, 255];
+  expect(samples.overview).toEqual({ color: emerald, baseIds: [country.id] });
+  expect(samples.detail).toEqual({ color: emerald, baseIds: ["subdivision"] });
+  expect(samples.cleared).toEqual({ color: [229, 231, 235, 255], baseIds: ["subdivision"] });
+});

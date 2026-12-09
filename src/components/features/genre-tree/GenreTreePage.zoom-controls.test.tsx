@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@hooks/useIsAdmin", () => ({ useIsAdmin: () => false }));
-vi.mock("@contexts/PlayerPanelProvider", () => ({ usePlayerPanel: () => ({ isVisible: false, dismiss: vi.fn(), isExpanded: false, setExpanded: vi.fn() }) }));
+vi.mock("@contexts/PlayerPanelProvider", () => ({ usePlayerPanel: () => ({ isVisible: false, isExpanded: false, setExpanded: vi.fn() }) }));
 
 vi.mock("@lib/site-urls", () => ({
   getGrowBackendBaseUrl: () => "/api/grow-proxy",
@@ -29,9 +29,25 @@ function makeGenrePlaylist(uuid: string, name: string, parent: { uuid: string; n
     parent,
     root: parent ?? { uuid, name },
     tracksCount: 1,
+    genreOnlyTracksCount: 0,
+    genreAndSubgenresTracksCount: { global: 1, regional: 0, all: 1 },
+    catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 1, regional: 0, all: 1 } },
     viewsCount: 0,
     isUnacceptedRoot: false,
-    criteria: { uuid: uuid.replace(/.$/, "f"), name },
+    criteria: {
+      uuid: uuid.replace(/.$/, "f"),
+      name,
+      parent: null,
+      createdOn: "2026-01-01T00:00:00.000Z",
+      side: null,
+      wikidataId: null,
+      treeName: "global",
+      primaryParents: [],
+      secondaryParents: [],
+    },
+    isUmbrella: false,
+    scene: null,
+    songsCount: 1,
     createdOn: "2026-01-01T00:00:00.000Z",
     updatedOn: null,
   };
@@ -75,6 +91,7 @@ describe("GenreTreePage zoom controls", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url.includes("playback/context")) return jsonResponse({ country: null });
         if (url.includes("genre-playlists")) {
           return jsonResponse(genrePlaylists);
         }

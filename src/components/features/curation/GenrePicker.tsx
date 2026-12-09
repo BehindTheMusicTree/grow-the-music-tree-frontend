@@ -1,13 +1,17 @@
 "use client";
 
 import { useId, useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
 import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/app-kit/transport";
-import type { GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
-import Combobox from "@components/ui/Combobox";
+import { zV1GenresSearchListResponse } from "@behindthemusictree/grow-api";
+import {
+  genreEndpoints,
+  useRemoteSearch,
+  type GenreUuid,
+} from "@behindthemusictree/app-kit/genre-tree";
+import { Combobox } from "@behindthemusictree/ui";
 import { useDebouncedValue } from "@hooks/useDebouncedValue";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
-import { CanonicalGenreSearchSchema, CurationItemSearchSchema, ITEM_ID_PATTERN } from "@schemas/api/curation";
+import { CurationItemSearchSchema, ITEM_ID_PATTERN } from "@schemas/api/curation";
 
 type Props = {
   label: string;
@@ -17,13 +21,15 @@ type Props = {
   onChange: (itemId: string, name?: string, uuid?: GenreUuid) => void;
   /** Umbrella genres cannot hold songs directly, so assignment targets leave them out. */
   excludeUmbrellas?: boolean;
-  /** Searches every known Wikidata item, pruned ones included, instead of the canonical genres. */
+  /** Searches every known Wikidata item, pruned ones included, instead of the global genres. */
   catalog?: boolean;
 };
 
+const GENRE_LIMIT = 25;
+
 type Option = { key: string; name: string; itemId: string; uuid?: GenreUuid };
 
-/** Finds a canonical genre by name, or takes a QID / LOCAL:<slug> typed as is. */
+/** Finds a global genre by name, or takes a QID / LOCAL:<slug> typed as is. */
 export default function GenrePicker({
   label,
   value,
@@ -39,13 +45,14 @@ export default function GenrePicker({
   const search = useDebouncedValue(text.trim(), 250);
   const isItemId = ITEM_ID_PATTERN.test(search);
   const enabled = open && search.length >= 2 && !isItemId;
-  const genres = useInfiniteQuery({
-    queryKey: ["curationGenrePicker", search],
-    enabled: enabled && !catalog,
-    initialPageParam: 1,
-    queryFn: async ({ pageParam }) =>
-      CanonicalGenreSearchSchema.parse(await fetch("genres/", true, false, {}, { name: search, pageSize: 10, page: pageParam })),
-    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
+  // Not useGenreRemoteSearch: app-kit 43 types its treeName as canonical | regional.
+  const genres = useRemoteSearch(getGrowBackendBaseUrl, {
+    queryKey: (q) => ["curationGenreSearch", q],
+    endpoint: genreEndpoints.search(),
+    params: (q) => ({ q, treeName: "global", limit: GENRE_LIMIT }),
+    schema: zV1GenresSearchListResponse,
+    context: "GenrePicker",
+    text: enabled && !catalog ? text.trim() : "",
   });
   const items = useQueryWithParse({
     queryKey: ["curationItemPicker", search],
@@ -54,21 +61,18 @@ export default function GenrePicker({
     context: "GenrePicker",
     enabled: enabled && catalog,
   });
-  const isFetching = genres.isFetching || items.isFetching;
+  const isFetching = genres.pending || items.isFetching;
   const options: Option[] = catalog
     ? (items.data?.results ?? []).map((item) => ({ key: item.id, name: item.label, itemId: item.id }))
-    : (genres.data?.pages.flatMap((page) => page.results) ?? []).flatMap((genre) =>
+    : genres.results.flatMap((genre) =>
         genre.wikidataId === null || (excludeUmbrellas && genre.isUmbrella)
           ? []
           : [{ key: genre.uuid, name: genre.name, itemId: genre.wikidataId, uuid: genre.uuid }],
       );
-  const canLoadMore = !catalog && genres.hasNextPage && !genres.isFetchingNextPage;
-  const loadMore = () => {
-    if (canLoadMore) void genres.fetchNextPage();
-  };
 
-  const pick = (index: number) => {
-    const option = options[index];
+  const pick = (_groupKey: string, optionKey: string) => {
+    const option = options.find((candidate) => candidate.key === optionKey);
+    if (!option) return;
     setText(option.name);
     setOpen(false);
     onChange(option.itemId, option.name, option.uuid);
@@ -76,7 +80,7 @@ export default function GenrePicker({
 
   return (
     <div className="relative flex flex-col gap-1">
-      <label htmlFor={`${id}-input`} className="text-sm font-medium text-gray-700">
+      <label htmlFor={`${id}-input`} className="text-body font-medium text-gray-700">
         {label}
       </label>
       <Combobox
@@ -85,15 +89,20 @@ export default function GenrePicker({
         listLabel={label}
         value={text}
         placeholder="Nom du genre, Q123 ou LOCAL:slug"
-        options={options.map((option) => ({
-          key: option.key,
-          content: (
-            <>
-              <span>{option.name}</span>
-              <span className="font-mono text-xs text-gray-500">{option.itemId}</span>
-            </>
-          ),
-        }))}
+        groups={[
+          {
+            key: "genres",
+            options: options.map((option) => ({
+              key: option.key,
+              content: (
+                <div className="flex justify-between gap-2">
+                  <span>{option.name}</span>
+                  <span className="font-mono text-caption text-gray-500">{option.itemId}</span>
+                </div>
+              ),
+            })),
+          },
+        ]}
         open={open}
         onValueChange={(next) => {
           setText(next);
@@ -101,27 +110,8 @@ export default function GenrePicker({
         }}
         onOpenChange={setOpen}
         onPick={pick}
-        onLoadMore={loadMore}
-        canLoadMore={canLoadMore}
-        inputClassName="w-full px-3 py-2 border rounded-md"
-        optionClassName="flex justify-between gap-2 px-3 py-2 cursor-pointer aria-selected:bg-gray-100 hover:bg-gray-100"
-        footer={
-          !catalog && genres.hasNextPage ? (
-            <button
-              type="button"
-              disabled={genres.isFetchingNextPage}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                loadMore();
-              }}
-              className="w-full px-3 py-2 text-sm text-left text-gray-600 border-t cursor-pointer hover:bg-gray-100 disabled:opacity-50"
-            >
-              {genres.isFetchingNextPage ? "Chargement…" : "Plus de résultats…"}
-            </button>
-          ) : null
-        }
       />
-      <p id={`${id}-qid`} className="font-mono text-xs text-gray-500">
+      <p id={`${id}-qid`} className="font-mono text-caption text-gray-500">
         {value ? `QID : ${value}` : "Aucun genre choisi"}
         {isFetching && " · recherche…"}
       </p>

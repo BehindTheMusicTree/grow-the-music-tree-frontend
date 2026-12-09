@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { z } from "zod";
-import { Button, Pagination } from "@behindthemusictree/ui";
+import { Button, Checkbox, Input, Pagination, Select } from "@behindthemusictree/ui";
 import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/app-kit/transport";
 import CurationEntryEditor from "@components/features/curation/CurationEntryEditor";
 import { isPendingCurationEntry } from "@components/features/curation/CurationStatus";
@@ -14,6 +14,9 @@ import { curationColumnTitle } from "@lib/curationColumns";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import {
   curationColumnKind,
+  curationValueText,
+  isEditableCurationList,
+  toCurationRow,
   type CurationEntriesPage,
   type CurationEntry,
   type CurationList,
@@ -59,17 +62,17 @@ function Cell({
 }) {
   const value = entry.row[column];
   const kind = curationColumnKind(list, column);
-  if (kind === "bool") return value ? "Oui" : "Non";
+  if (kind === "bool" && typeof value === "boolean") return value ? "Oui" : "Non";
   if (kind === "item_id" && typeof value === "string" && value) {
     return <GenreRef id={value} label={labels[value]} showQid={showQid} />;
   }
-  return value;
+  return curationValueText(value);
 }
 
 function entryName(list: CurationList, entry: CurationEntry, labels: Record<string, string>) {
   return list.keyColumns
     .map((column) => {
-      const value = String(entry.row[column] ?? "");
+      const value = curationValueText(entry.row[column]);
       return labels[value] || value;
     })
     .join(" / ");
@@ -91,6 +94,7 @@ function EntryActions({
   const router = useRouter();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const name = entryName(list, entry, labels);
+  const editable = isEditableCurationList(list) && toCurationRow(list, entry.row) !== null;
   const remove = useValidatedMutation({
     inputSchema: z.null(),
     outputSchema: z.null(),
@@ -103,13 +107,13 @@ function EntryActions({
       {pending && (
         <span
           title="Modifiée depuis le dernier run du pipeline"
-          className="self-start px-2 py-0.5 text-xs font-medium text-yellow-900 bg-yellow-100 rounded-full"
+          className="self-start px-2 py-0.5 text-caption font-medium text-yellow-900 bg-yellow-100 rounded-full"
         >
           En attente
         </span>
       )}
       <div className="flex gap-2">
-        <Button onClick={onEdit} disabled={remove.isPending} aria-label={`Modifier ${name}`}>
+        <Button onClick={onEdit} disabled={!editable || remove.isPending} aria-label={`Modifier ${name}`}>
           Modifier
         </Button>
         <Button
@@ -123,7 +127,7 @@ function EntryActions({
         <Link
           href={`/admin/curation/history?${new URLSearchParams({ list: list.name, entry: entry.uuid })}`}
           aria-label={`Historique de ${name}`}
-          className="self-center text-sm underline"
+          className="self-center text-body underline"
         >
           Historique
         </Link>
@@ -141,8 +145,9 @@ function Toolbar({
   q,
   ordering,
   showQid,
+  canAdd,
   onAdd,
-}: Omit<Props, "list" | "entries" | "appliedExportOn"> & { onAdd: () => void }) {
+}: Omit<Props, "list" | "entries" | "appliedExportOn"> & { canAdd: boolean; onAdd: () => void }) {
   const updateQuery = useUpdateQuery();
   const [text, setText] = useState(q);
   const search = useDebouncedValue(text.trim(), 300);
@@ -154,38 +159,34 @@ function Toolbar({
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <label className="flex flex-col flex-1 min-w-48 gap-1 text-sm font-medium text-gray-700">
+      <label className="flex flex-col flex-1 min-w-48 gap-1 text-body font-medium text-gray-700">
         Rechercher
-        <input
+        <Input
           type="search"
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder="Genre, QID, raison…"
-          className="w-full px-3 py-2 font-normal border rounded-md"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+      <label className="flex flex-col gap-1 text-body font-medium text-gray-700">
         Trier par
-        <select
+        <Select
           value={ordering}
           onChange={(event) =>
             updateQuery({ ordering: event.target.value === "key" ? null : event.target.value, page: null })
           }
-          className="px-3 py-2 font-normal border rounded-md"
         >
           <option value="key">Clé</option>
           <option value="-updated_on">Dernière modification</option>
-        </select>
+        </Select>
       </label>
-      <label className="flex items-center gap-2 py-2 text-sm">
-        <input
-          type="checkbox"
-          checked={showQid}
-          onChange={(event) => updateQuery({ qid: event.target.checked ? "1" : null })}
-        />
+      <label className="flex items-center gap-2 py-2 text-body">
+        <Checkbox checked={showQid} onChange={(event) => updateQuery({ qid: event.target.checked ? "1" : null })} />
         Afficher les QID
       </label>
-      <Button onClick={onAdd}>Ajouter</Button>
+      <Button onClick={onAdd} disabled={!canAdd}>
+        Ajouter
+      </Button>
     </div>
   );
 }
@@ -213,7 +214,7 @@ export function CurationEntryRows({
           <thead>
             <tr>
               {columns.map((column) => (
-                <th key={column} className="p-2 text-sm font-medium text-gray-600">
+                <th key={column} className="p-2 text-body font-medium text-gray-600">
                   {curationColumnTitle(column)}
                 </th>
               ))}
@@ -251,7 +252,7 @@ export function CurationEntryRows({
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                 {columns.map((column) => (
                   <div key={column} className="contents">
-                    <dt className="text-sm text-gray-600">{curationColumnTitle(column)}</dt>
+                    <dt className="text-body text-gray-600">{curationColumnTitle(column)}</dt>
                     <dd className="break-words">
                       <Cell list={list} column={column} entry={entry} labels={labels} showQid={showQid} />
                     </dd>
@@ -280,8 +281,14 @@ export default function CurationEntries({ list, entries, q, ordering, showQid, a
 
   return (
     <div className="flex flex-col gap-4">
-      <Toolbar q={q} ordering={ordering} showQid={showQid} onAdd={() => setEditing("new")} />
-      <p className="text-sm text-gray-600">
+      <Toolbar
+        q={q}
+        ordering={ordering}
+        showQid={showQid}
+        canAdd={isEditableCurationList(list)}
+        onAdd={() => setEditing("new")}
+      />
+      <p className="text-body text-gray-600">
         {entries.overallTotal} entrée{entries.overallTotal > 1 ? "s" : ""}
         {q && ` pour « ${q} »`}
       </p>

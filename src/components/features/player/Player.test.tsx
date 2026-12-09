@@ -27,6 +27,14 @@ vi.mock("@behindthemusictree/app-kit-ui/genre-tree", () => ({
     />
   ),
 }));
+vi.mock("@hooks/useMobilePlayer", () => ({
+  useMobilePlayer: () => ({
+    isMobile: false,
+    presentation: "hidden",
+    expand: vi.fn(),
+    collapse: vi.fn(),
+  }),
+}));
 vi.mock("@lib/analytics", () => ({ trackEvent: trackEventMock }));
 
 const renderPlayer = () => (

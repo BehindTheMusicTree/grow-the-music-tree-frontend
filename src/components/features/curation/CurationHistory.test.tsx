@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
 import CurationHistory from "./CurationHistory";
+import { curationListTitle } from "@lib/curationGroups";
 import type { CurationHistoryItem } from "@schemas/api/curation";
 
 const item = (overrides: Partial<CurationHistoryItem>): CurationHistoryItem => ({
@@ -14,8 +15,8 @@ const item = (overrides: Partial<CurationHistoryItem>): CurationHistoryItem => (
   ...overrides,
 });
 
-const mainParent = {
-  name: "main_parent",
+const parentAdditions = {
+  name: "global_parent_additions",
   keyColumns: ["item_id"],
   columns: ["item_id", "parent_id", "reason", "exclude_other_parents"],
   columnSpecs: [
@@ -29,20 +30,21 @@ const mainParent = {
 };
 const labels = { Q1: "Rock", Q2: "Pop", Q3: "Jazz" };
 
-const snapshot = (row: Record<string, string | boolean>) => JSON.stringify({ list_name: "main_parent", ...row });
+const snapshot = (row: Record<string, string | boolean>) =>
+  JSON.stringify({ list_name: "global_parent_additions", ...row });
 
 describe("CurationHistory", () => {
   afterEach(cleanup);
 
   it("says when nothing was recorded", () => {
-    render(<CurationHistory items={[]} lists={[mainParent]} labels={labels} />);
+    render(<CurationHistory items={[]} lists={[parentAdditions]} labels={labels} />);
     expect(screen.getByText("Aucune modification enregistrée.")).toBeInTheDocument();
   });
 
   it("shows only the changed columns of an update, old then new", () => {
     render(
       <CurationHistory
-        lists={[mainParent]}
+        lists={[parentAdditions]}
         labels={labels}
         items={[
           item({
@@ -54,7 +56,7 @@ describe("CurationHistory", () => {
     );
 
     expect(screen.getByText("· Modification")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Parent principal imposé" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Parents globaux ajoutés" })).toBeInTheDocument();
     expect(screen.getByRole("deletion")).toHaveTextContent("Pop");
     expect(screen.getByRole("insertion")).toHaveTextContent("Jazz");
     expect(screen.queryByText("Raison")).not.toBeInTheDocument();
@@ -63,7 +65,7 @@ describe("CurationHistory", () => {
   it("credits the pipeline and shows a deleted row's old values", () => {
     render(
       <CurationHistory
-        lists={[mainParent]}
+        lists={[parentAdditions]}
         labels={labels}
         items={[
           item({
@@ -80,5 +82,148 @@ describe("CurationHistory", () => {
     expect(within(article).getByText("· Suppression")).toBeInTheDocument();
     expect(within(article).getByRole("link", { name: /Rock/ })).toHaveAttribute("href", "/admin/curation/genre/Q1");
     expect(within(article).getByText("Oui")).toBeInTheDocument();
+  });
+
+  it("shows an edge snapshot under its relation, with genres as links and no decision id", () => {
+    const edge = (target: string) =>
+      JSON.stringify({
+        decision_id: "33333333-3333-4333-8333-333333333333",
+        item_id: "Q1",
+        relation: "derivation",
+        target_item_id: target,
+        action: "assert",
+        reason: "",
+      });
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={labels}
+        items={[item({ oldValue: edge("Q2"), newValue: edge("Q3") })]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Dérivation" })).toHaveAttribute(
+      "href",
+      "/admin/curation/edges?relation=derivation",
+    );
+    expect(screen.getByRole("deletion")).toHaveTextContent("Pop");
+    expect(screen.getByRole("insertion")).toHaveTextContent("Jazz");
+    expect(screen.queryByText("Décision")).not.toBeInTheDocument();
+  });
+
+  it("shows an unknown action and relation as is, without a link", () => {
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={labels}
+        items={[
+          item({
+            action: "later_action",
+            newValue: JSON.stringify({ item_id: "Q1", relation: "later_relation", target_item_id: "Q2" }),
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("· later_action")).toBeInTheDocument();
+    expect(screen.getByText(/later_relation/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "later_relation" })).not.toBeInTheDocument();
+  });
+
+  it("keeps an edge snapshot recorded before edges were typed readable", () => {
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={labels}
+        items={[
+          item({
+            action: "deleted",
+            oldValue: JSON.stringify({
+              relation: "canonical_parent",
+              item_id: "Q1",
+              parent_item_id: "Q2",
+              action: null,
+              exclude_other_parents: true,
+            }),
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Pop/ })).toHaveAttribute("href", "/admin/curation/genre/Q2");
+    expect(screen.getByText(/Parent canonique/)).toBeInTheDocument();
+    expect(screen.getByText("Exclure les autres parents")).toBeInTheDocument();
+    expect(screen.getByText("Oui")).toBeInTheDocument();
+  });
+
+  it("shows no choice for a flag an old secondary parent never had", () => {
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={labels}
+        items={[
+          item({
+            action: "deleted",
+            oldValue: JSON.stringify({
+              relation: "secondary_parent",
+              item_id: "Q1",
+              parent_item_id: "Q2",
+              action: "remove",
+              exclude_other_parents: null,
+            }),
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(/Parent secondaire/)).toBeInTheDocument();
+    expect(screen.getByText("Retirer")).toBeInTheDocument();
+    expect(screen.queryByText("Non")).not.toBeInTheDocument();
+  });
+
+  it.each(["canonical_parent_additions", "canonical_overrides"])(
+    "reads a snapshot stored under the former list name %s with the current list",
+    (formerName) => {
+      const current = formerName === "canonical_overrides" ? "forced_global_genres" : "global_parent_additions";
+      render(
+        <CurationHistory
+          lists={[{ ...parentAdditions, name: current }]}
+          labels={labels}
+          items={[
+            item({
+              action: "created",
+              newValue: JSON.stringify({ list_name: formerName, item_id: "Q1" }),
+            }),
+          ]}
+        />,
+      );
+
+      expect(screen.getByRole("link", { name: curationListTitle(current) })).toHaveAttribute(
+        "href",
+        `/admin/curation/${current}`,
+      );
+      expect(screen.getByRole("link", { name: /Rock/ })).toBeInTheDocument();
+    },
+  );
+
+  it("degrades only the item whose snapshot is unreadable", () => {
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={labels}
+        items={[
+          item({ newValue: "not json" }),
+          item({
+            uuid: "00000000-0000-4000-8000-000000000003",
+            action: "created",
+            newValue: snapshot({ item_id: "Q1" }),
+          }),
+        ]}
+      />,
+    );
+
+    const [broken, readable] = screen.getAllByRole("article");
+    expect(within(broken).getByText("Détail illisible pour cette version de l'interface.")).toBeInTheDocument();
+    expect(within(readable).getByRole("link", { name: /Rock/ })).toBeInTheDocument();
   });
 });

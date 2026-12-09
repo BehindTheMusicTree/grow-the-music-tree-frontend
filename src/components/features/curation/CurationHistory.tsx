@@ -1,17 +1,42 @@
 import Link from "next/link";
 import GenreRef from "@components/features/curation/GenreRef";
 import { curationColumnTitle } from "@lib/curationColumns";
-import { curationListTitle } from "@lib/curationGroups";
+import { curationListTitle, renamedCurationList } from "@lib/curationGroups";
 import {
   CurationSnapshotSchema,
   curationColumnKind,
+  EDGE_ACTIONS,
+  EDGE_RELATIONS,
+  isEdgeAction,
+  isEdgeRelation,
   type CurationHistoryItem,
   type CurationList,
 } from "@schemas/api/curation";
 
 type Snapshot = Record<string, string | boolean | null>;
 
-const ACTION_LABELS = { created: "Ajout", updated: "Modification", deleted: "Suppression" } as const;
+/** `parent_item_id` and the former labels only occur in history recorded before edges were typed. */
+const EDGE_GENRE_COLUMNS = ["item_id", "target_item_id", "parent_item_id"];
+const FORMER_EDGE_RELATIONS: Partial<Record<string, string>> = {
+  canonical_parent: "Parent canonique",
+  regional_genre_parent: "Parent régional",
+  regional_overview: "Vue régionale",
+  secondary_parent: "Parent secondaire",
+};
+const FORMER_EDGE_ACTIONS: Partial<Record<string, string>> = { add: "Ajouter", remove: "Retirer" };
+
+const ACTION_LABELS: Partial<Record<string, string>> = {
+  created: "Ajout",
+  parent_changed: "Parent modifié",
+  renamed: "Renommage",
+  side_changed: "Côté modifié",
+  excluded: "Exclusion",
+  genre_changed: "Genre modifié",
+  updated: "Modification",
+  deleted: "Suppression",
+  name_conflict_resolved: "Conflit de nom résolu",
+  root_accepted: "Racine acceptée",
+};
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "medium",
@@ -19,60 +44,114 @@ const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris",
 });
 
-function parseSnapshot(value: string | null): Snapshot {
-  return value === null ? {} : CurationSnapshotSchema.parse(JSON.parse(value));
+/** Null when the value is not a row snapshot: only the item holding it is degraded. */
+function parseSnapshot(value: string | null | undefined): Snapshot | null {
+  if (value === null || value === undefined) return {};
+  try {
+    return CurationSnapshotSchema.safeParse(JSON.parse(value)).data ?? null;
+  } catch {
+    return null;
+  }
 }
 
 type Context = { lists: CurationList[]; labels: Record<string, string> };
 
+const currentListName = (name: string) => renamedCurationList(name) ?? name;
+
+function findList(lists: CurationList[], name: Snapshot[string] | undefined) {
+  if (typeof name !== "string") return undefined;
+  return lists.find((candidate) => candidate.name === currentListName(name));
+}
+
 function Value({ column, snapshot, lists, labels }: Context & { column: string; snapshot: Snapshot }) {
   const value = snapshot[column];
-  const list = lists.find((candidate) => candidate.name === snapshot.list_name);
-  const kind = list ? curationColumnKind(list, column) : "text";
+  const list = findList(lists, snapshot.list_name);
+  const isEdge = typeof snapshot.relation === "string";
+  const kind =
+    isEdge && EDGE_GENRE_COLUMNS.includes(column)
+      ? "item_id"
+      : isEdge && column === "exclude_other_parents" && value !== null
+        ? "bool"
+        : list
+          ? curationColumnKind(list, column)
+          : "text";
   if (kind === "bool") return value === true || value === "true" ? "Oui" : "Non";
   if (kind === "item_id" && typeof value === "string" && value) {
     return <GenreRef id={value} label={labels[value]} showQid />;
   }
+  if (column === "relation" && typeof value === "string") {
+    return isEdgeRelation(value) ? EDGE_RELATIONS[value] : (FORMER_EDGE_RELATIONS[value] ?? value);
+  }
+  if (column === "action" && typeof value === "string") {
+    if (isEdgeAction(value)) return EDGE_ACTIONS[value];
+    if (isEdge) return FORMER_EDGE_ACTIONS[value] ?? value;
+  }
   return value || "—";
 }
 
+const showsDiff = ({ action, oldValue }: CurationHistoryItem) =>
+  action === "updated" || (Boolean(oldValue) && (action.endsWith("_changed") || action === "renamed"));
+
 function changedColumns(item: CurationHistoryItem, before: Snapshot, after: Snapshot) {
+  const differs = (column: string) => String(before[column] ?? "") !== String(after[column] ?? "");
+  // The header already names the relation, unless the edit changed it.
   const columns = Array.from(new Set([...Object.keys(before), ...Object.keys(after)])).filter(
-    (column) => column !== "list_name",
+    (column) =>
+      column !== "list_name" &&
+      column !== "decision_id" &&
+      (column !== "relation" || (showsDiff(item) && differs(column))),
   );
-  if (item.action !== "updated") return columns;
-  return columns.filter((column) => String(before[column] ?? "") !== String(after[column] ?? ""));
+  return showsDiff(item) ? columns.filter(differs) : columns;
+}
+
+function Subject({ snapshot, lists }: { snapshot: Snapshot; lists: CurationList[] }) {
+  const { relation, list_name: listName } = snapshot;
+  if (typeof relation === "string") {
+    if (!isEdgeRelation(relation)) return FORMER_EDGE_RELATIONS[relation] ?? relation;
+    return (
+      <Link href={`/admin/curation/edges?relation=${relation}`} className="underline">
+        {EDGE_RELATIONS[relation]}
+      </Link>
+    );
+  }
+  if (typeof listName !== "string") return "liste inconnue";
+  const title = curationListTitle(currentListName(listName));
+  const list = findList(lists, listName);
+  if (!list) return title;
+  return (
+    <Link href={`/admin/curation/${list.name}`} className="underline">
+      {title}
+    </Link>
+  );
 }
 
 function HistoryItem({ item, lists, labels }: Context & { item: CurationHistoryItem }) {
-  const before = parseSnapshot(item.oldValue);
-  const after = parseSnapshot(item.newValue);
-  const listName = after.list_name ?? before.list_name;
+  const parsedBefore = parseSnapshot(item.oldValue);
+  const parsedAfter = parseSnapshot(item.newValue);
+  const unreadable = parsedBefore === null || parsedAfter === null;
+  const before = parsedBefore ?? {};
+  const after = parsedAfter ?? {};
   const shown = item.action === "deleted" ? before : after;
 
   return (
     <article className="flex flex-col gap-2 p-3 border rounded-lg">
-      <p className="flex flex-wrap gap-x-2 text-sm text-gray-600">
+      <p className="flex flex-wrap gap-x-2 text-body text-gray-600">
         <time dateTime={item.createdOn}>{DATE_FORMAT.format(new Date(item.createdOn))}</time>
         <span>· {item.actorPseudo ?? "pipeline"}</span>
-        <span className="font-medium text-gray-900">· {ACTION_LABELS[item.action]}</span>
+        <span className="font-medium text-gray-900">· {ACTION_LABELS[item.action] ?? item.action}</span>
         <span>
-          ·{" "}
-          {typeof listName === "string" ? (
-            <Link href={`/admin/curation/${listName}`} className="underline">
-              {curationListTitle(listName)}
-            </Link>
-          ) : (
-            "liste inconnue"
-          )}
+          · <Subject snapshot={{ ...before, ...after }} lists={lists} />
         </span>
       </p>
+      {unreadable && (
+        <p className="text-body text-gray-600">Détail illisible pour cette version de l&apos;interface.</p>
+      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        {changedColumns(item, before, after).map((column) => (
+        {(unreadable ? [] : changedColumns(item, before, after)).map((column) => (
           <div key={column} className="contents">
-            <dt className="text-sm text-gray-600">{curationColumnTitle(column)}</dt>
+            <dt className="text-body text-gray-600">{curationColumnTitle(column)}</dt>
             <dd className="flex flex-wrap items-center gap-2 break-words">
-              {item.action === "updated" ? (
+              {showsDiff(item) ? (
                 <>
                   <del className="text-gray-500">
                     <Value column={column} snapshot={before} lists={lists} labels={labels} />

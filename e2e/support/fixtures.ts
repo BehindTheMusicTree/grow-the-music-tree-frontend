@@ -1,0 +1,251 @@
+import {
+  zRegionMapGenresResponse,
+  zV1ArtistsGenreCountsListResponse,
+  zV1ArtistsRetrieveResponse,
+  zV1GenresOverviewRetrieveResponse,
+  zV1LibrarySongsRetrieveResponse,
+} from "@behindthemusictree/grow-api";
+import {
+  ArtistDetailedSchema,
+  ReferenceGenreDetailedSchema,
+  ReferenceGenrePlaylistSchema,
+  SongDetailedSchema,
+} from "@behindthemusictree/app-kit/genre-tree";
+import { RegionMapIndexSchema } from "../../src/schemas/api/region-map";
+
+/**
+ * Validates a fixture against the grow-api response schema the app parses it with, and serves it raw: parsed output is
+ * not valid input, and a UI-shape schema accepts payloads the app rejects.
+ */
+const wire = <T>(schema: { parse: (input: unknown) => unknown }, input: T): T => {
+  schema.parse(input);
+  return input;
+};
+
+/**
+ * Frozen API world for the browser journeys. Each payload is parsed with the schema the app parses it with, so a
+ * fixture that drifts from the contract fails here instead of surfacing as a confusing panel error.
+ */
+
+const NOW = "2026-01-01T00:00:00.000Z";
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+export const ids = {
+  rock: uuid(1),
+  punk: uuid(2),
+  jazz: uuid(3),
+  pop: uuid(4),
+  rockPlaylist: uuid(11),
+  punkPlaylist: uuid(12),
+  jazzPlaylist: uuid(13),
+  popPlaylist: uuid(14),
+  artist: uuid(21),
+  song: uuid(31),
+  tileset: "a".repeat(64),
+  formerState: "Q15180",
+} as const;
+
+/** Punk is placed in France (via its Wikidata id); Jazz has no region. */
+export const names = {
+  rock: "Rock",
+  punk: "Punk",
+  jazz: "Jazz",
+  pop: "Mainstream Pop",
+  artist: "The Fixtures",
+  song: "Frozen Song",
+  songTab: "Frozen Song — The Fixtures",
+  region: "France",
+} as const;
+
+export type GenreKey = "rock" | "punk" | "jazz" | "pop";
+
+const wikidata = { rock: "Q11399", punk: "Q3071", jazz: "Q8341", pop: "Q37073" } as const;
+
+const criteria = (key: GenreKey) => ({ uuid: ids[key], name: names[key], wikidataId: wikidata[key] });
+const fullCriteria = (key: GenreKey) => ({
+  ...criteria(key),
+  parent: null,
+  createdOn: NOW,
+  side: null,
+  treeName: "global",
+  primaryParents: [],
+  secondaryParents: [],
+});
+const playlistRef = (key: GenreKey) => ({ uuid: ids[`${key}Playlist`], name: names[key] });
+const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
+const catalogue = counts;
+
+const treePlaylist = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
+  ...playlistRef(key),
+  criteria: fullCriteria(key),
+  isUmbrella: false,
+  scene: null,
+  songsCount: 1,
+  parent: parent ? playlistRef(parent) : null,
+  root: playlistRef(root),
+  tracksCount: 1,
+  ...counts,
+  catalogue,
+  createdOn: NOW,
+  updatedOn: NOW,
+  isUnacceptedRoot: false,
+});
+
+const genreDetail = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
+  ...criteria(key),
+  side: null,
+  createdOn: NOW,
+  summary: `${names[key]} summary.`,
+  parent: parent ? criteria(parent) : null,
+  ascendants: parent ? [{ ascendant: criteria(parent), degree: 1 }] : [],
+  root: criteria(root),
+  children: key === "rock" ? [criteria("punk")] : [],
+  catalogue,
+  criteriaPlaylist: { ...playlistRef(key), ...counts },
+  essentialSongs: [],
+  tracksCount: 1,
+  updatedOn: NOW,
+});
+
+const artistRef = { uuid: ids.artist, name: names.artist };
+
+export const genreDetails = {
+  [ids.rock]: wire(ReferenceGenreDetailedSchema, genreDetail("rock", null, "rock")),
+  [ids.punk]: wire(ReferenceGenreDetailedSchema, genreDetail("punk", "rock", "rock")),
+  [ids.jazz]: wire(ReferenceGenreDetailedSchema, genreDetail("jazz", null, "jazz")),
+  [ids.pop]: wire(ReferenceGenreDetailedSchema, genreDetail("pop", null, "pop")),
+};
+
+// Served raw: the app parses the wire payload itself, and the parsed output no longer satisfies the schema.
+export const tree = [
+  treePlaylist("rock", null, "rock"),
+  treePlaylist("punk", "rock", "rock"),
+  treePlaylist("jazz", null, "jazz"),
+  treePlaylist("pop", null, "pop"),
+];
+ReferenceGenrePlaylistSchema.parse(tree);
+
+export const artist = wire(zV1ArtistsRetrieveResponse, {
+  ...artistRef,
+  musicbrainzArtistId: null,
+  type: "group",
+  country: "FR",
+  beginYear: 1990,
+  endYear: null,
+  ended: false,
+  links: [],
+  members: [],
+  memberOf: [],
+  albums: [],
+  tracksCount: 1,
+  playableTracksCount: 1,
+  image: null,
+  origin: { name: "Paris", kind: "City", source: "begin_area", wikidataId: "Q90", longitude: 2.35, latitude: 48.85, regionId: "FR" },
+  createdOn: NOW,
+  updatedOn: NOW,
+});
+ArtistDetailedSchema.parse(artist);
+
+export const artistGenreCounts = wire(zV1ArtistsGenreCountsListResponse, [
+  { ...counts, catalogue, genrePlaylist: ids.punkPlaylist, songsCount: 1, tracksCount: 1 },
+]);
+
+export const song = wire(zV1LibrarySongsRetrieveResponse, {
+  uuid: ids.song,
+  relativeUrl: `/library/songs/${ids.song}/`,
+  title: names.song,
+  artists: [{ ...artistRef, isSpecialPurpose: false }],
+  album: null,
+  trackNumber: null,
+  genre: criteria("punk"),
+  rating: null,
+  language: null,
+  playlists: [],
+  playCount: 0,
+  youtubeVideo: {
+    id: "dQw4w9WgXcQ",
+    unplayableReason: null,
+    viewCount: null,
+    availability: { status: "eligible", reason: null, country: null },
+  },
+  youtubeVideoId: "dQw4w9WgXcQ",
+  musicbrainzRecordingId: null,
+  youtubeUnplayableReason: null,
+  createdOn: NOW,
+  updatedOn: NOW,
+  firstReleaseYear: null,
+  essentialGenres: [],
+});
+SongDetailedSchema.parse(song);
+
+export const lexicon = zRegionMapGenresResponse.parse([
+  {
+    itemId: wikidata.punk,
+    uuid: ids.punk,
+    name: names.punk,
+    treeName: "global",
+    genrePlaylistUuid: ids.punkPlaylist,
+    isUmbrella: false,
+    viewsCount: 1,
+  },
+]);
+
+const france = {
+  id: "FR",
+  name: names.region,
+  kind: "country",
+  startYear: null,
+  endYear: null,
+  parentId: "world",
+  childIds: [],
+  zoneIds: [],
+  bbox: [-5, 42, 8, 51],
+  mainBbox: [-5, 42, 8, 51],
+  centroid: [2, 46],
+  drillable: false,
+  overviewItemId: null,
+  inheritedOverviewItemId: null,
+  genres: [{ itemId: wikidata.punk, rule: "origin", relation: "global" }],
+  songCount: 1,
+  genreCount: 1,
+};
+
+/** Served as is: the app parses it itself, so it must be the wire payload, not the parser's normalized output. */
+export const regionIndex = {
+  regions: [france, {
+    ...france,
+    id: ids.formerState,
+    name: "Soviet Union",
+    startYear: 1922,
+    endYear: 1991,
+    genres: [],
+    songCount: 0,
+    genreCount: 0,
+  }],
+  tileset: ids.tileset,
+  worldChildIds: ["FR", ids.formerState],
+  worldZoneIds: [],
+};
+RegionMapIndexSchema.parse(regionIndex);
+
+export const genreOverview = (key: GenreKey) =>
+  wire(zV1GenresOverviewRetrieveResponse, {
+    uuid: ids[key],
+    name: names[key],
+    summary: `${names[key]} summary.`,
+    description: null,
+    summarySourceUrl: null,
+    side: null,
+    image: null,
+    essentialSongs: [],
+  });
+
+export const artistSongsPage = {
+  overallTotal: 1,
+  next: null,
+  previous: null,
+  results: [song],
+  page: 1,
+  pageSize: 20,
+  totalPages: 1,
+};

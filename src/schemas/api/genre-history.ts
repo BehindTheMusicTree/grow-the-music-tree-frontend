@@ -1,23 +1,12 @@
-import { z } from "zod";
+import { zV1GenresHistoryListResponse } from "@behindthemusictree/grow-api";
+import type { z } from "zod";
 
-export const GenreHistoryEntrySchema = z.object({
-  uuid: z.string().uuid(),
-  action: z.enum([
-    "created",
-    "parent_changed",
-    "renamed",
-    "excluded",
-    "genre_changed",
-    "deleted",
-    "name_conflict_resolved",
-    "root_accepted",
-  ]),
-  actorPseudo: z.string().nullable(),
-  oldValue: z.string().nullable(),
-  newValue: z.string().nullable(),
-  createdOn: z.string(),
+export const GenreHistorySchema = zV1GenresHistoryListResponse.superRefine((entries, ctx) => {
+  entries.forEach((entry, index) => {
+    if (!/\S/.test(entry.action)) {
+      ctx.addIssue({ code: "custom", path: [index, "action"], message: "Blank history action" });
+    }
+  });
 });
 
-export const GenreHistorySchema = z.array(GenreHistoryEntrySchema);
-
-export type GenreHistoryEntry = z.infer<typeof GenreHistoryEntrySchema>;
+export type GenreHistoryEntry = z.output<typeof GenreHistorySchema>[number];

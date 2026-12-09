@@ -51,6 +51,14 @@ describe("ImportsPage", () => {
     expect(fetchRunsMock).not.toHaveBeenCalled();
   });
 
+  it("reads an old canonical_tree bookmark as the global tree", async () => {
+    authMock.mockResolvedValue({});
+    fetchRunsMock.mockResolvedValue(null);
+
+    await expect(ImportsPage(props({ kind: "canonical_tree", page: "9" }))).rejects.toThrow("NEXT_REDIRECT");
+    expect(fetchRunsMock).toHaveBeenCalledWith(9, "global_tree");
+  });
+
   it("redirects to the first page past the last one", async () => {
     authMock.mockResolvedValue({});
     fetchRunsMock.mockResolvedValue(null);

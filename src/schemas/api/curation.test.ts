@@ -1,8 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { buildCurationRowSchema, toCurationRow } from "./curation";
+import {
+  buildCurationRowSchema,
+  CurationEdgesPageSchema,
+  CurationHistoryPageSchema,
+  CurationReviewItemsSchema,
+  CurationStatusSchema,
+  toCurationRow,
+} from "./curation";
 
 const list = {
-  name: "main_parent",
+  name: "global_parent_additions",
   keyColumns: ["item_id"],
   columns: ["item_id", "reason", "exclude_other_parents"],
   columnSpecs: [
@@ -110,5 +117,83 @@ describe("toCurationRow", () => {
       reason: "",
       exclude_other_parents: "",
     });
+  });
+});
+
+const UUID = "11111111-1111-4111-8111-111111111111";
+const NOW = "2026-11-30T10:00:00Z";
+const pageOf = (results: unknown[]) => ({
+  labels: {},
+  overallTotal: results.length,
+  next: null,
+  previous: null,
+  results,
+  page: 1,
+  pageSize: 100,
+  totalPages: 1,
+});
+
+describe("CurationEdgesPageSchema", () => {
+  const edge = (row: Record<string, unknown>) => ({
+    uuid: UUID,
+    row: {
+      decision_id: null,
+      item_id: "Q2",
+      relation: "classification",
+      target_item_id: "Q1",
+      action: "assert",
+      reason: "",
+      ...row,
+    },
+    createdOn: NOW,
+    updatedOn: null,
+  });
+
+  it.each([null, "33333333-3333-4333-8333-333333333333"])("keeps the row snake_case (decision_id %s)", (id) => {
+    const parsed = CurationEdgesPageSchema.parse(pageOf([edge({ decision_id: id })]));
+
+    expect(parsed.results[0].row).toEqual(edge({ decision_id: id }).row);
+  });
+
+  it("accepts a relation and an action added later", () => {
+    const page = pageOf([edge({ relation: "later_relation", action: "later_action" })]);
+
+    expect(CurationEdgesPageSchema.safeParse(page).success).toBe(true);
+  });
+
+  it("rejects an edge without a target", () => {
+    expect(CurationEdgesPageSchema.safeParse(pageOf([edge({ target_item_id: null })])).success).toBe(false);
+  });
+});
+
+describe("CurationReviewItemsSchema", () => {
+  it("accepts an item without a rule and a reason added later", () => {
+    const item = {
+      ruleId: null,
+      list: null,
+      key: null,
+      column: "item_id",
+      itemId: "Q1",
+      reason: "later_reason",
+      target: null,
+      evidence: null,
+      reportedOn: NOW,
+    };
+
+    expect(CurationReviewItemsSchema.safeParse([item]).success).toBe(true);
+  });
+});
+
+describe("CurationHistoryPageSchema", () => {
+  it.each(["root_accepted", "later_action"])("accepts the %s action", (action) => {
+    const entry = { uuid: UUID, action, actorPseudo: null, oldValue: null, newValue: null, createdOn: NOW, entry: UUID };
+
+    expect(CurationHistoryPageSchema.safeParse(pageOf([entry])).success).toBe(true);
+  });
+});
+
+describe("CurationStatusSchema", () => {
+  it("accepts a status before any applied export", () => {
+    expect(CurationStatusSchema.parse({ appliedExportOn: null, pendingCount: 0 }).appliedExportOn).toBeNull();
   });
 });

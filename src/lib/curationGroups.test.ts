@@ -3,26 +3,25 @@ import { CURATION_GROUPS, UNGROUPED_TITLE, curationListTitle, groupCurationLists
 
 // Mirrors grow-api's CURATION_LISTS registry (grow/curation/lists.py).
 const REGISTRY = [
-  "accepted_canonical_roots",
-  "canonical_parent_additions",
+  "global_parent_additions",
   "capitalized_words",
   "duplicate_genres",
   "indigenous_to_exclusions",
   "label_overrides",
-  "main_parent",
+  "forced_global_genres",
   "out_of_scope_genres",
   "overview_reclassifications",
-  "regional_overrides",
   "regional_overview_additions",
   "technique_genres",
   "theme_genres",
-  "non_stylistic_genres",
-  "umbrella_genres",
+  "umbrella_non_stylistic_genres",
+  "umbrella_stylistic_genres",
   "accepted_non_genre_tags",
-  "canonical_genre_pop_side",
+  "global_genre_pop_side",
+  "global_roots",
+  "global_genre_scene",
   "genre_alias",
   "genre_precedence",
-  "regional_secondary_parents",
   "region_overrides",
 ];
 
@@ -30,6 +29,15 @@ describe("curationGroups", () => {
   it("maps every registry list exactly once", () => {
     const mapped = CURATION_GROUPS.flatMap((group) => Object.keys(group.lists));
     expect(mapped.toSorted()).toEqual(REGISTRY.toSorted());
+  });
+
+  it.each([
+    ["global_parent_additions", "Parents globaux ajoutés"],
+    ["forced_global_genres", "Genres maintenus globaux"],
+    ["global_genre_pop_side", "Côté pop des racines"],
+    ["global_roots", "Racines acceptées"],
+  ])("titles %s", (name, title) => {
+    expect(curationListTitle(name)).toBe(title);
   });
 
   it("puts unmapped lists in a trailing ungrouped group and drops empty groups", () => {
@@ -41,7 +49,6 @@ describe("curationGroups", () => {
   });
 
   it("falls back to the technical name for an unmapped list title", () => {
-    expect(curationListTitle("main_parent")).toBe("Parent principal imposé");
     expect(curationListTitle("brand_new")).toBe("brand_new");
   });
 });

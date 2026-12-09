@@ -387,7 +387,6 @@ Before submitting a Pull Request, ensure the following checks are completed:
 
 **6. PR Description**
 
-- ✅ PR description drafted in `.pr-descriptions/<branch-name>.md` (see [PR Description Workflow](#pr-description-workflow) below)
 - ✅ All sections of the PR template are filled out
 - ✅ Screenshots/recordings included for UI changes
 
@@ -435,21 +434,6 @@ Before submitting a Pull Request, ensure the following checks are completed:
 #### 6.2. Opening a Pull Request
 
 **Before opening a Pull Request, ensure you have completed the [Pre-PR Checklist](#61-pre-pr-checklist) above.**
-
-##### PR Description Workflow
-
-**IMPORTANT:** Do not write PR descriptions directly in the GitHub UI. Follow this workflow:
-
-1. **Create PR description file in `.pr-descriptions/` directory:**
-
-   ```bash
-   mkdir -p .pr-descriptions
-   cp .github/pull_request_template.md .pr-descriptions/feature-your-branch-name.md
-   ```
-
-2. **Edit the file locally** - Fill in all relevant sections, update as you work
-3. **Copy to GitHub when ready** - When creating the PR, copy content from your file to GitHub
-4. **Keep it updated** - Update the local file as you make changes or address feedback
 
 ##### PR Title Naming Convention
 

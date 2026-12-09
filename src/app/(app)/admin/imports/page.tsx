@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import Page from "@components/ui/Page";
+import { Page } from "@behindthemusictree/ui";
 import ImportRunHistory from "@components/features/import-runs/ImportRunHistory";
 import LatestImportRuns from "@components/features/import-runs/LatestImportRuns";
 import PipelineRunHistory from "@components/features/pipeline-runs/PipelineRunHistory";
@@ -18,7 +18,9 @@ export default async function ImportsPage({ searchParams }: Props) {
   const session = await auth();
   if (!session || session.error) redirect("/admin");
 
-  const { kind: kindParam, page: pageParam, runsPage: runsPageParam } = await searchParams;
+  const { kind: requestedKind, page: pageParam, runsPage: runsPageParam } = await searchParams;
+  // The global tree was imported as "canonical_tree": old bookmarks still use it.
+  const kindParam = requestedKind === "canonical_tree" ? "global_tree" : requestedKind;
   const kind = kindParam === undefined ? undefined : ImportKindSchema.safeParse(kindParam).data;
   if (kindParam !== undefined && !kind) notFound();
   const page = parsePage(pageParam);
@@ -40,24 +42,24 @@ export default async function ImportsPage({ searchParams }: Props) {
   }
 
   return (
-    <Page title="Imports" dataPage="admin-imports">
+    <Page title="Imports" data-page="admin-imports">
       <div className="flex flex-col gap-6 p-4">
         <PipelineRunPanel pendingCount={curationStatus.pendingCount} initialRequest={latestRun} />
         <section aria-labelledby="pipeline-run-history" className="flex flex-col gap-2">
-          <h2 id="pipeline-run-history" className="font-semibold">
+          <h2 id="pipeline-run-history" className="text-heading">
             Historique des runs
           </h2>
           <PipelineRunHistory runs={runs} />
         </section>
         <section aria-labelledby="latest-imports" className="flex flex-col gap-2">
-          <h2 id="latest-imports" className="font-semibold">
+          <h2 id="latest-imports" className="text-heading">
             Latest imports
           </h2>
           {/* eslint-disable-next-line react-hooks/purity -- a dynamic server component renders once per request */}
           <LatestImportRuns runs={latest} now={Date.now()} />
         </section>
         <section aria-labelledby="import-history" className="flex flex-col gap-2">
-          <h2 id="import-history" className="font-semibold">
+          <h2 id="import-history" className="text-heading">
             History
           </h2>
           <ImportRunHistory runs={history} kind={kind} />

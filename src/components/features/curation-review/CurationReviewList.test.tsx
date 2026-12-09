@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import CurationReviewList from "./CurationReviewList";
 
-const base = { key: "Q1", column: "item_id", reportedOn: "2026-10-19T00:00:00Z" };
+const base = { ruleId: null, key: "Q1", column: "item_id", evidence: null, reportedOn: "2026-10-19T00:00:00Z" };
 
 describe("CurationReviewList", () => {
   afterEach(cleanup);
@@ -27,6 +27,72 @@ describe("CurationReviewList", () => {
     expect(screen.getByText("Fusion en conflit")).toBeInTheDocument();
     expect(screen.getByText("Supprimé sur Wikidata")).toBeInTheDocument();
     expect(screen.getByText("Hors de l'arbre")).toBeInTheDocument();
+  });
+
+  it("links an edge item to the edges of its genre and names no genre for its decision id", () => {
+    render(
+      <CurationReviewList
+        items={[
+          {
+            ...base,
+            ruleId: "11111111-1111-4111-8111-111111111111",
+            key: "decision-1",
+            list: "genre_edges",
+            column: "target_item_id",
+            itemId: "Q6",
+            reason: "missing",
+            target: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "genre_edges" })).toHaveAttribute("href", "/admin/curation/edges?q=Q6");
+    expect(screen.getByRole("cell", { name: "Cible" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "decision-1" })).not.toBeInTheDocument();
+  });
+
+  it("shows a dash for an item without a list, a rule id or a key", () => {
+    render(
+      <CurationReviewList
+        items={[
+          { ...base, list: null, key: null, column: "parent_item_id", itemId: "Q1", reason: "missing", target: null },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("cell", { name: "—" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Parent" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["redirect_conflict", "Fusion en conflit"],
+    ["redirect_self_edge", "Fusion auto-référente"],
+    ["missing", "Supprimé sur Wikidata"],
+    ["not_in_tree", "Hors de l'arbre"],
+    ["invalid_rule", "Règle invalide"],
+    ["unreached_genre", "Genre non rattaché"],
+    ["synthetic_overview_superseded", "Vue générée remplaçable"],
+    ["synthetic_overview_orphaned", "Vue générée orpheline"],
+    ["synthetic_overview_renamed", "Vue générée renommée"],
+    ["genre_not_in_graph", "Genre absent du graphe"],
+    ["classification_cardinality", "Plusieurs parents globaux"],
+    ["alias_target_missing", "Cible d'alias absente"],
+    ["alias_target_ineligible", "Cible d'alias inéligible"],
+    ["alias_source_auto_resolved", "Alias devenu inutile"],
+  ])("labels the %s reason", (reason, label) => {
+    render(<CurationReviewList items={[{ ...base, list: "a", itemId: "Q1", reason, target: null }]} />);
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it("shows an unknown reason as it is, with a generic explanation", () => {
+    render(
+      <CurationReviewList items={[{ ...base, list: "a", itemId: "Q1", reason: "future_reason", target: null }]} />,
+    );
+
+    expect(screen.getByText("future_reason")).toBeInTheDocument();
+    expect(screen.getByText("Raison inconnue de cette version de l'interface.")).toBeInTheDocument();
   });
 
   it("falls back to a generic sentence per reason without evidence", () => {
@@ -208,7 +274,7 @@ describe("CurationReviewList", () => {
     ).toBeInTheDocument();
   });
 
-  it("flags a parent merged into its own item as self-referencing", () => {
+  it("explains a self-referencing redirect without the conflict-list sentence", () => {
     render(
       <CurationReviewList
         items={[
@@ -216,11 +282,11 @@ describe("CurationReviewList", () => {
             ...base,
             key: "Q10",
             column: "parent_item_id",
-            list: "main_parent",
+            list: "global_parent_additions",
             itemId: "Q99",
-            reason: "redirect_conflict",
+            reason: "redirect_self_edge",
             target: "Q10",
-            evidence: { conflictList: "main_parent" },
+            evidence: { conflictList: "global_parent_additions" },
           },
         ]}
       />,
@@ -230,6 +296,27 @@ describe("CurationReviewList", () => {
       screen.getByText("Fusionné vers l'élément porteur de la règle lui-même (règle auto-référente)."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/déjà présent/)).not.toBeInTheDocument();
+  });
+
+  it("names a kept genre without a QID and links nowhere", () => {
+    render(
+      <CurationReviewList
+        items={[
+          {
+            ...base,
+            key: null,
+            list: null,
+            itemId: "",
+            reason: "genre_not_in_graph",
+            target: null,
+            evidence: { name: "Local genre" },
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Local genre")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("links the QID to Wikidata and its history in a new tab", () => {
@@ -253,7 +340,7 @@ describe("CurationReviewList", () => {
             ...base,
             key: "Q10",
             column: "parent_item_id",
-            list: "main_parent",
+            list: "global_parent_additions",
             itemId: "Q99",
             reason: "missing",
             target: null,
@@ -262,7 +349,7 @@ describe("CurationReviewList", () => {
             ...base,
             key: "Q11",
             column: "overview_item_id",
-            list: "regional_overrides",
+            list: "regional_overviews",
             itemId: "Q98",
             reason: "missing",
             target: null,
@@ -271,9 +358,29 @@ describe("CurationReviewList", () => {
       />,
     );
 
-    expect(screen.getByText(/Parent principal de/)).toBeInTheDocument();
+    expect(screen.getByText(/Parent de/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Q10" })).toBeInTheDocument();
     expect(screen.getByText(/Vue d'ensemble de/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Q11" })).toBeInTheDocument();
+  });
+
+  it("explains an invalid rule from its evidence detail and falls back without it", () => {
+    render(
+      <CurationReviewList
+        items={[
+          {
+            ...base,
+            list: "a",
+            itemId: "Q1",
+            reason: "invalid_rule",
+            target: null,
+            evidence: { detail: "Racine classée régionale" },
+          },
+          { ...base, key: "Q2", list: "a", itemId: "Q2", reason: "invalid_rule", target: null, evidence: null },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Racine classée régionale")).toBeInTheDocument();
+    expect(screen.getByText("La règle contredit Wikidata : le pipeline l'a ignorée.")).toBeInTheDocument();
   });
 });

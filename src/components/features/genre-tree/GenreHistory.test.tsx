@@ -67,13 +67,92 @@ describe("GenreHistory", () => {
     );
   });
 
+  it("labels side changes, the action an admin side toggle records", async () => {
+    fetchMock.mockResolvedValue([
+      entry({ action: "side_changed", actorPseudo: "alice", oldValue: "core", newValue: "pop" }),
+      entry({
+        action: "parent_changed",
+        actorPseudo: "alice",
+        oldValue: "Mainstream Pop",
+        newValue: "Rhythm and blues",
+      }),
+    ]);
+
+    renderHistory();
+
+    const items = within(await screen.findByRole("list")).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Side changed core → pop by alice");
+    expect(items[1]).toHaveTextContent("Moved from Mainstream Pop to Rhythm and blues by alice");
+  });
+
   it("shows a dash when the genre has no modifications", async () => {
     fetchMock.mockResolvedValue([]);
 
     renderHistory();
 
     expect(await screen.findByText("—")).toBeInTheDocument();
-    expect(screen.getByText("Modifications")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Modifications" })).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("keeps the history visible when the API adds an action", async () => {
+    fetchMock.mockResolvedValue([
+      entry({ action: "description_changed", actorPseudo: "alice" }),
+      entry({ action: "created" }),
+    ]);
+
+    renderHistory();
+
+    const items = within(await screen.findByRole("list")).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("Modified by alice");
+    expect(items[1]).toHaveTextContent("Created by Pipeline");
+  });
+
+  it("renders known and future rows carrying extra keys", async () => {
+    fetchMock.mockResolvedValue([
+      entry({ action: "created", extra: 1 }),
+      entry({ action: "description_changed", actorPseudo: "alice", extra: 1 }),
+    ]);
+
+    renderHistory();
+
+    const items = within(await screen.findByRole("list")).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Created by Pipeline");
+    expect(items[1]).toHaveTextContent("Modified by alice");
+  });
+
+  it("shows dashes when the old and new values are null", async () => {
+    fetchMock.mockResolvedValue([entry({ action: "renamed" })]);
+
+    renderHistory();
+
+    expect(await screen.findByText(/Renamed — → —/)).toBeInTheDocument();
+  });
+
+  it("shows an error when the date is not ISO 8601", async () => {
+    fetchMock.mockResolvedValue([entry({ action: "created", createdOn: "yesterday" })]);
+
+    renderHistory();
+
+    expect(await screen.findByText("Could not load modifications.")).toBeInTheDocument();
+  });
+
+  it.each([42, " \t"])("shows an error when the action is malformed (%j)", async (action) => {
+    fetchMock.mockResolvedValue([entry({ action })]);
+
+    renderHistory();
+
+    expect(await screen.findByText("Could not load modifications.")).toBeInTheDocument();
+  });
+
+  it("frames the entries in a titled Modifications section", async () => {
+    fetchMock.mockResolvedValue([entry({ action: "created" })]);
+
+    renderHistory();
+
+    const list = await screen.findByRole("list");
+    const toggle = screen.getByRole("button", { name: "Modifications" });
+    expect(toggle.closest("section")).toContainElement(list);
   });
 });
