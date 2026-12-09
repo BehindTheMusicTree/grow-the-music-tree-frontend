@@ -88,6 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated the navigation mark and favicon to the latest Grow brand artwork.
 
 - Use the circled Grow brand mark for the Tree navigation button.
+- Jobs that run on a runner declare a literal `timeout-minutes`, so a hung job is cancelled within a bound; no job or trigger changes.
 
 ### Removed
 

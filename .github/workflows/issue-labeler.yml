@@ -11,6 +11,7 @@ permissions:
 jobs:
   label-by-template:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Label bug reports
         if: contains(github.event.issue.body, '### Issue Type') && contains(github.event.issue.body, 'Bug Report')

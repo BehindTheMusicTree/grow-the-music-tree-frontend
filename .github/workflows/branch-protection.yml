@@ -14,6 +14,7 @@ jobs:
   check-branch-name:
     name: Verify PR source branch
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check source branch name
         run: |
