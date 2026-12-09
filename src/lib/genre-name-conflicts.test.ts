@@ -11,7 +11,6 @@ const genre = {
   hasNameConflict: true,
   createdOn: "2026-09-30T10:00:00Z",
   primaryParents: [],
-  secondaryParents: [],
   side: null,
   summary: null,
   treeName: "global",

@@ -46,6 +46,7 @@ const genreDetailed = (uuid: string, parent: { uuid: string; name: string } | nu
   summary: null,
   parent,
   ascendants: [],
+  ancestorEdges: [],
   root: { uuid: parent?.uuid ?? uuid, name: parent?.name ?? "Folk", wikidataId: null },
   children: [],
   criteriaPlaylist: { uuid: makeGenreUuid("p1"), name: "Folk", genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 0 } },
