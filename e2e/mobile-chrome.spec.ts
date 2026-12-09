@@ -55,13 +55,13 @@ for (const path of ["/", "/map"]) {
     }
   });
 
-  test(`${path}: mobile account menu stays usable beside Clear`, async ({ page }) => {
+  test(`${path}: mobile account menu stays usable beside the panel Close`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.route("**/api/auth/session", (route) => route.fulfill({ json: {
       user: { name: "Test Admin", email: "admin@example.com" }, expires: "2099-01-01T00:00:00.000Z",
     } }));
     await page.goto(`${path}?genre=${ids.punk}`);
-    await expect(page.getByRole("button", { name: "Close panel", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close", exact: true }).filter({ visible: true }).first()).toBeVisible();
     await page.getByRole("button", { name: "Account", exact: true }).click();
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();

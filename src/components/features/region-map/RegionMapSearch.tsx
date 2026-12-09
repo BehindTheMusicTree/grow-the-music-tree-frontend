@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useFetchGenreDetail, useArtist, useSong, useSearchQueryState, GenreUuidSchema, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
 import { SearchBox, useArtistSearchGroup, useGenreRemoteSearchGroup, useSongSearchGroup } from "@behindthemusictree/app-kit-ui/genre-tree";
+import { useSheetViewport } from "@behindthemusictree/ui";
 import { useRegionGenreIndex } from "@components/features/search/useRegionGenreIndex";
 import { usePlaceSearchGroup, useRegionGenreSearchGroup } from "@components/features/search/useRegionSearchGroups";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -49,7 +50,10 @@ export default function RegionMapSearch({ index, regions, onPick, onPickArtist, 
   else if (artistOpen) selectedName = artist.status === "success" ? artist.artist.name : null;
   else selectedName = regionOverview.panelName;
   const panelOpen = selectedRegion !== undefined || selectedGenreUuid !== null || songOpen || artistOpen;
-  const { query, setQuery, isTyping, clear } = useSearchQueryState({ selectedName, onClear: onClosePanel });
+  // Below md the panel header carries the title and Close, so the search field stays empty.
+  const titleInSearch = !useSheetViewport();
+  const shownName = titleInSearch ? selectedName : null;
+  const { query, setQuery, isTyping, clear } = useSearchQueryState({ selectedName: shownName, onClear: onClosePanel });
   const text = isTyping ? query : "";
   const places = usePlaceSearchGroup(regions, { ready: true, isError: false }, text, useCallback((region: Region) => onPick(region.id, null), [onPick]));
   const regionGenres = useRegionGenreSearchGroup(entries, source, text, useCallback((entry) => onPick(null, GenreUuidSchema.parse(entry.genre.uuid)), [onPick]));
@@ -78,10 +82,10 @@ export default function RegionMapSearch({ index, regions, onPick, onPickArtist, 
       placeholder="Search places, genres, artists, songs"
       value={query}
       onValueChange={setQuery}
-      onClear={panelOpen ? clear : undefined}
+      onClear={panelOpen && titleInSearch ? clear : undefined}
       clearLabel="Close panel"
       groups={groups}
-      onPicked={() => setQuery(selectedName ?? "")}
+      onPicked={() => setQuery(shownName ?? "")}
       onFocus={() => setFocused(true)}
     />
   );
