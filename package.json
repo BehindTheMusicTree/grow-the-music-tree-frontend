@@ -27,7 +27,7 @@
     "@behindthemusictree/app-kit-ui": "45.0.0",
     "@behindthemusictree/brand": "12.15.0",
     "@behindthemusictree/grow-api": "0.1.0-next.18",
-    "@behindthemusictree/ui": "0.28.0",
+    "@behindthemusictree/ui": "0.28.3",
     "@fortawesome/fontawesome-svg-core": "6.5.2",
     "@fortawesome/free-solid-svg-icons": "6.5.2",
     "@fortawesome/react-fontawesome": "3.1.1",
