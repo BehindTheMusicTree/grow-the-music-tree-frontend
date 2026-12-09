@@ -99,6 +99,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Selected countries and subdivisions stand out in emerald on the region map, even when they have no songs.
+- Region map: on mobile, an expanded detail sheet now covers the search bar instead of passing under it.
 
 - Zooming into the genre tree no longer leaves it blurry: update app-kit and app-kit-ui to 44.1.1, which pulls genre-tree-view 10.2.1.
 
