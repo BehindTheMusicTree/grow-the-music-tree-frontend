@@ -278,6 +278,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dev tooling**: `./scripts/dev-up.sh` now targets read-only staging by default; pass `--local` to start the local grow-api (`--restore`/`--no-restore` require `--local`).
 - **Dev tooling**: `next dev` no longer rewrites `AGENTS.md` (`agentRules: false`); the Next.js guidance is now a hand-maintained section, so Next upgrades no longer leave a modified `AGENTS.md` that blocks `git pull`.
 
+### Fixed
+
+- CI: the `grow-api contract (prod)` check runs in its own workflow (`grow-api-contract.yml`, pull requests to `main` only). Its job in `validate.yml` had an `if` that could skip it on a push run, which the required-checks checker rejects on `main`. The required check name is unchanged. Refs BehindTheMusicTree/github-config#195.
+
 ## [3.22.1] - 2026-11-25
 
 ### CI
