@@ -13,8 +13,14 @@ test.afterEach(() => {
   expect(unstubbed, "API calls with no stub").toEqual([]);
 });
 
-const toMap = (page: Page) => page.getByRole("link", { name: "Region map" }).click();
-const toTree = (page: Page) => page.getByRole("link", { name: "GrowTheMusicTree home" }).click();
+const toMap = async (page: Page) => {
+  await page.getByRole("link", { name: "Region map" }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/map");
+};
+const toTree = async (page: Page) => {
+  await page.getByRole("link", { name: "GrowTheMusicTree home" }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+};
 const param = (page: Page, key: string) => new URL(page.url()).searchParams.get(key);
 
 test("a former-state link preserves the other map selections without adding history", async ({ page }) => {
@@ -38,6 +44,8 @@ test("the map button toggles night shading without navigation and remembers it a
   await expect(mapButton).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: "Night mode", exact: true })).toHaveCount(0);
   const before = await page.evaluate(() => history.length);
+  // The map writes `at` only once its first framing ends, which can take longer than the default expect timeout.
+  await expect.poll(() => param(page, "at"), { message: "map framed the genre", timeout: 25_000 }).not.toBeNull();
   const camera = param(page, "at");
   await mapButton.click();
   await expect(mapButton).toHaveAttribute("aria-pressed", "true");
