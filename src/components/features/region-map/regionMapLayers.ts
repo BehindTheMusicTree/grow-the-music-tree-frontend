@@ -19,7 +19,6 @@ const REGION_SELECTED_FILL = "#10b981";
 export const REGION_GENRE_LAYER = "region-genre-line";
 export const REGION_LABEL_LAYER = "region-labels";
 export const ZONE_FILL_LAYER = "zone-fill";
-export const ZONE_GLOW_LAYER = "zone-glow";
 export const ZONE_LINE_LAYER = "zone-line";
 export const ZONE_SUPRA_HOVER_LAYER = "zone-supra-hover";
 export const ZONE_SUPRA_SELECTED_LAYER = "zone-supra-selected";
@@ -305,9 +304,6 @@ const byZoom = (width: number | ExpressionSpecification): ExpressionSpecificatio
 // The default miter join turns every sharp turn of a coastline into a spike.
 const ROUND_LINE = { "line-join": "round", "line-cap": "round" } as const;
 
-// A soft halo under the outline lifts the selection in focus off the greyed map.
-const GLOW_PAINT = { "line-color": "#111827", "line-width": 14, "line-blur": 10, "line-opacity": 0.35 };
-
 const PLACE_LABEL_SIZE = 11;
 const PLACE_LABEL_COLOR = "#374151";
 const REGION_LABEL_COLOR = "#111827";
@@ -456,15 +452,6 @@ export function buildStyle({
         "source-layer": "disputed",
         layout: ROUND_LINE,
         paint: { "line-color": "#6b7280", "line-width": byZoom(1), "line-dasharray": [2, 2] },
-      },
-      {
-        id: ZONE_GLOW_LAYER,
-        type: "line",
-        source: TILES_SOURCE,
-        "source-layer": "zones",
-        filter: zone.fill,
-        layout: ROUND_LINE,
-        paint: GLOW_PAINT,
       },
       {
         id: ZONE_LINE_LAYER,
