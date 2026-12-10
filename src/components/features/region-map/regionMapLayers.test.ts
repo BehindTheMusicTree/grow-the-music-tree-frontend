@@ -343,7 +343,6 @@ describe("buildStyle", () => {
       "rivers",
       "region-line",
       "disputed",
-      "zone-glow",
       "zone-line",
       "zone-supra-hover",
       "zone-supra-selected",

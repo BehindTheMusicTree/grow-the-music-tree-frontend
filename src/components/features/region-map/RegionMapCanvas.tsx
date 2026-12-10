@@ -42,7 +42,6 @@ import {
   STARFIELD_LAYER,
   TILES_SOURCE,
   ZONE_FILL_LAYER,
-  ZONE_GLOW_LAYER,
   ZONE_LABEL_LAYER,
   ZONE_LINE_LAYER,
   ZONE_SUPRA_SELECTED_LAYER,
@@ -366,7 +365,6 @@ export default function RegionMapCanvas({
     if (!ready || !map) return;
     const zone = zoneFilters(zoneId, supranationalIds);
     map.setFilter(ZONE_FILL_LAYER, zone.fill);
-    map.setFilter(ZONE_GLOW_LAYER, zone.fill);
     map.setPaintProperty(ZONE_FILL_LAYER, "fill-color", zoneColor(zoneId, regions) ?? EMPTY_FILL);
     map.setFilter(ZONE_LINE_LAYER, zone.line);
     map.setFilter(ZONE_SUPRA_SELECTED_LAYER, zone.supraSelected);
