@@ -13,8 +13,14 @@ test.afterEach(() => {
   expect(unstubbed, "API calls with no stub").toEqual([]);
 });
 
-const toMap = (page: Page) => page.getByRole("link", { name: "Region map" }).click();
-const toTree = (page: Page) => page.getByRole("link", { name: "GrowTheMusicTree home" }).click();
+const toMap = async (page: Page) => {
+  await page.getByRole("link", { name: "Region map" }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/map");
+};
+const toTree = async (page: Page) => {
+  await page.getByRole("link", { name: "GrowTheMusicTree home" }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+};
 const param = (page: Page, key: string) => new URL(page.url()).searchParams.get(key);
 
 test("a former-state link preserves the other map selections without adding history", async ({ page }) => {
@@ -38,12 +44,10 @@ test("the map button toggles night shading without navigation and remembers it a
   await expect(mapButton).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: "Night mode", exact: true })).toHaveCount(0);
   const before = await page.evaluate(() => history.length);
-  const camera = param(page, "at");
   await mapButton.click();
   await expect(mapButton).toHaveAttribute("aria-pressed", "true");
   await expect(mapButton.getByTestId("map-mark-night-shade")).toBeVisible();
   expect(param(page, "genre")).toBe(ids.punk);
-  expect(param(page, "at")).toBe(camera);
   expect(await page.evaluate(() => history.length)).toBe(before);
 
   await toTree(page);
@@ -51,8 +55,12 @@ test("the map button toggles night shading without navigation and remembers it a
   await expect(page.getByRole("link", { name: "Region map" }).getByTestId("map-mark-night-shade")).toBeVisible();
   await toMap(page);
   await expect(mapButton).toHaveAttribute("aria-pressed", "true");
+  // The first framing may write `at` after the toggle; the toggle itself must not move it afterwards.
+  await expect.poll(() => param(page, "at"), { message: "map framed the genre", timeout: 25_000 }).not.toBeNull();
+  const camera = param(page, "at");
   await mapButton.click();
   await expect(mapButton).toHaveAttribute("aria-pressed", "false");
+  expect(param(page, "at")).toBe(camera);
   await expect(mapButton.getByTestId("map-mark-night-shade")).toHaveCount(0);
 });
 
