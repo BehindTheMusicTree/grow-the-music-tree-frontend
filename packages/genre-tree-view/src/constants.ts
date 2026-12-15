@@ -129,11 +129,31 @@ export function hexToRgba(hex: string, opacity: number): string {
   return `rgba(${channel(1)}, ${channel(3)}, ${channel(5)}, ${opacity})`;
 }
 
-// Fixed per-root colors keyed by the root's wikidata id (a QID or a synthetic "LOCAL:" key), so a
-// genre keeps its color across environments and renames. Mainstream Pop (Q37073) is white, as the
-// pop-core layouts render it at the center; text on it must come from getTextColorOnFill.
+// Fixed per-root colors keyed by the root's stable grow `tmtId` (`tmtg_…`), which survives the
+// wikidata id changes of a genre (a LOCAL: item replaced by a QID, a redirected QID). Read first by
+// getGenreTreeColor.
+export const ROOT_GENRE_COLORS_BY_TMT_ID: Readonly<Record<string, string>> = {
+  tmtg_gma585mc9s: "#8A2BE2", // Blues, blue-violet
+  tmtg_zs7ty43dt0: "#DC2626", // Rock music, red
+  tmtg_xhcsnez3sq: "#16A34A", // Reggae/Dub, green
+  tmtg_rkdj1mzqsb: "#7C3AED", // Disco/Funk, violet
+  tmtg_hw54bzjfyf: "#B8860B", // Hip-hop, deep gold
+  tmtg_76mdb52ay6: "#2563EB", // Electronic, blue
+  tmtg_jx06zmm8s9: "#92400E", // Art music (classical), brown
+  tmtg_d9ap92jedt: "#CA8A04", // Jazz, mustard
+  tmtg_59cc5f3nsp: "#4F46E5", // Rhythm and blues, indigo
+  tmtg_ng3qktqkta: "#0D9488", // Folk, teal
+  tmtg_wqey5t99x2: "#0891B2", // Ska, cyan
+  tmtg_7k8et68zp4: "#475569", // Experimental, slate
+  tmtg_s0s0qe2xn6: "#FFFFFF", // Mainstream Pop, white; text on it must come from getTextColorOnFill
+};
+
+// Fallback for roots without a `tmtId` (older payloads, fixtures) and for the pre-tmtId keys, keyed by
+// the root's wikidata id (a QID or a synthetic "LOCAL:" key).
 export const ROOT_GENRE_COLORS: Readonly<Record<string, string>> = {
   "LOCAL:blues-rock": "#DC2626", // Red
+  Q9759: "#8A2BE2", // Blues, blue-violet
+  Q11399: "#DC2626", // Rock music, red
   "LOCAL:reggae-dub": "#16A34A", // Green
   "LOCAL:disco-funk": "#7C3AED", // Violet
   Q11401: "#B8860B", // Hip-hop, deep gold
@@ -149,9 +169,17 @@ export const ROOT_GENRE_COLORS: Readonly<Record<string, string>> = {
 
 export const FALLBACK_ROOT_COLOR = "#6B7280";
 
-/** Maps a root node's wikidata id to its fixed color, or FALLBACK_ROOT_COLOR when unmapped/absent. */
-export function getGenreTreeColor(wikidataId: string | null | undefined): string {
-  return (wikidataId && ROOT_GENRE_COLORS[wikidataId]) || FALLBACK_ROOT_COLOR;
+/** Maps a root node's fixed color: by `tmtId` first, then by wikidata id, or FALLBACK_ROOT_COLOR when
+ * neither is mapped. */
+export function getGenreTreeColor(
+  wikidataId: string | null | undefined,
+  tmtId?: string | null,
+): string {
+  return (
+    (tmtId && ROOT_GENRE_COLORS_BY_TMT_ID[tmtId]) ||
+    (wikidataId && ROOT_GENRE_COLORS[wikidataId]) ||
+    FALLBACK_ROOT_COLOR
+  );
 }
 
 export function isWhiteFill(fill: string): boolean {
@@ -185,7 +213,7 @@ const CHILD_MAX_LIGHTNESS = 0.6;
 export function getGenreNodeColor(index: Pick<TreeIndex, "byId" | "childrenByParentId">, nodeId: string): string {
   const node = index.byId.get(nodeId);
   if (!node) return FALLBACK_ROOT_COLOR;
-  if (node.parentId === null) return getGenreTreeColor(node.wikidataId);
+  if (node.parentId === null) return getGenreTreeColor(node.wikidataId, node.tmtId);
   const siblings = (index.childrenByParentId.get(node.parentId) ?? []).filter((sibling) => sibling.side !== "pop");
   const position = Math.max(0, siblings.findIndex((sibling) => sibling.id === nodeId));
   const base = hsl(getGenreNodeColor(index, node.parentId));

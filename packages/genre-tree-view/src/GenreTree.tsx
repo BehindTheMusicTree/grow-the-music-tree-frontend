@@ -122,7 +122,7 @@ export function GenreTree({
 
     return {
       treeData: reshapedTreeData,
-      resolvedRootColor: rootColor ?? getGenreTreeColor(root.data.wikidataId),
+      resolvedRootColor: rootColor ?? getGenreTreeColor(root.data.wikidataId, root.data.tmtId),
       svgWidth: width,
       svgHeight: height,
     };

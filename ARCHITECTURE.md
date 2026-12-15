@@ -267,7 +267,7 @@ continue measuring their fixed cards and labels; the outline has no fitting path
 - Components: `GenreTree`, `GenreTreeWheel`, `GenreTreeWheelRight`, `GenreTreeWheelRadial`,
   `GenreTreeWheelRadialPopCore`, `GenreTreeOutline`, `GenreNodeAncestors`, `GenreNodeFamily`,
   `GenreNodeItemCount`, `NodeToolbar` (content only; the shell is ui's `DetailPanel`; load `styles.css`).
-- Helpers: `getGenreTreeColor`, `getTextColorOnFill`, `tintSurface`, `ROOT_TINT_RATIO`, `TEXT_COLOR`, `ACCENT_TEXT_COLOR`, `DEFAULT_FRAME_WIDTH`, `DEFAULT_FRAME_HEIGHT`,
+- Helpers: `getGenreTreeColor(wikidataId, tmtId?)` (fixed root colors keyed by `tmtId`, then wikidata id), `getTextColorOnFill`, `tintSurface`, `ROOT_TINT_RATIO`, `TEXT_COLOR`, `ACCENT_TEXT_COLOR`, `DEFAULT_FRAME_WIDTH`, `DEFAULT_FRAME_HEIGHT`,
   `groupNodesByRoot`, `isZoomableNode`, `useGenreNodeRelations`.
 - Types: `GenreTreeNode`, `GenreTreeProps`, `GenreTreePlayState`, `TreeOrientation`,
   `GenreTreeAction`, `InfoPanelChild`, `GenreNodeRelations`, `GenreNodeStyle`, `GenreNodeStyleResolver`, `ObscuredInset`, `GenreNodeAncestorsProps`, `GenreNodeFamilyProps`, `GenreNodeIconRenderer`, `GenreNodeItemCountProps`, `NodeToolbarProps`, `GenreTreeWheelProps`, `GenreTreeWheelRightProps`,

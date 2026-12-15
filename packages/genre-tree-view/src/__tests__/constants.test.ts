@@ -31,6 +31,7 @@ import {
   SELECTED_BORDER_WIDTH_RATIO,
   getItemCountRange,
   ROOT_GENRE_COLORS,
+  ROOT_GENRE_COLORS_BY_TMT_ID,
   FALLBACK_ROOT_COLOR,
   MIN_NODE_WIDTH,
   MAX_NODE_WIDTH,
@@ -62,8 +63,22 @@ describe("getGenreTreeColor", () => {
   });
 
   it("gives every mapped root a distinct color", () => {
-    const colors = Object.values(ROOT_GENRE_COLORS);
+    const colors = Object.values(ROOT_GENRE_COLORS_BY_TMT_ID);
     expect(new Set(colors).size).toBe(colors.length);
+  });
+
+  it("prefers the tmtId color over the wikidata id color", () => {
+    expect(getGenreTreeColor("Q9759", "tmtg_gma585mc9s")).toBe("#8A2BE2");
+    expect(getGenreTreeColor("Q9759", "tmtg_zs7ty43dt0")).toBe("#DC2626");
+  });
+
+  it("resolves a root by its wikidata id when it has no tmtId or an unknown one", () => {
+    expect(getGenreTreeColor("Q11399", null)).toBe(ROOT_GENRE_COLORS.Q11399);
+    expect(getGenreTreeColor("Q11399", "tmtg_unknown")).toBe(ROOT_GENRE_COLORS.Q11399);
+  });
+
+  it("falls back when neither the tmtId nor the wikidata id is mapped", () => {
+    expect(getGenreTreeColor("Q0", "tmtg_unknown")).toBe(FALLBACK_ROOT_COLOR);
   });
 });
 

@@ -19,6 +19,9 @@ export interface GenreTreeNode {
   /** Stable genre key (a wikidata QID or a synthetic "LOCAL:" key). Read on root nodes only, to
    * pick the root's fixed color (see getGenreTreeColor). */
   wikidataId?: string | null;
+  /** Stable grow genre id (`tmtg_…`) that survives wikidata id changes. Read on root nodes only; takes
+   * precedence over wikidataId for the root's fixed color. */
+  tmtId?: string | null;
   /** A grouping node that no item is filed under directly. Read by InfoPanel (badge), GenreTreeOutline
    * and the stacked/wheel node labels (italic); the pop-core labels ignore it. */
   umbrella?: boolean;

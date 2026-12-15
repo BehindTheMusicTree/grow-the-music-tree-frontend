@@ -131,7 +131,7 @@ export function WheelRadialCore({
   const index = useTreeIndex(nodes);
   const groups = useMemo(() => groupNodesByRoot(nodes), [nodes]);
   const rootColorOf = (node: GenreTreeNode) =>
-    getGenreTreeColor(index.byId.get(index.rootIdById.get(node.id) ?? node.id)?.wikidataId);
+    getGenreTreeColor(index.byId.get(index.rootIdById.get(node.id) ?? node.id)?.wikidataId, index.byId.get(index.rootIdById.get(node.id) ?? node.id)?.tmtId);
   useExposeNodeStyleResolver(onNodeStyleResolverChange, (node) => ({
     fill: rootColorOf(node),
     textColor: getTextColorOnFill(rootColorOf(node)),
@@ -384,7 +384,7 @@ export function WheelRadialCore({
           .attr("class", "gtv-wheel-core-branch")
           .attr("data-gtv-branch-index", branchIndex);
 
-        const rootColor = getGenreTreeColor(index.byId.get(rootId)?.wikidataId);
+        const rootColor = getGenreTreeColor(index.byId.get(rootId)?.wikidataId, index.byId.get(rootId)?.tmtId);
         renderPopSubtree(
           d3,
           branchGroup,
@@ -506,7 +506,7 @@ export function WheelRadialCore({
         key: group.root.id,
         startDeg: angle - width / 2,
         endDeg: angle + width / 2,
-        fill: getSectorWashFill(getGenreTreeColor(group.root.wikidataId), group.root.muted),
+        fill: getSectorWashFill(getGenreTreeColor(group.root.wikidataId, group.root.tmtId), group.root.muted),
       };
     });
   }, [groups, continuousAngleByRootId, sectorSpanByRootId]);
@@ -571,7 +571,7 @@ export function WheelRadialCore({
               const slot = layout[index];
               const angle =
                 continuousAngleByRootId.get(group.root.id) ?? slot?.angle ?? 0;
-              const chipColor = getGenreTreeColor(group.root.wikidataId);
+              const chipColor = getGenreTreeColor(group.root.wikidataId, group.root.tmtId);
               const rootItemCount = rootItemCountById.get(group.root.id)!;
               const dimensions = calculateNodeDimensions(
                 rootItemCount,
