@@ -11,7 +11,6 @@ const lexiconEntry = (itemId: string, name: string) =>
     uuid: `uuid-${itemId}`,
     name,
     treeName: "regional",
-    genrePlaylistUuid: null,
     isUmbrella: false,
     viewsCount: 0,
   }) as unknown as RegionGenreLexiconEntry;

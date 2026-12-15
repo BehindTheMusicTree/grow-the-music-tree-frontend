@@ -19,41 +19,28 @@ vi.mock("@lib/site-urls", () => ({
 const POP_UUID = "00000000-0000-4000-8000-000000000001";
 const DANCE_POP_UUID = "00000000-0000-4000-8000-000000000002";
 
-function makeGenrePlaylist(uuid: string, name: string, parent: { uuid: string; name: string } | null) {
+function treeNode(uuid: string, name: string, displayParentId: string | null) {
   return {
     uuid,
     name,
-    parent,
-    root: parent ?? { uuid, name },
-    tracksCount: 1,
-    genreOnlyTracksCount: 0,
-    genreAndSubgenresTracksCount: { global: 1, regional: 0, all: 1 },
-    catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 1, regional: 0, all: 1 } },
-    viewsCount: 0,
-    isUnacceptedRoot: false,
-    criteria: {
-      uuid: uuid.replace(/.$/, "f"),
-      name,
-      parent: null,
-      createdOn: "2026-01-01T00:00:00.000Z",
-      side: null,
-      wikidataId: null,
-      treeName: "global",
-      primaryParents: [],
-      secondaryParents: [],
-    },
-    isUmbrella: false,
+    treeName: "global",
+    displayParentId,
+    rootId: POP_UUID,
     scene: null,
-    songsCount: 1,
-    createdOn: "2026-01-01T00:00:00.000Z",
-    updatedOn: null,
+    isUnacceptedRoot: false,
+    tmtId: null,
+    side: null,
+    isUmbrella: false,
+    wikidataId: null,
+    viewsCount: 0,
   };
 }
 
-const genrePlaylists = [
-  makeGenrePlaylist(POP_UUID, "Mainstream Pop", null),
-  makeGenrePlaylist(DANCE_POP_UUID, "Dance Pop", { uuid: POP_UUID, name: "Mainstream Pop" }),
-];
+const selectionTree = {
+  revision: "00000000-0000-4000-8000-0000000000ff",
+  nodes: [treeNode(POP_UUID, "Mainstream Pop", null), treeNode(DANCE_POP_UUID, "Dance Pop", POP_UUID)],
+  edges: [{ parentId: POP_UUID, childId: DANCE_POP_UUID }],
+};
 
 function jsonResponse(body: unknown) {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -78,9 +65,8 @@ describe("GenreTreePage zoom controls", () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url.includes("playback/context")) return jsonResponse({ country: null });
-        if (url.includes("genre-playlists")) {
-          return jsonResponse(genrePlaylists);
-        }
+        if (url.includes("genres/tree")) return jsonResponse(selectionTree);
+        if (url.includes("genres/selection-counts/grouped")) return jsonResponse({ results: [] });
         return jsonResponse({});
       }),
     );

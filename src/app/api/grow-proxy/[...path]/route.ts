@@ -24,7 +24,9 @@ async function forward(request: NextRequest, path: string[]): Promise<NextRespon
   }
 
   const contentType = request.headers.get("content-type");
-  const contextual = path[0] === "library" || path[0] === "playback" || path.includes("tracks");
+  // Playable counts depend on the viewer country, so they are never cached or revalidated like songs.
+  const contextual =
+    path[0] === "library" || path[0] === "playback" || path.includes("tracks") || (path[0] === "genres" && path[1] === "selection-counts");
   const ifNoneMatch = contextual ? null : request.headers.get("if-none-match");
 
   const upstreamResponse = await fetch(upstreamUrl, {

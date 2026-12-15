@@ -14,6 +14,7 @@ vi.mock("@behindthemusictree/app-kit/transport", () => ({
 }));
 
 const listFields = {
+  tmtId: null,
   createdOn: "2026-09-30T10:00:00Z",
   primaryParents: [],
   secondaryParents: [],
@@ -37,7 +38,7 @@ const flagged = {
   uuid: "22222222-2222-4222-8222-222222222222",
   name: "Pub rock (Q16250593)",
   wikidataId: "Q16250593",
-  parent: { uuid: "33333333-3333-4333-8333-333333333333", name: "Rock" },
+  parent: { uuid: "33333333-3333-4333-8333-333333333333", name: "Rock", tmtId: null },
   hasNameConflict: true,
 };
 const groups = [{ name: "Pub rock", genres: [canonical, flagged] }];
