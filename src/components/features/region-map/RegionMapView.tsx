@@ -29,10 +29,10 @@ import { useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
 
 const RegionMapCanvas = dynamic(() => import("./RegionMapCanvas"), {
   ssr: false,
-  loading: () => <div className="h-full w-full animate-pulse rounded-lg bg-gray-200" />,
+  loading: () => <div className="h-full w-full animate-pulse rounded-lg bg-gray-200 max-md:rounded-none" />,
 });
 
-const Skeleton = () => <div className="h-full w-full animate-pulse rounded-lg bg-gray-200" aria-busy />;
+const Skeleton = () => <div className="h-full w-full animate-pulse rounded-lg bg-gray-200 max-md:rounded-none" aria-busy />;
 
 export default function RegionMapView() {
   const { data: index, isPending, isError } = useRegionMapIndex();
