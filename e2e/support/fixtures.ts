@@ -3,12 +3,15 @@ import {
   zV1ArtistsGenreCountsListResponse,
   zV1ArtistsRetrieveResponse,
   zV1GenresOverviewRetrieveResponse,
+  zV1GenresSelectionCountsGroupedRetrieveResponse,
+  zV1GenresSelectionCountsRetrieveResponse,
+  zV1GenresTreeRetrieveResponse,
   zV1LibrarySongsRetrieveResponse,
+  zV1LibrarySongsSelectionRetrieveResponse,
 } from "@behindthemusictree/grow-api";
 import {
   ArtistDetailedSchema,
   ReferenceGenreDetailedSchema,
-  ReferenceGenrePlaylistSchema,
   SongDetailedSchema,
 } from "@behindthemusictree/app-kit/genre-tree";
 import { RegionMapIndexSchema } from "../../src/schemas/api/region-map";
@@ -61,33 +64,30 @@ export type GenreKey = "rock" | "punk" | "jazz" | "pop";
 
 const wikidata = { rock: "Q11399", punk: "Q3071", jazz: "Q8341", pop: "Q37073" } as const;
 
-const criteria = (key: GenreKey) => ({ uuid: ids[key], name: names[key], wikidataId: wikidata[key] });
-const fullCriteria = (key: GenreKey) => ({
-  ...criteria(key),
-  parent: null,
-  createdOn: NOW,
-  side: null,
-  treeName: "global",
-  primaryParents: [],
+const criteria = (key: GenreKey) => ({
+  uuid: ids[key],
+  name: names[key],
+  wikidataId: wikidata[key],
+  tmtId: null,
+  isOverview: false,
 });
 const playlistRef = (key: GenreKey) => ({ uuid: ids[`${key}Playlist`], name: names[key] });
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
 const catalogue = counts;
 
-const treePlaylist = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
-  ...playlistRef(key),
-  criteria: fullCriteria(key),
-  isUmbrella: false,
+const treeNode = (key: GenreKey, displayParent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
+  uuid: ids[key],
+  name: names[key],
+  treeName: "global",
+  displayParentId: displayParent ? ids[displayParent] : null,
+  rootId: ids[root],
   scene: null,
-  songsCount: 1,
-  parent: parent ? playlistRef(parent) : null,
-  root: playlistRef(root),
-  tracksCount: 1,
-  ...counts,
-  catalogue,
-  createdOn: NOW,
-  updatedOn: NOW,
   isUnacceptedRoot: false,
+  tmtId: null,
+  side: null,
+  isUmbrella: false,
+  wikidataId: wikidata[key],
+  viewsCount: 100,
 });
 
 const genreDetail = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
@@ -116,14 +116,18 @@ export const genreDetails = {
   [ids.pop]: wire(ReferenceGenreDetailedSchema, genreDetail("pop", null, "pop")),
 };
 
-// Served raw: the app parses the wire payload itself, and the parsed output no longer satisfies the schema.
-export const tree = [
-  treePlaylist("rock", null, "rock"),
-  treePlaylist("punk", "rock", "rock"),
-  treePlaylist("jazz", null, "jazz"),
-  treePlaylist("pop", null, "pop"),
-];
-ReferenceGenrePlaylistSchema.parse(tree);
+export const tree = wire(zV1GenresTreeRetrieveResponse, {
+  revision: uuid(90),
+  nodes: [treeNode("rock", null, "rock"), treeNode("punk", "rock", "rock"), treeNode("jazz", null, "jazz"), treeNode("pop", null, "pop")],
+  edges: [{ parentId: ids.rock, childId: ids.punk }],
+});
+
+export const groupedCounts = wire(zV1GenresSelectionCountsGroupedRetrieveResponse, {
+  results: [ids.rock, ids.punk, ids.jazz, ids.pop].map((genreId) => ({ genreId, catalogueCount: 1, playableCount: 1 })),
+});
+
+export const selectionCount = (genreId: string) =>
+  wire(zV1GenresSelectionCountsRetrieveResponse, { genreId, catalogueCount: 1, playableCount: 1 });
 
 export const artist = wire(zV1ArtistsRetrieveResponse, {
   ...artistRef,
@@ -225,6 +229,7 @@ export const regionIndex = {
   tileset: ids.tileset,
   worldChildIds: ["FR", ids.formerState],
   worldZoneIds: [],
+  genreHomes: { [wikidata.punk]: ["FR"] },
 };
 RegionMapIndexSchema.parse(regionIndex);
 
@@ -249,3 +254,5 @@ export const artistSongsPage = {
   pageSize: 20,
   totalPages: 1,
 };
+
+export const selectionSongsPage = wire(zV1LibrarySongsSelectionRetrieveResponse, artistSongsPage);

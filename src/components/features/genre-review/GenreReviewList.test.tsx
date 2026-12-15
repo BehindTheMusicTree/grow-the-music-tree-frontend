@@ -23,6 +23,7 @@ const listFields = {
   isUnacceptedRoot: false,
   isUmbrella: false,
   scene: null,
+  tmtId: null,
 };
 const canonical = {
   ...listFields,

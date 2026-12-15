@@ -53,10 +53,31 @@ vi.mock("@hooks/useIsAdmin", () => ({
 }));
 
 vi.mock("@components/features/genre-tree/GenreHistory", () => ({ default: () => <div>Genre history</div> }));
+vi.mock("@components/features/genre-curation/GenreDangerZone", () => ({
+  default: ({ genre, parent }: { genre: { uuid: string }; parent: { uuid: string } | null }) => (
+    <div>{`Danger zone ${genre.uuid}${parent ? ` under ${parent.uuid}` : ""}`}</div>
+  ),
+}));
 
-const useVisibleGenrePlaylistsMock = vi.fn<
-  (options: { artistUuid?: string | null }) => { genrePlaylists: unknown[]; isLoading: boolean }
->(() => ({ genrePlaylists: [], isLoading: false }));
+const useVisibleGenresMock = vi.fn<
+  (options: { artistUuid?: string | null }) => { nodes: unknown[]; isLoading: boolean }
+>(() => ({ nodes: [], isLoading: false }));
+
+const treeNode = (uuid: string, name: string, displayParentId: string | null = null, overrides: Record<string, unknown> = {}) => ({
+  uuid,
+  name,
+  treeName: "global",
+  displayParentId,
+  rootId: null,
+  scene: null,
+  isUnacceptedRoot: false,
+  tmtId: null,
+  side: null,
+  isUmbrella: false,
+  wikidataId: null,
+  viewsCount: 0,
+  ...overrides,
+});
 
 vi.mock("@lib/site-urls", () => ({
   getGrowBackendBaseUrl: () => "/api/grow-proxy",
@@ -66,19 +87,18 @@ vi.mock("@behindthemusictree/app-kit/popup", () => ({
   usePopup: () => ({ showPopup: vi.fn(), hidePopup: vi.fn() }),
 }));
 
-const hasMainstreamPopRootMock = vi.fn<(nodes: { id: string }[]) => boolean>(() => true);
+const hasMainstreamPopRootMock = vi.fn<(nodes: { parentId: string | null; name: string }[]) => boolean>(() => true);
 
 vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useVisibleGenrePlaylists: (options: { artistUuid?: string | null }) => useVisibleGenrePlaylistsMock(options),
-  hasMainstreamPopRoot: (nodes: { id: string }[]) => hasMainstreamPopRootMock(nodes),
+  useVisibleGenres: (options: { artistUuid?: string | null }) => useVisibleGenresMock(options),
+  hasMainstreamPopRoot: (nodes: { parentId: string | null; name: string }[]) => hasMainstreamPopRootMock(nodes),
   useRegionGenreLexicon: (_getBaseUrl: () => string, enabled: boolean) => lexiconMock(enabled),
   SEARCH_QUERY_MIN_LENGTH: 2,
   rankByName: <T,>(items: T[], query: string, getName: (item: T) => string) =>
     items.filter((item) => getName(item).toLowerCase().includes(query.toLowerCase())),
   useArtist: () => ({ status: "idle" }),
   useSong: () => ({ status: "idle" }),
-  GenrePlaylistUuidSchema: { parse: (value: string) => value },
 }));
 
 vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => {
@@ -99,6 +119,7 @@ vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => {
     >
       {props.getBackendBaseUrl()}
       {props.renderGenreDetailExtras?.({ uuid: makeGenreUuid("rock") } as never)}
+      {props.renderDangerZone?.({ id: makeGenreUuid("criteria-core") } as never)}
       <span data-testid="artist-filter">{String(props.artistUuid ?? "none")}</span>
       <span data-testid="artist-expanded">{String(props.artistExpanded)}</span>
       <span data-testid="selected-node">{String(props.selectedGenreUuid ?? "none")}</span>
@@ -119,9 +140,9 @@ vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => {
           <button
             onClick={() =>
               props.onParentChanged?.({
-                genre: "criteria-dance-pop" as GenreUuid,
-                from: "criteria-pop" as GenreUuid,
-                to: "criteria-core" as GenreUuid,
+                genre: makeGenreUuid("criteria-dance-pop") as GenreUuid,
+                from: makeGenreUuid("criteria-pop") as GenreUuid,
+                to: makeGenreUuid("criteria-core") as GenreUuid,
               })
             }
           >
@@ -130,9 +151,9 @@ vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => {
           <button
             onClick={() =>
               props.onParentChanged?.({
-                genre: "criteria-pop" as GenreUuid,
+                genre: makeGenreUuid("criteria-pop") as GenreUuid,
                 from: null,
-                to: "criteria-core" as GenreUuid,
+                to: makeGenreUuid("criteria-core") as GenreUuid,
               })
             }
           >
@@ -182,7 +203,7 @@ describe("GenreTreePage", () => {
     cleanup();
     toastSuccessMock.mockReset();
     updateGenreParentMutateMock.mockReset();
-    useVisibleGenrePlaylistsMock.mockReturnValue({ genrePlaylists: [], isLoading: false });
+    useVisibleGenresMock.mockReturnValue({ nodes: [], isLoading: false });
     hasMainstreamPopRootMock.mockReturnValue(true);
     useIsAdminMock.mockReturnValue(false);
     setSearch("");
@@ -332,34 +353,29 @@ describe("GenreTreePage", () => {
   });
 
   describe("parent change undo", () => {
-    const playlists = [
-      { uuid: "playlist-pop", name: "Pop", root: { uuid: "playlist-pop" }, criteria: { uuid: "criteria-pop" } },
-      {
-        uuid: "playlist-core",
-        name: "Core electronic",
-        root: { uuid: "playlist-pop" },
-        criteria: { uuid: "criteria-core" },
-      },
+    const nodes = [
+      treeNode(makeGenreUuid("criteria-pop"), "Pop"),
+      treeNode(makeGenreUuid("criteria-core"), "Core electronic", makeGenreUuid("criteria-pop")),
     ];
 
-    it("offers Undo that moves the genre back under its previous parent by criteria uuid", async () => {
+    it("offers Undo that moves the genre back under its previous parent by genre uuid", async () => {
       useIsAdminMock.mockReturnValue(true);
-      useVisibleGenrePlaylistsMock.mockReturnValue({ genrePlaylists: playlists, isLoading: false });
+      useVisibleGenresMock.mockReturnValue({ nodes, isLoading: false });
       renderGenreTreePage();
       fireEvent.click(await screen.findByRole("button", { name: "Change parent" }));
 
       expect(toastSuccessMock).toHaveBeenCalledWith("Moved under Core electronic", expect.anything());
       toastSuccessMock.mock.calls[0][1].action.onClick();
       expect(updateGenreParentMutateMock).toHaveBeenCalledWith({
-        uuid: "criteria-dance-pop",
-        parent: { uuid: "criteria-pop", name: "Pop" },
-        previous: { uuid: "criteria-core", name: "Core electronic" },
+        uuid: makeGenreUuid("criteria-dance-pop"),
+        parent: { uuid: makeGenreUuid("criteria-pop"), name: "Pop" },
+        previous: { uuid: makeGenreUuid("criteria-core"), name: "Core electronic" },
       });
     });
 
     it("offers no Undo when the genre was a root", async () => {
       useIsAdminMock.mockReturnValue(true);
-      useVisibleGenrePlaylistsMock.mockReturnValue({ genrePlaylists: playlists, isLoading: false });
+      useVisibleGenresMock.mockReturnValue({ nodes, isLoading: false });
       renderGenreTreePage();
       fireEvent.click(await screen.findByRole("button", { name: "Change root parent" }));
 
@@ -399,7 +415,7 @@ describe("GenreTreePage", () => {
       renderGenreTreePage();
 
       expect(await screen.findByTestId("artist-filter")).toHaveTextContent("band");
-      expect(useVisibleGenrePlaylistsMock).toHaveBeenLastCalledWith(expect.objectContaining({ artistUuid: "band" }));
+      expect(useVisibleGenresMock).toHaveBeenLastCalledWith(expect.objectContaining({ artistUuid: "band" }));
     });
 
     it("does not filter by an empty ?artist=", async () => {
@@ -407,13 +423,13 @@ describe("GenreTreePage", () => {
       renderGenreTreePage();
 
       await screen.findByTestId("genre-tree-view");
-      expect(useVisibleGenrePlaylistsMock).toHaveBeenLastCalledWith(expect.objectContaining({ artistUuid: null }));
+      expect(useVisibleGenresMock).toHaveBeenLastCalledWith(expect.objectContaining({ artistUuid: null }));
     });
 
     it("allows the pop-core view with the artist's pruned tree", async () => {
       setSearch("artist=band");
-      useVisibleGenrePlaylistsMock.mockReturnValue({
-        genrePlaylists: [{ uuid: "pop", name: "Mainstream Pop", root: { uuid: "pop" } }],
+      useVisibleGenresMock.mockReturnValue({
+        nodes: [treeNode("pop", "Mainstream Pop")],
         isLoading: false,
       });
 
@@ -421,7 +437,7 @@ describe("GenreTreePage", () => {
 
       const view = await screen.findByTestId("genre-tree-view");
       expect(view).toBeInTheDocument();
-      expect(hasMainstreamPopRootMock).toHaveBeenLastCalledWith([expect.objectContaining({ id: "pop" })]);
+      expect(hasMainstreamPopRootMock).toHaveBeenLastCalledWith([{ parentId: null, name: "Mainstream Pop" }]);
     });
 
     it("keeps ?artist= and adds ?genre= when a genre is selected", async () => {
@@ -436,8 +452,8 @@ describe("GenreTreePage", () => {
 
     it("keeps ?genre= alongside ?artist= on load", async () => {
       setSearch(`genre=${makeGenreUuid("rock")}&artist=band`);
-      useVisibleGenrePlaylistsMock.mockReturnValue({
-        genrePlaylists: [{ uuid: "rock", name: "rock", root: { uuid: "rock" } }],
+      useVisibleGenresMock.mockReturnValue({
+        nodes: [treeNode("rock", "rock")],
         isLoading: false,
       });
       renderGenreTreePage();
@@ -449,8 +465,8 @@ describe("GenreTreePage", () => {
 
     it("removes only ?artist= when the filter is cleared", async () => {
       setSearch(`genre=${makeGenreUuid("rock")}&artist=band`);
-      useVisibleGenrePlaylistsMock.mockReturnValue({
-        genrePlaylists: [{ uuid: "rock", name: "rock", root: { uuid: "rock" } }],
+      useVisibleGenresMock.mockReturnValue({
+        nodes: [treeNode("rock", "rock")],
         isLoading: false,
       });
       renderGenreTreePage();
@@ -484,7 +500,7 @@ describe("GenreTreePage", () => {
   });
 
   it("shows the pop-core view while genre playlists are still loading", async () => {
-    useVisibleGenrePlaylistsMock.mockReturnValue({ genrePlaylists: [], isLoading: true });
+    useVisibleGenresMock.mockReturnValue({ nodes: [], isLoading: true });
     hasMainstreamPopRootMock.mockReturnValue(false);
 
     renderGenreTreePage();
@@ -494,8 +510,8 @@ describe("GenreTreePage", () => {
   });
 
   it("throws once loading finishes and the tree has no Mainstream Pop root", async () => {
-    useVisibleGenrePlaylistsMock.mockReturnValue({
-      genrePlaylists: [{ uuid: "rock", name: "rock", root: { uuid: "rock" } }],
+    useVisibleGenresMock.mockReturnValue({
+      nodes: [treeNode("rock", "rock")],
       isLoading: false,
     });
     hasMainstreamPopRootMock.mockReturnValue(false);
@@ -510,7 +526,7 @@ describe("GenreTreePage", () => {
   });
 
   it("does not blame a missing Mainstream Pop root when the genre playlists fetch failed", async () => {
-    useVisibleGenrePlaylistsMock.mockReturnValue({ genrePlaylists: [], isLoading: false });
+    useVisibleGenresMock.mockReturnValue({ nodes: [], isLoading: false });
     hasMainstreamPopRootMock.mockReturnValue(false);
 
     renderGenreTreePage();
@@ -519,19 +535,10 @@ describe("GenreTreePage", () => {
   });
 
   it("ignores unaccepted roots and their subtrees when checking for a Mainstream Pop root", async () => {
-    const row = (uuid: string, rootUuid: string, isUnacceptedRoot = false) => ({
-      uuid,
-      name: uuid,
-      parent: uuid === rootUuid ? null : { uuid: rootUuid },
-      root: { uuid: rootUuid },
-      tracksCount: 999,
-      genreOnlyTracksCount: 0,
-      genreAndSubgenresTracksCount: { canonical: 1, regional: 0, all: 1 },
-      viewsCount: 0,
-      isUnacceptedRoot,
-    });
-    useVisibleGenrePlaylistsMock.mockReturnValue({
-      genrePlaylists: [row("pop", "pop"), row("pop-child", "pop"), row("new", "new", true), row("new-child", "new")],
+    const row = (uuid: string, rootId: string, isUnacceptedRoot = false) =>
+      treeNode(uuid, uuid, uuid === rootId ? null : rootId, { rootId, isUnacceptedRoot });
+    useVisibleGenresMock.mockReturnValue({
+      nodes: [row("pop", "pop"), row("pop-child", "pop"), row("new", "new", true), row("new-child", "new")],
       isLoading: false,
     });
 
@@ -539,9 +546,24 @@ describe("GenreTreePage", () => {
 
     await screen.findByTestId("genre-tree-view");
     expect(hasMainstreamPopRootMock).toHaveBeenLastCalledWith([
-      expect.objectContaining({ id: "pop", itemCount: 1 }),
-      expect.objectContaining({ id: "pop-child", itemCount: 1 }),
+      { parentId: null, name: "pop" },
+      { parentId: "pop", name: "pop-child" },
     ]);
+  });
+
+  it("renders the danger zone for the node's genre uuid, with its parent genre", async () => {
+    useIsAdminMock.mockReturnValue(true);
+    useVisibleGenresMock.mockReturnValue({
+      nodes: [
+        treeNode(makeGenreUuid("criteria-pop"), "Pop"),
+        treeNode(makeGenreUuid("criteria-core"), "Core electronic", makeGenreUuid("criteria-pop")),
+      ],
+      isLoading: false,
+    });
+
+    renderGenreTreePage();
+
+    expect(await screen.findByText(`Danger zone ${makeGenreUuid("criteria-core")} under ${makeGenreUuid("criteria-pop")}`)).toBeInTheDocument();
   });
 
   describe("zoom", () => {
@@ -649,8 +671,8 @@ describe("GenreTreePage", () => {
 
     it("hands an unknown genre to the view as is and leaves the URL alone", async () => {
       setSearch("genre=ghost&other=1");
-      useVisibleGenrePlaylistsMock.mockReturnValue({
-        genrePlaylists: [{ uuid: "rock", name: "rock", root: { uuid: "rock" } }],
+      useVisibleGenresMock.mockReturnValue({
+        nodes: [treeNode("rock", "rock")],
         isLoading: false,
       });
 
@@ -663,15 +685,15 @@ describe("GenreTreePage", () => {
 
     it("keeps a known ?genre= and waits for the playlists before judging it", async () => {
       setSearch(`genre=${makeGenreUuid("rock")}`);
-      useVisibleGenrePlaylistsMock.mockReturnValue({ genrePlaylists: [], isLoading: true });
+      useVisibleGenresMock.mockReturnValue({ nodes: [], isLoading: true });
 
       const { rerender } = renderGenreTreePage();
       await screen.findByTestId("genre-tree-view");
       await flushNavigation();
       expect(replaceState).not.toHaveBeenCalled();
 
-      useVisibleGenrePlaylistsMock.mockReturnValue({
-        genrePlaylists: [{ uuid: "rock", name: "rock", root: { uuid: "rock" } }],
+      useVisibleGenresMock.mockReturnValue({
+        nodes: [treeNode("rock", "rock")],
         isLoading: false,
       });
       rerender(<GenreTreePage />);
@@ -680,8 +702,8 @@ describe("GenreTreePage", () => {
     });
 
     it("does not strip a genre selected after the list loaded, before it refetches", async () => {
-      useVisibleGenrePlaylistsMock.mockReturnValue({
-        genrePlaylists: [{ uuid: "rock", name: "rock", root: { uuid: "rock" } }],
+      useVisibleGenresMock.mockReturnValue({
+        nodes: [treeNode("rock", "rock")],
         isLoading: false,
       });
 
