@@ -6,6 +6,7 @@ vi.mock("@lib/grow-api-upstream-url", () => ({ getGrowApiUpstreamBaseUrl: () => 
 const genre = {
   uuid: "11111111-1111-4111-8111-111111111111",
   name: "Pub rock (Q16250593)",
+  tmtId: "pub-rock",
   wikidataId: "Q16250593",
   parent: { uuid: "33333333-3333-4333-8333-333333333333", name: "Rock" },
   hasNameConflict: true,
