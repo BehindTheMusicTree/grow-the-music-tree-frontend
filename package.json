@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@behindthemusictree/app-kit": "48.2.0",
-    "@behindthemusictree/app-kit-ui": "48.1.0",
+    "@behindthemusictree/app-kit-ui": "48.2.0",
     "@behindthemusictree/brand": "12.15.0",
     "@behindthemusictree/grow-api": "0.1.0-next.43",
     "@behindthemusictree/ui": "0.29.0",
