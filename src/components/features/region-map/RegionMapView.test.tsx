@@ -223,6 +223,47 @@ describe("RegionMapView", () => {
     expect(params.get("region")).toBeNull();
   });
 
+  it("opens About over the map without leaving it", () => {
+    setSearch("about");
+    render(<RegionMapView />);
+
+    expect(screen.getByText("The map of the world's music.")).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/map");
+  });
+
+  it("closes About with its button, keeping the camera", async () => {
+    setSearch("about&at=2.5,46,5");
+    render(<RegionMapView />);
+    fireEvent.click(screen.getByRole("button", { name: "TheMusicTree" }));
+    await flushNavigation();
+
+    const params = url(pushState.mock.calls.at(-1)!).searchParams;
+    expect(params.has("about")).toBe(false);
+    expect(params.get("at")).toBe("2.5,46,5");
+  });
+
+  it("picking a region on the map closes About", async () => {
+    setSearch("about");
+    render(<RegionMapView />);
+    fireEvent.click(screen.getByRole("button", { name: "click Q12130" }));
+    await flushNavigation();
+
+    const params = url(pushState.mock.calls.at(-1)!).searchParams;
+    expect(params.has("about")).toBe(false);
+    expect(params.get("region")).toBe("Q12130");
+  });
+
+  it("drops a selection carried in with About, keeping About open", async () => {
+    setSearch("about&region=Q12130&genre=" + makeGenreUuid("regional"));
+    render(<RegionMapView />);
+    await flushNavigation();
+
+    const params = url(replaceState.mock.calls.at(-1)!).searchParams;
+    expect(params.has("about")).toBe(true);
+    expect(params.get("region")).toBeNull();
+    expect(params.get("genre")).toBeNull();
+  });
+
   it("reopens a collapsed panel when the same genre is picked again", () => {
     setSearch(`genre=${makeGenreUuid("regional")}&region=Q142`);
     render(<RegionMapView />);

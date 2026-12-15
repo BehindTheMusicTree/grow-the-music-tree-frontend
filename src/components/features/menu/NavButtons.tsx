@@ -9,7 +9,8 @@ import { useNightMode } from "@contexts/NightModeProvider";
 import logo from "@behindthemusictree/brand/marks/grow-the-music-tree/grow-the-music-tree-mark-circled.png";
 import mapMark from "@behindthemusictree/brand/favicons/the-music-map/icon-192.png";
 import { APP_NAME } from "@lib/constants/app";
-import { ABOUT_HREF, REGION_MAP_HREF } from "@lib/constants/routes";
+import { ABOUT_HREF, ABOUT_PAGE_PATHS, REGION_MAP_HREF } from "@lib/constants/routes";
+import { ABOUT_PARAM } from "@lib/entityParams";
 import { viewSwitchHref } from "@lib/searchHrefs";
 import { cn } from "@lib/utils";
 
@@ -46,12 +47,13 @@ function MapMark({ active, nightMode }: { active: boolean; nightMode: boolean })
 function AboutButton() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const isOpen = searchParams.has("about");
+  const isOpen = searchParams.has(ABOUT_PARAM);
   const closedParams = new URLSearchParams(searchParams.toString());
-  closedParams.delete("about");
+  closedParams.delete(ABOUT_PARAM);
   const closedQuery = closedParams.toString();
   const closedHref = closedQuery ? `${pathname}?${closedQuery}` : pathname;
-  const openHref = pathname === "/" && closedQuery ? `/?${closedQuery}&about` : ABOUT_HREF;
+  const openQuery = closedQuery ? `${closedQuery}&${ABOUT_PARAM}` : ABOUT_PARAM;
+  const openHref = ABOUT_PAGE_PATHS.includes(pathname) ? `${pathname}?${openQuery}` : ABOUT_HREF;
 
   return (
     <Link
@@ -75,7 +77,7 @@ function ViewLink({ target, isCurrent, label, children }: { target: "/" | typeof
   const href = carriesGenre ? viewSwitchHref(target, searchParams) : target;
 
   return (
-    <Link href={href} prefetch={false} className={navItemClassName} aria-label={label} aria-current={isCurrent ? "page" : undefined} data-active={isCurrent && !searchParams.has("about")}>
+    <Link href={href} prefetch={false} className={navItemClassName} aria-label={label} aria-current={isCurrent ? "page" : undefined} data-active={isCurrent && !searchParams.has(ABOUT_PARAM)}>
       {children}
     </Link>
   );
@@ -145,7 +147,7 @@ function Navigation({ aboutOpen = false }: { aboutOpen?: boolean }) {
 
 function NavigationWithSearchParams() {
   const searchParams = useSearchParams();
-  return <Navigation aboutOpen={searchParams.has("about")} />;
+  return <Navigation aboutOpen={searchParams.has(ABOUT_PARAM)} />;
 }
 
 export default function NavButtons() {

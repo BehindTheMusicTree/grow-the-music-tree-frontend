@@ -8,11 +8,12 @@ import { EntityDetailPanel, GenreDetailPanel } from "@behindthemusictree/app-kit
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
 import { usePlaybackContext } from "@behindthemusictree/app-kit/transport";
-import { Breadcrumb } from "@behindthemusictree/ui";
+import { Breadcrumb, DetailPanel } from "@behindthemusictree/ui";
 import { regionMapLookup } from "@lib/region-map-index";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
 import { useIsAdmin } from "@hooks/useIsAdmin";
 import { useEntityDocumentTitle } from "@hooks/useEntityDocumentTitle";
+import AboutContent from "@components/features/about/AboutContent";
 import GenreHistory from "@components/features/genre-tree/GenreHistory";
 import { renderArtistLink } from "@components/features/artist/renderArtistLink";
 import { renderPlaceLink } from "@components/features/artist/renderPlaceLink";
@@ -131,7 +132,13 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   }, [state.genre, frameIds, flyTo]);
   useEffect(() => {
     setCollapsed(false);
-  }, [selectedId, state.genre, state.artist, state.song]);
+  }, [selectedId, state.genre, state.artist, state.song, state.about]);
+  // The About link keeps the query, so a selection it carries in is dropped here, as the tree does for its About.
+  const hasEntitySelection = state.region !== null || state.genre !== null || state.artist !== null || state.song !== null;
+  useEffect(() => {
+    if (state.about && hasEntitySelection) update({ region: null, genre: null, artist: null, song: null }, "replace");
+  }, [state.about, hasEntitySelection, update]);
+  const closeAbout = useCallback(() => update({ about: false }), [update]);
   // The panel shows the genre over an artist or song, so the tab names what is displayed.
   useEntityDocumentTitle(state.genre === null ? state.artist : null, state.genre === null ? state.song : null);
   const getShareUrl = useCallback(
@@ -224,7 +231,11 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
             onSelectCurrent={() => { setCollapsed(false); flyTo([selected.id]); }}
           />
         )}
-        {state.genre !== null ? (
+        {state.about ? (
+          <DetailPanel title="TheMusicTree" side="left" onClose={closeAbout} collapsed={collapsed} edgeTab={collapseEdgeTab(collapsed, setCollapsed)}>
+            <AboutContent onClose={closeAbout} />
+          </DetailPanel>
+        ) : state.genre !== null ? (
           <GenreDetailPanel
             titleInSearch
             genreUuid={state.genre}

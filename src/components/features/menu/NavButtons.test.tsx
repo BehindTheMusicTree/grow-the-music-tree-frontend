@@ -83,6 +83,38 @@ describe("NavButtons", () => {
     expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/?zoom=rock&about");
   });
 
+  it("opens About on the map, where its panel is shown, keeping the map selection", () => {
+    pathname = "/map";
+    searchParams = new URLSearchParams("region=Q142");
+    renderHeader();
+
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/map?region=Q142&about");
+  });
+
+  it("opens About on the map without a query when nothing is selected", () => {
+    pathname = "/map";
+    renderHeader();
+
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/map?about");
+  });
+
+  it("leads to the tree when About is opened from a page without an About panel", () => {
+    pathname = "/genealogy";
+    renderHeader();
+
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/?about");
+  });
+
+  it("closes About on the map, keeping the map view", () => {
+    pathname = "/map";
+    searchParams = new URLSearchParams("about&at=2.5,46,5");
+    renderHeader();
+
+    const link = screen.getByRole("link", { name: "About" });
+    expect(link).toHaveAttribute("href", "/map?at=2.5%2C46%2C5");
+    expect(link).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("toggles About closed, keeping other params, when it is open", () => {
     searchParams = new URLSearchParams("about&zoom=rock");
     renderHeader();
