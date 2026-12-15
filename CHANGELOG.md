@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [11.1.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v11.0.0...v11.1.0) (2026-12-10)
+
+
+### Features
+
+* **info-panel:** overview genres in GenreNodeFamily: injected icon, listed last ([#504](https://github.com/BehindTheMusicTree/genre-tree-view/issues/504)) ([0ddb2a6](https://github.com/BehindTheMusicTree/genre-tree-view/commit/0ddb2a6310e2fc9d0d16c2cc08483eae950ed386))
+
 ## [11.0.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v10.2.1...v11.0.0) (2026-12-09)
 
 
