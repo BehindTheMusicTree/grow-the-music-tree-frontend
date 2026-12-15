@@ -7,6 +7,7 @@ const row = {
   uuid: "11111111-1111-4111-8111-111111111111",
   name: "Pala",
   wikidataId: "Q15724583",
+  tmtId: null,
   parent: null,
   hasNameConflict: false,
   createdOn: "2026-09-30T10:00:00Z",
