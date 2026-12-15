@@ -62,6 +62,7 @@ for (const path of ["/", "/map"]) {
     } }));
     await page.goto(`${path}?genre=${ids.punk}`);
     await expect(page.getByRole("button", { name: "Close", exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator(".gtv-wheel-skeleton-svg")).toHaveCount(0);
     await page.getByRole("button", { name: "Account", exact: true }).click();
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
