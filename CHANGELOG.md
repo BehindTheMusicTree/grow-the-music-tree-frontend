@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Region map: the About button opens the About panel over the map instead of navigating to the tree. Choosing a region, genre, artist or song closes it.
 - CI: the `grow-api contract (prod)` check runs from its own `grow-api-contract.yml`, triggered only by pull requests to `main`, so a push run can no longer report a skipped check with the same name (github-config#195).
 - Region map, below `md`: the selected region's or genre's name and its Close control move from the search field to the panel header, so the search field stays empty. Depends on `@behindthemusictree/app-kit` / `app-kit-ui` `45.0.0` and `@behindthemusictree/ui` `0.28.0` (app-kit#633).
 - Depend on `@behindthemusictree/ui` 0.28.3 (from 0.28.0): the mobile detail sheet's grabber takes the header accent, and a vertical drag on the sheet header resizes the sheet, restoring a 44px resize target (BehindTheMusicTree/ui#93, #95).

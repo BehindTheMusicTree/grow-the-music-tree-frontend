@@ -26,8 +26,36 @@ describe("useRegionMapUrlState", () => {
       genre: "g1",
       artist: null,
       song: null,
+      about: false,
       legacyPath: ["Q142", "Q12130"],
     });
+  });
+
+  it("reads the open About panel", () => {
+    search = new URLSearchParams("about");
+
+    expect(renderHook(() => useRegionMapUrlState()).result.current.state.about).toBe(true);
+  });
+
+  it("choosing a panel entity closes About", async () => {
+    window.history.replaceState(null, "", "/map?about&at=2,46,5");
+    const { update } = renderHook(() => useRegionMapUrlState()).result.current;
+
+    update({ region: "Q142" });
+    await flushNavigation();
+
+    expect(new URLSearchParams(window.location.search).has("about")).toBe(false);
+  });
+
+  it("closing About keeps the camera and the selection", async () => {
+    window.history.replaceState(null, "", "/map?about&at=2,46,5&region=Q142");
+    const { update } = renderHook(() => useRegionMapUrlState()).result.current;
+
+    update({ about: false });
+    await flushNavigation();
+
+    const params = new URLSearchParams(window.location.search);
+    expect([params.has("about"), params.get("at"), params.get("region")]).toEqual([false, "2,46,5", "Q142"]);
   });
 
   it("reads empty entity params as null", () => {

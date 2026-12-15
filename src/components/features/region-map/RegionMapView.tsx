@@ -8,11 +8,13 @@ import { EntityDetailPanel, GenreDetailPanel } from "@behindthemusictree/app-kit
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
 import { usePlaybackContext } from "@behindthemusictree/app-kit/transport";
-import { Breadcrumb } from "@behindthemusictree/ui";
+import { Breadcrumb, DetailPanel } from "@behindthemusictree/ui";
 import { regionMapLookup } from "@lib/region-map-index";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
+import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
 import { useIsAdmin } from "@hooks/useIsAdmin";
 import { useEntityDocumentTitle } from "@hooks/useEntityDocumentTitle";
+import AboutContent from "@components/features/about/AboutContent";
 import GenreHistory from "@components/features/genre-tree/GenreHistory";
 import { renderArtistLink } from "@components/features/artist/renderArtistLink";
 import { renderPlaceLink } from "@components/features/artist/renderPlaceLink";
@@ -66,7 +68,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   // The URL camera wins; else an old `?path=` link frames its deepest known level, else the selection.
   const [initial] = useState(() => {
     const legacyTarget = state.legacyPath.findLast((id) => regions.has(id));
-    const target = legacyTarget ?? (selected ? selected.id : null);
+    // A selection carried in with About is dropped below, so it must not frame the globe either.
+    const target = legacyTarget ?? (selected && !state.about ? selected.id : null);
     return {
       camera: state.at,
       focus:
@@ -125,13 +128,29 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
       lastGenreFlown.current = null;
       return;
     }
-    if (frameIds.length === 0 || state.genre === lastGenreFlown.current) return;
+    if (state.about || frameIds.length === 0 || state.genre === lastGenreFlown.current) return;
     lastGenreFlown.current = state.genre;
     flyTo(frameIds);
-  }, [state.genre, frameIds, flyTo]);
+  }, [state.about, state.genre, frameIds, flyTo]);
   useEffect(() => {
     setCollapsed(false);
-  }, [selectedId, state.genre, state.artist, state.song]);
+  }, [selectedId, state.genre, state.artist, state.song, state.about]);
+  // The About link keeps the query, so a selection it carries in is dropped here, as the tree does for its About.
+  const hasEntitySelection = state.region !== null || state.genre !== null || state.artist !== null || state.song !== null;
+  useEffect(() => {
+    if (state.about && hasEntitySelection) update({ region: null, genre: null, artist: null, song: null }, "replace");
+  }, [state.about, hasEntitySelection, update]);
+  const closeAbout = useCallback(() => update({ about: false }), [update]);
+  // The player's expanded tracklist shares the map's space with About, so the two never stay open together: About wins when it opens, and expanding the tracklist closes About.
+  const { isExpanded: playerExpanded, setExpanded: setPlayerExpanded } = usePlayerPanel();
+  const wasPlayerExpanded = useRef(playerExpanded);
+  useEffect(() => {
+    const expandedNow = playerExpanded && !wasPlayerExpanded.current;
+    wasPlayerExpanded.current = playerExpanded;
+    if (!state.about) return;
+    if (expandedNow) closeAbout();
+    else setPlayerExpanded(false);
+  }, [playerExpanded, state.about, closeAbout, setPlayerExpanded]);
   // The panel shows the genre over an artist or song, so the tab names what is displayed.
   useEntityDocumentTitle(state.genre === null ? state.artist : null, state.genre === null ? state.song : null);
   const getShareUrl = useCallback(
@@ -224,7 +243,11 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
             onSelectCurrent={() => { setCollapsed(false); flyTo([selected.id]); }}
           />
         )}
-        {state.genre !== null ? (
+        {state.about ? (
+          <DetailPanel title="TheMusicTree" side="left" onClose={closeAbout} collapsed={collapsed} edgeTab={collapseEdgeTab(collapsed, setCollapsed)}>
+            <AboutContent onClose={closeAbout} />
+          </DetailPanel>
+        ) : state.genre !== null ? (
           <GenreDetailPanel
             titleInSearch
             genreUuid={state.genre}

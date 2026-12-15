@@ -2,15 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { updateUrlQuery } from "@lib/urlQuery";
-import { ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
+import { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
 import type { FocusChangeReason, GenreTreeViewport } from "@behindthemusictree/app-kit-ui/genre-tree";
 
 export const ZOOM_PARAM = "zoom";
 export const VIEW_PARAM = "view";
-export const ABOUT_PARAM = "about";
 export const SIZE_PARAM = "size";
 
-export { ARTIST_PARAM, GENRE_PARAM, SONG_PARAM };
+export { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, SONG_PARAM };
 
 export type SizeMetric = "songs" | "views";
 

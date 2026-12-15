@@ -38,6 +38,11 @@ vi.mock("@behindthemusictree/app-kit/transport", () => ({
 }));
 const useIsAdminMock = vi.fn(() => false);
 vi.mock("@hooks/useIsAdmin", () => ({ useIsAdmin: () => useIsAdminMock() }));
+let playerExpanded = false;
+const setPlayerExpanded = vi.fn();
+vi.mock("@contexts/PlayerPanelProvider", () => ({
+  usePlayerPanel: () => ({ isExpanded: playerExpanded, setExpanded: setPlayerExpanded }),
+}));
 vi.mock("@components/features/genre-tree/GenreHistory", () => ({ default: () => <div>Genre history</div> }));
 
 vi.mock("@hooks/useRegionMap", () => ({
@@ -221,6 +226,77 @@ describe("RegionMapView", () => {
     const params = url(pushState.mock.calls.at(-1)!).searchParams;
     expect(params.get("genre")).toBeNull();
     expect(params.get("region")).toBeNull();
+  });
+
+  it("opens About over the map without leaving it", () => {
+    setSearch("about");
+    render(<RegionMapView />);
+
+    expect(screen.getByText("The map of the world's music.")).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/map");
+  });
+
+  it("closes About with its button, keeping the camera", async () => {
+    setSearch("about&at=2.5,46,5");
+    render(<RegionMapView />);
+    fireEvent.click(screen.getByRole("button", { name: "TheMusicTree" }));
+    await flushNavigation();
+
+    const params = url(pushState.mock.calls.at(-1)!).searchParams;
+    expect(params.has("about")).toBe(false);
+    expect(params.get("at")).toBe("2.5,46,5");
+  });
+
+  it("opening About collapses an expanded tracklist", () => {
+    playerExpanded = true;
+    setSearch("about");
+    render(<RegionMapView />);
+
+    expect(setPlayerExpanded).toHaveBeenCalledWith(false);
+    playerExpanded = false;
+  });
+
+  it("expanding the tracklist closes About", async () => {
+    setSearch("about");
+    const { rerender } = render(<RegionMapView />);
+    playerExpanded = true;
+    rerender(<RegionMapView />);
+    await flushNavigation();
+
+    const params = url(pushState.mock.calls.at(-1)!).searchParams;
+    expect(params.has("about")).toBe(false);
+    playerExpanded = false;
+  });
+
+  it("picking a region on the map closes About", async () => {
+    setSearch("about");
+    render(<RegionMapView />);
+    fireEvent.click(screen.getByRole("button", { name: "click Q12130" }));
+    await flushNavigation();
+
+    const params = url(pushState.mock.calls.at(-1)!).searchParams;
+    expect(params.has("about")).toBe(false);
+    expect(params.get("region")).toBe("Q12130");
+  });
+
+  it("drops a selection carried in with About, keeping About open", async () => {
+    setSearch("about&region=Q12130&genre=" + makeGenreUuid("regional"));
+    render(<RegionMapView />);
+    await flushNavigation();
+
+    const params = url(replaceState.mock.calls.at(-1)!).searchParams;
+    expect(params.has("about")).toBe(true);
+    expect(params.get("region")).toBeNull();
+    expect(params.get("genre")).toBeNull();
+    expect(lastProps.focus).toBeNull();
+  });
+
+  it("does not frame a genre carried in with About", async () => {
+    setSearch("about&genre=" + makeGenreUuid("relative"));
+    render(<RegionMapView />);
+    await flushNavigation();
+
+    expect(lastProps.focus).toBeNull();
   });
 
   it("reopens a collapsed panel when the same genre is picked again", () => {
