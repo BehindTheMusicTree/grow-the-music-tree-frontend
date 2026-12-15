@@ -127,7 +127,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
       lastGenreFlown.current = null;
       return;
     }
-    if (frameIds.length === 0 || state.genre === lastGenreFlown.current) return;
+    if (state.about || frameIds.length === 0 || state.genre === lastGenreFlown.current) return;
     lastGenreFlown.current = state.genre;
     flyTo(frameIds);
   }, [state.genre, frameIds, flyTo]);
