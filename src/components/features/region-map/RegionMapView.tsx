@@ -67,7 +67,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   // The URL camera wins; else an old `?path=` link frames its deepest known level, else the selection.
   const [initial] = useState(() => {
     const legacyTarget = state.legacyPath.findLast((id) => regions.has(id));
-    const target = legacyTarget ?? (selected ? selected.id : null);
+    // A selection carried in with About is dropped below, so it must not frame the globe either.
+    const target = legacyTarget ?? (selected && !state.about ? selected.id : null);
     return {
       camera: state.at,
       focus:
