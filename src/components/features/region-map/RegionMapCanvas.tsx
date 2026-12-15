@@ -442,7 +442,7 @@ export default function RegionMapCanvas({
   );
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-lg" role="group" aria-label="Region map">
+    <div className="relative h-full w-full overflow-hidden rounded-lg max-md:rounded-none" role="group" aria-label="Region map">
       {!webglFailed && <div ref={containerRef} className="h-full w-full bg-space" />}
       {webglFailed ? (
         <>
