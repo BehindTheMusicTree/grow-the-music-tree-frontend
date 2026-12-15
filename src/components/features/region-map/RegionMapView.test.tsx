@@ -38,6 +38,11 @@ vi.mock("@behindthemusictree/app-kit/transport", () => ({
 }));
 const useIsAdminMock = vi.fn(() => false);
 vi.mock("@hooks/useIsAdmin", () => ({ useIsAdmin: () => useIsAdminMock() }));
+let playerExpanded = false;
+const setPlayerExpanded = vi.fn();
+vi.mock("@contexts/PlayerPanelProvider", () => ({
+  usePlayerPanel: () => ({ isExpanded: playerExpanded, setExpanded: setPlayerExpanded }),
+}));
 vi.mock("@components/features/genre-tree/GenreHistory", () => ({ default: () => <div>Genre history</div> }));
 
 vi.mock("@hooks/useRegionMap", () => ({
@@ -240,6 +245,27 @@ describe("RegionMapView", () => {
     const params = url(pushState.mock.calls.at(-1)!).searchParams;
     expect(params.has("about")).toBe(false);
     expect(params.get("at")).toBe("2.5,46,5");
+  });
+
+  it("opening About collapses an expanded tracklist", () => {
+    playerExpanded = true;
+    setSearch("about");
+    render(<RegionMapView />);
+
+    expect(setPlayerExpanded).toHaveBeenCalledWith(false);
+    playerExpanded = false;
+  });
+
+  it("expanding the tracklist closes About", async () => {
+    setSearch("about");
+    const { rerender } = render(<RegionMapView />);
+    playerExpanded = true;
+    rerender(<RegionMapView />);
+    await flushNavigation();
+
+    const params = url(pushState.mock.calls.at(-1)!).searchParams;
+    expect(params.has("about")).toBe(false);
+    playerExpanded = false;
   });
 
   it("picking a region on the map closes About", async () => {

@@ -11,6 +11,7 @@ import { usePlaybackContext } from "@behindthemusictree/app-kit/transport";
 import { Breadcrumb, DetailPanel } from "@behindthemusictree/ui";
 import { regionMapLookup } from "@lib/region-map-index";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
+import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
 import { useIsAdmin } from "@hooks/useIsAdmin";
 import { useEntityDocumentTitle } from "@hooks/useEntityDocumentTitle";
 import AboutContent from "@components/features/about/AboutContent";
@@ -140,6 +141,16 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
     if (state.about && hasEntitySelection) update({ region: null, genre: null, artist: null, song: null }, "replace");
   }, [state.about, hasEntitySelection, update]);
   const closeAbout = useCallback(() => update({ about: false }), [update]);
+  // The player's expanded tracklist shares the map's space with About, so the two never stay open together: About wins when it opens, and expanding the tracklist closes About.
+  const { isExpanded: playerExpanded, setExpanded: setPlayerExpanded } = usePlayerPanel();
+  const wasPlayerExpanded = useRef(playerExpanded);
+  useEffect(() => {
+    const expandedNow = playerExpanded && !wasPlayerExpanded.current;
+    wasPlayerExpanded.current = playerExpanded;
+    if (!state.about) return;
+    if (expandedNow) closeAbout();
+    else setPlayerExpanded(false);
+  }, [playerExpanded, state.about, closeAbout, setPlayerExpanded]);
   // The panel shows the genre over an artist or song, so the tab names what is displayed.
   useEntityDocumentTitle(state.genre === null ? state.artist : null, state.genre === null ? state.song : null);
   const getShareUrl = useCallback(
