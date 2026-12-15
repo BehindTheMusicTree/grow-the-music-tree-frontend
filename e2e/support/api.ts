@@ -5,9 +5,12 @@ import {
   artistSongsPage,
   genreDetails,
   genreOverview,
+  groupedSelectionCounts,
   ids,
   lexicon,
   regionIndex,
+  selectionCount,
+  selectionSongs,
   song,
   tree,
 } from "./fixtures";
@@ -29,7 +32,6 @@ export async function installApi(page: Page) {
   await page.route(proxy("playback/context"), (route) => route.fulfill({ json: { country: "FR" } }));
   await page.route(proxy("regions/map"), (route) => route.fulfill({ json: regionIndex }));
   await page.route(proxy("regions/map/genres"), (route) => route.fulfill({ json: lexicon }));
-  await page.route(proxy("genre-playlists/tree"), (route) => route.fulfill({ json: tree }));
   await page.route(proxy("genres/[^/]+"), (route) => {
     const id = new URL(route.request().url()).pathname.split("/").filter(Boolean).at(-1) ?? "";
     const detail = genreDetails[id as keyof typeof genreDetails];
@@ -45,5 +47,13 @@ export async function installApi(page: Page) {
   await page.route(proxy(`artists/${ids.artist}`), (route) => route.fulfill({ json: artist }));
   await page.route(proxy(`artists/${ids.artist}/genre-counts`), (route) => route.fulfill({ json: artistGenreCounts }));
   await page.route(proxy(`library/songs/${ids.song}`), (route) => route.fulfill({ json: song }));
+  // Registered after the `genres/[^/]+` detail route: Playwright matches the most recent route first.
+  await page.route(proxy("genres/tree"), (route) => route.fulfill({ json: tree }));
+  await page.route(proxy("genres/selection-counts/grouped"), (route) => route.fulfill({ json: groupedSelectionCounts }));
+  await page.route(proxy("genres/selection-counts"), (route) => {
+    const genre = new URL(route.request().url()).searchParams.get("genre") ?? "";
+    return route.fulfill({ json: selectionCount(genre) });
+  });
+  await page.route(proxy("library/songs/selection"), (route) => route.fulfill({ json: selectionSongs }));
   return { unstubbed };
 }
