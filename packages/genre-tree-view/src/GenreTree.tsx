@@ -12,7 +12,7 @@ import {
   renderTree,
 } from "./tree-renderer";
 import {
-  getGenreTreeColor,
+  getGenreTreeColorByTmtId,
   getTextColorOnFill,
   TEXT_COLOR,
   tintSurface,
@@ -122,7 +122,7 @@ export function GenreTree({
 
     return {
       treeData: reshapedTreeData,
-      resolvedRootColor: rootColor ?? getGenreTreeColor(root.data.wikidataId, root.data.tmtId),
+      resolvedRootColor: rootColor ?? getGenreTreeColorByTmtId(root.data.tmtId),
       svgWidth: width,
       svgHeight: height,
     };

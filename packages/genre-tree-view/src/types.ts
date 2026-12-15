@@ -16,11 +16,10 @@ export interface GenreTreeNode {
   /** A root kept apart from the tree (e.g. an uncategorized bucket). Only interpreted by
    * GenreTreeOutline, which lists it in its own section after the tree. */
   detached?: boolean;
-  /** Stable genre key (a wikidata QID or a synthetic "LOCAL:" key). Read on root nodes only, to
-   * pick the root's fixed color (see getGenreTreeColor). */
+  /** Genre key (a wikidata QID or a synthetic "LOCAL:" key). Not read for colors. */
   wikidataId?: string | null;
-  /** Stable grow genre id (`tmtg_…`) that survives wikidata id changes. Read on root nodes only; takes
-   * precedence over wikidataId for the root's fixed color. */
+  /** Stable grow genre id (`tmtg_…`) that survives wikidata id changes. Read on root nodes only, to
+   * pick the root's fixed color (see getGenreTreeColorByTmtId); a root without it gets FALLBACK_ROOT_COLOR. */
   tmtId?: string | null;
   /** A grouping node that no item is filed under directly. Read by InfoPanel (badge), GenreTreeOutline
    * and the stacked/wheel node labels (italic); the pop-core labels ignore it. */

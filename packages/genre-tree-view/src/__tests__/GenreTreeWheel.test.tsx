@@ -51,7 +51,7 @@ const makeRect = (left: number, top: number, width: number, height: number): DOM
 describe("GenreTreeWheel", () => {
   it("keeps a white Mainstream Pop chip and its published style readable", () => {
     const nodes: GenreTreeNode[] = [
-      { id: "pop", parentId: null, name: "Mainstream Pop", itemCount: 5, wikidataId: "Q37073" },
+      { id: "pop", parentId: null, name: "Mainstream Pop", itemCount: 5, tmtId: "tmtg_s0s0qe2xn6" },
       { id: "hyperpop", parentId: "pop", name: "Hyperpop", itemCount: 3 },
     ];
     const onNodeStyleResolverChange = vi.fn();

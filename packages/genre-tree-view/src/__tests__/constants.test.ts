@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  getGenreTreeColor,
+  getGenreTreeColorByTmtId,
   getTextColorOnFill,
   getGenreNodeColor,
   calculateNodeDimensions,
@@ -30,7 +30,6 @@ import {
   NODE_MAX_BORDER_WIDTH,
   SELECTED_BORDER_WIDTH_RATIO,
   getItemCountRange,
-  ROOT_GENRE_COLORS,
   ROOT_GENRE_COLORS_BY_TMT_ID,
   FALLBACK_ROOT_COLOR,
   MIN_NODE_WIDTH,
@@ -47,38 +46,21 @@ import {
 } from "../constants";
 import { buildTreeIndex } from "../tree-index";
 
-describe("getGenreTreeColor", () => {
-  it("returns the fixed color mapped to a root's wikidata id", () => {
-    expect(getGenreTreeColor("LOCAL:disco-funk")).toBe(ROOT_GENRE_COLORS["LOCAL:disco-funk"]);
+describe("getGenreTreeColorByTmtId", () => {
+  it("returns the fixed color mapped to a root's tmtId", () => {
+    expect(getGenreTreeColorByTmtId("tmtg_gma585mc9s")).toBe("#8A2BE2");
+    expect(getGenreTreeColorByTmtId("tmtg_zs7ty43dt0")).toBe("#DC2626");
   });
 
-  it("falls back for an unmapped or missing wikidata id", () => {
-    expect(getGenreTreeColor("Q0")).toBe(FALLBACK_ROOT_COLOR);
-    expect(getGenreTreeColor(null)).toBe(FALLBACK_ROOT_COLOR);
-    expect(getGenreTreeColor(undefined)).toBe(FALLBACK_ROOT_COLOR);
-  });
-
-  it("paints Mainstream Pop white", () => {
-    expect(getGenreTreeColor("Q37073")).toBe("#FFFFFF");
+  it("falls back for a missing or unmapped tmtId", () => {
+    expect(getGenreTreeColorByTmtId("tmtg_unknown")).toBe(FALLBACK_ROOT_COLOR);
+    expect(getGenreTreeColorByTmtId(null)).toBe(FALLBACK_ROOT_COLOR);
+    expect(getGenreTreeColorByTmtId(undefined)).toBe(FALLBACK_ROOT_COLOR);
   });
 
   it("gives every mapped root a distinct color", () => {
     const colors = Object.values(ROOT_GENRE_COLORS_BY_TMT_ID);
     expect(new Set(colors).size).toBe(colors.length);
-  });
-
-  it("prefers the tmtId color over the wikidata id color", () => {
-    expect(getGenreTreeColor("Q9759", "tmtg_gma585mc9s")).toBe("#8A2BE2");
-    expect(getGenreTreeColor("Q9759", "tmtg_zs7ty43dt0")).toBe("#DC2626");
-  });
-
-  it("resolves a root by its wikidata id when it has no tmtId or an unknown one", () => {
-    expect(getGenreTreeColor("Q11399", null)).toBe(ROOT_GENRE_COLORS.Q11399);
-    expect(getGenreTreeColor("Q11399", "tmtg_unknown")).toBe(ROOT_GENRE_COLORS.Q11399);
-  });
-
-  it("falls back when neither the tmtId nor the wikidata id is mapped", () => {
-    expect(getGenreTreeColor("Q0", "tmtg_unknown")).toBe(FALLBACK_ROOT_COLOR);
   });
 });
 
@@ -241,13 +223,13 @@ describe("calculateRootLabelFontSize", () => {
 });
 
 describe("getGenreNodeColor", () => {
-  const node = (id: string, parentId: string | null, wikidataId: string | null = null) => ({
+  const node = (id: string, parentId: string | null, tmtId: string | null = null) => ({
     id,
     parentId,
-    wikidataId,
+    tmtId,
     name: id,
   });
-  const nodes = [node("root", null, "Q9778"), node("a", "root"), node("b", "root"), node("c", "root"), node("a1", "a")];
+  const nodes = [node("root", null, "tmtg_76mdb52ay6"), node("a", "root"), node("b", "root"), node("c", "root"), node("a1", "a")];
   const childrenByParentId = new Map<string, ReturnType<typeof node>[]>();
   nodes.forEach((n) => {
     if (n.parentId) childrenByParentId.set(n.parentId, [...(childrenByParentId.get(n.parentId) ?? []), n]);
@@ -258,12 +240,12 @@ describe("getGenreNodeColor", () => {
   } as unknown as Parameters<typeof getGenreNodeColor>[0];
 
   it("keeps a top-level root's fixed color", () => {
-    expect(getGenreNodeColor(index, "root")).toBe(getGenreTreeColor("Q9778"));
+    expect(getGenreNodeColor(index, "root")).toBe(getGenreTreeColorByTmtId("tmtg_76mdb52ay6"));
   });
 
   it("gives siblings distinct variations of the parent color, and their children variations of those", () => {
     const [a, b, c] = ["a", "b", "c"].map((id) => getGenreNodeColor(index, id));
-    expect(new Set([a, b, c, getGenreTreeColor("Q9778")]).size).toBe(4);
+    expect(new Set([a, b, c, getGenreTreeColorByTmtId("tmtg_76mdb52ay6")]).size).toBe(4);
     expect(getGenreNodeColor(index, "a1")).not.toBe(a);
   });
 
@@ -274,7 +256,7 @@ describe("getGenreNodeColor", () => {
 
 describe("getGenreNodeStyle", () => {
   const index = buildTreeIndex([
-    { id: "rock", parentId: null, name: "Rock", itemCount: 1, wikidataId: "Q11399" },
+    { id: "rock", parentId: null, name: "Rock", itemCount: 1, tmtId: "tmtg_zs7ty43dt0" },
     { id: "hard-rock", parentId: "rock", name: "Hard Rock", itemCount: 1 },
     { id: "pop-rock", parentId: "rock", name: "Pop Rock", itemCount: 1, side: "pop" },
     { id: "power-pop", parentId: "pop-rock", name: "Power Pop", itemCount: 1 },
@@ -284,7 +266,7 @@ describe("getGenreNodeStyle", () => {
   const mainstreamStyle = { fill: tintSurface("#ffffff", POP_SECTOR_TINT_RATIO), textColor: TEXT_COLOR };
 
   it("paints a top-level root and its core descendants their own solid genre color", () => {
-    expect(getGenreNodeStyle(index, "rock")).toEqual({ fill: getGenreTreeColor("Q11399"), textColor: ACCENT_TEXT_COLOR });
+    expect(getGenreNodeStyle(index, "rock")).toEqual({ fill: getGenreTreeColorByTmtId("tmtg_zs7ty43dt0"), textColor: ACCENT_TEXT_COLOR });
     expect(getGenreNodeStyle(index, "hard-rock")).toEqual({
       fill: getGenreNodeColor(index, "hard-rock"),
       textColor: ACCENT_TEXT_COLOR,

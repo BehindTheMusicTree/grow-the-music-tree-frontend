@@ -69,7 +69,7 @@ export const DEFAULT_NODE_COLOR = "#4F46E5";
 export const CENTER_NODE_NAME = "Mainstream Pop";
 
 // Placeholder palette cycled where no real root exists (GenreTreeWheelSkeleton); real roots use
-// ROOT_GENRE_COLORS.
+// ROOT_GENRE_COLORS_BY_TMT_ID.
 export const TREE_COLORS = [
   "#4F46E5", // Indigo
   "#0D9488", // Teal
@@ -120,7 +120,7 @@ export function getSceneWashFill(hex: string, muted: boolean | undefined): strin
   return `rgba(${mix(1)}, ${mix(3)}, ${mix(5)}, ${Number(alpha.toFixed(4))})`;
 }
 
-/** Converts an opaque "#RRGGBB" color (e.g. a ROOT_GENRE_COLORS entry) to an "rgba()" string at
+/** Converts an opaque "#RRGGBB" color (e.g. a ROOT_GENRE_COLORS_BY_TMT_ID entry) to an "rgba()" string at
  * `opacity` (0-1) — unlike tintSurface, which stays opaque by blending toward a fixed background,
  * this produces a true transparent fill for layering over arbitrary content (e.g. a wheel's
  * sector-fill wash, which sits behind chips/dividers/subtrees of varying color). */
@@ -130,8 +130,8 @@ export function hexToRgba(hex: string, opacity: number): string {
 }
 
 // Fixed per-root colors keyed by the root's stable grow `tmtId` (`tmtg_…`), which survives the
-// wikidata id changes of a genre (a LOCAL: item replaced by a QID, a redirected QID). Read first by
-// getGenreTreeColor.
+// wikidata id changes of a genre (a LOCAL: item replaced by a QID, a redirected QID). The only
+// source of root colors: a root without a mapped tmtId gets FALLBACK_ROOT_COLOR.
 export const ROOT_GENRE_COLORS_BY_TMT_ID: Readonly<Record<string, string>> = {
   tmtg_gma585mc9s: "#8A2BE2", // Blues, blue-violet
   tmtg_zs7ty43dt0: "#DC2626", // Rock music, red
@@ -148,38 +148,11 @@ export const ROOT_GENRE_COLORS_BY_TMT_ID: Readonly<Record<string, string>> = {
   tmtg_s0s0qe2xn6: "#FFFFFF", // Mainstream Pop, white; text on it must come from getTextColorOnFill
 };
 
-// Fallback for roots without a `tmtId` (older payloads, fixtures) and for the pre-tmtId keys, keyed by
-// the root's wikidata id (a QID or a synthetic "LOCAL:" key).
-export const ROOT_GENRE_COLORS: Readonly<Record<string, string>> = {
-  "LOCAL:blues-rock": "#DC2626", // Red
-  Q9759: "#8A2BE2", // Blues, blue-violet
-  Q11399: "#DC2626", // Rock music, red
-  "LOCAL:reggae-dub": "#16A34A", // Green
-  "LOCAL:disco-funk": "#7C3AED", // Violet
-  Q11401: "#B8860B", // Hip-hop, deep gold
-  Q9778: "#2563EB", // Electronic, blue
-  Q1583807: "#92400E", // Art music (classical), brown
-  Q8341: "#CA8A04", // Jazz, mustard
-  Q45981: "#4F46E5", // Rhythm and blues, indigo
-  Q43343: "#0D9488", // Folk, teal
-  Q54365: "#0891B2", // Ska, cyan
-  Q1640319: "#475569", // Experimental, slate
-  Q37073: "#FFFFFF", // Mainstream Pop, white
-};
-
 export const FALLBACK_ROOT_COLOR = "#6B7280";
 
-/** Maps a root node's fixed color: by `tmtId` first, then by wikidata id, or FALLBACK_ROOT_COLOR when
- * neither is mapped. */
-export function getGenreTreeColor(
-  wikidataId: string | null | undefined,
-  tmtId?: string | null,
-): string {
-  return (
-    (tmtId && ROOT_GENRE_COLORS_BY_TMT_ID[tmtId]) ||
-    (wikidataId && ROOT_GENRE_COLORS[wikidataId]) ||
-    FALLBACK_ROOT_COLOR
-  );
+/** Maps a root node's fixed color by its `tmtId`, or FALLBACK_ROOT_COLOR when it is absent or unmapped. */
+export function getGenreTreeColorByTmtId(tmtId?: string | null): string {
+  return (tmtId && ROOT_GENRE_COLORS_BY_TMT_ID[tmtId]) || FALLBACK_ROOT_COLOR;
 }
 
 export function isWhiteFill(fill: string): boolean {
@@ -213,7 +186,7 @@ const CHILD_MAX_LIGHTNESS = 0.6;
 export function getGenreNodeColor(index: Pick<TreeIndex, "byId" | "childrenByParentId">, nodeId: string): string {
   const node = index.byId.get(nodeId);
   if (!node) return FALLBACK_ROOT_COLOR;
-  if (node.parentId === null) return getGenreTreeColor(node.wikidataId, node.tmtId);
+  if (node.parentId === null) return getGenreTreeColorByTmtId(node.tmtId);
   const siblings = (index.childrenByParentId.get(node.parentId) ?? []).filter((sibling) => sibling.side !== "pop");
   const position = Math.max(0, siblings.findIndex((sibling) => sibling.id === nodeId));
   const base = hsl(getGenreNodeColor(index, node.parentId));

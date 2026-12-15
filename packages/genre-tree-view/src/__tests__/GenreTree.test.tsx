@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { GenreTree } from "../GenreTree";
-import { getGenreTreeColor, tintSurface } from "../constants";
+import { getGenreTreeColorByTmtId, tintSurface } from "../constants";
 import type { GenreTreeNode } from "../types";
 
 afterEach(() => {
@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 const TREE: GenreTreeNode[] = [
-  { id: "root", parentId: null, name: "Root", itemCount: 5 },
+  { id: "root", parentId: null, name: "Root", itemCount: 5, tmtId: "tmtg_zs7ty43dt0" },
   { id: "child-a", parentId: "root", name: "Child A", itemCount: 2 },
   { id: "child-b", parentId: "root", name: "Child B", itemCount: 0 },
 ];
@@ -80,7 +80,7 @@ describe("GenreTree", () => {
   it("uses the deterministic root-seeded color when rootColor is not provided", () => {
     const { container } = render(<GenreTree nodes={TREE} />);
     const rect = container.querySelector("#group-root .gtv-node-rect") as SVGRectElement;
-    expect(rect.getAttribute("fill")).toBe(tintSurface(getGenreTreeColor("root")));
+    expect(rect.getAttribute("fill")).toBe(tintSurface(getGenreTreeColorByTmtId("tmtg_zs7ty43dt0")));
   });
 
   it("uses the explicit rootColor prop when provided", () => {

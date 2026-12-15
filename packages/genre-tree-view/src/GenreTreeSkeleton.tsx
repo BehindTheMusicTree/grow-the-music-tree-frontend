@@ -4,7 +4,7 @@ import { useId } from "react";
 
 // These values approximate the real GenreTree's visual tokens (card corner radius, surface
 // and connector colors) rather than importing them, since the @behindthemusictree/genre-tree-view
-// package only publicly exports GenreTree, getGenreTreeColor, and types — not its internal
+// package only publicly exports GenreTree, getGenreTreeColorByTmtId, and types — not its internal
 // dimension/style constants.
 const CARD_FILL = "#F4F4F5";
 const CARD_BORDER_COLOR = "#E4E4E7";

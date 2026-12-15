@@ -9,7 +9,7 @@ export { GenreTreeWheelSkeleton } from "./GenreTreeWheelSkeleton";
 export { GenreTreeOutlineSkeleton } from "./GenreTreeOutlineSkeleton";
 export { GenreTreeViewSkeleton } from "./GenreTreeViewSkeleton";
 export {
-  getGenreTreeColor,
+  getGenreTreeColorByTmtId,
   getTextColorOnFill,
   tintSurface,
   ROOT_TINT_RATIO,

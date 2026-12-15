@@ -22,7 +22,7 @@ import { GenreTreeNode, GenreTreeProps, TreeOrientation } from "./types";
 import {
   calculateNodeDimensions,
   calculateNodeFontSize,
-  getGenreTreeColor,
+  getGenreTreeColorByTmtId,
   getItemCountRange,
   getTextColorOnFill,
   getWheelChipVars,
@@ -117,7 +117,7 @@ export function WheelCore({
   const groups = useMemo(() => groupNodesByRoot(nodes), [nodes]);
   const rootColorOf = (nodeId: string) => {
     const rootId = findRootId(nodeId, nodes) ?? nodeId;
-    return getGenreTreeColor(nodes.find((n) => n.id === rootId)?.wikidataId, nodes.find((n) => n.id === rootId)?.tmtId);
+    return getGenreTreeColorByTmtId(nodes.find((n) => n.id === rootId)?.tmtId);
   };
   useExposeNodeStyleResolver(onNodeStyleResolverChange, (node) => ({
     fill: rootColorOf(node.id),
@@ -244,7 +244,7 @@ export function WheelCore({
         key: group.root.id,
         startDeg: getWheelDividerAngle(i - 1, n),
         endDeg: getWheelDividerAngle(i, n),
-        fill: getSectorWashFill(getGenreTreeColor(group.root.wikidataId, group.root.tmtId), group.root.muted),
+        fill: getSectorWashFill(getGenreTreeColorByTmtId(group.root.tmtId), group.root.muted),
       })),
       dividers: groups.map((group, i) => ({
         key: group.root.id,
@@ -371,7 +371,7 @@ export function WheelCore({
                 orientation={treeOrientation}
                 hideRoot
                 interactive={false}
-                rootColor={getGenreTreeColor(selectedGroup.root.wikidataId, selectedGroup.root.tmtId)}
+                rootColor={getGenreTreeColorByTmtId(selectedGroup.root.tmtId)}
                 playingNodeId={playingNodeId}
                 playState={playState}
                 reparentingNodeId={reparentingNodeId}
@@ -417,7 +417,7 @@ export function WheelCore({
             {groups.map((group, index) => {
               const angle = getChipAngle(index, groups.length);
               const selected = group.root.id === effectiveRootId;
-              const chipColor = getGenreTreeColor(group.root.wikidataId, group.root.tmtId);
+              const chipColor = getGenreTreeColorByTmtId(group.root.tmtId);
               const rootItemCount = rootItemCountById.get(group.root.id)!;
               const dimensions = calculateNodeDimensions(
                 rootItemCount,
