@@ -61,7 +61,7 @@ export type GenreKey = "rock" | "punk" | "jazz" | "pop";
 
 const wikidata = { rock: "Q11399", punk: "Q3071", jazz: "Q8341", pop: "Q37073" } as const;
 
-const criteria = (key: GenreKey) => ({ uuid: ids[key], name: names[key], wikidataId: wikidata[key] });
+const criteria = (key: GenreKey) => ({ uuid: ids[key], name: names[key], tmtId: key, wikidataId: wikidata[key] });
 const fullCriteria = (key: GenreKey) => ({
   ...criteria(key),
   parent: null,
