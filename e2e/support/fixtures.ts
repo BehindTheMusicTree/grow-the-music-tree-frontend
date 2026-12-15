@@ -61,7 +61,7 @@ export type GenreKey = "rock" | "punk" | "jazz" | "pop";
 
 const wikidata = { rock: "Q11399", punk: "Q3071", jazz: "Q8341", pop: "Q37073" } as const;
 
-const criteria = (key: GenreKey) => ({ uuid: ids[key], name: names[key], tmtId: key, wikidataId: wikidata[key] });
+const criteria = (key: GenreKey) => ({ uuid: ids[key], name: names[key], tmtId: key, isOverview: false, wikidataId: wikidata[key] });
 const fullCriteria = (key: GenreKey) => ({
   ...criteria(key),
   parent: null,
@@ -93,6 +93,7 @@ const treePlaylist = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz
 const genreDetail = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
   ...criteria(key),
   side: null,
+  isOverview: false,
   createdOn: NOW,
   summary: `${names[key]} summary.`,
   parent: parent ? criteria(parent) : null,
@@ -225,6 +226,7 @@ export const regionIndex = {
   tileset: ids.tileset,
   worldChildIds: ["FR", ids.formerState],
   worldZoneIds: [],
+  genreHomes: {},
 };
 RegionMapIndexSchema.parse(regionIndex);
 
