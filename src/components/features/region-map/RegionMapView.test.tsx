@@ -265,6 +265,14 @@ describe("RegionMapView", () => {
     expect(lastProps.focus).toBeNull();
   });
 
+  it("does not frame a genre carried in with About", async () => {
+    setSearch("about&genre=" + makeGenreUuid("relative"));
+    render(<RegionMapView />);
+    await flushNavigation();
+
+    expect(lastProps.focus).toBeNull();
+  });
+
   it("reopens a collapsed panel when the same genre is picked again", () => {
     setSearch(`genre=${makeGenreUuid("regional")}&region=Q142`);
     render(<RegionMapView />);
