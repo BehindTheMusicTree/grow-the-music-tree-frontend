@@ -130,7 +130,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
     if (state.about || frameIds.length === 0 || state.genre === lastGenreFlown.current) return;
     lastGenreFlown.current = state.genre;
     flyTo(frameIds);
-  }, [state.genre, frameIds, flyTo]);
+  }, [state.about, state.genre, frameIds, flyTo]);
   useEffect(() => {
     setCollapsed(false);
   }, [selectedId, state.genre, state.artist, state.song, state.about]);

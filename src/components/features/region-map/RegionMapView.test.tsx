@@ -262,6 +262,7 @@ describe("RegionMapView", () => {
     expect(params.has("about")).toBe(true);
     expect(params.get("region")).toBeNull();
     expect(params.get("genre")).toBeNull();
+    expect(lastProps.focus).toBeNull();
   });
 
   it("reopens a collapsed panel when the same genre is picked again", () => {
