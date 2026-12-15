@@ -79,8 +79,8 @@ for (const hasTouch of [false, true]) {
     test.use({ hasTouch });
     test("keeps tree controls visible above the mobile footer", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.route("**/api/grow-proxy/genre-playlists/tree**", (route) => route.fulfill({
-        json: tree.map((genre) => ({ ...genre, viewsCount: 100 })),
+      await page.route("**/api/grow-proxy/genres/tree**", (route) => route.fulfill({
+        json: { ...tree, nodes: tree.nodes.map((node) => ({ ...node, viewsCount: 100 })) },
       }));
       await page.goto("/");
       const navigation = page.getByRole("navigation", { name: "Main navigation" });
