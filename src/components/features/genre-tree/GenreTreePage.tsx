@@ -9,11 +9,9 @@ import { toast } from "sonner";
 
 import { usePopup } from "@behindthemusictree/app-kit/popup";
 import {
-  useVisibleGenrePlaylists,
+  useVisibleGenres,
   CriteriaMinimum,
   hasMainstreamPopRoot,
-  genrePlaylistTrackCount,
-  GenrePlaylistUuidSchema,
   GenreUuidSchema,
   type GenreUuid,
 } from "@behindthemusictree/app-kit/genre-tree";
@@ -286,40 +284,29 @@ function GenreTreePageContent() {
 
   // Shares the react-query cache with GenreTreeView's internal fetches (same queryKeys), so this
   // doesn't trigger extra network requests. Also checks the tree can be shown in pop-core.
-  const { genrePlaylists, isLoading: isLoadingGenrePlaylists } = useVisibleGenrePlaylists({
+  // Same query as the rendered view, so node ids are genre UUIDs and the admin slots see what is drawn.
+  const { nodes: treeNodes, isLoading: isLoadingTree } = useVisibleGenres({
     scope: "reference",
     getBackendBaseUrl,
     artistUuid,
   });
 
-  const canShowPopCore = useMemo(() => {
-    const all = genrePlaylists;
-    const unacceptedRootUuids = new Set(all.filter((gp) => gp.isUnacceptedRoot).map((gp) => gp.uuid));
-    return hasMainstreamPopRoot(
-      all
-        .filter((gp) => !gp.isUnacceptedRoot && !unacceptedRootUuids.has(gp.root.uuid))
-        .map((genrePlaylist) => ({
-          id: genrePlaylist.uuid,
-          parentId: genrePlaylist.parent?.uuid ?? null,
-          name: genrePlaylist.name,
-          itemCount: genrePlaylistTrackCount(genrePlaylist),
-        })),
-    );
-  }, [genrePlaylists]);
+  const acceptedNodes = useMemo(() => {
+    const unacceptedRootIds = new Set(treeNodes.filter((node) => node.isUnacceptedRoot).map((node) => node.uuid));
+    return treeNodes.filter((node) => !node.isUnacceptedRoot && !(node.rootId !== null && unacceptedRootIds.has(node.rootId)));
+  }, [treeNodes]);
+
+  const canShowPopCore = useMemo(
+    () => hasMainstreamPopRoot(acceptedNodes.map((node) => ({ parentId: node.displayParentId, name: node.name }))),
+    [acceptedNodes],
+  );
 
   // No data after loading means the fetch failed; GenreTreeView surfaces that error itself.
-  if (!isLoadingGenrePlaylists && genrePlaylists.length > 0 && !canShowPopCore) {
+  if (!isLoadingTree && acceptedNodes.length > 0 && !canShowPopCore) {
     throw new Error('Cannot show "pop-core" view: the loaded genre tree has no "Mainstream Pop" root');
   }
 
-  const criteriaByPlaylist = useMemo(
-    () => new Map(genrePlaylists.map((genrePlaylist) => [genrePlaylist.uuid, genrePlaylist])),
-    [genrePlaylists],
-  );
-  const playlistForNode = useCallback(
-    (node: { id: string }) => criteriaByPlaylist.get(GenrePlaylistUuidSchema.parse(node.id)),
-    [criteriaByPlaylist],
-  );
+  const genreByUuid = useMemo(() => new Map(acceptedNodes.map((node) => [node.uuid, node])), [acceptedNodes]);
 
   const showCriteriaCreationPopup = useCallback(
     (parent: CriteriaMinimum | null = null) =>
@@ -335,8 +322,7 @@ function GenreTreePageContent() {
   const updateGenreParent = useUpdateGenreParent();
   const handleParentChanged = useCallback(
     ({ genre, from, to }: ParentChange) => {
-      const nameOf = (uuid: string) =>
-        genrePlaylists.find((genrePlaylist) => genrePlaylist.criteria?.uuid === uuid)?.name;
+      const nameOf = (uuid: string) => genreByUuid.get(uuid)?.name;
       const toName = to ? nameOf(to) : undefined;
       const fromName = from ? nameOf(from) : undefined;
       // The move is already saved; a name missing from this page's filtered list only costs the Undo.
@@ -359,7 +345,7 @@ function GenreTreePageContent() {
             : undefined,
       });
     },
-    [genrePlaylists, updateGenreParent],
+    [genreByUuid, updateGenreParent],
   );
 
   // `satisfies` because a JSX spread skips the excess-property check, which let removed slots linger unnoticed.
@@ -369,16 +355,18 @@ function GenreTreePageContent() {
         onExpandedChange: setExpanded,
         onParentChanged: handleParentChanged,
         renderDangerZone: (node: { id: string }) => {
-          const playlist = playlistForNode(node);
-          return playlist?.criteria ? (
+          const genre = genreByUuid.get(node.id);
+          if (!genre) return null;
+          const parent = genre.displayParentId ? genreByUuid.get(genre.displayParentId) : undefined;
+          return (
             <GenreDangerZone
-              key={playlist.criteria.uuid}
-              genre={playlist.criteria}
-              parent={playlist.parent}
+              key={genre.uuid}
+              genre={{ uuid: GenreUuidSchema.parse(genre.uuid), name: genre.name, wikidataId: genre.wikidataId }}
+              parent={parent ? { uuid: parent.uuid, name: parent.name } : null}
               onAliased={(targetUuid) => setSelectedGenreUuid(GenreUuidSchema.parse(targetUuid))}
-              onRemoved={() => setSelectedGenreUuid(genrePlaylists.find((item) => item.uuid === playlist.parent?.uuid)?.criteria?.uuid ?? null, "replace")}
+              onRemoved={() => setSelectedGenreUuid(parent ? GenreUuidSchema.parse(parent.uuid) : null, "replace")}
             />
-          ) : null;
+          );
         },
         renderSummary: (overview: ComponentProps<typeof GenreSummaryEditor>["overview"]) => (
           <GenreSummaryEditor overview={overview} />

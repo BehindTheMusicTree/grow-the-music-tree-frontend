@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { installApi } from "./support/api";
-import { ids, tree } from "./support/fixtures";
+import { ids } from "./support/fixtures";
 
 test.beforeEach(async ({ page }) => {
   await installApi(page);
@@ -79,9 +79,6 @@ for (const hasTouch of [false, true]) {
     test.use({ hasTouch });
     test("keeps tree controls visible above the mobile footer", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.route("**/api/grow-proxy/genre-playlists/tree**", (route) => route.fulfill({
-        json: tree.map((genre) => ({ ...genre, viewsCount: 100 })),
-      }));
       await page.goto("/");
       const navigation = page.getByRole("navigation", { name: "Main navigation" });
       const control = hasTouch
@@ -89,6 +86,14 @@ for (const hasTouch of [false, true]) {
         : page.getByRole("group", { name: "Zoom controls" });
       await expect(control).toBeVisible();
       await expect(navigation).toBeVisible();
+      if (hasTouch) {
+        await expect(page.getByRole("group", { name: "Zoom controls" })).toBeHidden();
+      } else {
+        const floating = await control.evaluate(
+          (el) => el.closest(".gtv-wheel-floating-controls") !== null && el.closest(".actions-container") === null,
+        );
+        expect(floating).toBe(true);
+      }
       await expect.poll(async () => {
         const navBox = await navigation.boundingBox();
         const controlBox = await control.boundingBox();
