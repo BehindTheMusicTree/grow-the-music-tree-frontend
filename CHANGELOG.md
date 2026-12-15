@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [12.0.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v11.2.0...v12.0.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* key root genre colors on tmtId only ([#512](https://github.com/BehindTheMusicTree/genre-tree-view/issues/512))
+
+### Features
+
+* key root genre colors on tmtId only ([#512](https://github.com/BehindTheMusicTree/genre-tree-view/issues/512)) ([37157af](https://github.com/BehindTheMusicTree/genre-tree-view/commit/37157af63b1a11b55a8c46b04f47ef3ab4a98f21))
+
 ## [11.2.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v11.1.0...v11.2.0) (2026-12-15)
 
 
