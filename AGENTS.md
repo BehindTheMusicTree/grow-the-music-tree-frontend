@@ -25,9 +25,8 @@ A PR to `main` that changes anything beyond documentation, skills, release metad
 and the validated-phone list
 waits for the required `Android / missing tiles` and `Android / pinch jank` checks: a
 replay on a phone validated for each check, connected to the operator's machine
-(`CONTRIBUTING.md` § Physical Android replays). You may replay your own PR (a branch of this
-repository opened in your session, holding only commits you pushed and reviewed)
-after its final review, and again after each new head commit: first run
+(`CONTRIBUTING.md` § Physical Android replays). You may replay a PR of this repository whose
+author is you (the `gh api user` login) and that is not from a fork, after its final review, and again after each new head commit: first run
 `pnpm android:pr --check-device`; if it fails, tell the user that no validated
 phone is connected (with its message) and do not prepare the replay. Otherwise,
 from a dedicated worktree detached at `origin/main` with dependencies installed,
