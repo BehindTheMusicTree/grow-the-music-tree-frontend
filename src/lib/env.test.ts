@@ -31,6 +31,22 @@ describe("env", () => {
     await expect(import("@lib/env")).rejects.toThrow(/NEXT_PUBLIC_TILES_BASE_URL/);
   });
 
+  it("requires NEXT_PUBLIC_SENTRY_DSN only when Sentry is active", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_IS_ACTIVE", "true");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "");
+    await expect(import("@lib/env")).rejects.toThrow(/NEXT_PUBLIC_SENTRY_DSN/);
+
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://key@o1.ingest.de.sentry.io/2");
+    const { publicEnv } = await import("@lib/env");
+    expect(publicEnv.NEXT_PUBLIC_SENTRY_DSN).toBe("https://key@o1.ingest.de.sentry.io/2");
+
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_IS_ACTIVE", "false");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "");
+    await expect(import("@lib/env")).resolves.toBeDefined();
+  });
+
   it("parses server env when all required vars are set", async () => {
     vi.stubEnv("AUTH_SECRET", "secret");
     vi.stubEnv("AUTH_GOOGLE_ID", "id");
