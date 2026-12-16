@@ -110,15 +110,17 @@ function NodeChip({ related, onSelectNode, labelRef, renderNodeIcon }: NodeChipP
 function CurrentNodeChip({
   node,
   fill,
+  labelRef,
   renderNodeIcon,
 }: {
   node: GenreTreeNode;
   fill: string;
+  labelRef?: Ref<HTMLSpanElement>;
   renderNodeIcon?: GenreNodeIconRenderer;
 }) {
   return (
     <span className="gtv-info-panel-child gtv-info-panel-mini-tree-current" title={node.name} aria-current="true">
-      {miniNodeContent(node, fill, undefined, renderNodeIcon?.(node))}
+      {miniNodeContent(node, fill, labelRef, renderNodeIcon?.(node))}
     </span>
   );
 }
@@ -175,24 +177,31 @@ export function GenreNodeFamily({
   const sortedChildNodes = [...childNodes].sort(byOverviewThenCount);
   const miniTreeRef = useRef<HTMLDivElement>(null);
   const parentLabelRef = useRef<HTMLSpanElement>(null);
+  const nodeLabelRef = useRef<HTMLSpanElement>(null);
   const parentLabelSpace = parentNode
     ? ({ "--gtv-mini-parent-font-size": `${MINI_NODE_FONT_SIZE}px` } as CSSProperties)
     : undefined;
 
-  // The parent's label wraps above its dot, out of flow: publish its height so the mini tree
-  // reserves exactly the lines it takes.
+  // The parent's and the selected node's labels wrap out of flow, above and below their dots:
+  // publish each measured height so the mini tree reserves exactly the lines they take.
   useLayoutEffect(() => {
     const miniTree = miniTreeRef.current;
-    const label = parentLabelRef.current;
-    if (!miniTree || !label) return;
-    const publish = () =>
-      miniTree.style.setProperty("--gtv-mini-parent-label-height", `${label.getBoundingClientRect().height}px`);
+    if (!miniTree) return;
+    const labels = [
+      { label: parentLabelRef.current, property: "--gtv-mini-parent-label-height" },
+      { label: nodeLabelRef.current, property: "--gtv-mini-node-label-height" },
+    ].filter((entry): entry is { label: HTMLSpanElement; property: string } => entry.label !== null);
+    const publish = () => {
+      for (const { label, property } of labels) {
+        miniTree.style.setProperty(property, `${label.getBoundingClientRect().height}px`);
+      }
+    };
     publish();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(publish);
-    observer.observe(label);
+    for (const { label } of labels) observer.observe(label);
     return () => observer.disconnect();
-  }, [parentNode]);
+  }, [parentNode, node.id]);
 
   return (
     <PanelSection title="Family">
@@ -210,7 +219,7 @@ export function GenreNodeFamily({
         <div
           className={`gtv-info-panel-mini-tree-node${childNodes.length === 0 ? " gtv-info-panel-mini-tree-node--leaf" : ""}`}
         >
-          <CurrentNodeChip node={node} fill={fill} renderNodeIcon={renderNodeIcon} />
+          <CurrentNodeChip node={node} fill={fill} labelRef={nodeLabelRef} renderNodeIcon={renderNodeIcon} />
         </div>
         <div className="gtv-info-panel-mini-tree-children">
           <span className="gtv-info-panel-mini-tree-children-title">

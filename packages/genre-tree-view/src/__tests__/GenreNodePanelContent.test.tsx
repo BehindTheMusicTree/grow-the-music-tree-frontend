@@ -77,6 +77,17 @@ describe("content pieces", () => {
     expect(miniTree.style.getPropertyValue("--gtv-mini-parent-label-height")).toBe("42px");
   });
 
+  it("publishes the selected node's measured label height so a wrapped name stays inside the section", () => {
+    const r = renderHook(() => useGenreNodeRelations(NODES, "mid", resolver)).result.current!;
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ height: 56 } as DOMRect);
+    const { container } = render(
+      <GenreNodeFamily node={r.node} fill={r.fill} textColor={r.textColor} parentNode={r.parentNode} childNodes={r.childNodes} onSelectNode={() => {}} />,
+    );
+    rect.mockRestore();
+    const miniTree = container.querySelector<HTMLElement>(".gtv-info-panel-mini-tree")!;
+    expect(miniTree.style.getPropertyValue("--gtv-mini-node-label-height")).toBe("56px");
+  });
+
   it("reserves the mini tree's label space from the parent's font size, only when there is a parent", () => {
     const familyOf = (id: string) => {
       const r = renderHook(() => useGenreNodeRelations(NODES, id, resolver)).result.current!;

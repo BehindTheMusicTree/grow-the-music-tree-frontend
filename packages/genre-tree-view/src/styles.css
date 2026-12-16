@@ -370,11 +370,14 @@ nav.gtv-wheel-breadcrumb {
   opacity: 0.85;
 }
 
+/* The selected node's label wraps below its dot, out of flow: reserve its measured height so a
+   long name stays inside the section. No clip here: the children title overhangs the top edge. */
 .gtv-info-panel-mini-tree {
   display: flex;
   align-items: center;
   margin-top: 0;
   padding: 0;
+  padding-bottom: calc(var(--gtv-mini-node-label-height, 0px) + 0.125rem);
 }
 
 /* Room for the parent's label, which wraps above its dot: its measured height (one line box until
