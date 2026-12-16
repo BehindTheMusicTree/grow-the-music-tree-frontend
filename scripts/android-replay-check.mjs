@@ -1,4 +1,4 @@
-// Maintain the `Android / missing tiles` check run on a PR head (#475). Runs only in trusted workflows from `main`:
+// Maintain the physical Android check runs on a PR head (`CHECKS` in android-replay-evidence.mjs: #475, #516). Runs only in trusted workflows from `main`:
 // `route` (android-replay-route.yml) marks the head as exempt or waiting; `publish` (android-replay-publish.yml) records a replay
 // attested by an operator with `pnpm android:pr`. Neither reads PR content other than as API data, and both re-read
 // the PR right before writing so an event for a stale head never touches the current one.
@@ -6,19 +6,18 @@
 // State lives in the check run's external_id: `exempt`, `waiting` or `measured:<measuredAt>`. A new state creates a
 // new check run (the latest run of a name is the one GitHub evaluates); a measurement is only replaced by a newer one.
 import { fileURLToPath } from "node:url";
-import { outcomeOf, parseEnvelope, report } from "./android-replay-evidence.mjs";
+import { CHECKS, outcomeOf, parseEnvelope, report } from "./android-replay-evidence.mjs";
 import { VERSIONED_MANIFESTS, classifyAndroidReplay, isVersionOnlyChange } from "./android-replay-route.mjs";
 
-export const CHECK_NAME = "Android / missing tiles";
 const MEASURED = "measured:";
 
 const safe = (text) => String(text).replace(/[^\w ./@+:-]/g, "?").slice(0, 200);
 
-export function routeCheck(existing, decision, pr, headSha) {
+export function routeCheck(existing, decision, pr, headSha, check) {
   const externalId = decision.required ? "waiting" : "exempt";
   if (existing?.external_id?.startsWith(MEASURED) || existing?.external_id === externalId) return null;
   const reason = safe(decision.reason);
-  const base = { name: CHECK_NAME, head_sha: headSha, external_id: externalId };
+  const base = { name: CHECKS[check].name, head_sha: headSha, external_id: externalId };
   if (!decision.required) {
     return { ...base, status: "completed", conclusion: "success", output: { title: `Not required: ${reason}`, summary: `${reason}. A voluntary replay may still be published with \`pnpm android:pr ${pr}\`.` } };
   }
@@ -30,7 +29,7 @@ export function routeCheck(existing, decision, pr, headSha) {
       summary: [
         `Physical replay required: ${reason}.`,
         `With a validated Android phone connected, run \`pnpm android:pr ${pr}\` from an up-to-date, clean \`main\` checkout after reviewing the diff.`,
-        "See CONTRIBUTING.md, section Physical Android missing-tile regression.",
+        "See CONTRIBUTING.md, section Physical Android replays.",
       ].join("\n\n"),
     },
   };
@@ -41,7 +40,7 @@ export function publishCheck(existing, envelope, outcome) {
   const id = existing?.external_id ?? "";
   if (id.startsWith(MEASURED) && Date.parse(id.slice(MEASURED.length)) >= Date.parse(envelope.measuredAt)) return null;
   return {
-    name: CHECK_NAME, head_sha: envelope.headSha, external_id: MEASURED + envelope.measuredAt,
+    name: CHECKS[envelope.check].name, head_sha: envelope.headSha, external_id: MEASURED + envelope.measuredAt,
     status: "completed", conclusion, completed_at: new Date().toISOString(), output: { title, summary },
   };
 }
@@ -62,8 +61,8 @@ async function api(method, path, body) {
   return res.json();
 }
 
-async function latestCheck(sha) {
-  const query = new URLSearchParams({ check_name: CHECK_NAME, filter: "latest", app_id: need("ANDROID_REPLAY_APP_ID") });
+async function latestCheck(sha, name) {
+  const query = new URLSearchParams({ check_name: name, filter: "latest", app_id: need("ANDROID_REPLAY_APP_ID") });
   const { check_runs: runs } = await api("GET", `/commits/${sha}/check-runs?${query}`);
   return runs.sort((a, b) => b.id - a.id)[0] ?? null;
 }
@@ -120,9 +119,12 @@ async function route() {
   const decision = await decide(need("BASE_SHA"), headSha);
   console.log(`Android replay route: ${decision.required ? "required" : "not required"} (${decision.reason})`);
   if (!(await currentPr(pr, headSha))) return console.log("PR closed, retargeted or moved on; a newer event owns the check");
-  const payload = routeCheck(await latestCheck(headSha), decision, pr, headSha);
-  if (!payload) return console.log("check already up to date");
-  await api("POST", "/check-runs", payload);
+  for (const check of Object.keys(CHECKS)) {
+    const name = CHECKS[check].name;
+    const payload = routeCheck(await latestCheck(headSha, name), decision, pr, headSha, check);
+    if (!payload) console.log(`${name}: already up to date`);
+    else await api("POST", "/check-runs", payload);
+  }
 }
 
 async function publish() {
@@ -136,7 +138,7 @@ async function publish() {
   const { outcome, reason } = outcomeOf(envelope);
   if (outcome === "invalid") throw new Error(`invalid replay: ${reason}`);
   if (!(await currentPr(pr, envelope.headSha))) throw new Error("PR is not open against main at this head; replay the current head");
-  const payload = publishCheck(await latestCheck(envelope.headSha), envelope, outcome);
+  const payload = publishCheck(await latestCheck(envelope.headSha, CHECKS[envelope.check].name), envelope, outcome);
   if (!payload) return console.log("a measurement at least as recent is already recorded");
   await api("POST", "/check-runs", payload);
   console.log(`published ${outcome} for ${envelope.headSha}`);

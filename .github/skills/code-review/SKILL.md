@@ -32,8 +32,9 @@ When reviewing a pull request, check for:
   `packages/genre-tree-view/src/__tests__/`. If an existing test's expected value encodes the old
   (pre-change) behavior as correct, it should be rewritten, not left passing by coincidence.
 - **Physical Android replay**: a rendering change can pass every desktop and emulator suite and
-  still drop tiles on a phone (#475). If `Android / missing tiles` is waiting, say the PR needs a
-  replay with `pnpm android:pr <PR>` (see `AGENTS.md` for when an agent may run it); never treat a pending, missing or stale result as a pass.
+  still drop tiles on a phone (#475) or block commits during a pinch (#465). If `Android / missing tiles`
+  or `Android / pinch jank` is waiting, say the PR needs a replay with `pnpm android:pr <PR>` (see `AGENTS.md`
+  for when an agent may run it); never treat a pending, missing or stale result as a pass.
 - **Changelog**: use a Conventional Commit PR title that describes the user-facing change.
   Release-please generates the entries for `CHANGELOG.md`.
 - **Git workflow**: branch from `main` and open a pull request with a Conventional Commit title.

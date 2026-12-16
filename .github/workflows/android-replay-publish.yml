@@ -1,6 +1,7 @@
 name: Android replay publish
 
-# Records an operator's physical Android replay on a PR head (#475). Dispatched by `pnpm android:pr` on main only. The
+# Records an operator's physical Android replay on a PR head, one check per dispatch (`Android / missing tiles` #475,
+# `Android / pinch jank` #516). Dispatched by `pnpm android:pr` on main only. The
 # evidence is parsed as whitelisted data and its outcome recomputed by scripts/android-replay-evidence.mjs; an invalid
 # replay, a stale head or an older attempt never changes the check.
 on:

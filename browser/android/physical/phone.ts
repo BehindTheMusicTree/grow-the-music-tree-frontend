@@ -1,0 +1,157 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
+import { gunzipSync } from "node:zlib";
+import { expect, type CDPSession, type Locator, type Page } from "@playwright/test";
+import { chromium, type Browser } from "playwright";
+import { viewportSelector } from "../../gesture-geometry";
+import validated from "./validated-devices.json";
+
+/** A touch capture recorded on a phone by scripts/android-record-pinch.mjs. */
+export interface TouchCapture {
+  view: string;
+  viewport: { width: number; height: number; deviceScaleFactor: number; mobile: boolean };
+  wheel: { left: number; top: number; width: number; height: number };
+  events: readonly (readonly [number, "touchStart" | "touchMove" | "touchEnd" | "touchCancel", readonly (readonly number[])[]])[];
+}
+
+export interface WheelState {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  scale: number;
+  x: number;
+  y: number;
+}
+
+export interface Phone {
+  serial: string;
+  fingerprint: string;
+  model: string;
+  browser: Browser;
+  page: Page;
+  cdp: CDPSession;
+  state: () => Promise<WheelState>;
+}
+
+export const adb = (...args: string[]) => execFileSync("adb", ["-d", ...args], { encoding: "utf8", timeout: 10_000 }).trim();
+const port = "tcp:4174";
+const devtools = "tcp:9334";
+
+const wheelState = (viewport: Locator) => viewport.evaluate((el) => {
+  const rect = el.getBoundingClientRect();
+  const matrix = new DOMMatrixReadOnly(getComputedStyle(el.firstElementChild!).transform);
+  return { left: rect.left, top: rect.top, width: rect.width, height: rect.height, scale: matrix.a, x: matrix.e, y: matrix.f };
+});
+
+// Each physical check is validated on its own baseline (validated-devices.json): a phone counts for a check only once it
+// reproduces that check's baseline, so a pass on it proves something.
+export type PhysicalCheck = "missing-tiles" | "pinch-jank";
+
+// A fresh tab opened by Android reproduces the captured pinch; reusing the tab can swallow input.
+export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, run: (phone: Phone) => Promise<void>) {
+  const serial = adb("get-serialno");
+  const fingerprint = adb("shell", "getprop", "ro.build.fingerprint");
+  const model = adb("shell", "getprop", "ro.product.model");
+  // `pnpm android:pr` sets ANDROID_REPLAY_QUALIFY to measure a new phone on the affected baseline.
+  if (!process.env.ANDROID_REPLAY_QUALIFY) {
+    const validatedForCheck = validated.devices.some((device) => device.model === model && Object.keys(device.checks).includes(check));
+    expect(validatedForCheck, `${model} is not validated for ${check}; run pnpm android:pr --qualify`).toBe(true);
+  }
+  const url = new URL("http://127.0.0.1:4174/");
+  url.searchParams.set("view", capture.view);
+  url.searchParams.set("replay", randomUUID());
+
+  adb("reverse", "--no-rebind", port, port);
+  try {
+    adb("forward", "--no-rebind", devtools, "localabstract:chrome_devtools_remote");
+    try {
+      adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `'${url.href}'`, "-p", "com.android.chrome");
+      const browser = await chromium.connectOverCDP("http://127.0.0.1:9334", { timeout: 10_000 });
+      try {
+        const context = browser.contexts()[0];
+        const findTab = () => context.pages().find((tab) => new URL(tab.url(), url).searchParams.get("replay") === url.searchParams.get("replay"));
+        await expect.poll(() => Boolean(findTab()), { message: "Chrome did not open the replay tab; keep the phone unlocked" }).toBe(true);
+        const page = findTab()!;
+        try {
+          await page.bringToFront();
+          const cdp = await context.newCDPSession(page);
+          await cdp.send("Emulation.setDeviceMetricsOverride", capture.viewport);
+          const viewport = page.locator(viewportSelector);
+          await viewport.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+          await run({ serial, fingerprint, model, browser, page, cdp, state: () => wheelState(viewport) });
+        } finally {
+          await page.close();
+        }
+      } finally {
+        await browser.close();
+      }
+    } finally {
+      adb("forward", "--remove", devtools);
+    }
+  } finally {
+    adb("reverse", "--remove", port);
+  }
+}
+
+/** Replays the capture with its recorded timing; `offset` moves the recorded wheel onto the current one. */
+export async function replay(cdp: CDPSession, capture: TouchCapture, offset: { x: number; y: number }) {
+  const start = performance.now();
+  for (const [time, type, points] of capture.events) {
+    await delay(Math.max(0, time - (performance.now() - start)));
+    await cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: points.map(([id, x, y, radiusX, radiusY, force]) => ({
+        id, x: x + offset.x, y: y + offset.y, radiusX, radiusY, force,
+      })),
+    });
+  }
+  return performance.now() - start;
+}
+
+export interface StreamedTraceEvent {
+  name: string;
+  ph: string;
+  pid: number;
+  tid: number;
+  ts: number;
+  dur?: number;
+  args?: Record<string, unknown>;
+}
+
+/**
+ * Traces `run` and returns the events that `keep` accepts. The trace stays on the phone until the end and comes back
+ * as a gzip stream: reporting events during the gesture adds load to what is measured, and a large ReportEvents
+ * transfer can freeze the phone's DevTools connection.
+ */
+export async function traceStream(
+  cdp: CDPSession,
+  categories: string[],
+  keep: (event: StreamedTraceEvent) => boolean,
+  run: () => Promise<void>,
+) {
+  const complete = new Promise<{ dataLossOccurred: boolean; stream?: string }>((resolve) => cdp.once("Tracing.tracingComplete", resolve));
+  await cdp.send("Tracing.start", {
+    transferMode: "ReturnAsStream",
+    streamCompression: "gzip",
+    traceConfig: { recordMode: "recordUntilFull", includedCategories: categories, excludedCategories: ["*"] },
+  });
+  try {
+    await run();
+  } finally {
+    await cdp.send("Tracing.end");
+  }
+  const { dataLossOccurred, stream } = await complete;
+  if (!stream) throw new Error("Chrome returned no trace stream");
+  const chunks: Buffer[] = [];
+  for (let eof = false; !eof; ) {
+    const chunk = await cdp.send("IO.read", { handle: stream, size: 4 << 20 });
+    chunks.push(Buffer.from(chunk.data, chunk.base64Encoded ? "base64" : "utf8"));
+    eof = chunk.eof;
+  }
+  await cdp.send("IO.close", { handle: stream });
+  const raw = JSON.parse(gunzipSync(Buffer.concat(chunks)).toString("utf8")) as StreamedTraceEvent[] | { traceEvents: StreamedTraceEvent[] };
+  const events = (Array.isArray(raw) ? raw : raw.traceEvents).filter(keep);
+  return { dataLossOccurred, events };
+}

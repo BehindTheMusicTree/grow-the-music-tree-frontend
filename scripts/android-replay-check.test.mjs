@@ -1,19 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CHECK_NAME, entriesFromCompare, publishCheck, routeCheck } from "./android-replay-check.mjs";
-import { parseEnvelope } from "./android-replay-evidence.mjs";
+import { entriesFromCompare, publishCheck, routeCheck } from "./android-replay-check.mjs";
+import { CHECKS, parseEnvelope } from "./android-replay-evidence.mjs";
+
+const TILES = "missing-tiles";
+const JANK = "pinch-jank";
 
 const SHA = "b".repeat(40);
 const envelope = (measuredAt, over = {}) => parseEnvelope(JSON.stringify({
-  schemaVersion: 1, headSha: SHA, measuredAt, exitCode: 1, model: "Redmi Note 9 Pro", chromeMajor: 131,
+  schemaVersion: 2, check: TILES, headSha: SHA, measuredAt, exitCode: 1, model: "Redmi Note 9 Pro", chromeMajor: 131,
   durationMs: 2400, renderPasses: 120, total: 396, peak: 380, beforeScale: 1, afterScale: 0.3, dataLossOccurred: false, ...over,
 }));
 const required = { required: true, reason: "packages/genre-tree-view/src/radial.ts can affect rendering" };
 const exempt = { required: false, reason: "documentation only" };
 
 test("a required PR waits for an Android replay", () => {
-  const p = routeCheck(null, required, 12, SHA);
-  assert.equal(p.name, CHECK_NAME);
+  const p = routeCheck(null, required, 12, SHA, TILES);
+  assert.equal(p.name, CHECKS[TILES].name);
   assert.equal(p.head_sha, SHA);
   assert.equal(p.status, "queued");
   assert.equal(p.conclusion, undefined);
@@ -21,28 +24,34 @@ test("a required PR waits for an Android replay", () => {
   assert.match(p.output.summary, /pnpm android:pr 12/);
 });
 test("an exempt PR succeeds with its reason", () => {
-  const p = routeCheck(null, exempt, 12, SHA);
+  const p = routeCheck(null, exempt, 12, SHA, TILES);
   assert.equal(p.conclusion, "success");
   assert.equal(p.external_id, "exempt");
   assert.match(p.output.title, /Not required: documentation only/);
 });
 test("redelivery is idempotent and a measurement is never overwritten by the router", () => {
-  assert.equal(routeCheck({ external_id: "waiting" }, required, 12, SHA), null);
-  assert.equal(routeCheck({ external_id: "exempt" }, exempt, 12, SHA), null);
-  assert.equal(routeCheck({ external_id: "measured:2026-12-05T10:00:00.000Z" }, required, 12, SHA), null);
-  assert.equal(routeCheck({ external_id: "measured:2026-12-05T10:00:00.000Z" }, exempt, 12, SHA), null);
-  assert.equal(routeCheck({ external_id: "exempt" }, required, 12, SHA).status, "queued");
-  assert.equal(routeCheck({ external_id: "waiting" }, exempt, 12, SHA).conclusion, "success");
+  assert.equal(routeCheck({ external_id: "waiting" }, required, 12, SHA, TILES), null);
+  assert.equal(routeCheck({ external_id: "exempt" }, exempt, 12, SHA, TILES), null);
+  assert.equal(routeCheck({ external_id: "measured:2026-12-05T10:00:00.000Z" }, required, 12, SHA, TILES), null);
+  assert.equal(routeCheck({ external_id: "measured:2026-12-05T10:00:00.000Z" }, exempt, 12, SHA, TILES), null);
+  assert.equal(routeCheck({ external_id: "exempt" }, required, 12, SHA, TILES).status, "queued");
+  assert.equal(routeCheck({ external_id: "waiting" }, exempt, 12, SHA, TILES).conclusion, "success");
+});
+test("each check gets its own name and its own state", () => {
+  const p = routeCheck(null, required, 12, SHA, JANK);
+  assert.equal(p.name, "Android / pinch jank");
+  assert.equal(routeCheck({ name: "Android / pinch jank", external_id: "waiting" }, required, 12, SHA, JANK), null);
 });
 test("an unknown check run from the same app is replaced", () => {
-  assert.equal(routeCheck({ external_id: "" }, required, 12, SHA).status, "queued");
+  assert.equal(routeCheck({ external_id: "" }, required, 12, SHA, TILES).status, "queued");
 });
 test("PR paths are sanitized before they reach the check output", () => {
-  const p = routeCheck(null, { required: true, reason: "a`b\n# x](http://e) can affect rendering" }, 12, SHA);
+  const p = routeCheck(null, { required: true, reason: "a`b\n# x](http://e) can affect rendering" }, 12, SHA, TILES);
   assert.doesNotMatch(p.output.summary, /[`\n]#|\]\(/);
 });
 test("publication records the measurement and its conclusion", () => {
   const p = publishCheck(null, envelope("2026-12-05T10:00:00.000Z"), "missing_tiles");
+  assert.equal(p.name, CHECKS[TILES].name);
   assert.equal(p.status, "completed");
   assert.equal(p.conclusion, "failure");
   assert.equal(p.external_id, "measured:2026-12-05T10:00:00.000Z");
@@ -53,6 +62,16 @@ test("a late or duplicate publication never replaces a newer measurement", () =>
   assert.equal(publishCheck(existing, envelope("2026-12-05T10:00:00.000Z"), "missing_tiles"), null);
   assert.equal(publishCheck(existing, envelope("2026-12-05T11:00:00.000Z"), "missing_tiles"), null);
   assert.equal(publishCheck(existing, envelope("2026-12-05T12:00:00.000Z"), "missing_tiles").external_id, "measured:2026-12-05T12:00:00.000Z");
+});
+test("a jank measurement is published under its own check", () => {
+  const e = parseEnvelope(JSON.stringify({
+    schemaVersion: 2, check: JANK, headSha: SHA, measuredAt: "2026-12-15T10:00:00.000Z", exitCode: 1, model: "Redmi Note 9 Pro",
+    chromeMajor: 131, durationMs: 2400, beforeScale: 1, afterScale: 0.3, dataLossOccurred: false,
+    expectedGestures: 16, gestures: 16, frames: 400, dropped: 210, commits: 16, worstCommitMs: 133,
+  }));
+  const p = publishCheck(null, e, "jank");
+  assert.equal(p.name, "Android / pinch jank");
+  assert.equal(p.conclusion, "failure");
 });
 test("an invalid outcome is never published", () => {
   assert.throws(() => publishCheck(null, envelope("2026-12-05T10:00:00.000Z"), "invalid"));

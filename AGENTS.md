@@ -23,9 +23,9 @@ and coverage. See the package scripts and contributing guide for scoped commands
 
 A PR to `main` that changes anything beyond documentation, skills, release metadata
 and the validated-phone list
-waits for the required `Android / missing tiles` check: a replay on a validated
-physical phone connected to the operator's machine (`CONTRIBUTING.md` § Physical
-Android missing-tile regression). You may replay your own PR (a branch of this
+waits for the required `Android / missing tiles` and `Android / pinch jank` checks: a
+replay on a phone validated for each check, connected to the operator's machine
+(`CONTRIBUTING.md` § Physical Android replays). You may replay your own PR (a branch of this
 repository opened in your session, holding only commits you pushed and reviewed)
 after its final review, and again after each new head commit: first run
 `pnpm android:pr --check-device`; if it fails, tell the user that no validated

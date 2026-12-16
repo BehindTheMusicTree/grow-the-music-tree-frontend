@@ -1,7 +1,7 @@
 name: Android replay route
 
-# Marks every PR head targeting main as exempt from, or waiting for, the physical Android replay (#475, `Android / missing
-# tiles`). pull_request_target runs this file and the scripts from main: the PR is read through the API as data only, never
+# Marks every PR head targeting main as exempt from, or waiting for, the physical Android replays (`Android / missing
+# tiles` #475, `Android / pinch jank` #516; one check run per check, see scripts/android-replay-evidence.mjs). pull_request_target runs this file and the scripts from main: the PR is read through the API as data only, never
 # fetched, checked out, installed or executed, and none of its text reaches a shell.
 on:
   pull_request_target:

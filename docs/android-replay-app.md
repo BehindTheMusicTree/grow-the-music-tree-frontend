@@ -1,7 +1,7 @@
 # Android replay check App
 
-The `Android / missing tiles` check (see `CONTRIBUTING.md` § Physical Android
-missing-tile regression) is written by a dedicated GitHub App, never by the
+The `Android / missing tiles` and `Android / pinch jank` checks (see `CONTRIBUTING.md` § Physical
+Android replays) are written by a dedicated GitHub App, never by the
 GitHub Actions token. A PR can add a workflow that writes a check with the Actions
 token, but it cannot mint this App's token: the key lives in an environment that
 only `main` can deploy to. The required check is bound to the App's ID by `integration_id` in `required-checks.json` of `github-config`

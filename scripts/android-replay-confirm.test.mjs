@@ -7,15 +7,18 @@ const commit = (over = {}) => ({ sha: SHA, author: "op", committer: "op", ...ove
 const own = { sha: SHA, crossRepository: false, author: "op", viewer: "op", commits: [commit()], interactive: false };
 
 test("parses a PR with its flags in any order", () => {
-  assert.deepEqual(parseArgs(["490"]), { pr: "490", publish: true, qualify: false, checkDevice: false, confirm: undefined });
-  assert.deepEqual(parseArgs(["--confirm", "2515cf3073e9", "490", "--no-publish"]), { pr: "490", publish: false, qualify: false, checkDevice: false, confirm: "2515cf3073e9" });
+  assert.deepEqual(parseArgs(["490"]), { pr: "490", publish: true, qualify: false, checkDevice: false, confirm: undefined, only: undefined });
+  assert.deepEqual(parseArgs(["--confirm", "2515cf3073e9", "490", "--no-publish"]), { pr: "490", publish: false, qualify: false, checkDevice: false, confirm: "2515cf3073e9", only: undefined });
   assert.equal(parseArgs(["--qualify"]).qualify, true);
   assert.equal(parseArgs(["--check-device"]).checkDevice, true);
+  assert.equal(parseArgs(["490", "--only", "pinch-jank"]).only, "pinch-jank");
+  assert.equal(parseArgs(["--qualify", "--only", "missing-tiles"]).only, "missing-tiles");
 });
 
 test("rejects malformed arguments", () => {
   for (const argv of [[], ["abc"], ["490", "491"], ["490", "--confirm"], ["490", "--yes"], ["--qualify", "490"], ["--qualify", "--confirm", "2515cf3073e9"],
-    ["--check-device", "490"], ["--check-device", "--qualify"], ["--check-device", "--confirm", "2515cf3073e9"], ["--check-device", "--no-publish"]]) {
+    ["--check-device", "490"], ["--check-device", "--qualify"], ["--check-device", "--confirm", "2515cf3073e9"], ["--check-device", "--no-publish"],
+    ["490", "--only"], ["490", "--only", "unknown"], ["490", "--only", "constructor"], ["--check-device", "--only", "pinch-jank"]]) {
     assert.throws(() => parseArgs(argv), /usage/, argv.join(" "));
   }
 });

@@ -1,4 +1,4 @@
-// Decide whether a PR needs the physical Android missing-tiles replay (separate from the desktop routing in ci-route.mjs).
+// Decide whether a PR needs the physical Android replays (missing tiles and pinch jank; separate from the desktop routing in ci-route.mjs).
 //
 // `classifyAndroidReplay(changes, verifiedVersionOnly)` takes the `[status, path]` entries listed as by
 // `git diff --no-renames --name-status` from the merge base to the head (the check builds them from the compare API). It never exempts on branch or author

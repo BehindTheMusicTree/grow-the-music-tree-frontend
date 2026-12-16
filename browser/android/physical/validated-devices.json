@@ -1,14 +1,29 @@
 {
-  "baseline": {
-    "commit": "067dc249e6680f0b62c87aaa587efe157420e682",
-    "issue": 475,
-    "runs": 3
+  "baselines": {
+    "missing-tiles": {
+      "commit": "067dc249e6680f0b62c87aaa587efe157420e682",
+      "issue": 475,
+      "runs": 3
+    },
+    "pinch-jank": {
+      "commit": "ac3cb0f9333561c0510daea1bf2b054f734e09f1",
+      "issue": 465,
+      "runs": 3
+    }
   },
   "devices": [
     {
       "model": "Redmi Note 9 Pro",
-      "validated": "2026-12-05",
-      "baselinePeaks": [380, 380, 380]
+      "checks": {
+        "missing-tiles": {
+          "validated": "2026-12-05",
+          "baseline": [380, 380, 380]
+        },
+        "pinch-jank": {
+          "validated": "2026-12-15",
+          "baseline": [126, 133, 133]
+        }
+      }
     }
   ]
 }

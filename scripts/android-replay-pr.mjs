@@ -1,8 +1,9 @@
 // Operator command: replay the recorded pinch on a physical Android phone (#475).
 //
-//   pnpm android:pr <PR> [--no-publish] [--confirm <head SHA>]   replay a PR head and publish the sanitized result
-//   pnpm android:pr --qualify             check that the connected phone reproduces #475 on the affected baseline
-//   pnpm android:pr --check-device        exit 0 when a validated phone is connected, 1 with the reason otherwise
+//   pnpm android:pr <PR> [--only <check>] [--no-publish] [--confirm <head SHA>]   replay a PR head for each check and publish the sanitized results
+//   pnpm android:pr --qualify [--only <check>]   check that the connected phone reproduces each check's baseline
+//   pnpm android:pr --check-device        exit 0 when a phone validated for every check is connected, 1 with the reason otherwise
+// Checks: missing-tiles, pinch-jank (#475, #516).
 //
 // Runs from a clean checkout of origin/main, so the test, the evidence validation and the publication are the
 // trusted versions; only the playground under test is built from the candidate, in a temporary detached worktree
@@ -15,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { confirmationMode, parseArgs } from "./android-replay-confirm.mjs";
-import { VALIDATED, VALIDATED_MODELS, outcomeOf, parseEnvelope } from "./android-replay-evidence.mjs";
+import { CHECKS, VALIDATED, outcomeOf, parseEnvelope, validatedModels } from "./android-replay-evidence.mjs";
 
 const REPO = "BehindTheMusicTree/genre-tree-view";
 const SENSITIVE = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|[^/]*\.config\.[cm]?[jt]s)$|^scripts\/|^browser\/|^patches\/|^\.pnpmfile\.[cm]?js$|^\.github\//;
@@ -89,8 +90,10 @@ async function withBuild(sha, fn) {
   }
 }
 
-/** Run the trusted test once against `dist`; returns the whitelisted envelope text, or null without a measurement. */
-function replay(dist, sha, { qualifying = false } = {}) {
+const checksFor = (only) => (only ? [only] : Object.keys(CHECKS));
+
+/** Run one check's trusted spec against `dist`; returns its whitelisted envelope text, or null without a measurement. */
+function replay(dist, sha, check, { qualifying = false } = {}) {
   const results = mkdtempSync(join(tmpdir(), "android-replay-evidence-"));
   const cleanup = () => {
     rmSync(results, { recursive: true, force: true });
@@ -102,37 +105,41 @@ function replay(dist, sha, { qualifying = false } = {}) {
     const measuredAt = new Date().toISOString();
     const env = { ...process.env, ANDROID_REPLAY_DIST: dist, ANDROID_REPLAY_EVIDENCE: evidence };
     if (qualifying) env.ANDROID_REPLAY_QUALIFY = "1";
-    const test = spawnSync("pnpm", ["test:android:physical"], { env, stdio: "inherit" });
+    const test = spawnSync("pnpm", ["test:android:physical", CHECKS[check].spec], { env, stdio: "inherit" });
     if (!existsSync(evidence)) return null;
     const measurement = JSON.parse(readFileSync(evidence, "utf8"));
+    if (measurement.check !== check) fail(`${CHECKS[check].spec} wrote the evidence of check ${String(measurement.check)}`);
     return JSON.stringify({ ...measurement, headSha: sha, measuredAt, exitCode: test.status ?? -1 });
   } finally {
     cleanup();
   }
 }
 
-async function qualify(model) {
-  const { commit, issue, runs } = VALIDATED.baseline;
-  if (spawnSync("git", ["merge-base", "--is-ancestor", commit, "origin/main"]).status !== 0) fail(`baseline ${commit} is not on main`);
-  console.log(`Qualifying ${model}: ${runs} replays of ${commit.slice(0, 12)}, where #${issue} is known to drop tiles.`);
-  const peaks = await withBuild(commit, async (dist) => {
-    const found = [];
-    for (let i = 1; i <= runs; i++) {
-      const text = replay(dist, commit, { qualifying: true });
-      if (!text) fail(`run ${i} produced no measurement (setup, device or input error)`);
-      const envelope = parseEnvelope(text);
-      const { outcome, reason } = outcomeOf(envelope, { qualifying: true });
-      console.log(`Baseline run ${i}/${runs}: ${outcome} (total ${envelope.total}, peak ${envelope.peak})`);
-      if (outcome === "invalid") fail(`the recorded pinch does not replay on ${model}: ${reason}`);
-      if (outcome === "passed") fail(`${model} does not reproduce #${issue} on the baseline, so a pass on it would prove nothing; it cannot be validated`);
-      found.push(envelope.peak);
-    }
-    return found;
-  });
-  const entry = { model, validated: new Date().toISOString().slice(0, 10), baselinePeaks: peaks };
-  console.log(`\n${model} reproduces #${issue}. To validate it, add this entry to "devices" in`);
-  console.log(`browser/android/physical/validated-devices.json in a PR, with this output in its description:\n`);
-  console.log(JSON.stringify(entry, null, 2));
+async function qualify(model, checks) {
+  for (const check of checks) {
+    const { commit, issue, runs } = VALIDATED.baselines[check];
+    const { name } = CHECKS[check];
+    if (spawnSync("git", ["merge-base", "--is-ancestor", commit, "origin/main"]).status !== 0) fail(`baseline ${commit} is not on main`);
+    console.log(`\nQualifying ${model} for ${name}: ${runs} replays of ${commit.slice(0, 12)}, where #${issue} is known to show it.`);
+    const values = await withBuild(commit, async (dist) => {
+      const found = [];
+      for (let i = 1; i <= runs; i++) {
+        const text = replay(dist, commit, check, { qualifying: true });
+        if (!text) fail(`run ${i} produced no measurement (setup, device or input error)`);
+        const envelope = parseEnvelope(text);
+        const { outcome, reason } = outcomeOf(envelope, { qualifying: true });
+        console.log(`Baseline run ${i}/${runs}: ${outcome} (${reason})`);
+        if (outcome === "invalid") fail(`the recorded replay does not run on ${model}: ${reason}`);
+        if (outcome !== CHECKS[check].failure) fail(`${model} does not reproduce #${issue} on the baseline for ${name}, so a pass on it would prove nothing; it cannot be validated`);
+        found.push(CHECKS[check].baselineValue(envelope));
+      }
+      return found;
+    });
+    const entry = { validated: new Date().toISOString().slice(0, 10), baseline: values };
+    console.log(`\n${model} reproduces #${issue} for ${name}. To validate it for this check, add this entry under "checks" of its "devices" entry in`);
+    console.log(`browser/android/physical/validated-devices.json in a PR (create the device entry if it is new), with this output in its description:\n`);
+    console.log(JSON.stringify({ model, checks: { [check]: entry } }, null, 2));
+  }
   console.log("\nOnce merged, run pnpm android:pr <PR> again from the updated main.");
 }
 
@@ -142,7 +149,7 @@ function prCommits(pr) {
   return lines ? lines.split("\n").map((line) => JSON.parse(line)) : [];
 }
 
-async function replayPr(pr, publish, confirm) {
+async function replayPr(pr, publish, confirm, checks) {
   const view = JSON.parse(run("gh", ["pr", "view", pr, "--repo", REPO, "--json", "state,headRefOid,baseRefName,url,isCrossRepository,author"]));
   if (view.state !== "OPEN" || view.baseRefName !== "main") fail(`PR ${pr} is not open against main`);
   const sha = view.headRefOid;
@@ -164,26 +171,44 @@ async function replayPr(pr, publish, confirm) {
   if (mode === "confirmed") console.log(`\nConfirmed by --confirm for ${sha.slice(0, 12)}.`);
   else if ((await ask(`\nType ${sha.slice(0, 12)} to confirm you reviewed this diff and allow it to build here: `)) !== sha.slice(0, 12)) fail("not confirmed");
 
-  const text = await withBuild(sha, async (dist) => replay(dist, sha));
-  if (!text) fail("the replay produced no measurement (setup, device or input error); nothing published");
-  const envelope = parseEnvelope(text);
-  const { outcome, reason } = outcomeOf(envelope);
-  console.log(`\nAndroid replay of ${sha} on ${envelope.model}: ${outcome} (${reason}; total ${envelope.total}, peak ${envelope.peak})`);
-  if (outcome === "invalid") fail("invalid replay; nothing published");
-  if (!publish) return;
-  if (run("gh", ["pr", "view", pr, "--repo", REPO, "--json", "headRefOid", "--jq", ".headRefOid"]) !== sha) fail("the PR head moved during the replay; nothing published");
-  run("gh", ["workflow", "run", "android-replay-publish.yml", "--repo", REPO, "--ref", "main", "-f", `pr=${pr}`, "-f", `sha=${sha}`, "-f", `evidence=${text}`]);
-  console.log(`Publication requested: gh run list --repo ${REPO} --workflow android-replay-publish.yml --limit 1`);
+  const results = await withBuild(sha, async (dist) => {
+    const found = [];
+    for (const check of checks) {
+      const text = replay(dist, sha, check);
+      if (!text) {
+        console.log(`\n${CHECKS[check].name}: no measurement (setup, device or input error); nothing published for it`);
+        found.push({ check, outcome: "invalid" });
+        continue;
+      }
+      const envelope = parseEnvelope(text);
+      const { outcome, reason } = outcomeOf(envelope);
+      console.log(`\nAndroid replay of ${sha} on ${envelope.model}, ${CHECKS[check].name}: ${outcome} (${reason}; ${CHECKS[check].describe(envelope)})`);
+      found.push({ check, text, outcome });
+    }
+    return found;
+  });
+  const publishable = results.filter((r) => r.outcome !== "invalid");
+  const invalid = results.filter((r) => r.outcome === "invalid").map((r) => CHECKS[r.check].name);
+  if (!publishable.length) fail(`invalid replay (${invalid.join(", ")}); nothing published`);
+  if (publish) {
+    if (run("gh", ["pr", "view", pr, "--repo", REPO, "--json", "headRefOid", "--jq", ".headRefOid"]) !== sha) fail("the PR head moved during the replay; nothing published");
+    for (const { text, check } of publishable) {
+      run("gh", ["workflow", "run", "android-replay-publish.yml", "--repo", REPO, "--ref", "main", "-f", `pr=${pr}`, "-f", `sha=${sha}`, "-f", `evidence=${text}`]);
+      console.log(`Publication requested for ${CHECKS[check].name}: gh run list --repo ${REPO} --workflow android-replay-publish.yml --limit 1`);
+    }
+  }
+  if (invalid.length) fail(`invalid replay for ${invalid.join(", ")}; the other checks were ${publish ? "published" : "not published (--no-publish)"}`);
 }
 
 async function main() {
-  const { pr, publish, qualify: qualifyOnly, checkDevice, confirm } = parseArgs(process.argv.slice(2));
+  const { pr, publish, qualify: qualifyOnly, checkDevice, confirm, only } = parseArgs(process.argv.slice(2));
 
   // Lets an agent see whether a replay can run before preparing a trusted checkout; it builds and runs nothing.
   if (checkDevice) {
     const model = detectModel();
-    if (!VALIDATED_MODELS.has(model)) fail(`${model} is connected but not a validated phone (pnpm android:pr --qualify)`);
-    console.log(`${model}: validated phone connected`);
+    const missing = checksFor().filter((check) => !validatedModels(check).has(model));
+    if (missing.length) fail(`${model} is connected but not validated for ${missing.map((check) => CHECKS[check].name).join(", ")} (pnpm android:pr --qualify)`);
+    console.log(`${model}: validated phone connected for every check`);
     return;
   }
 
@@ -193,14 +218,17 @@ async function main() {
   if (!existsSync("node_modules/.bin/playwright")) fail("install the trusted checkout first: pnpm install --frozen-lockfile");
 
   const model = detectModel();
-  if (qualifyOnly) return qualify(model);
-  if (!VALIDATED_MODELS.has(model)) {
-    console.log(`${model} is not a validated phone: results count only from phones shown to reproduce #475.`);
-    if (!process.stdin.isTTY) fail(`${model} is not validated; qualify it from an interactive terminal (pnpm android:pr --qualify)`);
-    if ((await ask("Replay the affected baseline on it now to check? [y/N] ")).toLowerCase() !== "y") fail(`${model} is not validated; nothing run`);
-    return qualify(model);
+  const checks = checksFor(only);
+  if (qualifyOnly) return qualify(model, checks);
+  const unvalidated = checks.filter((check) => !validatedModels(check).has(model));
+  if (unvalidated.length) {
+    const names = unvalidated.map((check) => CHECKS[check].name).join(", ");
+    console.log(`${model} is not a validated phone for ${names}: results count only from phones shown to reproduce the baseline.`);
+    if (!process.stdin.isTTY) fail(`${model} is not validated for ${names}; qualify it from an interactive terminal (pnpm android:pr --qualify)`);
+    if ((await ask("Replay the affected baselines on it now to check? [y/N] ")).toLowerCase() !== "y") fail(`${model} is not validated; nothing run`);
+    return qualify(model, unvalidated);
   }
-  return replayPr(pr, publish, confirm);
+  return replayPr(pr, publish, confirm, checks);
 }
 
 await main().catch((error) => {
