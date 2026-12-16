@@ -34,10 +34,10 @@ export default function AppContent({ children }: { children: ReactNode }) {
     renderers: {
       renderAuthPopup: () => null,
       renderSpotifyOnlyAuthPopup: () => null,
-      renderInternalErrorPopup: (errorCode) => <InternalErrorPopup errorCode={errorCode} />,
+      renderInternalErrorPopup: (errorCode, { onClose }) => <InternalErrorPopup errorCode={errorCode} onClose={onClose} />,
       renderSpotifyAuthErrorPopup: () => null,
       renderGoogleAuthErrorPopup: () => null,
-      renderNetworkErrorPopup: (errorCode) => <NetworkErrorPopup errorCode={errorCode} />,
+      renderNetworkErrorPopup: (errorCode, { onClose }) => <NetworkErrorPopup errorCode={errorCode} onClose={onClose} />,
     },
   });
 
