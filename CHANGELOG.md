@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [12.0.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v12.0.0...v12.0.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* keep the Family current-node label inside its section ([#505](https://github.com/BehindTheMusicTree/genre-tree-view/issues/505)) ([fb38868](https://github.com/BehindTheMusicTree/genre-tree-view/commit/fb38868a3ff29fd760817402dce9540dbde6e19e))
+
 ## [12.0.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v11.2.0...v12.0.0) (2026-12-15)
 
 
