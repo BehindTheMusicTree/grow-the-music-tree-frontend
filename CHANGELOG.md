@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [12.1.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v12.0.1...v12.1.0) (2026-12-16)
+
+
+### Features
+
+* **tree:** draw forceMaxRootRadius roots at the largest size ([#528](https://github.com/BehindTheMusicTree/genre-tree-view/issues/528)) ([4723849](https://github.com/BehindTheMusicTree/genre-tree-view/commit/4723849d8850596ec56233447b568b9fc7cc5b26))
+
 ## [12.0.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v12.0.0...v12.0.1) (2026-12-16)
 
 
