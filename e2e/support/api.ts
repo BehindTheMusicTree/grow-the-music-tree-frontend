@@ -4,6 +4,7 @@ import {
   artistGenreCounts,
   artistSongsPage,
   genreDetails,
+  genreKeys,
   genreOverview,
   groupedCounts,
   ids,
@@ -39,7 +40,7 @@ export async function installApi(page: Page) {
   });
   await page.route(proxy("genres/[^/]+/overview"), (route) => {
     const id = new URL(route.request().url()).pathname.split("/").filter(Boolean).at(-2) ?? "";
-    const key = (["rock", "punk", "jazz", "pop"] as const).find((genre) => ids[genre] === id);
+    const key = genreKeys.find((genre) => ids[genre] === id);
     return key ? route.fulfill({ json: genreOverview(key) }) : route.fulfill({ status: 404, json: {} });
   });
   await page.route(proxy("genres/[^/]+/history"), (route) => route.fulfill({ json: [] }));

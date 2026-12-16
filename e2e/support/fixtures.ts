@@ -38,10 +38,14 @@ export const ids = {
   punk: uuid(2),
   jazz: uuid(3),
   pop: uuid(4),
+  world: uuid(5),
+  andes: uuid(6),
   rockPlaylist: uuid(11),
   punkPlaylist: uuid(12),
   jazzPlaylist: uuid(13),
   popPlaylist: uuid(14),
+  worldPlaylist: uuid(15),
+  andesPlaylist: uuid(16),
   artist: uuid(21),
   song: uuid(31),
   tileset: "a".repeat(64),
@@ -54,15 +58,26 @@ export const names = {
   punk: "Punk",
   jazz: "Jazz",
   pop: "Mainstream Pop",
+  world: "World music",
+  andes: "Andean music",
   artist: "The Fixtures",
   song: "Frozen Song",
   songTab: "Frozen Song — The Fixtures",
   region: "France",
 } as const;
 
-export type GenreKey = "rock" | "punk" | "jazz" | "pop";
+export type GenreKey = "rock" | "punk" | "jazz" | "pop" | "world" | "andes";
+export const genreKeys: GenreKey[] = ["rock", "punk", "jazz", "pop", "world", "andes"];
 
-const wikidata = { rock: "Q11399", punk: "Q3071", jazz: "Q8341", pop: "Q37073" } as const;
+/** World is the root the subtree toggle collapses; its Wikidata id is the one the app hard-codes. */
+const wikidata: Record<GenreKey, string> = {
+  rock: "Q11399",
+  punk: "Q3071",
+  jazz: "Q8341",
+  pop: "Q37073",
+  world: "Q205049",
+  andes: "Q900101",
+};
 
 const criteria = (key: GenreKey) => ({
   uuid: ids[key],
@@ -75,7 +90,7 @@ const playlistRef = (key: GenreKey) => ({ uuid: ids[`${key}Playlist`], name: nam
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
 const catalogue = counts;
 
-const treeNode = (key: GenreKey, displayParent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
+const treeNode = (key: GenreKey, displayParent: GenreKey | null, root: GenreKey) => ({
   uuid: ids[key],
   name: names[key],
   treeName: "global",
@@ -90,7 +105,9 @@ const treeNode = (key: GenreKey, displayParent: "rock" | null, root: "rock" | "j
   viewsCount: 100,
 });
 
-const genreDetail = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz" | "pop") => ({
+const childrenByKey: Partial<Record<GenreKey, GenreKey[]>> = { rock: ["punk"], world: ["andes"] };
+
+const genreDetail = (key: GenreKey, parent: GenreKey | null, root: GenreKey) => ({
   ...criteria(key),
   side: null,
   createdOn: NOW,
@@ -99,7 +116,7 @@ const genreDetail = (key: GenreKey, parent: "rock" | null, root: "rock" | "jazz"
   ascendants: parent ? [{ ascendant: criteria(parent), degree: 1 }] : [],
   ancestorEdges: parent ? [{ parentUuid: ids[parent], childUuid: ids[key] }] : [],
   root: criteria(root),
-  children: key === "rock" ? [criteria("punk")] : [],
+  children: (childrenByKey[key] ?? []).map(criteria),
   catalogue,
   criteriaPlaylist: { ...playlistRef(key), ...counts },
   essentialSongs: [],
@@ -114,16 +131,28 @@ export const genreDetails = {
   [ids.punk]: wire(ReferenceGenreDetailedSchema, genreDetail("punk", "rock", "rock")),
   [ids.jazz]: wire(ReferenceGenreDetailedSchema, genreDetail("jazz", null, "jazz")),
   [ids.pop]: wire(ReferenceGenreDetailedSchema, genreDetail("pop", null, "pop")),
+  [ids.world]: wire(ReferenceGenreDetailedSchema, genreDetail("world", null, "world")),
+  [ids.andes]: wire(ReferenceGenreDetailedSchema, genreDetail("andes", "world", "world")),
 };
 
 export const tree = wire(zV1GenresTreeRetrieveResponse, {
   revision: uuid(90),
-  nodes: [treeNode("rock", null, "rock"), treeNode("punk", "rock", "rock"), treeNode("jazz", null, "jazz"), treeNode("pop", null, "pop")],
-  edges: [{ parentId: ids.rock, childId: ids.punk }],
+  nodes: [
+    treeNode("rock", null, "rock"),
+    treeNode("punk", "rock", "rock"),
+    treeNode("jazz", null, "jazz"),
+    treeNode("pop", null, "pop"),
+    treeNode("world", null, "world"),
+    treeNode("andes", "world", "world"),
+  ],
+  edges: [
+    { parentId: ids.rock, childId: ids.punk },
+    { parentId: ids.world, childId: ids.andes },
+  ],
 });
 
 export const groupedCounts = wire(zV1GenresSelectionCountsGroupedRetrieveResponse, {
-  results: [ids.rock, ids.punk, ids.jazz, ids.pop].map((genreId) => ({ genreId, catalogueCount: 1, playableCount: 1 })),
+  results: genreKeys.map((key) => ({ genreId: ids[key], catalogueCount: 1, playableCount: 1 })),
 });
 
 export const selectionCount = (genreId: string) =>

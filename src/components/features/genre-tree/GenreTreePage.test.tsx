@@ -17,6 +17,8 @@ const setSearch = (query: string) => {
   Object.getPrototypeOf(window.history).replaceState.call(window.history, null, "", query ? `/?${query}` : "/");
   searchParams = new URLSearchParams(query);
 };
+const WORLD = makeGenreUuid("world");
+const WORLD_DESCENDANT = makeGenreUuid("andes");
 let tracklistExpanded = false;
 const setTracklistExpandedMock = vi.fn();
 
@@ -125,6 +127,18 @@ vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => {
       <span data-testid="selected-node">{String(props.selectedGenreUuid ?? "none")}</span>
       <span data-testid="default-viewport">{JSON.stringify(props.defaultViewport ?? null)}</span>
       <button onClick={() => props.onViewportChange?.({ x: 10.04, y: -20, zoom: 0.5 })}>Pan</button>
+      <span data-testid="world-root">{props.worldSubtree?.rootWikidataId ?? "none"}</span>
+      <button onClick={() => props.worldSubtree?.onToggle?.(true, { selection: false, focus: false })}>Show World subtree</button>
+      <button
+        onClick={() =>
+          props.worldSubtree?.onToggle?.(false, {
+            selection: props.selectedGenreUuid === WORLD_DESCENDANT,
+            focus: props.focusGenreUuid === WORLD || props.focusGenreUuid === WORLD_DESCENDANT,
+          })
+        }
+      >
+        Hide World subtree
+      </button>
       <button onClick={() => props.onSelectedGenreUuidChange?.(makeGenreUuid("rock"))}>Select genre</button>
       <button
         onClick={() => {
@@ -601,6 +615,62 @@ describe("GenreTreePage", () => {
       await flushNavigation();
       expect(pushState).toHaveBeenLastCalledWith(null, "", "/?other=1");
       expect(replaceState).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("World subtree toggle", () => {
+    it("collapses World through its Wikidata identifier", async () => {
+      renderGenreTreePage();
+
+      expect(await screen.findByTestId("world-root")).toHaveTextContent("Q205049");
+    });
+
+    it("drops only the stale view when the subtree opens", async () => {
+      setSearch(`genre=${WORLD_DESCENDANT}&zoom=${WORLD}&view=1.0,2.0,1.50&other=1`);
+
+      renderGenreTreePage();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Show World subtree" }));
+      await flushNavigation();
+      expect(replaceState).toHaveBeenCalledWith(null, "", `/?genre=${WORLD_DESCENDANT}&zoom=${WORLD}&other=1`);
+      expect(pushState).not.toHaveBeenCalled();
+    });
+
+    it("clears a direct link's World descendant targets on collapse, and back restores the link", async () => {
+      const link = `genre=${WORLD_DESCENDANT}&zoom=${WORLD_DESCENDANT}&view=1.0,2.0,1.50&other=1`;
+      setSearch(link);
+
+      const { rerender } = renderGenreTreePage();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Hide World subtree" }));
+      await flushNavigation();
+      expect(replaceState).toHaveBeenCalledWith(null, "", "/?other=1");
+      expect(pushState).not.toHaveBeenCalled();
+
+      setSearch(link);
+      rerender(<GenreTreePage />);
+      expect(screen.getByTestId("selected-node")).toHaveTextContent(WORLD_DESCENDANT);
+      expect(screen.getByTestId("genre-tree-view").dataset.focus).toBe(WORLD_DESCENDANT);
+    });
+
+    it("keeps a selected World root and drops only the zoom on World on collapse", async () => {
+      setSearch(`genre=${WORLD}&zoom=${WORLD}`);
+
+      renderGenreTreePage();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Hide World subtree" }));
+      await flushNavigation();
+      expect(replaceState).toHaveBeenCalledWith(null, "", `/?genre=${WORLD}`);
+    });
+
+    it("keeps a zoom outside World when only the selection is hidden", async () => {
+      setSearch(`genre=${WORLD_DESCENDANT}&zoom=pop-rock`);
+
+      renderGenreTreePage();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Hide World subtree" }));
+      await flushNavigation();
+      expect(replaceState).toHaveBeenCalledWith(null, "", "/?zoom=pop-rock");
     });
   });
 
