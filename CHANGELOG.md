@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Genre tree: the World subtree is collapsed by default and opens from a « World subtree » toggle on the tree; a shared link to a World genre still opens it (#742).
 - Sentry: the DSN comes from the `NEXT_PUBLIC_SENTRY_DSN` build arg (repository variable `SENTRY_DSN`) instead of being hard-coded, and now points at the Grow front project; the build fails when Sentry is active without a DSN (#736).
 - Region map: the About button opens the About panel over the map instead of navigating to the tree. Choosing a region, genre, artist or song closes it.
 - CI: the `grow-api contract (prod)` check runs from its own `grow-api-contract.yml`, triggered only by pull requests to `main`, so a push run can no longer report a skipped check with the same name (github-config#195).
