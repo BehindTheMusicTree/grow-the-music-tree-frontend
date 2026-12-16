@@ -32,7 +32,19 @@ test("the World toggle collapses and expands the subtree without reloading or ad
   await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 60, { steps: 8 });
   await page.mouse.up();
   await page.mouse.wheel(0, -300);
-  await expect.poll(() => param(page, "view"), { message: "pan or zoom wrote a view" }).not.toBeNull();
+  // The zoom commits its view after its animation settles, so wait until the value stops changing before toggling.
+  let previousView: string | null = null;
+  await expect
+    .poll(
+      () => {
+        const view = param(page, "view");
+        const settled = view !== null && view === previousView;
+        previousView = view;
+        return settled;
+      },
+      { message: "view settled after pan and zoom", intervals: [500] },
+    )
+    .toBe(true);
 
   const before = await historyLength(page);
   await worldToggle(page).click();
