@@ -35,6 +35,9 @@ export interface GenreTreeNode {
   /** A regional overview genre (e.g. "Music of France"). Only read by GenreNodeFamily, which lists
    * overview children after ordinary ones; the icon is the host's choice (`renderNodeIcon`). */
   isOverview?: boolean;
+  /** Draws a root at the largest dot size whatever its itemCount, e.g. a collapsed branch whose count
+   * no longer matches its visible content. Only read by GenreTreeWheelRadialPopCore, on root nodes. */
+  forceMaxRootRadius?: boolean;
 }
 
 export type GenreTreePlayState = "playing" | "paused" | "loading";

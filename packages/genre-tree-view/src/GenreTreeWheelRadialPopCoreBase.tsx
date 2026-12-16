@@ -55,6 +55,7 @@ import { isZoomableNode, resolvePopCoreFrame } from "./pop-core-frame";
 import { GenreTreeNode, GenreTreeProps } from "./types";
 import {
   ACCENT_COLOR,
+  calculateMaxNodeDotRadius,
   calculateNodeDotRadius,
   calculateSelectedNodeBorderWidth,
   CENTER_NODE_NAME,
@@ -396,6 +397,18 @@ export function WheelRadialPopCoreCore({
     () => new Map(groups.map((group) => [group.root.id, group.root.itemCount])),
     [groups],
   );
+  const rootRadiusById = useMemo(
+    () =>
+      new Map(
+        groups.map((group) => [
+          group.root.id,
+          group.root.forceMaxRootRadius
+            ? calculateMaxNodeDotRadius(wheelItemCountRange)
+            : calculateNodeDotRadius(group.root.itemCount, wheelItemCountRange),
+        ]),
+      ),
+    [groups, wheelItemCountRange],
+  );
 
   const isCenterMainstream = isMainstreamPopLineage(index, centerNode.id);
   const centerNodeColor = isCenterMainstream ? "#ffffff" : getGenreNodeStyle(index, centerNode.id).fill;
@@ -696,8 +709,7 @@ export function WheelRadialPopCoreCore({
         const { laidOut, angle } = branches[0];
         requestedOffset = computeRootChipOffsetDegrees(laidOut, angle);
       }
-      const itemCount = rootItemCountById.get(rootId) ?? 0;
-      const chipRadius = calculateNodeDotRadius(itemCount, wheelItemCountRange);
+      const chipRadius = rootRadiusById.get(rootId) ?? 0;
       const chipHalfDeg =
         (Math.asin(Math.min(1, (chipRadius + CHIP_GAP / 2) / Math.max(coreRootCircleRadius, 1))) * 180) / Math.PI;
       const axes = computeRootWedgeAxes({
@@ -717,7 +729,7 @@ export function WheelRadialPopCoreCore({
     groups,
     rootAngleByRootId,
     coreLayoutsByRootId,
-    rootItemCountById,
+    rootRadiusById,
     wheelItemCountRange,
     coreRootCircleRadius,
     wedgeSpanForRoot,
@@ -1018,7 +1030,7 @@ export function WheelRadialPopCoreCore({
           name: group.root.name,
           x,
           y,
-          radius: calculateNodeDotRadius(itemCount, wheelItemCountRange),
+          radius: rootRadiusById.get(group.root.id)!,
           itemCount,
           fill: getGenreNodeStyle(index, group.root.id).fill,
           muted: group.root.muted,
@@ -1045,6 +1057,7 @@ export function WheelRadialPopCoreCore({
     centerChipDiameter,
     groups,
     rootItemCountById,
+    rootRadiusById,
     index,
     popHierarchyByRootId,
     coreHierarchyByRootId,
@@ -1384,10 +1397,7 @@ export function WheelRadialPopCoreCore({
                 (continuousAngleByRootId.get(group.root.id) ?? slot?.angle ?? 0) +
                 ((rootChipAngleByRootId.get(group.root.id) ?? 0) - (rootAngleByRootId.get(group.root.id) ?? 0));
               const chipColor = getGenreNodeStyle(index, group.root.id).fill;
-              const rootItemCount = rootItemCountById.get(
-                group.root.id,
-              )!;
-              const diameter = 2 * calculateNodeDotRadius(rootItemCount, wheelItemCountRange);
+              const diameter = 2 * rootRadiusById.get(group.root.id)!;
               return (
                 <div
                   key={group.root.id}

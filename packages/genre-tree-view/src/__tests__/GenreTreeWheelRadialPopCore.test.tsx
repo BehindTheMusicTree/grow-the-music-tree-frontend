@@ -1105,6 +1105,22 @@ describe("GenreTreeWheelRadialPopCore", () => {
       expect(chipFor(container, "Rock").style.width).toBe(chipFor(container, "Blues").style.width);
     });
 
+    it("draws a forceMaxRootRadius root at the largest root size, whatever its itemCount", () => {
+      const { container } = render(
+        <GenreTreeWheelRadialPopCore
+          nodes={[
+            CENTER_NODE,
+            { id: "root-a", parentId: null, name: "Rock", itemCount: 500 },
+            { id: "a-child", parentId: "root-a", name: "Punk", itemCount: 5 },
+            { id: "root-w", parentId: null, name: "World", itemCount: 2, forceMaxRootRadius: true },
+            { id: "root-b", parentId: null, name: "Blues", itemCount: 1 },
+          ]}
+        />,
+      );
+      expect(chipFor(container, "World").style.width).toBe(chipFor(container, "Rock").style.width);
+      expect(chipFor(container, "Blues").style.width).not.toBe(chipFor(container, "Rock").style.width);
+    });
+
     it("resets an unzoomable focus via onFocusChange(null, \"rejected\") instead of throwing", () => {
       const onFocusChange = vi.fn();
       const { container } = render(

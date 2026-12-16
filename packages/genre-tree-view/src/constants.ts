@@ -473,6 +473,11 @@ export function calculateNodeDotRadius(itemCount: number, range: ItemCountRange)
   return Math.sqrt(minArea + logarithmicPosition(itemCount, range) * (maxArea - minArea));
 }
 
+/** Radius of a dot at the top of `range`, whatever its item count: a root pinned to full size. */
+export function calculateMaxNodeDotRadius(range: ItemCountRange): number {
+  return range.maxDrawnDotRadius ?? range.maxDotRadius ?? NODE_DOT_MAX_RADIUS;
+}
+
 // GenreTreeWheel tokens. Chips are spread evenly around the full circle (see getChipAngle in
 // wheel-geometry.ts). The wheel's reserved bottom strip needs to fit more than just the bare
 // circle (2 * WHEEL_RADIUS): a chip is centered *on* its point on that circle, so at the circle's
