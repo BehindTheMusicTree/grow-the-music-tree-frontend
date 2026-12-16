@@ -9,7 +9,6 @@ coverage
 .local/
 .playwright-mcp/
 graphify-out/
-.github/pr-descriptions/
 
 /playwright-report/
 /test-results/
