@@ -36,7 +36,14 @@ import SelectionBar from "@components/features/genre-curation/SelectionBar";
 import { useEntityDocumentTitle } from "@hooks/useEntityDocumentTitle";
 import { useCenterColumn } from "@hooks/useCenterColumn";
 import { updateUrlQuery, type UrlQueryMethod } from "@lib/urlQuery";
-import { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, useGenreTreeUrlState } from "@hooks/useGenreTreeUrlState";
+import {
+  ABOUT_PARAM,
+  ARTIST_PARAM,
+  GENRE_PARAM,
+  SONG_PARAM,
+  WORLD_ROOT_WIKIDATA_ID,
+  useGenreTreeUrlState,
+} from "@hooks/useGenreTreeUrlState";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
 import AboutContent from "@components/features/about/AboutContent";
 import GenreHistory from "@components/features/genre-tree/GenreHistory";
@@ -280,6 +287,7 @@ function GenreTreePageContent() {
     setFocus,
     defaultViewport,
     onViewportChange,
+    onWorldSubtreeToggle,
   } = useGenreTreeUrlState();
 
   // Shares the react-query cache with GenreTreeView's internal fetches (same queryKeys), so this
@@ -400,6 +408,7 @@ function GenreTreePageContent() {
       focus={{ focusGenreUuid, onFocusGenreChange: setFocus }}
       defaultViewport={defaultViewport}
       onViewportChange={onViewportChange}
+      worldSubtree={{ rootWikidataId: WORLD_ROOT_WIKIDATA_ID, onToggle: onWorldSubtreeToggle }}
       renderGenreDetailExtras={isAdmin ? (overview) => <GenreHistory genreUuid={overview.uuid} /> : undefined}
       renderArtistLink={renderArtistLink}
       renderSongLink={renderSongLink}

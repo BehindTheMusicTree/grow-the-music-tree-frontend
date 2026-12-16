@@ -8,6 +8,8 @@ import type { FocusChangeReason, GenreTreeViewport } from "@behindthemusictree/a
 export const ZOOM_PARAM = "zoom";
 export const VIEW_PARAM = "view";
 export const SIZE_PARAM = "size";
+/** Wikidata identifier of the World root, collapsible to its maximum radius without its descendants. */
+export const WORLD_ROOT_WIKIDATA_ID = "Q205049";
 
 export { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, SONG_PARAM };
 
@@ -104,6 +106,22 @@ export function useGenreTreeUrlState() {
     updateUrlQuery((params) => params.set(VIEW_PARAM, formatted), "replace", pathname);
   }, [pathname]);
 
+  const onWorldSubtreeToggle = useCallback(
+    (expanded: boolean, affected: { selection: boolean; focus: boolean }) =>
+      updateUrlQuery(
+        (params) => {
+          // The tree refits silently after a toggle without calling onViewportChange, so a kept view would be stale.
+          params.delete(VIEW_PARAM);
+          if (expanded) return;
+          if (affected.selection) params.delete(GENRE_PARAM);
+          if (affected.focus) params.delete(ZOOM_PARAM);
+        },
+        "replace",
+        pathname,
+      ),
+    [pathname],
+  );
+
   useEffect(() => {
     if (view === null || parseViewport(view) !== undefined) return;
     updateUrlQuery((params) => params.delete(VIEW_PARAM), "replace", pathname);
@@ -122,5 +140,6 @@ export function useGenreTreeUrlState() {
     setFocus,
     defaultViewport,
     onViewportChange,
+    onWorldSubtreeToggle,
   };
 }
