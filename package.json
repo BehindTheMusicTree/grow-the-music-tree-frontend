@@ -23,10 +23,10 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@behindthemusictree/app-kit": "48.3.1",
-    "@behindthemusictree/app-kit-ui": "48.3.1",
+    "@behindthemusictree/app-kit": "48.3.3",
+    "@behindthemusictree/app-kit-ui": "48.3.3",
     "@behindthemusictree/brand": "12.15.0",
-    "@behindthemusictree/grow-api": "0.1.0-next.43",
+    "@behindthemusictree/grow-api": "0.1.0-next.46",
     "@behindthemusictree/ui": "0.29.0",
     "@fortawesome/fontawesome-svg-core": "6.5.2",
     "@fortawesome/free-solid-svg-icons": "6.5.2",
