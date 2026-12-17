@@ -27,17 +27,17 @@ importers:
   .:
     dependencies:
       '@behindthemusictree/app-kit':
-        specifier: 48.3.1
-        version: 48.3.1(@behindthemusictree/grow-api@0.1.0-next.43(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+        specifier: 48.3.3
+        version: 48.3.3(@behindthemusictree/grow-api@0.1.0-next.46(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@behindthemusictree/app-kit-ui':
-        specifier: 48.3.1
-        version: 48.3.1(@behindthemusictree/app-kit@48.3.1(@behindthemusictree/grow-api@0.1.0-next.43(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+        specifier: 48.3.3
+        version: 48.3.3(@behindthemusictree/app-kit@48.3.3(@behindthemusictree/grow-api@0.1.0-next.46(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@behindthemusictree/brand':
         specifier: 12.15.0
         version: 12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@behindthemusictree/grow-api':
-        specifier: 0.1.0-next.43
-        version: 0.1.0-next.43(zod@4.6.7)
+        specifier: 0.1.0-next.46
+        version: 0.1.0-next.46(zod@4.6.7)
       '@behindthemusictree/ui':
         specifier: 0.29.0
         version: 0.29.0(@behindthemusictree/brand@12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -346,18 +346,18 @@ packages:
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
 
-  '@behindthemusictree/app-kit-ui@48.3.1':
-    resolution: {integrity: sha512-cfuMPojIDVZGRV4WKpv/cl+UMEJZkV6S1bO0G50yAz+/MikOfwW9Wt+fRuolv4vXJb36e6JuLJ2yCTPCLssaEQ==}
+  '@behindthemusictree/app-kit-ui@48.3.3':
+    resolution: {integrity: sha512-pM0thyyO+tzqnfWTWF1vbr4sx2Q73csLAJa0E+wM5w2eSQULS26FYO6qOe5Ma71j++CCBxsyraBWOMJGCD11xg==}
     peerDependencies:
-      '@behindthemusictree/app-kit': ^48.3.1
+      '@behindthemusictree/app-kit': ^48.3.3
       '@behindthemusictree/ui': ^0.29.0
       '@tanstack/react-query': '>=5.0.0'
       next: '>=14.0.0'
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@behindthemusictree/app-kit@48.3.1':
-    resolution: {integrity: sha512-oaFKSbAQkY1RR3NDQQ6fi2JIWog2A2CFXiV1WuRlpNbZg9qtxweiF6rylAzt30SnDqdDNEum2Pvjs1YiJDaAEg==}
+  '@behindthemusictree/app-kit@48.3.3':
+    resolution: {integrity: sha512-8Ok4hyRhrdSBL9THE7NE6Pxjinvg2mj9FnQBe9imAlXXzmLSi6Pu2agmDlEa7rhj3xT7153D1lLbXxBYk+sNdw==}
     peerDependencies:
       '@behindthemusictree/grow-api': '>=0.1.0-next.41 <0.2.0'
       '@tanstack/react-query': '>=5.0.0'
@@ -378,8 +378,8 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@behindthemusictree/grow-api@0.1.0-next.43':
-    resolution: {integrity: sha512-FnRfljc8U6MBSsm3jGfuPr9Q//TSCFRoTlehuggq7Cjjptrv6FIjoBrR2p6TqrGuO+AU6AE5JU/owhn/bXIEZg==}
+  '@behindthemusictree/grow-api@0.1.0-next.46':
+    resolution: {integrity: sha512-9l+5UM7b6isPUFnRgpxzRkQic0IzJMIaK56ALql/+da2dY5EjXzCg+gMnrKmCQX1o7NHYTw0DBRkhdWyxkQbDw==}
     peerDependencies:
       zod: ^4.6.0
 
@@ -4511,9 +4511,9 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
-  '@behindthemusictree/app-kit-ui@48.3.1(@behindthemusictree/app-kit@48.3.1(@behindthemusictree/grow-api@0.1.0-next.43(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
+  '@behindthemusictree/app-kit-ui@48.3.3(@behindthemusictree/app-kit@48.3.3(@behindthemusictree/grow-api@0.1.0-next.46(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
     dependencies:
-      '@behindthemusictree/app-kit': 48.3.1(@behindthemusictree/grow-api@0.1.0-next.43(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+      '@behindthemusictree/app-kit': 48.3.3(@behindthemusictree/grow-api@0.1.0-next.46(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@behindthemusictree/genre-tree-view': 12.1.0(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@behindthemusictree/ui': 0.29.0(@behindthemusictree/brand@12.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@tanstack/react-query': 5.72.2(react@19.1.0)
@@ -4527,9 +4527,9 @@ snapshots:
       uuid: 11.1.1
       zod: 4.6.7
 
-  '@behindthemusictree/app-kit@48.3.1(@behindthemusictree/grow-api@0.1.0-next.43(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
+  '@behindthemusictree/app-kit@48.3.3(@behindthemusictree/grow-api@0.1.0-next.46(zod@4.6.7))(@tanstack/react-query@5.72.2(react@19.1.0))(next@16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
     dependencies:
-      '@behindthemusictree/grow-api': 0.1.0-next.43(zod@4.6.7)
+      '@behindthemusictree/grow-api': 0.1.0-next.46(zod@4.6.7)
       '@tanstack/react-query': 5.72.2(react@19.1.0)
       next: 16.4.5(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       react: 19.1.0
@@ -4550,7 +4550,7 @@ snapshots:
       react-dom: 19.1.0(react@19.1.0)
       react-icons: 5.7.0(react@19.1.0)
 
-  '@behindthemusictree/grow-api@0.1.0-next.43(zod@4.6.7)':
+  '@behindthemusictree/grow-api@0.1.0-next.46(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 
