@@ -116,10 +116,10 @@ describe("grow-proxy route", () => {
       .spyOn(global, "fetch")
       .mockResolvedValue(new Response(null, { status: 304, headers: { etag: '"abc"' } }));
 
-    const request = new NextRequest("http://localhost/api/grow-proxy/genre-playlists/", {
+    const request = new NextRequest("http://localhost/api/grow-proxy/genres/tree/", {
       headers: { "if-none-match": '"abc"' },
     });
-    const response = await GET(request, makeContext(["genre-playlists"]));
+    const response = await GET(request, makeContext(["genres", "tree"]));
 
     const [, init] = fetchMock.mock.calls[0];
     expect((init?.headers as Record<string, string>)["If-None-Match"]).toBe('"abc"');
@@ -159,6 +159,16 @@ it("does not revalidate or cache contextual song responses", async () => {
   expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>)["If-None-Match"]).toBeUndefined();
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(response.headers.has("etag")).toBe(false);
+  expect(response.headers.get("x-playback-country")).toBe("AL");
+  vi.restoreAllMocks();
+});
+
+it("does not revalidate or cache selection counts, which depend on the viewer country", async () => {
+  const fetchMock = vi.spyOn(global, "fetch").mockResolvedValue(new Response("{}", { headers: { etag: "stale", "x-playback-country": "AL" } }));
+  const response = await GET(new NextRequest("http://localhost/api/grow-proxy/genres/selection-counts/", { headers: { "if-none-match": "stale" } }), makeContext(["genres", "selection-counts"]));
+  expect(fetchMock.mock.calls[0][1]?.cache).toBe("no-store");
+  expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>)["If-None-Match"]).toBeUndefined();
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(response.headers.get("x-playback-country")).toBe("AL");
   vi.restoreAllMocks();
 });
