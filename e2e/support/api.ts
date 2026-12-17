@@ -4,13 +4,14 @@ import {
   artistGenreCounts,
   artistSongsPage,
   genreDetails,
+  genreKeys,
   genreOverview,
-  groupedSelectionCounts,
+  groupedCounts,
   ids,
   lexicon,
   regionIndex,
   selectionCount,
-  selectionSongs,
+  selectionSongsPage,
   song,
   tree,
 } from "./fixtures";
@@ -39,21 +40,21 @@ export async function installApi(page: Page) {
   });
   await page.route(proxy("genres/[^/]+/overview"), (route) => {
     const id = new URL(route.request().url()).pathname.split("/").filter(Boolean).at(-2) ?? "";
-    const key = (["rock", "punk", "jazz", "pop"] as const).find((genre) => ids[genre] === id);
+    const key = genreKeys.find((genre) => ids[genre] === id);
     return key ? route.fulfill({ json: genreOverview(key) }) : route.fulfill({ status: 404, json: {} });
   });
   await page.route(proxy("genres/[^/]+/history"), (route) => route.fulfill({ json: [] }));
+  // Registered after the generic genre-detail matcher, which also matches these paths (Playwright prefers the last route).
+  await page.route(proxy("genres/tree"), (route) => route.fulfill({ json: tree }));
+  await page.route(proxy("genres/selection-counts/grouped"), (route) => route.fulfill({ json: groupedCounts }));
+  await page.route(proxy("genres/selection-counts"), (route) => {
+    const genre = new URL(route.request().url()).searchParams.get("genre");
+    return genre ? route.fulfill({ json: selectionCount(genre) }) : route.fallback();
+  });
   await page.route(proxy("library/songs"), (route) => route.fulfill({ json: artistSongsPage }));
+  await page.route(proxy("library/songs/selection"), (route) => route.fulfill({ json: selectionSongsPage }));
   await page.route(proxy(`artists/${ids.artist}`), (route) => route.fulfill({ json: artist }));
   await page.route(proxy(`artists/${ids.artist}/genre-counts`), (route) => route.fulfill({ json: artistGenreCounts }));
   await page.route(proxy(`library/songs/${ids.song}`), (route) => route.fulfill({ json: song }));
-  // Registered after the `genres/[^/]+` detail route: Playwright matches the most recent route first.
-  await page.route(proxy("genres/tree"), (route) => route.fulfill({ json: tree }));
-  await page.route(proxy("genres/selection-counts/grouped"), (route) => route.fulfill({ json: groupedSelectionCounts }));
-  await page.route(proxy("genres/selection-counts"), (route) => {
-    const genre = new URL(route.request().url()).searchParams.get("genre") ?? "";
-    return route.fulfill({ json: selectionCount(genre) });
-  });
-  await page.route(proxy("library/songs/selection"), (route) => route.fulfill({ json: selectionSongs }));
   return { unstubbed };
 }

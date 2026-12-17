@@ -40,6 +40,7 @@ These are the `NEXT_PUBLIC_*` `ARG`s declared in the [`Dockerfile`](../Dockerfil
 | `NEXT_PUBLIC_TILES_BASE_URL`   | `TILES_BASE_URL` (public origin of the R2 tiles bucket, e.g. `https://tiles.<domain>`; required) |
 | `NEXT_PUBLIC_AUDIOMETA_URL`    | `https://<AUDIOMETA_FRONT_SUBDOMAIN>[-staging].<DOMAIN_NAME>` (`-staging` on `develop`) |
 | `NEXT_PUBLIC_SENTRY_IS_ACTIVE` | `true` |
+| `NEXT_PUBLIC_SENTRY_DSN`       | `SENTRY_DSN` (repository variable: the Grow front project's DSN; required while Sentry is active) |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | `UMAMI_WEBSITE_ID` on `main`, empty elsewhere (analytics off) |
 | `NEXT_PUBLIC_UMAMI_ORIGIN`     | `UMAMI_ORIGIN` on `main`, empty elsewhere; both Umami vars must be set together |
 

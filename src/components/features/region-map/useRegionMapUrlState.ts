@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { updateUrlQuery, type UrlQueryMethod } from "@lib/urlQuery";
-import { ARTIST_PARAM, GENRE_PARAM, REGION_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
+import { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, REGION_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
 
 export const AT_PARAM = "at";
 /** The drill path of the former level-based map, read only to frame old shared links. */
@@ -11,6 +11,7 @@ export { GENRE_PARAM, REGION_PARAM };
 export type Camera = { lng: number; lat: number; zoom: number };
 
 export type RegionMapUrlState = {
+  about: boolean;
   at: Camera | null;
   region: string | null;
   genre: string | null;
@@ -18,7 +19,8 @@ export type RegionMapUrlState = {
   song: string | null;
   legacyPath: string[];
 };
-export type RegionMapUrlUpdate = Partial<Omit<RegionMapUrlState, "legacyPath">> & { legacyPath?: null };
+// About is opened by its link, which keeps the rest of the query; the map can only close it.
+export type RegionMapUrlUpdate = Partial<Omit<RegionMapUrlState, "legacyPath" | "about">> & { legacyPath?: null; about?: false };
 
 const MAX_CAMERA_ZOOM = 24;
 
@@ -47,6 +49,7 @@ export function useRegionMapUrlState() {
 
   const rawPath = searchParams.get(LEGACY_PATH_PARAM);
   const state: RegionMapUrlState = {
+    about: searchParams.has(ABOUT_PARAM),
     at: parseCamera(searchParams.get(AT_PARAM)),
     region: readQueryParam(searchParams, REGION_PARAM),
     genre: readQueryParam(searchParams, GENRE_PARAM),
@@ -63,6 +66,9 @@ export function useRegionMapUrlState() {
       if (changes.genre !== undefined) set(GENRE_PARAM, changes.genre);
       if (changes.artist !== undefined) set(ARTIST_PARAM, changes.artist);
       if (changes.song !== undefined) set(SONG_PARAM, changes.song);
+      if (changes.about === false) params.delete(ABOUT_PARAM);
+      // A chosen entity replaces About, as it replaces the other panels; the About panel is not an entity.
+      if (changes.region || changes.genre || changes.artist || changes.song) params.delete(ABOUT_PARAM);
       // Same exclusivity as the tree: the panel shows one entity, so choosing one drops the others it outranks.
       if (changes.region) {
         params.delete(ARTIST_PARAM);

@@ -229,3 +229,49 @@ describe("genre entity URL boundary", () => {
     expect(window.location.search).toContain("genre=not-a-uuid");
   });
 });
+
+describe("useGenreTreeUrlState World subtree toggle", () => {
+  const world = makeGenreUuid("world");
+  const andes = makeGenreUuid("andes");
+  const pop = makeGenreUuid("pop");
+
+  beforeEach(() => {
+    pushState.mockClear();
+    replaceState.mockClear();
+    setSearch("");
+  });
+
+  async function toggle(query: string, expanded: boolean, affected: { selection: boolean; focus: boolean }) {
+    setSearch(query);
+    renderState().result.current.onWorldSubtreeToggle(expanded, affected);
+    await flushNavigation();
+  }
+
+  it("drops only the view when expanding, without a history entry", async () => {
+    await toggle(`genre=${andes}&zoom=${world}&view=1.0,2.0,1.50&size=views&artist=band`, true, {
+      selection: false,
+      focus: false,
+    });
+    expect(replaceState).toHaveBeenCalledWith(null, "", `/?genre=${andes}&zoom=${world}&size=views&artist=band`);
+    expect(pushState).not.toHaveBeenCalled();
+  });
+
+  it("keeps the selected World root and drops the zoom on World when collapsing", async () => {
+    await toggle(`genre=${world}&zoom=${world}&view=1.0,2.0,1.50`, false, { selection: false, focus: true });
+    expect(replaceState).toHaveBeenCalledWith(null, "", `/?genre=${world}`);
+  });
+
+  it("drops a selected and zoomed World descendant when collapsing", async () => {
+    await toggle(`genre=${andes}&zoom=${andes}&size=views&view=1.0,2.0,1.50`, false, { selection: true, focus: true });
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/?size=views");
+    expect(pushState).not.toHaveBeenCalled();
+  });
+
+  it("drops only the hidden target when the other one is outside World", async () => {
+    await toggle(`genre=${andes}&zoom=${pop}`, false, { selection: true, focus: false });
+    expect(replaceState).toHaveBeenLastCalledWith(null, "", `/?zoom=${pop}`);
+
+    await toggle(`genre=${pop}&zoom=${andes}`, false, { selection: false, focus: true });
+    expect(replaceState).toHaveBeenLastCalledWith(null, "", `/?genre=${pop}`);
+  });
+});

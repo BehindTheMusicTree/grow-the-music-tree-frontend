@@ -9,7 +9,6 @@ import { useEssentialSongs } from "@hooks/curation/useEssentialSongs";
 import { useExcludeGenre } from "@hooks/curation/useExcludeGenre";
 import { useSetGenreRoot } from "@hooks/curation/useSetGenreRoot";
 import { useUpdateGenreSummary } from "@hooks/curation/useUpdateGenreSummary";
-import { useUpdateGenreParent } from "@hooks/curation/useUpdateGenreParent";
 import { useUpdateSongVideo } from "@hooks/curation/useUpdateSongVideo";
 import { AssignSongGenreOutputSchema } from "@schemas/api/curation";
 import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
@@ -43,14 +42,14 @@ function setup<T>(useHook: () => T) {
 const genreDetailed = (uuid: string, parent: { uuid: string; name: string } | null) => ({
   uuid,
   name: "Folk",
-  tmtId: null,
-  isOverview: false,
   wikidataId: null,
+  tmtId: null,
   summary: null,
-  parent: parent && { isOverview: false, ...parent },
+  parent: parent && { ...parent, isOverview: false },
   ascendants: [],
   ancestorEdges: [],
-  root: { uuid: parent?.uuid ?? uuid, name: parent?.name ?? "Folk", tmtId: null, wikidataId: null },
+  isOverview: false,
+  root: { uuid: parent?.uuid ?? uuid, name: parent?.name ?? "Folk", wikidataId: null, tmtId: null },
   children: [],
   criteriaPlaylist: { uuid: makeGenreUuid("p1"), name: "Folk", genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 0 } },
   tracksCount: 0,
@@ -230,28 +229,6 @@ describe("curation hooks", () => {
     act(() => move.result.current.mutate({ songs: ["r1"], genre: "g2" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(move.queryClient.getQueryData(key)).toBe(original);
-  });
-
-  it("moves a genre under a new parent and undoes it to the previous one", async () => {
-    fetchMock.mockResolvedValue(genreDetailed(makeGenreUuid("g1"), { uuid: makeGenreUuid("g2"), name: "Music" }));
-    const { result } = setup(useUpdateGenreParent);
-    const [message, options] = await run(result, {
-      uuid: makeGenreUuid("g1"),
-      parent: { uuid: makeGenreUuid("g2"), name: "Music" },
-      previous: { uuid: makeGenreUuid("g3"), name: "Pop" },
-    });
-    expect(message).toBe("Moved under Music");
-    act(() => options.action?.onClick());
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(fetchMock.mock.calls[1][3].body)).toEqual({ parent: makeGenreUuid("g3") });
-  });
-
-  it("reports a failed parent move without confirming it", async () => {
-    fetchMock.mockRejectedValueOnce(new Error("Parent rejected"));
-    const { result } = setup(useUpdateGenreParent);
-    act(() => result.current.mutate({ uuid: makeGenreUuid("g1"), parent: { uuid: makeGenreUuid("g2"), name: "Music" }, previous: null }));
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Parent rejected"));
-    expect(toastSuccess).not.toHaveBeenCalled();
   });
 
   it("updates a song video and undoes it", async () => {

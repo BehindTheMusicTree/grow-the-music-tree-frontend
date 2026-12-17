@@ -70,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Genre tree: the World subtree is collapsed by default and opens from a « World subtree » toggle on the tree; a shared link to a World genre still opens it (#742).
+- Sentry: the DSN comes from the `NEXT_PUBLIC_SENTRY_DSN` build arg (repository variable `SENTRY_DSN`) instead of being hard-coded, and now points at the Grow front project; the build fails when Sentry is active without a DSN (#736).
+- Region map: the About button opens the About panel over the map instead of navigating to the tree. Choosing a region, genre, artist or song closes it.
 - CI: the `grow-api contract (prod)` check runs from its own `grow-api-contract.yml`, triggered only by pull requests to `main`, so a push run can no longer report a skipped check with the same name (github-config#195).
 - Region map, below `md`: the selected region's or genre's name and its Close control move from the search field to the panel header, so the search field stays empty. Depends on `@behindthemusictree/app-kit` / `app-kit-ui` `45.0.0` and `@behindthemusictree/ui` `0.28.0` (app-kit#633).
 - Depend on `@behindthemusictree/ui` 0.28.3 (from 0.28.0): the mobile detail sheet's grabber takes the header accent, and a vertical drag on the sheet header resizes the sheet, restoring a 44px resize target (BehindTheMusicTree/ui#93, #95).
@@ -89,6 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Use the circled Grow brand mark for the Tree navigation button.
 - Jobs that run on a runner declare a literal `timeout-minutes`, so a hung job is cancelled within a bound; no job or trigger changes.
+- Depend on `@behindthemusictree/app-kit` and `@behindthemusictree/app-kit-ui` `48.1.0` (from 47.0.1), `@behindthemusictree/grow-api` `0.1.0-next.43` (from next.30) and `@behindthemusictree/ui` `0.29.0` (from 0.28.4), which the app-kit-ui peer requires.
+- The tree's `zoom` link parameter takes genre UUIDs only; links carrying a playlist UUID no longer focus a genre.
 
 ### Removed
 

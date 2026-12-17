@@ -29,7 +29,7 @@ export function initSentry() {
     const replaysOnErrorSampleRate = publicEnv.NEXT_PUBLIC_SENTRY_REPLAY_ON_ERROR_SAMPLE_RATE;
 
     Sentry.init({
-      dsn: "https://7f17fcd9feebfb634ad7ba2f638ba69a@o4507119053832192.ingest.de.sentry.io/4507119058026576",
+      dsn: publicEnv.NEXT_PUBLIC_SENTRY_DSN,
       integrations,
       tracesSampleRate,
       tracePropagationTargets: ["localhost", getGrowBackendBaseUrl()],
