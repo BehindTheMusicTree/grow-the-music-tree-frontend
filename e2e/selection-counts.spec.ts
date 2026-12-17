@@ -36,8 +36,7 @@ test("Jazz without artist: failed play counts show Retry, then recover without z
   await expectState(page, { title: APP_TITLE, panel: names.jazz });
   const panel = page.getByRole("complementary", { name: names.jazz });
   const unavailable = panel.getByText("Play counts unavailable", { exact: true });
-  // React Query retries the 503 before it reports the failure, so allow for the backoff.
-  await expect(unavailable).toBeVisible({ timeout: 30_000 });
+  await expect(unavailable).toBeVisible();
   expect(failures).toBeGreaterThan(0);
   // The action's accessible name carries its count ("Genre 1"), so match the count, and reject a zero.
   const genreAction = panel.getByRole("button", { name: /^Genre \d+$/ });
