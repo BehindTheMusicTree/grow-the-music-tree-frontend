@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FloatingToggle, RingLoader } from "@behindthemusictree/ui";
 import { RegionGlobeIcon } from "./RegionGlobeIcon";
@@ -17,17 +17,22 @@ interface WorldSubtreeToggleProps {
 export function WorldSubtreeToggle({ expanded, onToggle }: WorldSubtreeToggleProps) {
   const [pending, setPending] = useState<boolean | null>(null);
   const latest = useRef({ expanded, onToggle });
-  latest.current = { expanded, onToggle };
+  useLayoutEffect(() => {
+    latest.current = { expanded, onToggle };
+  });
 
   useEffect(() => {
     if (pending === null) return;
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => {
-        flushSync(() => {
-          if (latest.current.expanded !== pending) latest.current.onToggle();
-        });
-        setPending(null);
+        try {
+          flushSync(() => {
+            if (latest.current.expanded !== pending) latest.current.onToggle();
+          });
+        } finally {
+          setPending(null);
+        }
       });
     });
     return () => {

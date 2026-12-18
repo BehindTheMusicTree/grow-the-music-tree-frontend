@@ -79,16 +79,17 @@ describe("WorldSubtreeToggle", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it("clears the busy state once the expanded projection arrives", () => {
+  it("clears the busy state after the expansion frame runs", () => {
     const onToggle = vi.fn();
-    const { rerender } = render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
+    render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
     fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Updating World subtree…");
+
     flushFrame();
     flushFrame();
 
-    rerender(<WorldSubtreeToggle expanded onToggle={onToggle} />);
+    expect(onToggle).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByRole("button", { name: "World subtree" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("does not expand again when the subtree opened meanwhile", () => {
@@ -99,6 +100,7 @@ describe("WorldSubtreeToggle", () => {
     flushFrame();
     flushFrame();
     expect(onToggle).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("shows the busy state while collapsing too, and runs the collapse after it paints", () => {
