@@ -1107,6 +1107,78 @@ describe("GenreTreeWheelRadialPopCore", () => {
 
   });
 
+  describe("bottomRootId", () => {
+    const normalized = (deg: number) => ((deg % 360) + 360) % 360;
+    const chipAngleOf = (container: HTMLElement, name: string) =>
+      normalized(
+        parseFloat(
+          (chipFor(container, name).closest(".gtv-wheel-slot") as HTMLElement).style.getPropertyValue("--gtv-chip-angle"),
+        ),
+      );
+    const ANGLES = (container: HTMLElement) => ["Rock", "Electronic", "Jazz"].map((name) => chipAngleOf(container, name));
+
+    it("centers the anchored root at the bottom (180deg) on mount", () => {
+      const { container } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} bottomRootId="root-b" />);
+      expect(chipAngleOf(container, "Electronic")).toBeCloseTo(180, 3);
+    });
+
+    it("keeps the ring order when anchoring a root", () => {
+      const plain = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} />).container;
+      const plainAngles = ANGLES(plain);
+      cleanup();
+      const anchored = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} bottomRootId="root-b" />).container;
+      const shift = normalized(180 - plainAngles[1]);
+      ANGLES(anchored).forEach((angle, i) => expect(angle).toBeCloseTo(normalized(plainAngles[i] + shift), 3));
+    });
+
+    it.each([
+      ["with wheel rotation", true],
+      ["without wheel rotation", false],
+    ])("fires onRootSelect on click and keeps the anchored ring still %s", (_label, allowWheelRotation) => {
+      const onRootSelect = vi.fn();
+      const { container } = render(
+        <GenreTreeWheelRadialPopCore
+          nodes={NODES_WITH_POP}
+          onRootSelect={onRootSelect}
+          allowWheelRotation={allowWheelRotation}
+          bottomRootId="root-b"
+        />,
+      );
+      const initial = ANGLES(container);
+
+      fireEvent.click(chipFor(container, "Jazz"));
+
+      expect(onRootSelect).toHaveBeenLastCalledWith("root-c");
+      expect(ANGLES(container)).toEqual(initial);
+      expect(chipAngleOf(container, "Electronic")).toBeCloseTo(180, 3);
+    });
+
+    it("stays centered at the bottom when the weights change", () => {
+      const { container, rerender } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} bottomRootId="root-b" />);
+      const grown = NODES_WITH_POP.map((node) => (node.id === "root-a" ? { ...node, itemCount: 50 } : node));
+      rerender(<GenreTreeWheelRadialPopCore nodes={grown} bottomRootId="root-b" />);
+      expect(chipAngleOf(container, "Electronic")).toBeCloseTo(180, 3);
+    });
+
+    it("keeps the anchored root's chip on its sector bisector, off the scene boundary", () => {
+      const nodes: GenreTreeNode[] = [
+        ...NODES_WITH_POP,
+        { id: "a-ug", parentId: "a-core", name: "Underground", itemCount: 1, scene: "underground" },
+      ];
+      const { container } = render(<GenreTreeWheelRadialPopCore nodes={nodes} bottomRootId="root-a" />);
+      expect(chipAngleOf(container, "Rock")).toBeCloseTo(180, 3);
+    });
+
+    it.each([
+      ["absent", undefined],
+      ["unknown", "missing"],
+      ["not a ring root", "a-core"],
+    ])("keeps the default landing when the id is %s", (_label, bottomRootId) => {
+      const { container } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} bottomRootId={bottomRootId} />);
+      expect(chipAngleOf(container, "Rock")).toBeCloseTo(90, 3);
+    });
+  });
+
   describe("focus", () => {
     it("centers the focus node's pop child as the disc, rings its other children, and backs out to all genres", () => {
       const onFocusChange = vi.fn();

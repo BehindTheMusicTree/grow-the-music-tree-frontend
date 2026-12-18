@@ -110,11 +110,17 @@ export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes" | "rootColor"
   /** When false, clicking a chip still fires `onRootSelect`, but the ring stays at its current
    * rotation instead of bringing the clicked root to the landing angle. Defaults to true. */
   allowWheelRotation?: boolean;
+  /** Id of a ring root whose sector stays centered at the bottom (180deg): clicking its chip still
+   * fires `onRootSelect`, but the ring does not rotate, and its chip stays on its sector's bisector.
+   * Ignored when it isn't one of the ring's roots. */
+  bottomRootId?: string;
 } & PopCoreFocusProps;
 
 // The wheel always lands the just-clicked root on the right (matches WheelRadialCore's own
 // landingAngle=90 convention) — see computeRadialLayout's doc comment for why.
 const LANDING_ANGLE = 90;
+// Bottom of the ring (6 h), where a `bottomRootId` root is anchored.
+const BOTTOM_ANGLE = 180;
 
 // Clearance (px) between neighbouring ring root chips along the ring.
 const CHIP_GAP = 16;
@@ -179,6 +185,7 @@ export function WheelRadialPopCoreCore({
   floatingControlsLeading,
   busy,
   allowWheelRotation = true,
+  bottomRootId,
   selectedNodeId,
   focusNodeId: requestedFocusNodeId = null,
   onFocusChange,
@@ -394,6 +401,8 @@ export function WheelRadialPopCoreCore({
     0,
   );
 
+  const bottomIndex = bottomRootId === undefined ? -1 : groups.findIndex((group) => group.root.id === bottomRootId);
+
   const rootItemCountById = useMemo(
     () => new Map(groups.map((group) => [group.root.id, group.root.itemCount])),
     [groups],
@@ -566,8 +575,11 @@ export function WheelRadialPopCoreCore({
   );
 
   const layout = useMemo(
-    () => computeRadialLayout(rootWeights, topIndex, LANDING_ANGLE),
-    [rootWeights, topIndex],
+    () =>
+      bottomIndex >= 0
+        ? computeRadialLayout(rootWeights, bottomIndex, BOTTOM_ANGLE)
+        : computeRadialLayout(rootWeights, topIndex, LANDING_ANGLE),
+    [rootWeights, topIndex, bottomIndex],
   );
 
   // computeRadialLayout always returns angles wrapped to [0, 360) — re-rendering with a fresh
@@ -706,7 +718,7 @@ export function WheelRadialPopCoreCore({
       const base = rootAngleByRootId.get(rootId) ?? 0;
       const branches = coreLayoutsByRootId.get(rootId) ?? [];
       let requestedOffset = 0;
-      if (branches.length === 1) {
+      if (branches.length === 1 && rootId !== bottomRootId) {
         const { laidOut, angle } = branches[0];
         requestedOffset = computeRootChipOffsetDegrees(laidOut, angle);
       }
@@ -734,6 +746,7 @@ export function WheelRadialPopCoreCore({
     wheelItemCountRange,
     coreRootCircleRadius,
     wedgeSpanForRoot,
+    bottomRootId,
     branchNeedsByRootId,
   ]);
   const rootChipAngleByRootId = useMemo(
@@ -1202,7 +1215,7 @@ export function WheelRadialPopCoreCore({
 
   const handleChipClick = (rootId: string) => {
     setTopRootId(rootId);
-    if (allowWheelRotation) setRotationTopRootId(rootId);
+    if (allowWheelRotation && bottomIndex < 0) setRotationTopRootId(rootId);
   };
 
   // The center (and the focus node, which isn't drawn when its pop child is the center) has no
