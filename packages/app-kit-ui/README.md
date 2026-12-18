@@ -17,7 +17,7 @@ import "@behindthemusictree/app-kit-ui/genre-tree/styles.css";
 
 `@behindthemusictree/app-kit` (one copy only, so the Session/Player/Popup contexts are shared),
 `@behindthemusictree/ui`, `@tanstack/react-query`, `next`, `react`, `react-dom`. Tailwind must
-scan `node_modules/@behindthemusictree/app-kit-ui/dist/**`.
+scan this package's `src/**`.
 
 ## Theme contract
 

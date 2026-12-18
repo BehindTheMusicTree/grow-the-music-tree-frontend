@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_APP_VERSION: version },
   images: { unoptimized: true },
   reactStrictMode: false,
-  transpilePackages: ["/app-kit", "/app-kit-ui"],
+  transpilePackages: ["@behindthemusictree/app-kit", "@behindthemusictree/app-kit-ui"],
   productionBrowserSourceMaps: true,
   agentRules: false,
   async rewrites() {
