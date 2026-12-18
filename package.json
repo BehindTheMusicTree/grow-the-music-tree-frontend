@@ -18,7 +18,6 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run && pnpm test:kit",
     "test:kit": "pnpm --filter @behindthemusictree/app-kit test && pnpm --filter @behindthemusictree/app-kit-ui test",
-    "kit:build": "pnpm --filter @behindthemusictree/app-kit build && pnpm --filter @behindthemusictree/app-kit-ui build",
     "kit:check": "pnpm --filter @behindthemusictree/app-kit lint && pnpm --filter @behindthemusictree/app-kit-ui lint && pnpm --filter app-kit-playground exec tsc --noEmit",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",

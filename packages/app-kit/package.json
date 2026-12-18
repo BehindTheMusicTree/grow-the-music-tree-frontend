@@ -5,7 +5,8 @@
   "description": "Headless transport, auth, popup state, player, and genre-tree data plumbing for BehindTheMusicTree React apps",
   "repository": {
     "type": "git",
-    "url": "https://github.com/BehindTheMusicTree/app-kit.git"
+    "url": "https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend.git",
+    "directory": "packages/app-kit"
   },
   "type": "module",
   "exports": {
@@ -42,12 +43,7 @@
       "default": "./src/genre-tree/testing.ts"
     }
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "dev": "tsup --watch",
-    "build": "tsup",
     "lint": "tsc --noEmit && node scripts/check-headless.mjs",
     "test": "vitest run --coverage"
   },
@@ -77,7 +73,6 @@
     "next": "^15.5.27",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "tsup": "^8.0.0",
     "typescript": "^5.0.0",
     "vite": "^7.3.6",
     "vitest": "^4.1.11"
