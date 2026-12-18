@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.0.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.0.0...v13.0.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **pop-core:** fit the wheel from its content group ([#539](https://github.com/BehindTheMusicTree/genre-tree-view/issues/539)) ([6806d62](https://github.com/BehindTheMusicTree/genre-tree-view/commit/6806d623a16083283056ef4b33213152576a1646))
+
 ## [13.0.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v12.1.0...v13.0.0) (2026-12-18)
 
 
