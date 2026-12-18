@@ -1,0 +1,116 @@
+[
+  {
+    "uuid": "f409e6b9-b555-45fb-9519-1f86e05c36d9",
+    "name": "Genreless",
+    "criteria": null,
+    "parent": null,
+    "root": {
+      "uuid": "f409e6b9-b555-45fb-9519-1f86e05c36d9",
+      "name": "Genreless"
+    },
+    "tracksCount": 134568,
+    "viewsCount": 98071460758,
+    "songsCount": 15374676,
+    "catalogue": {
+      "genreOnlyTracksCount": 15374676,
+      "genreAndSubgenresTracksCount": {
+        "all": 15374676
+      }
+    },
+    "isUnacceptedRoot": false,
+    "isUmbrella": false,
+    "scene": null,
+    "createdOn": "2026-11-27T14:01:11.257293Z",
+    "updatedOn": null,
+    "genreOnlyTracksCount": 134568,
+    "genreAndSubgenresTracksCount": {
+      "all": 134568
+    }
+  },
+  {
+    "uuid": "98cc58fb-4878-4993-b8c2-769c4441a38a",
+    "name": "Disco/Funk (grouping)",
+    "criteria": {
+      "uuid": "4ffa77cd-6e4c-4001-8de4-0d52780b45fa",
+      "tmtId": null,
+      "name": "Disco/Funk (grouping)",
+      "parent": null,
+      "createdOn": "2026-11-27T14:01:11.476670Z",
+      "side": null,
+      "wikidataId": "LOCAL:disco-funk",
+      "treeName": "global",
+      "primaryParents": [],
+      "secondaryParents": []
+    },
+    "parent": null,
+    "root": {
+      "uuid": "98cc58fb-4878-4993-b8c2-769c4441a38a",
+      "name": "Disco/Funk (grouping)"
+    },
+    "tracksCount": 11297,
+    "viewsCount": 8889456720,
+    "songsCount": 92827,
+    "catalogue": {
+      "genreOnlyTracksCount": 0,
+      "genreAndSubgenresTracksCount": {
+        "global": 92827,
+        "regional": 7120,
+        "all": 99947
+      }
+    },
+    "isUnacceptedRoot": false,
+    "isUmbrella": false,
+    "scene": null,
+    "createdOn": "2026-11-27T14:02:28.419753Z",
+    "updatedOn": null,
+    "genreOnlyTracksCount": 0,
+    "genreAndSubgenresTracksCount": {
+      "global": 11297,
+      "regional": 611,
+      "all": 11908
+    }
+  },
+  {
+    "uuid": "184fe2a6-f9e0-41cc-a3be-3e30fd2bf0e8",
+    "name": "Reggae/Dub (grouping)",
+    "criteria": {
+      "uuid": "b0d32144-67cd-4ce6-a9b6-7ba31ae82fe1",
+      "tmtId": null,
+      "name": "Reggae/Dub (grouping)",
+      "parent": null,
+      "createdOn": "2026-11-27T14:01:11.482024Z",
+      "side": null,
+      "wikidataId": "LOCAL:reggae-dub",
+      "treeName": "global",
+      "primaryParents": [],
+      "secondaryParents": []
+    },
+    "parent": null,
+    "root": {
+      "uuid": "184fe2a6-f9e0-41cc-a3be-3e30fd2bf0e8",
+      "name": "Reggae/Dub (grouping)"
+    },
+    "tracksCount": 9670,
+    "viewsCount": 15035287357,
+    "songsCount": 130161,
+    "catalogue": {
+      "genreOnlyTracksCount": 0,
+      "genreAndSubgenresTracksCount": {
+        "global": 130161,
+        "regional": 34566,
+        "all": 164727
+      }
+    },
+    "isUnacceptedRoot": false,
+    "isUmbrella": false,
+    "scene": null,
+    "createdOn": "2026-11-27T14:02:28.420036Z",
+    "updatedOn": null,
+    "genreOnlyTracksCount": 0,
+    "genreAndSubgenresTracksCount": {
+      "global": 9670,
+      "regional": 1985,
+      "all": 11655
+    }
+  }
+]

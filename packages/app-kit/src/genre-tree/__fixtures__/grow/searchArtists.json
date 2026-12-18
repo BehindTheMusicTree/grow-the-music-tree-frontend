@@ -1,0 +1,35 @@
+[
+  {
+    "uuid": "677ccf7f-be58-4b8e-b564-e898e3d73b1f",
+    "name": "BEAT",
+    "disambiguation": "King Crimson ProjeKct",
+    "type": "group",
+    "country": "US",
+    "beginYear": 2023,
+    "endYear": null,
+    "matchedAlias": null,
+    "recordingCount": 23
+  },
+  {
+    "uuid": "899e8531-8ced-413d-9268-69b75ec1f03c",
+    "name": "Beat",
+    "disambiguation": "Finnish band",
+    "type": "group",
+    "country": "FI",
+    "beginYear": 1979,
+    "endYear": null,
+    "matchedAlias": null,
+    "recordingCount": 23
+  },
+  {
+    "uuid": "5690221b-285e-4ee4-ab6d-39535f18f9ec",
+    "name": "BEAT",
+    "disambiguation": "visual kei",
+    "type": "group",
+    "country": null,
+    "beginYear": 2003,
+    "endYear": 2006,
+    "matchedAlias": null,
+    "recordingCount": 8
+  }
+]

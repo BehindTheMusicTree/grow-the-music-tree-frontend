@@ -1,0 +1,35 @@
+{
+  "name": "app-kit-playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "lint": "tsc --noEmit && tsc -p tsconfig.e2e.json",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@behindthemusictree/app-kit": "workspace:*",
+    "@behindthemusictree/app-kit-ui": "workspace:*",
+    "@behindthemusictree/brand": "catalog:",
+    "@behindthemusictree/genre-tree-view": "catalog:",
+    "@behindthemusictree/ui": "catalog:",
+    "@tanstack/react-query": "^5.72.2",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.20.1",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@types/youtube": "^0.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.0.0",
+    "vite": "^7.3.6"
+  }
+}

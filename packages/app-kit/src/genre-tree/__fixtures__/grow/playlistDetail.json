@@ -1,0 +1,33 @@
+{
+  "uuid": "97864037-5707-4f7b-99d9-2b648a15814b",
+  "name": "Disco",
+  "tracksCount": 4387,
+  "criteria": {
+    "uuid": "af8fe27a-68d1-4d51-82d7-d6241592674b",
+    "name": "Disco"
+  },
+  "parent": {
+    "uuid": "98cc58fb-4878-4993-b8c2-769c4441a38a",
+    "name": "Disco/Funk (grouping)"
+  },
+  "root": {
+    "uuid": "98cc58fb-4878-4993-b8c2-769c4441a38a",
+    "name": "Disco/Funk (grouping)"
+  },
+  "createdOn": "2026-11-27T14:02:28.420822Z",
+  "updatedOn": null,
+  "genreOnlyTracksCount": 3770,
+  "genreAndSubgenresTracksCount": {
+    "global": 4387,
+    "regional": 4187,
+    "all": 4804
+  },
+  "catalogue": {
+    "genreOnlyTracksCount": 20689,
+    "genreAndSubgenresTracksCount": {
+      "global": 34154,
+      "regional": 26620,
+      "all": 40085
+    }
+  }
+}

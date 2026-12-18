@@ -1,0 +1,59 @@
+[
+  {
+    "genrePlaylist": "97864037-5707-4f7b-99d9-2b648a15814b",
+    "songsCount": 23,
+    "tracksCount": 10,
+    "catalogue": {
+      "genreOnlyTracksCount": 23,
+      "genreAndSubgenresTracksCount": {
+        "global": 23,
+        "regional": 23,
+        "all": 23
+      }
+    },
+    "genreOnlyTracksCount": 10,
+    "genreAndSubgenresTracksCount": {
+      "global": 10,
+      "regional": 10,
+      "all": 10
+    }
+  },
+  {
+    "genrePlaylist": "184ba903-5101-4c5a-8c06-fb62855b17ee",
+    "songsCount": 39,
+    "tracksCount": 10,
+    "catalogue": {
+      "genreOnlyTracksCount": 0,
+      "genreAndSubgenresTracksCount": {
+        "global": 39,
+        "regional": 0,
+        "all": 39
+      }
+    },
+    "genreOnlyTracksCount": 0,
+    "genreAndSubgenresTracksCount": {
+      "global": 10,
+      "regional": 0,
+      "all": 10
+    }
+  },
+  {
+    "genrePlaylist": "538335ea-b3bd-4e33-9f49-f9bf487f6e47",
+    "songsCount": 17,
+    "tracksCount": 1,
+    "catalogue": {
+      "genreOnlyTracksCount": 17,
+      "genreAndSubgenresTracksCount": {
+        "global": 17,
+        "regional": 17,
+        "all": 17
+      }
+    },
+    "genreOnlyTracksCount": 1,
+    "genreAndSubgenresTracksCount": {
+      "global": 1,
+      "regional": 1,
+      "all": 1
+    }
+  }
+]
