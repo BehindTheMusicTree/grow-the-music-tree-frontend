@@ -38,8 +38,7 @@ report that it needs an Android replay, with `pnpm android:pr <PR>`.
 
 When reviewing changes, read `.github/skills/code-review/SKILL.md` for
 repository-specific correctness checks. When changing a shared layout or tree
-helper, verify each renderer that consumes it; the outline has its own rendering
-path. Keep architecture documentation current when behavior or exports change.
+helper, verify each renderer that consumes it. Keep architecture documentation current when behavior or exports change.
 
 Graphify can help navigate the code when installed and `graphify-out/` exists;
 do not assume it is available in every agent environment.

@@ -13,16 +13,16 @@ export interface GenreTreeNode {
    * required non-pop branch, "pop" marks the optional pop/crossover branch. Ignored everywhere
    * else. Only interpreted by GenreTreeWheelRadialPopCore. */
   side?: "core" | "pop";
-  /** A root kept apart from the tree (e.g. an uncategorized bucket). Only interpreted by
-   * GenreTreeOutline, which lists it in its own section after the tree. */
+  /** A root kept apart from the tree (e.g. an uncategorized bucket). No renderer reads it;
+   * kept so existing data still type-checks. */
   detached?: boolean;
   /** Genre key (a wikidata QID or a synthetic "LOCAL:" key). Not read for colors. */
   wikidataId?: string | null;
   /** Stable grow genre id (`tmtg_…`) that survives wikidata id changes. Read on root nodes only, to
    * pick the root's fixed color (see getGenreTreeColorByTmtId); a root without it gets FALLBACK_ROOT_COLOR. */
   tmtId?: string | null;
-  /** A grouping node that no item is filed under directly. Read by InfoPanel (badge), GenreTreeOutline
-   * and the stacked/wheel node labels (italic); the pop-core labels ignore it. */
+  /** A grouping node that no item is filed under directly. Read by InfoPanel (badge) and the
+   * GenreTree and GenreTreeWheel node labels (italic); the pop-core labels ignore it. */
   umbrella?: boolean;
   /** Which scene a genre belongs to. GenreTreeWheelRadialPopCore draws an "underground" node and its
    * descendants in a darker shade of their usual color, over a darker background slice. */
@@ -42,11 +42,8 @@ export interface GenreTreeNode {
 
 export type GenreTreePlayState = "playing" | "paused" | "loading";
 
-/** "stacked" is the linear/card tree (GenreTree); "wheel"/"pop-core" are the radial layouts
- * (GenreTreeWheel* family); "outline" is the nested-list text view (GenreTreeOutline). Shared by
- * GenreTreeViewSkeleton so a consumer's loading state can match whichever real layout it's about
- * to render. */
-export type GenreTreeViewMode = "stacked" | "wheel" | "pop-core" | "outline";
+/** The only view mode. It selects the Pop/Core radial layout (GenreTreeWheelRadialPopCore); other renderers stay exported as standalone components. */
+export type GenreTreeViewMode = "pop-core";
 
 /** "horizontal" grows children rightward from a left root (default). "vertical" grows children
  * upward from a bottom-anchored root — used by GenreTreeWheel. "horizontal-anchored" grows
@@ -158,9 +155,8 @@ export interface GenreTreeProps {
    * overlay. The library itself opens its own read-only info panel for the clicked node
    * alongside this callback; the consumer owns any additional selection state or highlighting. */
   onNodeClick?: (node: GenreTreeNode, event: MouseEvent) => void;
-  /** Fired when the pointer enters a node (or, in `GenreTreeOutline`, its name receives focus) —
-   * e.g. to prefetch whatever the consumer loads on click. Fired by `GenreTreeOutline` and
-   * `GenreTreeWheelRadialPopCore`; accepted and ignored by the other renderers. */
+  /** Fired when the pointer enters a node, e.g. to prefetch whatever the consumer loads on click.
+   * Fired by `GenreTreeWheelRadialPopCore`; accepted and ignored by the other renderers. */
   onNodeHover?: (node: GenreTreeNode) => void;
   /** Extra actions rendered alongside the built-in play/add-child/rename/delete/reparent set —
    * placement "primary" renders inline on the node (the upload slot from earlier versions used),
@@ -215,11 +211,11 @@ export interface GenreTreeProps {
   onNodeStyleResolverChange?: (resolver: GenreNodeStyleResolver) => void;
   /** Seeds the pan/zoom on mount, replacing the initial fit-to-frame and the centering on an
    * initial `selectedNodeId`. Read once; later changes are ignored. Ignored when `interactive` is
-   * false and by `GenreTreeOutline`. */
+   * false. */
   defaultViewport?: GenreTreeViewport;
   /** Restores a viewport silently after the target frame has measurable geometry. Change
    * revision for each navigation, and supply its focus/selection in the same props update.
-   * User interaction supersedes pending restoration. Ignored by GenreTreeOutline. */
+   * User interaction supersedes pending restoration. */
   viewportRestore?: { viewport: GenreTreeViewport; revision: string | number };
   /** Fired once a user-driven pan/zoom settles (drag, wheel, pinch, zoom/fit buttons, centering on
    * a clicked node) — not for the initial fit or for applying `defaultViewport`. */

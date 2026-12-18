@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const renderer of ["Genre wheel (radial, pop/core)", "Genre wheel (radial)", "Genre wheel", "Genre wheel (right)", "Stacked trees"]) {
+for (const renderer of ["Genre wheel (radial, pop/core)", "Genre wheel (radial)", "Genre wheel (bottom)", "Genre wheel (right)", "Genre tree (cards)"]) {
   test(`${renderer} returns to its initial frame after zoom and repeated fits`, async ({ page, isMobile }, info) => {
     test.skip(isMobile && renderer !== "Genre wheel (radial, pop/core)", "Other playground renderers hide fit controls on touch screens");
     await page.goto("/");

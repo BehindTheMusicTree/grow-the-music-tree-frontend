@@ -86,20 +86,6 @@ pnpm workspace with two members:
     `WheelRadialPopCoreCore`) rather than one parameterized core, since the pop-core variant's two
     deltas (core-only outward branch, in-circle pop rendering) touch enough of the render body that
     sharing it would need its own branching throughout.
-- **`GenreTreeOutline.tsx`** is the non-graphical counterpart of `GenreTreeWheelRadialPopCore`:
-  the same forest as nested `<details>` lists (all collapsed initially), "Mainstream Pop"
-  first, then each other root with its direct children split into "Core" and "Pop" sections via
-  `splitRootGroupBySide`. Roots flagged `detached` (`GenreTreeNode.detached`) are left out of
-  that list and rendered in a separate `.gtv-outline-list--detached` list after it, neutral gray
-  and without Core/Pop sections. Selection, open
-  sections, play state and reparent mode live in a small external store created once per
-  instance; each row is a memoized recursive `OutlineNode` that subscribes to its own slice via
-  `useSyncExternalStore`, and receives only stable props (node id, a model memoized on `nodes`,
-  and a callbacks object that reads the latest callback props through a ref). Selecting a node
-  therefore re-renders only the previously and newly selected rows plus the panel. `<details>`
-  open state is controlled and a section's children only render while it is open. Panel chip
-  navigation and `selectedNodeId` open the target row's ancestor sections and scroll it into view
-  after the commit. `GenreTreeOutlineSkeleton` is its `viewMode="outline"` loading placeholder.
 - All four renderers pull from the same tree-building/layout pipeline:
   - `NodeHelper.tsx` — `buildTreeHierarchyStructure` turns the flat `GenreTreeNode[]` into a d3
     hierarchy.
@@ -116,8 +102,7 @@ pnpm workspace with two members:
     for the wheel renderers.
   - `tree-index.ts` — `buildTreeIndex` builds, in one pass, the by-id, children-by-parent,
     root-id and ancestor lookups; `use-tree-index.ts`'s `useTreeIndex` memoizes it per `nodes`
-    identity. `GenreTree`, `GenreTreeWheelRadialBase`, `GenreTreeWheelRadialPopCoreBase` and
-    `GenreTreeOutline` use it instead of rescanning `nodes` per lookup.
+    identity. `GenreTree`, `GenreTreeWheelRadialBase`, `GenreTreeWheelRadialPopCoreBase` use it instead of rescanning `nodes` per lookup.
   - `wheel-geometry.ts` and `radial-wheel-geometry.ts` — chip placement and rotation math
     (`calculateWheelRadius`, `computeRotationForSelection`, `getChipAngle`, `computeRadialLayout`,
     `calculateWheelRadiusForAngles`) shared by the wheel renderers, plus the radial divider/sector
@@ -164,11 +149,11 @@ pnpm workspace with two members:
   - `GenreTreeNode.scene`: `GenreTreeWheelRadialPopCoreBase` draws an `"underground"` node and its descendants in a darker shade (`shadeSurface`, `UNDERGROUND_DARKEN_RATIO`); its zone (`gtv-wheel-scene-sector`, `SCENE_SECTOR_OUTER_RADIUS`) out to the wheel's edge is juxtaposed with, not layered over, the root's sector: `WheelBackdrop` cuts it out of the sector path (evenodd, span bounded by `clampSpanToSector`) and fills it with one color, `getSceneWashFill`; a muted root gives every zone `MUTED_SECTOR_FILL`, so all muted areas share one grey; a parent whose children switch between an underground subtree and a non-underground one is placed on that zone boundary (`sceneBoundaryAnchor`, used by `measureWedge` and `layoutWedge` only for core wedges via `anchorOnSceneBoundaries`; pop hierarchies draw no zones), the edge `computeUndergroundSceneSpans` draws; a root with a single core branch whose top node sits on such a boundary (the first branching node, `hasSceneBoundary`) moves its chip onto that edge (`computeRootChipOffsetDegrees`, clamped only by its sector), and its pop wedge follows that axis only as far as its measured need allows (`computeRootWedgeAxes`), so pop nodes are never crowded.
 - **Layout vs. size metric**: radial layouts (wedge measurement, ring radius, root sectors, positions) depend on tree topology only, every node reserving the fixed `NODE_LAYOUT_SLOT_RADIUS`. `itemCount` drives rendering only (dot radius, fonts, border widths, label rank), so switching the size metric never moves nodes. A root with `forceMaxRootRadius` is drawn at the largest dot size while keeping its own `itemCount` for labels and info panels.
 - **`itemCount` contract**: every node's `itemCount` is a subtree total (itself plus all descendants),
-  supplied by the consumer. `buildTreeHierarchyStructure` only stratifies, and every renderer, root chip,
-  outline row and the info panel reads `itemCount` as-is — nothing rolls counts up.
+  supplied by the consumer. `buildTreeHierarchyStructure` only stratifies, and every renderer, root chip
+  and the info panel reads `itemCount` as-is — nothing rolls counts up.
 - **Node selection and the host-owned detail panel**: the library no longer draws a panel. Each
   top-level renderer owns one `useNodeInfoPanel({ selectedNodeId, onSelectedNodeChange })` instance
-  (`use-node-info-panel.ts`; `GenreTreeOutline` keeps the id in its store), so a click, a controlled
+  (`use-node-info-panel.ts`), so a click, a controlled
   `selectedNodeId` or a cleared one (`null`/`undefined`) drives selection, and `onSelectedNodeChange`
   fires only for user actions — a controlled selection never echoes back. The pop-core wheel drops a
   selection whose node isn't drawn in the current focus frame.
@@ -176,7 +161,7 @@ pnpm workspace with two members:
   as a sibling of the tree. Two contracts connect them:
   - `obscuredInset` (`{ left?, right?, bottom? }`, px): the area the host's panel covers. `usePanZoom`
     centers a clicked node in the remaining space (`centerOnElement`), the pop-core region label avoids
-    it, and `GenreTreeOutline` pads its list by it. Hosts should pass a stable or last-open inset.
+    it. Hosts should pass a stable or last-open inset.
   - `onNodeStyleResolverChange`: each renderer publishes once a stable `(node) => { fill, textColor }`
     (`use-expose-node-style.ts`) so the host's panel colors a node exactly like the tree does.
   `GenreNodeAncestryGraph` renders a supplied graph of direct parent-to-child edges in an
@@ -198,9 +183,8 @@ pnpm workspace with two members:
   place of a chip's dot, at the dot's size with the node's fill as `color`, so a host can inject an
   icon this package cannot import) and `GenreNodeItemCount`, built on
   the ui package's `PanelSection` and `FieldList`, which own the section frame and field rows: `styles.css` only styles the tree and its chips, never a generic section. `NodeToolbar` is exported for the actions row.
-- **Hover**: `GenreTreeProps.onNodeHover` fires when the pointer enters a node (and, in
-  `GenreTreeOutline`, when a row's name receives focus) so a consumer can prefetch what it loads
-  on click. `GenreTreeOutline` and `GenreTreeWheelRadialPopCore` (D3 nodes via
+- **Hover**: `GenreTreeProps.onNodeHover` fires when the pointer enters a node so a consumer can prefetch what it loads
+  on click. `GenreTreeWheelRadialPopCore` (D3 nodes via
   `renderPopSubtree` and ring chips) fire it; the other renderers accept and ignore it.
 - **Gesture hit testing**: Labels and chips become draggable after 4 CSS pixels of movement;
   background drags start on the first movement. Toolbar and floating controls remain actionable.
@@ -237,14 +221,13 @@ pnpm workspace with two members:
   but stays tracked as a potential pinch half; and a non-passive `touchmove` listener
   `preventDefault`s whenever two or more fingers are down, so the browser can't claim a
   vertically-drifting pinch as page scroll (cooperative gestures, like Google Maps).
-  `GenreTreeOutline` has no pan/zoom viewport and omits the prop.
 - **Floating controls layout**: the busy indicator, the `floatingControlsLeading` slot and the zoom
   card share one bottom-right row (`.gtv-wheel-floating-controls`); in containers narrower than
   768px they stack in a column, since the breadcrumb takes the bottom-left. There is no
   orientation prop. `GenreTreeProps.showZoomControls` (`"auto"`
   default | `"always"` | `"never"`) shows the zoom buttons everywhere, nowhere, or only off touch
   screens (`gtv-zoom-controls--auto`, hidden under `@media (pointer: coarse)`, where pinch replaces
-  them); the `floatingControlsLeading` slot is unaffected. `GenreTreeOutline` omits that prop.
+  them); the `floatingControlsLeading` slot is unaffected.
 
 The pop/core wheel paints dot and root labels in a sibling SVG in viewport coordinates.
 The collision solver and fit envelopes share stage coordinates. At each settled zoom the
@@ -258,20 +241,20 @@ Radial Fit to frame measures natural node/label envelopes emitted by the layout,
 links and the wheel circle. The pop/core wheel also includes labels placed at the
 proposed fit scale, since their on-screen size does not shrink with the wheel. Each fit
 starts from the same natural bounds so it is independent of prior pan or zoom. Cartesian renderers
-continue measuring their fixed cards and labels; the outline has no fitting path.
+continue measuring their fixed cards and labels.
 
 ## Public surface
 
 `index.ts` is the sole export boundary:
 
 - Components: `GenreTree`, `GenreTreeWheel`, `GenreTreeWheelRight`, `GenreTreeWheelRadial`,
-  `GenreTreeWheelRadialPopCore`, `GenreTreeOutline`, `GenreNodeAncestors`, `GenreNodeFamily`,
+  `GenreTreeWheelRadialPopCore`, `GenreTreeViewSkeleton` (no props; the loading placeholder for the Pop/Core view), `GenreNodeAncestors`, `GenreNodeFamily`,
   `GenreNodeItemCount`, `NodeToolbar` (content only; the shell is ui's `DetailPanel`; load `styles.css`).
 - Helpers: `getGenreTreeColorByTmtId(tmtId?)` (fixed root colors keyed by `tmtId` only; FALLBACK_ROOT_COLOR otherwise), `getTextColorOnFill`, `tintSurface`, `ROOT_TINT_RATIO`, `TEXT_COLOR`, `ACCENT_TEXT_COLOR`, `DEFAULT_FRAME_WIDTH`, `DEFAULT_FRAME_HEIGHT`,
   `groupNodesByRoot`, `isZoomableNode`, `useGenreNodeRelations`.
 - Types: `GenreTreeNode`, `GenreTreeProps`, `GenreTreePlayState`, `TreeOrientation`,
   `GenreTreeAction`, `InfoPanelChild`, `GenreNodeRelations`, `GenreNodeStyle`, `GenreNodeStyleResolver`, `ObscuredInset`, `GenreNodeAncestorsProps`, `GenreNodeFamilyProps`, `GenreNodeIconRenderer`, `GenreNodeItemCountProps`, `NodeToolbarProps`, `GenreTreeWheelProps`, `GenreTreeWheelRightProps`,
-  `GenreTreeWheelRadialProps`, `GenreTreeWheelRadialPopCoreProps`, `FocusChangeReason`, `GenreTreeOutlineProps`, `GenreTreeRootGroup`,
+  `GenreTreeWheelRadialProps`, `GenreTreeWheelRadialPopCoreProps`, `GenreTreeViewMode` (`"pop-core"`, the only view mode), `FocusChangeReason`, `GenreTreeRootGroup`,
   `WheelZoomMode`, `ZoomControlsVisibility`.
 
 Anything not re-exported here is a private implementation detail — treat new internals as private

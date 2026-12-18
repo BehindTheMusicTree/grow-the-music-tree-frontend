@@ -64,8 +64,8 @@ export const UNDERGROUND_SECTOR_FILL_OPACITY = 0.15;
 
 export const DEFAULT_NODE_COLOR = "#4F46E5";
 
-// The pop-core renderers (GenreTreeWheelRadialPopCore's wheel pivot, GenreTreeOutline's first
-// entry) single out this specific root by name and throw if it's missing.
+// GenreTreeWheelRadialPopCore's wheel pivot singles out this specific root by name and throws if
+// it's missing.
 export const CENTER_NODE_NAME = "Mainstream Pop";
 
 // Placeholder palette cycled where no real root exists (GenreTreeWheelSkeleton); real roots use

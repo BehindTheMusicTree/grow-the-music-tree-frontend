@@ -92,8 +92,7 @@ text.gtv-node-label {
    "related" one; opacity is a single property, so muted + dimmed never compounds. */
 .gtv-node--muted,
 .gtv-root-label--muted,
-.gtv-wheel-chip--muted,
-.gtv-outline-row--muted {
+.gtv-wheel-chip--muted {
   filter: grayscale(1);
   opacity: 0.5;
 }
@@ -1300,118 +1299,6 @@ button.gtv-ancestry-node {
   margin-top: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
 }
 
-/* GenreTreeOutline — nested collapsible lists (native <details>) instead of an SVG tree. The list
-   pads itself clear of the host's detail panel through `obscuredInset`. */
-.gtv-outline {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  container-type: inline-size;
-  color: var(--gtv-text, var(--color-text, #18181b));
-  font-size: 0.875rem;
-}
-
-.gtv-outline-scroll {
-  height: 100%;
-  overflow-y: auto;
-  box-sizing: border-box;
-  padding: calc(0.75rem + var(--gtv-info-panel-header-inset, 0px)) 1rem 0.75rem;
-}
-
-.gtv-outline-list {
-  list-style: none;
-  margin: 0;
-  padding-left: 1.25rem;
-}
-
-.gtv-outline-list--roots {
-  padding-left: 0;
-}
-
-.gtv-outline-list--detached {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--gtv-border, var(--color-border, #e4e4e7));
-}
-
-.gtv-outline-item summary {
-  display: flex;
-  align-items: center;
-  list-style: none;
-  cursor: pointer;
-}
-
-.gtv-outline-item summary::-webkit-details-marker {
-  display: none;
-}
-
-.gtv-outline-item summary::before,
-.gtv-outline-leaf::before {
-  content: "▸";
-  display: inline-block;
-  width: 1em;
-  flex: none;
-  color: var(--gtv-text-muted, var(--color-text-muted, #a1a1aa));
-  font-size: 0.8em;
-}
-
-.gtv-outline-item details[open] > summary::before {
-  content: "▾";
-}
-
-.gtv-outline-leaf {
-  display: flex;
-  align-items: center;
-}
-
-.gtv-outline-leaf::before {
-  visibility: hidden;
-}
-
-.gtv-outline-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 26px;
-  padding: 0 0.375rem;
-  border-radius: 0.375rem;
-}
-
-.gtv-outline-row:hover,
-.gtv-outline-row--selected {
-  background: var(--gtv-surface-muted, var(--color-surface-muted, #f4f4f5));
-}
-
-.gtv-outline-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
-  box-sizing: border-box;
-  flex: none;
-}
-
-.gtv-outline-name {
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.gtv-outline-name:hover {
-  text-decoration: underline;
-}
-
-.gtv-outline-name--root {
-  font-weight: 600;
-}
-
-.gtv-outline-name--umbrella {
-  font-style: italic;
-}
-
 .gtv-info-panel-umbrella-badge {
   margin-left: 0.5rem;
   padding: 0.0625rem 0.375rem;
@@ -1421,49 +1308,6 @@ button.gtv-ancestry-node {
   font-weight: 500;
   font-style: italic;
   vertical-align: middle;
-}
-
-.gtv-outline-name--reparent-target {
-  color: #4f46e5;
-  text-decoration: underline dashed;
-}
-
-.gtv-outline-name:disabled {
-  color: var(--gtv-text-muted, var(--color-text-muted, #a1a1aa));
-  cursor: not-allowed;
-  text-decoration: none;
-}
-
-.gtv-outline-count {
-  color: var(--gtv-text-muted, var(--color-text-muted, #a1a1aa));
-  font-size: 0.85em;
-}
-
-.gtv-outline-section-label {
-  color: var(--gtv-text-muted, var(--color-text-muted, #71717a));
-  font-size: 0.75em;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.gtv-outline-skeleton-row {
-  height: 14px;
-  margin-bottom: 0.75rem;
-  border-radius: 0.375rem;
-  background: var(--gtv-surface-muted, var(--color-surface-muted, #f4f4f5));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .gtv-outline-skeleton-row {
-    animation: gtv-outline-skeleton-pulse 1.4s ease-in-out infinite;
-  }
-}
-
-@keyframes gtv-outline-skeleton-pulse {
-  50% {
-    opacity: 0.5;
-  }
 }
 
 /* Keep the pan/zoom stage on its own compositor layer for its whole life so a gesture never creates
@@ -1549,7 +1393,6 @@ button.gtv-ancestry-node {
     font-size: 0.875rem;
   }
 
-  .gtv-outline-row,
   .gtv-info-panel-child,
   .gtv-info-panel-section-toggle {
     min-height: var(--layout-touch-target, 2.75rem);

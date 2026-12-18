@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   GenreTree,
-  GenreTreeOutline,
   GenreTreeWheel,
   GenreTreeWheelRadial,
   GenreTreeWheelRadialPopCore,
@@ -544,11 +543,10 @@ let nextId = 1;
 
 const TABS = [
   { id: "wheel-radial-pop-core", label: "Genre wheel (radial, pop/core)" },
-  { id: "outline", label: "Genre outline (pop/core)" },
-  { id: "wheel", label: "Genre wheel" },
+  { id: "wheel-bottom", label: "Genre wheel (bottom)" },
   { id: "wheel-right", label: "Genre wheel (right)" },
   { id: "wheel-radial", label: "Genre wheel (radial)" },
-  { id: "stacked", label: "Stacked trees" },
+  { id: "card-tree", label: "Genre tree (cards)" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -755,7 +753,7 @@ export function App() {
         <input type="checkbox" checked={mutedDemo} onChange={(e) => setMutedDemo(e.target.checked)} /> muted (demo subset)
       </label>
 
-      {(activeTab === "wheel" || activeTab === "wheel-right" || activeTab === "wheel-radial-pop-core") && (
+      {(activeTab === "wheel-bottom" || activeTab === "wheel-right" || activeTab === "wheel-radial-pop-core") && (
         <label style={{ display: "block", marginBottom: 12 }}>
           <input
             type="checkbox"
@@ -786,7 +784,7 @@ export function App() {
         ))}
       </div>
 
-      {activeTab === "wheel" && (
+      {activeTab === "wheel-bottom" && (
         <div
           style={{
             width: "100%",
@@ -911,21 +909,7 @@ export function App() {
         </div>
       )}
 
-      {activeTab === "outline" && (
-        <div
-          style={{
-            width: "100%",
-            height: "70dvh",
-            border: "1px solid #e4e4e7",
-            background: "#ffffff",
-            marginBottom: 32,
-          }}
-        >
-          <GenreTreeOutline nodes={filteredPopCoreNodes} {...popCoreCallbacks} />
-        </div>
-      )}
-
-      {activeTab === "stacked" && (
+      {activeTab === "card-tree" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 32, marginTop: 24 }}>
           {groups.map((group) => (
             <div

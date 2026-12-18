@@ -18,7 +18,7 @@ When reviewing a pull request, check for:
 - **Shared layout pipeline consistency**: a change to shared layout math (radii, spacing,
   angle conventions) or tree helpers should be checked against every renderer that consumes
   them, not just the one being edited. Consult `ARCHITECTURE.md` and the implementation for
-  the applicable rendering paths, including the outline.
+  the applicable rendering paths.
 - **Radial geometry conventions**: polar-to-cartesian conversions in this codebase follow the CSS
   `rotate()` convention (`x = radius * sin(angle)`, `y = -radius * cos(angle)`). Flag any new radial
   math that silently uses the standard math convention instead.

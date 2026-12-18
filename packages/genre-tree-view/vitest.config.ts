@@ -21,7 +21,6 @@ export default defineConfig({
         statements: 90,
         "src/use-node-info-panel.ts": interactionThresholds,
         "src/use-pan-zoom.ts": interactionThresholds,
-        "src/GenreTreeOutline.tsx": interactionThresholds,
       },
     },
   },
