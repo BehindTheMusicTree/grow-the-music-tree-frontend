@@ -391,6 +391,17 @@ describe("GenreTreeView", () => {
 
 
   describe("floating host control", () => {
+    // Opening waits two animation frames so the busy state paints; these tests check the toggle's outcome, not that timing.
+    beforeEach(() => {
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+        callback(0);
+        return 0;
+      });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it("renders before the size selector", () => {
       useVisibleGenresMock.mockReturnValue({ data: [makeGenre({ uuid: makeGenreUuid("c1"), name: "Mainstream Pop", parent: null })], isPending: false });
       renderView({ floatingControlsLeading: <button type="button">Switch view</button> });
