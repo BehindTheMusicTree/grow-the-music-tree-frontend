@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { FloatingToggle, RingLoader } from "@behindthemusictree/ui";
 import { RegionGlobeIcon } from "./RegionGlobeIcon";
 
@@ -10,37 +11,34 @@ interface WorldSubtreeToggleProps {
 }
 
 /**
- * Opening World re-lays out the whole wheel, so the busy state has to paint before the toggle runs.
- * Closing is immediate: it only removes nodes. The pending state clears once the expanded projection
- * reaches the wheel, which commits after its synchronous D3 draw.
+ * Either direction re-lays out the wheel, so the busy state has to paint for two frames before the toggle runs.
+ * flushSync commits the wheel's D3 redraw before the pending state clears.
  */
 export function WorldSubtreeToggle({ expanded, onToggle }: WorldSubtreeToggleProps) {
-  const [opening, setOpening] = useState(false);
+  const [pending, setPending] = useState<boolean | null>(null);
   const latest = useRef({ expanded, onToggle });
   latest.current = { expanded, onToggle };
 
   useEffect(() => {
-    if (expanded) setOpening(false);
-  }, [expanded]);
-
-  useEffect(() => {
-    if (!opening) return;
+    if (pending === null) return;
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => {
-        if (!latest.current.expanded) latest.current.onToggle();
+        flushSync(() => {
+          if (latest.current.expanded !== pending) latest.current.onToggle();
+        });
+        setPending(null);
       });
     });
     return () => {
       cancelAnimationFrame(outer);
       cancelAnimationFrame(inner);
     };
-  }, [opening]);
+  }, [pending]);
 
   const handlePressedChange = (next: boolean) => {
-    if (opening) return;
-    if (next) setOpening(true);
-    else onToggle();
+    if (pending !== null) return;
+    setPending(next);
   };
 
   return (
@@ -51,11 +49,11 @@ export function WorldSubtreeToggle({ expanded, onToggle }: WorldSubtreeTogglePro
         title={expanded ? "Hide subtree" : "Show subtree"}
         onPressedChange={handlePressedChange}
       >
-        {opening ? <RingLoader size={20} /> : <RegionGlobeIcon className="h-5 w-5" />}
+        {pending === null ? <RegionGlobeIcon className="h-5 w-5" /> : <RingLoader size={20} />}
       </FloatingToggle>
-      {opening && (
+      {pending !== null && (
         <span role="status" className="sr-only">
-          Opening World subtree…
+          Updating World subtree…
         </span>
       )}
     </>

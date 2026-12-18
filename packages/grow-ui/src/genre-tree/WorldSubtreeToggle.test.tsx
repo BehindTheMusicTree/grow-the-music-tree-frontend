@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorldSubtreeToggle } from "./WorldSubtreeToggle";
@@ -36,13 +37,35 @@ describe("WorldSubtreeToggle", () => {
     render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
 
     fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Opening World subtree…");
+    expect(screen.getByRole("status")).toHaveTextContent("Updating World subtree…");
     expect(onToggle).not.toHaveBeenCalled();
 
     flushFrame();
     expect(onToggle).not.toHaveBeenCalled();
     flushFrame();
     expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("finishes the wheel's passive draw before the expansion frame returns", () => {
+    const draw = vi.fn();
+    function Wheel() {
+      const [expanded, setExpanded] = useState(false);
+      useEffect(() => {
+        if (expanded) draw();
+      }, [expanded]);
+      return <WorldSubtreeToggle expanded={expanded} onToggle={() => setExpanded(true)} />;
+    }
+
+    render(<Wheel />);
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    flushFrame();
+    expect(draw).not.toHaveBeenCalled();
+    act(() => {
+      for (const callback of [...frames.values()]) callback(0);
+      // Checking after act would also pass if React deferred the draw until after paint.
+      expect(draw).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("ignores repeated activation while opening", () => {
@@ -78,12 +101,27 @@ describe("WorldSubtreeToggle", () => {
     expect(onToggle).not.toHaveBeenCalled();
   });
 
-  it("collapses immediately without a busy state", () => {
+  it("shows the busy state while collapsing too, and runs the collapse after it paints", () => {
     const onToggle = vi.fn();
     render(<WorldSubtreeToggle expanded onToggle={onToggle} />);
     fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Updating World subtree…");
+    expect(onToggle).not.toHaveBeenCalled();
+
+    flushFrame();
+    flushFrame();
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("ignores activation while the collapse is pending", () => {
+    const onToggle = vi.fn();
+    render(<WorldSubtreeToggle expanded onToggle={onToggle} />);
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    flushFrame();
+    flushFrame();
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
   it("cancels a pending expansion on unmount", () => {
