@@ -74,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Workspace packages renamed: `@behindthemusictree/app-kit` is now `@behindthemusictree/grow-core` (headless) and `@behindthemusictree/app-kit-ui` is now `@behindthemusictree/grow-ui` (styled). Both stay private; no runtime behaviour change. Perf artifacts record `growCore` / `growUi` keys (#779).
 - Genre tree: depends on `@behindthemusictree/genre-tree-view` `13.0.0` (app-kit-ui in the workspace), which keeps only the Pop/Core view; the outline, wheel and stacked views are removed from the package (BehindTheMusicTree/genre-tree-view#531).
+- Genre tree: the World subtree toggle uses the same floating card as the size metric toggle, instead of a bare icon.
 - Genre tree: the World subtree is collapsed by default and opens from a « World subtree » toggle on the tree; a shared link to a World genre still opens it (#742).
 - Sentry: the DSN comes from the `NEXT_PUBLIC_SENTRY_DSN` build arg (repository variable `SENTRY_DSN`) instead of being hard-coded, and now points at the Grow front project; the build fails when Sentry is active without a DSN (#736).
 - Region map: the About button opens the About panel over the map instead of navigating to the tree. Choosing a region, genre, artist or song closes it.

@@ -5,7 +5,7 @@ import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { DetailPanelSearchLayout, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, FloatingToggle, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 
 import {
   GenreTreeWheelSkeleton,
@@ -776,15 +776,14 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                       <div className="flex items-center gap-2">
                         {floatingControlsLeading}
                         {hasWorldSubtree && (
-                          <IconButton
+                          <FloatingToggle
                             aria-label="World subtree"
-                            aria-pressed={worldSubtreeExpanded}
+                            pressed={worldSubtreeExpanded}
                             title={worldSubtreeExpanded ? "Hide subtree" : "Show subtree"}
-                            onClick={toggleWorldSubtree}
-                            className={worldSubtreeExpanded ? "text-primary" : undefined}
+                            onPressedChange={toggleWorldSubtree}
                           >
                             <RegionGlobeIcon className="h-5 w-5" />
-                          </IconButton>
+                          </FloatingToggle>
                         )}
                         {canSizeByViews && <SizeMetricToggle value={sizeMetric} onChange={changeSizeMetric} />}
                       </div>
