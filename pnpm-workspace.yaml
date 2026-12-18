@@ -4,7 +4,7 @@ packages:
 
 catalog:
   "@behindthemusictree/brand": 12.15.0
-  "@behindthemusictree/genre-tree-view": "12.1.0"
+  "@behindthemusictree/genre-tree-view": "13.0.0"
   "@behindthemusictree/ui": 0.30.1
 
 overrides:
