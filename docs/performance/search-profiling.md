@@ -39,7 +39,6 @@ pnpm build
 For a separate React diagnostic batch:
 
 ```bash
-pnpm kit:build
 pnpm exec next build --profile
 ```
 

@@ -8,31 +8,24 @@
     "url": "https://github.com/BehindTheMusicTree/app-kit.git"
   },
   "type": "module",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
     },
     "./popup": {
-      "types": "./dist/popup/index.d.ts",
-      "import": "./dist/popup/index.js",
-      "require": "./dist/popup/index.cjs"
+      "types": "./src/popup/index.ts",
+      "default": "./src/popup/index.ts"
     },
     "./auth": {
-      "types": "./dist/auth/index.d.ts",
-      "import": "./dist/auth/index.js",
-      "require": "./dist/auth/index.cjs"
+      "types": "./src/auth/index.ts",
+      "default": "./src/auth/index.ts"
     },
     "./genre-tree": {
-      "types": "./dist/genre-tree/index.d.ts",
-      "import": "./dist/genre-tree/index.js",
-      "require": "./dist/genre-tree/index.cjs"
+      "types": "./src/genre-tree/index.ts",
+      "default": "./src/genre-tree/index.ts"
     },
-    "./genre-tree/styles.css": "./dist/genre-tree/styles.css"
+    "./genre-tree/styles.css": "./src/genre-tree/styles.css"
   },
   "files": [
     "dist"
