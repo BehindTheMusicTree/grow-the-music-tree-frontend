@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, test } from "@playwright/test";
-import { replay, withPhoneTab } from "./phone";
+import { POST_TRACE_MS, replay, withPhoneTab } from "./phone";
 import { pinch } from "./recorded-pinch";
 
 interface TraceEvent {
@@ -13,14 +13,17 @@ interface TraceEvent {
 
 test("a recorded Android zoom-out paints without missing tiles", async () => {
   const info = test.info();
-  await withPhoneTab(pinch, "missing-tiles", async ({ serial, fingerprint, model, browser, page, cdp, state }) => {
-    await expect.poll(async () => Math.abs((await state()).scale - pinch.stage.scale)).toBeLessThan(0.005);
-    // Let the initial compositing and raster work settle before starting the capture.
-    await delay(1500);
-    const before = await state();
-    expect(Math.abs(before.width - pinch.wheel.width)).toBeLessThan(2);
-    expect(Math.abs(before.height - pinch.wheel.height)).toBeLessThan(2);
-    expect(Math.hypot(before.x - pinch.stage.x, before.y - pinch.stage.y)).toBeLessThan(12);
+  await withPhoneTab(pinch, "missing-tiles", async ({ serial, fingerprint, model, browser, page, cdp, state, phase, remainingMs }) => {
+    const before = await phase("readiness", async () => {
+      await expect.poll(async () => Math.abs((await state()).scale - pinch.stage.scale)).toBeLessThan(0.005);
+      // Let the initial compositing and raster work settle before starting the capture.
+      await delay(1500);
+      const settled = await state();
+      expect(Math.abs(settled.width - pinch.wheel.width)).toBeLessThan(2);
+      expect(Math.abs(settled.height - pinch.wheel.height)).toBeLessThan(2);
+      expect(Math.hypot(settled.x - pinch.stage.x, settled.y - pinch.stage.y)).toBeLessThan(12);
+      return settled;
+    }, 15_000);
 
     const events: TraceEvent[] = [];
     cdp.on("Tracing.dataCollected", ({ value }: { value: TraceEvent[] }) => {
@@ -29,17 +32,20 @@ test("a recorded Android zoom-out paints without missing tiles", async () => {
       }
     });
     const complete = new Promise<{ dataLossOccurred: boolean }>((resolve) => cdp.once("Tracing.tracingComplete", resolve));
-    await cdp.send("Tracing.start", { categories: "-*,benchmark,blink.user_timing", transferMode: "ReportEvents" });
-    let elapsed: number;
-    try {
-      await page.evaluate(() => performance.mark("replay:start"));
-      elapsed = await replay(cdp, pinch, { x: before.left - pinch.wheel.left, y: before.top - pinch.wheel.top });
-      await page.evaluate(() => performance.mark("replay:end"));
-    } finally {
-      await cdp.send("Tracing.end");
-    }
-    const { dataLossOccurred } = await complete;
-    const after = await state();
+    let elapsed = 0;
+    // Every CDP call of the capture sits inside the phase: a stalled connection then fails by name, and cleanup never awaits it.
+    const dataLossOccurred = await phase("trace", async () => {
+      await cdp.send("Tracing.start", { categories: "-*,benchmark,blink.user_timing", transferMode: "ReportEvents" });
+      try {
+        await page.evaluate(() => performance.mark("replay:start"));
+        elapsed = await replay(cdp, pinch, { x: before.left - pinch.wheel.left, y: before.top - pinch.wheel.top });
+        await page.evaluate(() => performance.mark("replay:end"));
+      } finally {
+        await cdp.send("Tracing.end");
+      }
+      return (await complete).dataLossOccurred;
+    }, remainingMs());
+    const after = await phase("after", () => state(), POST_TRACE_MS);
     const start = events.find((event) => event.name === "replay:start");
     const end = events.find((event) => event.name === "replay:end");
     if (!start || !end || start.pid !== end.pid || start.ts >= end.ts) throw new Error("Missing or inconsistent renderer trace markers");
