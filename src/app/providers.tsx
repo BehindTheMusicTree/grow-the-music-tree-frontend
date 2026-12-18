@@ -21,8 +21,7 @@ interface ProvidersProps {
   children: NonNullable<ReactNode>;
 }
 
-// grow only plays tracks from the reference (community) tree; the "me"-scope playback paths
-// (My Library, My Genre Playlists) are being removed from grow in favor of hear-the-music-tree.
+// grow only plays tracks from the reference (community) tree.
 const PLAYER_SCOPE = "reference" satisfies Scope;
 
 function useLoadTrack(getBackendBaseUrl: () => string): (trackId: string) => Promise<PlayerTrack> {

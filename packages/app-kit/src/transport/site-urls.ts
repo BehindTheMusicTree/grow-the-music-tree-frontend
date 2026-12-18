@@ -6,7 +6,7 @@
  */
 
 export interface BuildSubdomainBaseUrlParams {
-  /** e.g. `HTMT_API_SUBDOMAIN` / `GTMT_API_SUBDOMAIN` from `@behindthemusictree/brand`. */
+  /** e.g. `GTMT_API_SUBDOMAIN` from `@behindthemusictree/brand`. */
   subdomain: string;
   /** e.g. `ORG_DOMAIN` from `@behindthemusictree/brand`. */
   orgDomain: string;

@@ -37,7 +37,6 @@ const NEXT_ITEMS = [
   "Link songs that have no genre yet to the right branch of the tree",
   "See your own library, from Spotify or Google, on the map",
   "Help shape how genres are organized, together with the community",
-  "HearTheMusicTree, a cloud audio manager for collectors and DJs",
 ];
 
 const EXTERNAL_LINK_CLASS = "font-medium text-gray-900 underline-offset-2 hover:underline";

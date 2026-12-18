@@ -34,8 +34,7 @@ instead of hardcoding path strings.
 `/me-genre-tree`, `/me-uploaded-library`, `/spotify-library`, `/genre-playlists` and the
 `AuthCallbackHandler`/`SessionProvider`-driven Google/Spotify login flow that served them were
 removed in v2.4.0 (see `CHANGELOG.md`) — `grow-the-music-tree-api` is single-tenant with no
-per-user account model, so per-user auth was never going to be built against it; personal-library
-features live in `hear-the-music-tree-frontend` instead. `docs/pages/account.md`,
+per-user account model, so per-user auth was never going to be built against it. `docs/pages/account.md`,
 `spotify-library.md`, `my-genre-tree.md`, and `spotify-auth-callback.md` under `docs/pages/`
 describe this removed feature and are stale.
 
