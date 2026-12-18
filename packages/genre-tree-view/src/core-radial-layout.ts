@@ -53,13 +53,14 @@ export function computeCoreRadialLayout(
   coreRootCircleRadius: number,
   depthSpacing: number,
   dotRadius: number = NODE_LAYOUT_SLOT_RADIUS,
+  firstStepOutward = true,
 ): D3Node {
   return layoutWedge(
     d3Lib,
     hierarchy,
     wedgeCenterAngleDegrees,
     wedgeSpanDegrees,
-    coreRadiusOfDepth(coreRootCircleRadius, depthSpacing),
+    coreRadiusOfDepth(coreRootCircleRadius, depthSpacing, firstStepOutward),
     "between-children",
     dotRadius,
     true,
@@ -75,9 +76,10 @@ export function calculateCoreSubtreeRadialExtent(
   hierarchy: D3Node,
   depthSpacing: number,
   coreRootCircleRadius = 0,
+  firstStepOutward = true,
 ): number {
   return (
-    getRadialDepthRadius(hierarchy.height + 1, coreRootCircleRadius, depthSpacing) +
+    getRadialDepthRadius(hierarchy.height + (firstStepOutward ? 1 : 0), coreRootCircleRadius, depthSpacing) +
     MAX_NODE_WIDTH / 2 +
     CORE_SUBTREE_OUTER_MARGIN
   );

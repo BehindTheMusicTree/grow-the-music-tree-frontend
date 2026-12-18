@@ -177,9 +177,11 @@ export function popRadiusOfDepth(coreRootCircleRadius: number, depthSpacing: num
     getRadialDepthRadius(-(POP_HIERARCHY_ROOT_ABSOLUTE_DEPTH + depth), coreRootCircleRadius, depthSpacing);
 }
 
-/** Radius of a core hierarchy's node at `depth`, fanning outward from the ring roots' circle. */
-export function coreRadiusOfDepth(coreRootCircleRadius: number, depthSpacing: number) {
-  return (depth: number) => getRadialDepthRadius(depth + 1, coreRootCircleRadius, depthSpacing);
+/** Radius of a core hierarchy's node at `depth`, fanning outward from the ring roots' circle. Pass
+ * `firstStepOutward: false` when the hierarchy's top nodes sit on that circle themselves (World Music). */
+export function coreRadiusOfDepth(coreRootCircleRadius: number, depthSpacing: number, firstStepOutward = true) {
+  const firstStep = firstStepOutward ? 1 : 0;
+  return (depth: number) => getRadialDepthRadius(depth + firstStep, coreRootCircleRadius, depthSpacing);
 }
 
 /** A top-most underground-scene node: `scene: "underground"` with no underground ancestor. Its subtree

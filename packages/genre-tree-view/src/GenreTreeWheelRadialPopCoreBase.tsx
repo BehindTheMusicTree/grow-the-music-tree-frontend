@@ -114,6 +114,9 @@ export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes" | "rootColor"
    * fires `onRootSelect`, but the ring does not rotate, and its chip stays on its sector's bisector.
    * Ignored when it isn't one of the ring's roots. */
   bottomRootId?: string;
+  /** Id of a ring root (World Music) that is not drawn: no chip, no label, no link. Its direct children
+   * sit on the ring, as the top of their core branches. Ignored when it isn't one of the ring's roots. */
+  hiddenRootId?: string;
 } & PopCoreFocusProps;
 
 // The wheel always lands the just-clicked root on the right (matches WheelRadialCore's own
@@ -186,6 +189,7 @@ export function WheelRadialPopCoreCore({
   busy,
   allowWheelRotation = true,
   bottomRootId,
+  hiddenRootId,
   selectedNodeId,
   focusNodeId: requestedFocusNodeId = null,
   onFocusChange,
@@ -441,6 +445,12 @@ export function WheelRadialPopCoreCore({
     [groups, splitByRootId],
   );
 
+  const hiddenRootIdResolved = useMemo(
+    () =>
+      hiddenRootId !== undefined && groups.some((group) => group.root.id === hiddenRootId) ? hiddenRootId : undefined,
+    [groups, hiddenRootId],
+  );
+
   // How far past the ring roots' own circle the tallest developed root's pop wedge reaches —
   // computed as a delta (base radius 0) since the actual base (coreRootCircleRadius) isn't known
   // yet; folded into coreRootCircleRadius below, then re-applied at the real base for rendering.
@@ -477,16 +487,21 @@ export function WheelRadialPopCoreCore({
   // without being clipped.
   const maxCoreExtentDelta = useMemo(() => {
     let extent = 0;
-    branchHierarchiesByRootId.forEach(({ core }) => {
+    branchHierarchiesByRootId.forEach(({ core }, rootId) => {
       core.forEach((hierarchy) => {
         extent = Math.max(
           extent,
-          calculateCoreSubtreeRadialExtent(hierarchy, POP_TREE_DEPTH_RADIAL_SPACING, 0),
+          calculateCoreSubtreeRadialExtent(
+            hierarchy,
+            POP_TREE_DEPTH_RADIAL_SPACING,
+            0,
+            rootId !== hiddenRootIdResolved,
+          ),
         );
       });
     });
     return extent;
-  }, [branchHierarchiesByRootId]);
+  }, [branchHierarchiesByRootId, hiddenRootIdResolved]);
 
   // Pins coreRootCircleRadius so the deepest node of the deepest developed pop branch (which
   // climbs inward from coreRootCircleRadius by a fixed depthSpacing per depth step — see
@@ -522,7 +537,7 @@ export function WheelRadialPopCoreCore({
                 measureWedge(
                   d3,
                   hierarchy,
-                  coreRadiusOfDepth(radius, POP_TREE_DEPTH_RADIAL_SPACING),
+                  coreRadiusOfDepth(radius, POP_TREE_DEPTH_RADIAL_SPACING, group.root.id !== hiddenRootIdResolved),
                   dotRadius,
                   true,
                 ),
@@ -532,7 +547,7 @@ export function WheelRadialPopCoreCore({
           ];
         }),
       ),
-    [groups, branchHierarchiesByRootId, wheelItemCountRange.maxDotRadius],
+    [groups, branchHierarchiesByRootId, wheelItemCountRange.maxDotRadius, hiddenRootIdResolved],
   );
 
   // The visual outer circle's radius (--gtv-wheel-radius) and, equally, where every ring root's
@@ -698,6 +713,8 @@ export function WheelRadialPopCoreCore({
             coreRootCircleRadius,
             POP_TREE_DEPTH_RADIAL_SPACING,
             wheelItemCountRange.maxDotRadius ?? NODE_LAYOUT_SLOT_RADIUS,
+            // World Music's direct children sit on the ring; its chip is inside it.
+            rootId !== hiddenRootIdResolved,
           ),
           angle,
           span,
@@ -705,7 +722,7 @@ export function WheelRadialPopCoreCore({
       );
     });
     return map;
-  }, [coreHierarchyByRootId, coreRootCircleRadius, wheelItemCountRange.maxDotRadius]);
+  }, [coreHierarchyByRootId, coreRootCircleRadius, wheelItemCountRange.maxDotRadius, hiddenRootIdResolved]);
 
   // A root with a single core branch whose top node sits on an underground-zone boundary puts its
   // chip there instead of the sector's center, always reaching the boundary (clamped only by its
@@ -743,7 +760,6 @@ export function WheelRadialPopCoreCore({
     rootAngleByRootId,
     coreLayoutsByRootId,
     rootRadiusById,
-    wheelItemCountRange,
     coreRootCircleRadius,
     wedgeSpanForRoot,
     bottomRootId,
@@ -792,10 +808,11 @@ export function WheelRadialPopCoreCore({
       .attr("transform", `translate(${svgCanvasRadius}, ${svgCanvasRadius})`);
 
     popHierarchyByRootId.forEach((branches, rootId) => {
-      const rootLinkOrigin = getRadialPointOnCircle(
-        rootChipAngleByRootId.get(rootId) ?? 0,
-        coreRootCircleRadius,
-      );
+      // A hidden root draws no link: its direct children are the top of their branches.
+      const rootLinkOrigin =
+        rootId === hiddenRootIdResolved
+          ? undefined
+          : getRadialPointOnCircle(rootChipAngleByRootId.get(rootId) ?? 0, coreRootCircleRadius);
 
       const sectorGroup = originGroup
         .append("g")
@@ -873,10 +890,11 @@ export function WheelRadialPopCoreCore({
     });
 
     coreHierarchyByRootId.forEach((branches, rootId) => {
-      const rootLinkOrigin = getRadialPointOnCircle(
-        rootChipAngleByRootId.get(rootId) ?? 0,
-        coreRootCircleRadius,
-      );
+      // A hidden root draws no link: its direct children are the top of their branches.
+      const rootLinkOrigin =
+        rootId === hiddenRootIdResolved
+          ? undefined
+          : getRadialPointOnCircle(rootChipAngleByRootId.get(rootId) ?? 0, coreRootCircleRadius);
 
       const sectorGroup = originGroup
         .append("g")
@@ -1039,9 +1057,12 @@ export function WheelRadialPopCoreCore({
         alwaysShown: true,
         muted: centerNode.muted,
       },
-      ...groups.map((group) => {
+      ...groups.filter((group) => group.root.id !== hiddenRootIdResolved).map((group) => {
         const itemCount = rootItemCountById.get(group.root.id)!;
-        const { x, y } = getRadialPointOnCircle(rootChipAngleByRootId.get(group.root.id) ?? 0, coreRootCircleRadius);
+        const { x, y } = getRadialPointOnCircle(
+          rootChipAngleByRootId.get(group.root.id) ?? 0,
+          coreRootCircleRadius,
+        );
         return {
           id: group.root.id,
           name: group.root.name,
@@ -1080,6 +1101,7 @@ export function WheelRadialPopCoreCore({
     groups,
     rootItemCountById,
     rootRadiusById,
+    hiddenRootIdResolved,
     index,
     popHierarchyByRootId,
     coreHierarchyByRootId,
@@ -1417,6 +1439,7 @@ export function WheelRadialPopCoreCore({
 
           <div className="gtv-wheel">
             {groups.map((group, groupIndex) => {
+              if (group.root.id === hiddenRootIdResolved) return null;
               const slot = layout[groupIndex];
               const root = index.byId.get(group.root.id)!;
               const angle =

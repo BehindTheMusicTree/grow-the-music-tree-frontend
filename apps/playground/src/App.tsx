@@ -573,6 +573,11 @@ export function App({ fixture, initialPopCoreNodes }: { fixture: PlaygroundFixtu
   const [nodes, setNodes] = useState<GenreTreeNode[]>(initialNodes);
   const [wheelNodes, setWheelNodes] = useState<GenreTreeNode[]>(largeWheelNodes);
   const [popCoreNodes, setPopCoreNodes] = useState<GenreTreeNode[]>(initialPopCoreNodes);
+  // The regional export's World Music root (Wikidata Q205049): hidden and anchored at the bottom, absent from older fixtures.
+  const popCoreWorldRootId = useMemo(
+    () => initialPopCoreNodes.find((node) => !node.parentId && node.genreId === "Q205049")?.id,
+    [initialPopCoreNodes],
+  );
   const [popCoreSelectedNodeId, setPopCoreSelectedNodeId] = useState<string | null>(
     () => new URLSearchParams(window.location.search).get("genre"),
   );
@@ -833,6 +838,8 @@ export function App({ fixture, initialPopCoreNodes }: { fixture: PlaygroundFixtu
             nodes={metricPopCoreNodes}
             {...popCoreCallbacks}
             allowWheelRotation={allowWheelRotation}
+            hiddenRootId={popCoreWorldRootId}
+            bottomRootId={popCoreWorldRootId}
             onRootSelect={(rootId) => appendLog(`wheel-radial-pop-core selected root ${rootId}`)}
             selectedNodeId={popCoreSelectedNodeId}
             onSelectedNodeChange={(node) => {

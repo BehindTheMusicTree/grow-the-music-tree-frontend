@@ -1107,6 +1107,49 @@ describe("GenreTreeWheelRadialPopCore", () => {
 
   });
 
+  describe("hiddenRootId", () => {
+    const WORLD_NODES: GenreTreeNode[] = [
+      CENTER_NODE,
+      { id: "root-w", parentId: null, name: "World", itemCount: 4 },
+      { id: "w-a", parentId: "root-w", name: "Celtic", itemCount: 2 },
+      { id: "w-a-child", parentId: "w-a", name: "Irish", itemCount: 1 },
+      { id: "w-b", parentId: "root-w", name: "Andean", itemCount: 1 },
+      { id: "root-b", parentId: null, name: "Electronic", itemCount: 3 },
+      { id: "b-child", parentId: "root-b", name: "Techno", itemCount: 1 },
+    ];
+    const wheelStyle = (container: HTMLElement, name: string) => {
+      const wheel = container.querySelector(".gtv-wheel-container") as HTMLElement;
+      return parseFloat(wheel.style.getPropertyValue(name));
+    };
+
+    it("draws no chip and no label for the hidden root, and keeps the other roots", () => {
+      const { container } = render(<GenreTreeWheelRadialPopCore nodes={WORLD_NODES} hiddenRootId="root-w" />);
+      expect(container.querySelector("#group-root-w")).toBeNull();
+      expect(chipFor(container, "Electronic")).toBeTruthy();
+      const labels = Array.from(container.querySelectorAll("g.gtv-root-label")).map(
+        (el) => d3.select<Element, { name: string }>(el).datum().name,
+      );
+      expect(labels).not.toContain("World");
+      expect(labels).toContain("Electronic");
+    });
+
+    it("places the direct children of the hidden root on the ring, and their children one step out", () => {
+      const { container } = render(<GenreTreeWheelRadialPopCore nodes={WORLD_NODES} hiddenRootId="root-w" />);
+      const ring = wheelStyle(container, "--gtv-wheel-radius");
+      expect(Math.hypot(...nodeCoords(container, "w-a"))).toBeCloseTo(ring, 1);
+      expect(Math.hypot(...nodeCoords(container, "w-b"))).toBeCloseTo(ring, 1);
+      expect(Math.hypot(...nodeCoords(container, "w-a-child"))).toBeCloseTo(ring + POP_TREE_DEPTH_RADIAL_SPACING, 1);
+    });
+
+    it("keeps every root drawn without the prop or with an id that is not a ring root", () => {
+      const plain = render(<GenreTreeWheelRadialPopCore nodes={WORLD_NODES} />).container;
+      expect(plain.querySelector("#group-root-w")).not.toBeNull();
+      cleanup();
+      const unknown = render(<GenreTreeWheelRadialPopCore nodes={WORLD_NODES} hiddenRootId="missing" />).container;
+      expect(unknown.querySelector("#group-root-w")).not.toBeNull();
+    });
+  });
+
   describe("bottomRootId", () => {
     const normalized = (deg: number) => ((deg % 360) + 360) % 360;
     const chipAngleOf = (container: HTMLElement, name: string) =>
