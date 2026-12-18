@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -68,5 +68,15 @@ describe("kit version identity", () => {
   it("fails when the kit is not a dependency", async () => {
     await writeFile(path.join(repository, "package.json"), JSON.stringify({ dependencies: {} }));
     await expect(kitVersion(repository, "app-kit")).rejects.toThrow("not a dependency");
+  });
+});
+
+describe("kit version metadata in this repository", () => {
+  const root = path.resolve(import.meta.dirname, "..");
+
+  it.each(["app-kit", "app-kit-ui"])("reads the workspace version of %s", async (name) => {
+    const manifest = JSON.parse(await readFile(path.join(root, "packages", name, "package.json"), "utf8"));
+    expect(manifest.version).toMatch(/\S/);
+    expect(await kitVersion(root, name)).toBe(manifest.version);
   });
 });
