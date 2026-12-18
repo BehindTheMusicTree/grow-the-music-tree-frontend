@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { z } from "zod";
 import { keepPreviousData } from "@tanstack/react-query";
-import { Pagination } from "@behindthemusictree/ui";
+import { Pagination, Skeleton } from "@behindthemusictree/ui";
 import { PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
 import GenrePicker from "@components/features/curation/GenrePicker";
 import { useAssignSongGenre } from "@hooks/curation/useAssignSongGenre";
@@ -61,7 +61,7 @@ export default function ToRefineList() {
     context: "ToRefineList",
   });
 
-  if (isPending) return <div className="h-14 animate-pulse rounded bg-gray-200" aria-busy="true" />;
+  if (isPending) return <Skeleton className="h-14" aria-busy="true" />;
   if (isError) return <p className="text-red-600">Impossible de charger les chansons.</p>;
   if (data.results.length === 0) return <p>Rien à affiner</p>;
 

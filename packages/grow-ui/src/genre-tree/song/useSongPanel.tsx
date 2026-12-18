@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@behindthemusictree/ui";
+import { EntityPanelSkeleton } from "../EntityPanelSkeleton";
 import {
   useSong,
   type CriteriaMinimum,
@@ -60,12 +60,7 @@ export function useSongPanel({
         ...panel,
         title: "Song",
         content: (
-          <div aria-busy="true" className="flex flex-col gap-2.5">
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-4 w-24" />
-          </div>
+          <EntityPanelSkeleton />
         ),
       };
     case "not-found":
