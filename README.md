@@ -150,14 +150,14 @@ pnpm install --frozen-lockfile
 
 | Command                 | Description                      |
 | ----------------------- | -------------------------------- |
-| `npm run dev`           | Start local development server   |
-| `npm run build`         | Build for production             |
-| `npm run start`         | Start production server (Node)   |
-| `npm run lint`          | Run ESLint                       |
-| `npm run test`          | Run unit tests                   |
-| `npm run test:watch`    | Run tests in watch mode          |
-| `npm run test:ui`       | Run tests with UI                |
-| `npm run test:coverage` | Run tests with coverage          |
+| `pnpm dev`           | Start local development server   |
+| `pnpm build`         | Build for production             |
+| `pnpm start`         | Start production server (Node)   |
+| `pnpm lint`          | Run ESLint                       |
+| `pnpm test`          | Run unit tests                   |
+| `pnpm test:watch`    | Run tests in watch mode          |
+| `pnpm test:ui`       | Run tests with UI                |
+| `pnpm test:coverage` | Run tests with coverage          |
 
 ## Docker
 
@@ -199,8 +199,8 @@ The CI pipeline includes:
 ### Build and serve
 
 ```bash
-npm run build
-npm run start
+pnpm build
+pnpm start
 ```
 
 Build output: `.next/`. The app is served by the Next.js Node server (`output: "standalone"` in production, via the Dockerfile's `runner` stage).
@@ -213,10 +213,9 @@ Build output: `.next/`. The app is served by the Next.js Node server (`output: "
 - **Clear local cache:**
   ```bash
   rm -rf .next node_modules
-  npm install --legacy-peer-deps
+  pnpm install --frozen-lockfile
   ```
-- **Ensure Node.js version compatibility:** Requires Node.js >= 18
-- **Peer dependency issues:** Use `--legacy-peer-deps` flag
+- **Ensure Node.js version compatibility:** Requires Node.js 26 (`engines: >=26 <27`)
 
 ## Documentation
 
