@@ -1183,7 +1183,7 @@ describe("GenreTreeView", () => {
           const graph = within(screen.getByRole("list", { name: "Genre ancestry" }));
           expect(graph.getByText("Bebop")).toHaveAccessibleDescription("Parents: Jazz");
           const jazz = graph.getByRole("button", { name: "Jazz" });
-          expect(jazz).toHaveStyle({ background: "#336699", color: "#ffffff" });
+          expect(jazz).toHaveStyle({ "background-color": "#336699", color: "#ffffff" });
           fireEvent.click(jazz);
           expect(onSelectedGenreUuidChange).toHaveBeenLastCalledWith(makeGenreUuid("c1"));
         } else {
