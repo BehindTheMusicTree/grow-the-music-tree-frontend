@@ -322,7 +322,7 @@ importers:
     devDependencies:
       '@behindthemusictree/grow-core':
         specifier: workspace:^
-        version: link:../app-kit
+        version: link:../grow-core
       '@behindthemusictree/ui':
         specifier: 'catalog:'
         version: 0.30.1(@behindthemusictree/brand@12.16.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)

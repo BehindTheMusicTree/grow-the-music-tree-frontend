@@ -78,7 +78,7 @@ See [docs/frontend-auth.md](docs/frontend-auth.md).
   hooks/keys for the genre tree and library live in grow-core (`libraryEndpoints`,
   `libraryQueryKeys`) and are parameterized per-page with the right scope/backend base URL — see
   `useLoadTrack` in `providers.tsx` for the pattern.
-- **App-kit-owned client state**: player state (`PlayerProvider`/`usePlayer`), popups
+- **Grow-core-owned client state**: player state (`PlayerProvider`/`usePlayer`), popups
   (`PopupProvider`/`usePopup`), track-list sidebar visibility (`TrackListSidebarVisibilityProvider`)
   — all from `@behindthemusictree/grow-core`, composed in `providers.tsx`. This app supplies the
   `loadTrack` callback and the list/detail endpoints; grow-core owns the state shape.

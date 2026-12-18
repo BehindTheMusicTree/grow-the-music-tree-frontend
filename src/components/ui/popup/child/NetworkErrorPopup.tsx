@@ -1,11 +1,11 @@
 "use client";
 
 import { ComponentProps } from "react";
-import { NetworkErrorPopup as AppKitNetworkErrorPopup } from "@behindthemusictree/grow-ui/popup";
+import { NetworkErrorPopup as GrowUiNetworkErrorPopup } from "@behindthemusictree/grow-ui/popup";
 import { BANNER_HEIGHT } from "@lib/constants/layout";
 
-type NetworkErrorPopupProps = Omit<ComponentProps<typeof AppKitNetworkErrorPopup>, "topOffset">;
+type NetworkErrorPopupProps = Omit<ComponentProps<typeof GrowUiNetworkErrorPopup>, "topOffset">;
 
 export default function NetworkErrorPopup(props: NetworkErrorPopupProps) {
-  return <AppKitNetworkErrorPopup {...props} topOffset={BANNER_HEIGHT} />;
+  return <GrowUiNetworkErrorPopup {...props} topOffset={BANNER_HEIGHT} />;
 }
