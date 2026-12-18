@@ -421,7 +421,6 @@ describe("RegionMapView", () => {
 
     await flushNavigation();
     expect(url(pushState.mock.calls[0]).searchParams.get("region")).toBe("Q142");
-    expect(url(pushState.mock.calls[0]).searchParams.get("path")).toBeNull();
   });
 
   it("frames a region selected through the URL, such as browser back", () => {
@@ -584,15 +583,6 @@ describe("RegionMapView", () => {
     await flushNavigation();
     expect(url(pushState.mock.calls[1]).searchParams.get("region")).toBeNull();
     expect(lastProps.focus).toMatchObject({ ids: [] });
-  });
-
-  it("frames an old ?path= link on its deepest known level, then drops it with replace", async () => {
-    setSearch("path=Q142/nope");
-    render(<RegionMapView />);
-
-    expect(lastProps.focus).toEqual({ ids: ["Q142"], seq: 0 });
-    await flushNavigation();
-    expect(url(replaceState.mock.calls.at(-1)!).searchParams.get("path")).toBeNull();
   });
 
   it("drops an unknown region with replace", async () => {

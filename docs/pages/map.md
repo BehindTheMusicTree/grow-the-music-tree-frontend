@@ -4,7 +4,7 @@ The URL is the source of truth for both views. Two rules:
 
 - **Entity params** (`genre`, `artist`, `song`) travel between the tree `/` and the map `/map`
   (`viewSwitchHref` in `src/lib/searchHrefs.ts`).
-- **View-state params** (`at`, `region`, `view`, `zoom`, `size`, `about`, legacy `path`) never leave their page.
+- **View-state params** (`at`, `region`, `view`, `zoom`, `size`, `about`) never leave their page.
   `updateUrlQuery` takes the writer's rendered pathname and drops a write whose page has been left, so a late
   camera or viewport report cannot land on the other view.
 
@@ -32,7 +32,6 @@ Written by `useRegionMapUrlState`.
 | `song` | Song UUID, opens the entity panel | yes | push | `genre`, `artist` | yes |
 | `region` | Wikidata ID of the selected region | no | push | `artist`, `song` | no |
 | `at` | Camera `lng,lat,zoom` | no | replace | nothing | no |
-| `path` | Legacy drill path, read only to frame old links, then removed | no | replace | nothing | no |
 
 Panel precedence when several are present: genre, then song or artist, then region. The tab title follows the displayed
 panel, so with a genre open it is not named after a hidden artist or song.
