@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.0.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v12.1.0...v13.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove the outline, wheel and stacked genre tree views ([#531](https://github.com/BehindTheMusicTree/genre-tree-view/issues/531))
+
+### Features
+
+* remove the outline, wheel and stacked genre tree views ([#531](https://github.com/BehindTheMusicTree/genre-tree-view/issues/531)) ([02d141a](https://github.com/BehindTheMusicTree/genre-tree-view/commit/02d141a82affb14ba175ac7be61ba0dad569b829))
+
 ## [12.1.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v12.0.1...v12.1.0) (2026-12-16)
 
 
