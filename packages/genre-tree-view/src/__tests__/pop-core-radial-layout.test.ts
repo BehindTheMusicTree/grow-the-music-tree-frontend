@@ -1,5 +1,5 @@
 import { mountRadialScreenLabels } from "../radial-screen-labels";
-import type { PanZoomViewListener } from "../use-pan-zoom";
+import type { PanZoomView, PanZoomViewListener } from "../use-pan-zoom";
 import { placeLabels } from "@behindthemusictree/ui";
 import * as d3 from "d3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,10 +66,10 @@ const noopCallbacks: RenderPopSubtreeCallbacks = {
 /** The collision pass's placement of every label, keyed by its owner's id. The paint runs for hidden
  * labels too, so this reads what the overlay would mount without any label text in the DOM. */
 function labelPlacements(origin: d3.Selection<SVGGElement, unknown, null, undefined>, range: ReturnType<typeof getItemCountRange>, zoom: number) {
-  const placed = new Map<string, { hidden: boolean; anchor: string; fontSize: number; x: number; y: number }>();
-  hideCollidingLabels(d3, origin, range, zoom, (owner, dx, dy, anchor, fontSize, hidden) => {
+  const placed = new Map<string, { hidden: boolean; anchor: string; fontSize: number; x: number; y: number; box: { x0: number; x1: number; y0: number; y1: number } }>();
+  hideCollidingLabels(d3, origin, range, zoom, (owner, dx, dy, anchor, fontSize, hidden, box) => {
     const datum = d3.select(owner).datum() as { id?: string; data?: { id: string }; x: number; y: number };
-    placed.set(datum.id ?? datum.data!.id, { hidden, anchor, fontSize, x: datum.x + dx, y: datum.y + dy });
+    placed.set(datum.id ?? datum.data!.id, { hidden, anchor, fontSize, x: datum.x + dx, y: datum.y + dy, box });
   });
   return placed;
 }
@@ -1153,6 +1153,12 @@ describe("computePopRadialLayout stretch cap", () => {
   });
 });
 
+// Wraps the real collision pass so a test can count its reruns without changing its result.
+vi.mock("../pop-core-radial-layout", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../pop-core-radial-layout")>();
+  return { ...actual, hideCollidingLabels: vi.fn(actual.hideCollidingLabels) };
+});
+
 describe("mountRadialScreenLabels", () => {
   const siblings: GenreTreeNode[] = [
     { id: "reggae", parentId: null, name: "Reggae", itemCount: 1 },
@@ -1279,6 +1285,181 @@ describe("mountRadialScreenLabels", () => {
     text.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     expect(onClick).toHaveBeenCalledOnce();
     expect(onDoubleClick).toHaveBeenCalledOnce();
+  });
+
+  /** Mounts the overlay in a 400x800 CSS px viewport and drives the view through the captured subscription. */
+  function mountViewport(origin: d3.Selection<SVGGElement, unknown, null, undefined>, range: ReturnType<typeof getItemCountRange>) {
+    const viewport = document.createElement("div");
+    const resize = (width: number, height: number) => {
+      Object.defineProperty(viewport, "clientWidth", { configurable: true, value: width });
+      Object.defineProperty(viewport, "clientHeight", { configurable: true, value: height });
+    };
+    resize(400, 800);
+    const overlay = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    viewport.appendChild(overlay);
+    document.body.appendChild(viewport);
+    let listener!: PanZoomViewListener;
+    mountRadialScreenLabels(origin, overlay, range, (next) => {
+      listener = next;
+      return vi.fn();
+    });
+    listener({ x: 0, y: 0, k: 1 }, true);
+    return {
+      overlay,
+      resize,
+      move: (view: PanZoomView, settled = false) => listener(view, settled),
+      textOf: (id: string) => overlay.querySelector(`g[data-gtv-node-id="${id}"] text`),
+    };
+  }
+
+  /** A visible label whose box lies outside the window a 400x800 viewport at the origin mounts: 256 CSS px
+   * of overscan past each edge, so x beyond 200 + 256 or y beyond 400 + 256 at zoom 1. */
+  /** The worst-case glyph overrun the overlay windows text by (0.4 em per glyph), per side. */
+  function textPad(id: string, fontSize: number): number {
+    return (siblings.find((node) => node.id === id)?.name.length ?? 0) * fontSize * 0.4;
+  }
+  
+  function farVisibleLabel(placed: ReturnType<typeof labelPlacements>) {
+    return [...placed].find(([, label]) => !label.hidden
+      && (label.box.x1 < -456 || label.box.x0 > 456 || label.box.y1 < -656 || label.box.y0 > 656))!;
+  }
+
+  it("holds no text for a visible label beyond the viewport window, and mounts it once a pan brings it in", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { move, textOf } = mountViewport(origin, range);
+    const [farId, far] = farVisibleLabel(labelPlacements(origin, range, 1));
+    expect(textOf(farId)).toBeNull();
+
+    move({ x: -far.x, y: -far.y, k: 1 });
+    expect(textOf(farId)).not.toBeNull();
+  });
+
+  it("mounts a label whose glyphs reach into the window even when its collision box lies just beyond it", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { move, textOf } = mountViewport(origin, range);
+    // Window edge at x = box.x0 - pad/2: the box is beyond it, but its text reaches back inside by pad.
+    const [id, label] = [...labelPlacements(origin, range, 1)].find(([nodeId, placed]) => {
+      const pad = textPad(nodeId, placed.fontSize);
+      return !placed.hidden && pad > 2 && placed.box.x0 > 0 && placed.box.y0 > -600 && placed.box.y1 < 600;
+    })!;
+    const pad = textPad(id, label.fontSize);
+    move({ x: 456 - (label.box.x0 - pad / 2), y: 0, k: 1 });
+    expect(textOf(id)).not.toBeNull();
+  });
+
+  it("keeps the text of interior labels across small pans, without remounting it", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { move, textOf } = mountViewport(origin, range);
+    const [interiorId] = [...labelPlacements(origin, range, 1)]
+      .filter(([, label]) => !label.hidden)
+      .sort(([, a], [, b]) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
+    const before = textOf(interiorId);
+    expect(before).not.toBeNull();
+
+    move({ x: 30, y: -40, k: 1 });
+    expect(textOf(interiorId)).toBe(before);
+  });
+
+  it("reuses the window on pure pans and does not rerun collisions", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { move } = mountViewport(origin, range);
+    vi.mocked(hideCollidingLabels).mockClear();
+
+    move({ x: 30, y: -40, k: 1 });
+    move({ x: -900, y: 0, k: 1 }, true);
+    expect(hideCollidingLabels).not.toHaveBeenCalled();
+  });
+
+  it("mounts a hovered hidden label", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { textOf } = mountViewport(origin, range);
+    const hiddenId = [...labelPlacements(origin, range, 1)].find(([, label]) => label.hidden)![0];
+    expect(textOf(hiddenId)).toBeNull();
+
+    origin.select<SVGGElement>(`#group-${hiddenId}`).node()!.dispatchEvent(new MouseEvent("mouseenter"));
+    expect(textOf(hiddenId)).not.toBeNull();
+  });
+
+  it("refreshes the window on zoom", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { move, textOf } = mountViewport(origin, range);
+    const [farId] = farVisibleLabel(labelPlacements(origin, range, 1));
+    expect(textOf(farId)).toBeNull();
+
+    move({ x: 0, y: 0, k: 0.5 }, true);
+    const visibleAtHalf = !labelPlacements(origin, range, 0.5).get(farId)!.hidden;
+    expect(visibleAtHalf).toBe(true);
+    expect(textOf(farId)).not.toBeNull();
+  });
+
+  it("refreshes the window when the viewport grows", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { move, resize, textOf } = mountViewport(origin, range);
+    const [farId] = farVisibleLabel(labelPlacements(origin, range, 1));
+    expect(textOf(farId)).toBeNull();
+
+    resize(1600, 2000);
+    move({ x: 0, y: 0, k: 1 }, true);
+    expect(textOf(farId)).not.toBeNull();
+  });
+
+  it("mounts a hovered visible label beyond the window until the pointer leaves", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { textOf } = mountViewport(origin, range);
+    const [farId] = farVisibleLabel(labelPlacements(origin, range, 1));
+    expect(textOf(farId)).toBeNull();
+
+    const owner = origin.select<SVGGElement>(`#group-${farId}`).node()!;
+    owner.dispatchEvent(new MouseEvent("mouseenter"));
+    expect(textOf(farId)).not.toBeNull();
+    owner.dispatchEvent(new MouseEvent("mouseleave"));
+    vi.advanceTimersByTime(150);
+    expect(textOf(farId)).toBeNull();
+  });
+
+  it("replaces the window during a live zoom-in whose projected window outgrows twice the viewport", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { move, textOf } = mountViewport(origin, range);
+    // Every visible label whose text reach is inside the zoom-1 window but outside the zoom-N window must lose
+    // its text, although the view stays inside the mounted window.
+    const placed = [...labelPlacements(origin, range, 1)];
+    const reachOf = ([nodeId, label]: (typeof placed)[number]) => {
+      const pad = textPad(nodeId, label.fontSize);
+      return { x0: label.box.x0 - pad, x1: label.box.x1 + pad, y0: label.box.y0, y1: label.box.y1 };
+    };
+    const strandedAt = (zoom: number) => placed.filter((entry) => {
+      const reach = reachOf(entry);
+      const insideAtOne = reach.x0 > -456 && reach.x1 < 456 && reach.y0 > -656 && reach.y1 < 656;
+      const outside = reach.x1 < -256 / zoom - 200 || reach.x0 > (400 + 256) / zoom - 200
+        || reach.y1 < -256 / zoom - 400 || reach.y0 > (800 + 256) / zoom - 400;
+      return !entry[1].hidden && insideAtOne && outside;
+    });
+    const zoom = [2.5, 3, 4, 6, 8].find((candidate) => strandedAt(candidate).length > 0);
+    expect(zoom, "a zoom above 2 strands a label, so the projected-size trigger is exercised").toBeDefined();
+    const leaves = strandedAt(zoom!);
+    expect(leaves.length).toBeGreaterThan(0);
+    for (const [id] of leaves) expect(textOf(id)).not.toBeNull();
+
+    move({ x: 0, y: 0, k: zoom! });
+    for (const [id] of leaves) expect(textOf(id)).toBeNull();
   });
 });
 

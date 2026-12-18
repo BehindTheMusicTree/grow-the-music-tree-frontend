@@ -922,6 +922,10 @@ export function nodeLabelPlacementItem({
   return muted ? { id, labels, priority: rank, tier: MUTED_LABEL_TIER } : { id, labels, dot, priority: rank };
 }
 
+function offset(box: Box, x: number, y: number): Box {
+  return { x0: box.x0 + x, x1: box.x1 + x, y0: box.y0 + y, y1: box.y1 + y };
+}
+
 function layoutRadialLabels<E extends SVGElement>(
   d3Lib: typeof import("d3"),
   container: d3.Selection<E, unknown, null, undefined>,
@@ -929,12 +933,6 @@ function layoutRadialLabels<E extends SVGElement>(
   zoomScale: number,
 ) {
   const nodes = container.selectAll<SVGGElement, D3Node>("g.node");
-  const offset = (box: Box, x: number, y: number): Box => ({
-    x0: box.x0 + x,
-    x1: box.x1 + x,
-    y0: box.y0 + y,
-    y1: box.y1 + y,
-  });
   const geometryById = new Map(
     nodes
       .data()
@@ -1027,7 +1025,7 @@ export function hideCollidingLabels<E extends SVGElement>(
   container: d3.Selection<E, unknown, null, undefined>,
   itemCountRange: ItemCountRange,
   zoomScale: number,
-  paint: (owner: SVGGElement, x: number, y: number, anchor: string, fontSize: number, hidden: boolean) => void =
+  paint: (owner: SVGGElement, x: number, y: number, anchor: string, fontSize: number, hidden: boolean, box: Box) => void =
     (owner, x, y, anchor, fontSize, hidden) => {
       d3Lib.select(owner).select(".gtv-node-label")
         .attr("x", x).attr("y", y).attr("text-anchor", anchor)
@@ -1041,12 +1039,12 @@ export function hideCollidingLabels<E extends SVGElement>(
     const { candidates, fontSize } = rootGeometryById.get(d.id)!;
     const index = placement.get(`root:${d.id}`)!;
     const candidate = candidates[Math.max(index, 0)];
-    paint(this, candidate.x, candidate.y, candidate.anchor, fontSize, index < 0 && !d.alwaysShown);
+    paint(this, candidate.x, candidate.y, candidate.anchor, fontSize, index < 0 && !d.alwaysShown, offset(candidate.box, d.x, d.y));
   });
   nodes.each(function (d) {
     const { candidates, fontSize } = geometryById.get(d.data.id)!;
     const index = placement.get(d.data.id) ?? -1;
     const candidate = candidates[Math.max(index, 0)];
-    paint(this, candidate.x, candidate.y, candidate.anchor, fontSize, index < 0);
+    paint(this, candidate.x, candidate.y, candidate.anchor, fontSize, index < 0, offset(candidate.box, d.x!, d.y!));
   });
 }

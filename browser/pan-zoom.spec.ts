@@ -188,6 +188,108 @@ test("a pan brings a projected label from outside the settled viewport into view
   expect(hit).toBe(label.id);
 });
 
+/** A background point at the viewport's left or right edge, so a drag from it can pan by most of the viewport width. */
+async function edgeBackground(page: Page, edge: "left" | "right") {
+  return page.locator(viewportSelector).evaluate((viewport, edge) => {
+    const r = viewport.getBoundingClientRect();
+    const xs: number[] = [];
+    for (let x = r.left + 40; x < Math.min(innerWidth - 60, r.right - 60); x += 20) xs.push(x);
+    if (edge === "right") xs.reverse();
+    for (const x of xs) {
+      for (let y = Math.max(10, r.top + 45); y < Math.min(innerHeight - 100, r.bottom - 45); y += 20) {
+        const target = document.elementFromPoint(x, y);
+        if (target && viewport.contains(target) && !target.closest("g.node, foreignObject, .gtv-zoom-controls, .gtv-wheel-chip, button")) return { x, y };
+      }
+    }
+    throw new Error(`No ${edge} background available for a real drag`);
+  }, edge);
+}
+
+/** Pans the content by `dx` CSS px with the mouse, in drags that each stay inside the viewport. */
+/** `whileDown` runs once the content has moved, with the pointer still pressed, so it must fit a single drag:
+ * an earlier release could change the label on its own. */
+async function panContentBy(page: Page, dx: number, whileDown?: () => Promise<void>) {
+  const rect = (await page.locator(viewportSelector).boundingBox())!;
+  const chunk = rect.width - 160;
+  if (whileDown && Math.abs(dx) > chunk) throw new Error(`a pan of ${dx} px needs several drags; whileDown requires one`);
+  let remaining = dx;
+  for (let drag = 0; drag < 8 && Math.abs(remaining) > 1; drag++) {
+    const step = Math.sign(remaining) * Math.min(Math.abs(remaining), chunk);
+    const from = await edgeBackground(page, step > 0 ? "left" : "right");
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + step, from.y, { steps: 12 });
+    if (whileDown && Math.abs(remaining - step) <= 1) await whileDown();
+    await page.mouse.up();
+    await frame(page);
+    remaining -= step;
+  }
+}
+
+test("a pan moves a mounted label beyond the overscan so its text leaves, and a pan back restores its hit target", async ({ page, isMobile }) => {
+  test.skip(isMobile, "uses a desktop wheel zoom and mouse drag");
+  const viewport = page.locator(viewportSelector);
+  const rect = (await viewport.boundingBox())!;
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  const before = await matrix(page);
+  for (let i = 0; i < 16; i++) await page.mouse.wheel(0, -100);
+  await expect.poll(async () => (await matrix(page)).k, { timeout: 15_000 }).toBeGreaterThan(before.k * 2);
+  await expect(page.locator(".gtv-gesture-shield")).toBeHidden();
+  // The rightmost mounted label well inside the viewport, so the outward pan fits a single drag.
+  const target = await viewport.evaluate((element) => {
+    const view = element.getBoundingClientRect();
+    let best: { id: string; x: number } | undefined;
+    for (const text of element.querySelectorAll(".gtv-wheel-screen-labels [data-gtv-node-id] .gtv-node-label:not(.gtv-node-label--hidden)")) {
+      const box = text.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      if (x > view.left + 100 && x < view.right - 100 && y > view.top + 100 && y < view.bottom - 100 && (!best || x > best.x)) {
+        best = { id: text.parentElement!.getAttribute("data-gtv-node-id")!, x };
+      }
+    }
+    if (!best) throw new Error("No mounted label well inside the wheel viewport");
+    return { id: best.id };
+  });
+  const label = page.locator(`.gtv-wheel-screen-labels [data-gtv-node-id="${target.id}"] .gtv-node-label`);
+  await expect(label).toHaveCount(1);
+  // The owner dot stays in the stage, so its position tracks the label's anchor while the text is unmounted.
+  const dotX = () => page.locator(`#group-${target.id} .gtv-node-dot`).first().evaluate((dot) => {
+    const r = dot.getBoundingClientRect();
+    return r.left + r.width / 2;
+  });
+  const startX = await dotX();
+
+  // Past the 256 px overscan on the right, with room for a label extending up to 344 px from its dot.
+  // The removal and the return are checked while the pointer is still down, so a refresh only at gesture end would fail.
+  await panContentBy(page, rect.x + rect.width + 600 - startX, async () => {
+    await frame(page);
+    await expect(label).toHaveCount(0);
+  });
+  await expect(page.locator(".gtv-gesture-shield")).toBeHidden();
+  expect(await dotX()).toBeGreaterThan(rect.x + rect.width + 500);
+  await expect(label).toHaveCount(0);
+
+  await panContentBy(page, startX - (await dotX()), async () => {
+    await frame(page);
+    await expect(label).toHaveCount(1);
+  });
+  await expect(page.locator(".gtv-gesture-shield")).toBeHidden();
+  await expect(label).toHaveCount(1);
+  const point = await label.evaluate((text) => {
+    const { left, top, width, height } = text.getBoundingClientRect();
+    for (let i = 1; i < 8; i++) for (let j = 1; j < 4; j++) {
+      const x = left + (width * i) / 8;
+      const y = top + (height * j) / 4;
+      if (document.elementFromPoint(x, y) === text) return { x, y };
+    }
+    return null;
+  });
+  if (!point) throw new Error("The returned label has no point where it is the element under the pointer");
+  const hit = await page.evaluate(({ x, y }) =>
+    document.elementFromPoint(x, y)?.closest("[data-gtv-node-id]")?.getAttribute("data-gtv-node-id"), point);
+  expect(hit).toBe(target.id);
+});
+
 test("pinch starting on content captures both fingers and cancellation ends the gesture", async ({ page, context, isMobile }) => {
   test.skip(!isMobile, "CDP touch gesture");
   const cdp = await context.newCDPSession(page);

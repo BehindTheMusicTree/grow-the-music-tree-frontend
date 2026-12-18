@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import { hideCollidingLabels } from "./pop-core-radial-layout";
 import { createRadialLabel, radialLabelSpec, type RadialLabelSpec } from "./radial-label";
+import type { Box } from "@behindthemusictree/ui";
 import type { ItemCountRange } from "./constants";
 import type { GenreTreeNode } from "./types";
 import type { PanZoomView, UsePanZoomResult } from "./use-pan-zoom";
@@ -12,6 +13,8 @@ interface Placement {
   anchor: string;
   fontSize: number;
   hidden: boolean;
+  /** The label's text reach in wheel coordinates, used to test it against the mounted window. */
+  box: Box;
 }
 
 interface OverlayLabel {
@@ -19,8 +22,53 @@ interface OverlayLabel {
   group: SVGGElement;
   placement?: Placement;
   text?: SVGTextElement;
+  /** Whether the label's text is mounted for the viewport (collision-visible and inside the window). */
+  inWindow: boolean;
   hovered: boolean;
   hideTimer?: number;
+}
+
+/** Visible labels within this many CSS pixels of the viewport keep their text mounted, so a pan reveals
+ * them without waiting for a refresh. Labels outside the window hold no text element at all. */
+const OVERSCAN_PX = 256;
+/** A refresh is due once the viewport comes within this many CSS pixels of the mounted window's edge. */
+const REFRESH_GUARD_PX = 128;
+
+/** The wheel-coordinate rectangle the viewport shows at `view`, grown by `marginPx` on each side.
+ * Undefined until the viewport has a measured size. */
+function viewWindow(view: PanZoomView, width: number, height: number, marginPx: number): Box | undefined {
+  if (width === 0 || height === 0) return undefined;
+  return {
+    x0: (-marginPx - view.x) / view.k - width / 2,
+    x1: (width + marginPx - view.x) / view.k - width / 2,
+    y0: (-marginPx - view.y) / view.k - height / 2,
+    y1: (height + marginPx - view.y) / view.k - height / 2,
+  };
+}
+
+function intersects(a: Box, b: Box): boolean {
+  return a.x0 <= b.x1 && a.x1 >= b.x0 && a.y0 <= b.y1 && a.y1 >= b.y0;
+}
+
+/** The collision box estimates text width at 0.6 em per glyph, while wide glyphs can take up to 1 em. Windowing
+ * pads the box by that worst-case overrun on each side, so glyphs never stay visible after their text unmounts. */
+const GLYPH_OVERRUN_EM = 0.4;
+
+function textReach(box: Box, text: string, fontSize: number): Box {
+  const pad = text.length * fontSize * GLYPH_OVERRUN_EM;
+  return { x0: box.x0 - pad, x1: box.x1 + pad, y0: box.y0, y1: box.y1 };
+}
+
+/** A mounted window needs replacing when the viewport nears its edge, or when zooming has projected it
+ * far beyond the viewport (its labels would then cost more than the viewport shows). */
+function windowNeedsRefresh(covered: Box | undefined, view: PanZoomView, width: number, height: number, inner: Box): boolean {
+  if (!covered) return true;
+  const guard = REFRESH_GUARD_PX / view.k;
+  const inside = inner.x0 >= covered.x0 + guard && inner.x1 <= covered.x1 - guard
+    && inner.y0 >= covered.y0 + guard && inner.y1 <= covered.y1 - guard;
+  const oversized = (covered.x1 - covered.x0) * view.k > 2 * (width + 2 * OVERSCAN_PX)
+    || (covered.y1 - covered.y0) * view.k > 2 * (height + 2 * OVERSCAN_PX);
+  return !inside || oversized;
 }
 
 /** The pivot of the radial stage sits at 50% of each viewport dimension. Store the
@@ -40,7 +88,7 @@ export function mountRadialScreenLabels(
       .attr("class", owner.attr("class"))
       .attr("style", owner.attr("style"))
       .datum(owner.datum());
-    const label: OverlayLabel = { spec: radialLabelSpec(this), group: group.node()!, hovered: false };
+    const label: OverlayLabel = { spec: radialLabelSpec(this), group: group.node()!, inWindow: false, hovered: false };
     labels.set(this, label);
 
     if (isRoot) {
@@ -65,13 +113,15 @@ export function mountRadialScreenLabels(
   let base: PanZoomView | undefined;
   let width = 0;
   let height = 0;
+  // The wheel-coordinate window whose labels are mounted; undefined while the viewport is unmeasured.
+  let covered: Box | undefined;
   let animation: Animation | undefined;
 
   // Positions are projected at the view of the last collision pass (`base`); the overlay transform
   // carries them to the current view, so a label mounted later on hover lands where the pass put it.
   const syncLabel = (label: OverlayLabel) => {
     const placement = label.placement;
-    if (!placement || !base || (placement.hidden && !label.hovered)) {
+    if (!placement || !base || (!label.hovered && (placement.hidden || !label.inWindow))) {
       label.text?.remove();
       label.text = undefined;
       return;
@@ -106,19 +156,37 @@ export function mountRadialScreenLabels(
     }, 150);
   };
 
+  // Mounts the text of collision-visible labels inside the window around `view`, unmounting the rest.
+  const refreshWindow = (view: PanZoomView) => {
+    covered = viewWindow(view, width, height, OVERSCAN_PX);
+    for (const label of labels.values()) {
+      if (!label.placement) continue;
+      const inWindow = !label.placement.hidden && (!covered || intersects(label.placement.box, covered));
+      if (inWindow !== label.inWindow) {
+        label.inWindow = inWindow;
+        syncLabel(label);
+      }
+    }
+  };
+
   const unsubscribe = subscribeView((view, settled) => {
     const viewport = svg.parentElement!;
     if (!base || (settled && (view.k !== base.k || viewport.clientWidth !== width || viewport.clientHeight !== height))) {
       width = viewport.clientWidth;
       height = viewport.clientHeight;
       base = view;
-      hideCollidingLabels(d3, origin, range, view.k, (owner, dx, dy, anchor, fontSize, hidden) => {
+      covered = viewWindow(view, width, height, OVERSCAN_PX);
+      hideCollidingLabels(d3, origin, range, view.k, (owner, dx, dy, anchor, fontSize, hidden, box) => {
         const label = labels.get(owner)!;
         const { x, y } = d3.select<SVGGElement, { x: number; y: number }>(owner).datum();
-        label.placement = { x: x + dx, y: y + dy, anchor, fontSize, hidden };
+        const reach = textReach(box, label.spec.text, fontSize);
+        label.placement = { x: x + dx, y: y + dy, anchor, fontSize, hidden, box: reach };
+        label.inWindow = !hidden && (!covered || intersects(reach, covered));
         syncLabel(label);
       });
     }
+    const inner = viewWindow(view, width, height, 0);
+    if (inner && windowNeedsRefresh(covered, view, width, height, inner)) refreshWindow(view);
     const ratio = view.k / base.k;
     const transform = `translate(${view.x - base.x * ratio}px, ${view.y - base.y * ratio}px) scale(${ratio})`;
     // Hold one compositor animation across frames, as usePanZoom does for the stage.
