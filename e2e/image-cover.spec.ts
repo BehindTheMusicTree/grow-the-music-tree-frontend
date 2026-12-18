@@ -39,78 +39,83 @@ async function selectGenre(search: Locator, page: Page, name: string, mobile: bo
 }
 
 for (const mobile of [false, true]) {
-  test(`genre cover scrolls beneath interactive search and clears across cached navigation (${mobile ? "mobile" : "desktop"})`, async ({ page }) => {
-    await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 });
-    await page.goto(`/?genre=${journey.pop}`);
-    const search = page.getByRole("combobox", { name: /Search/ });
-    await expect(search).toHaveValue(mobile ? "" : journeyNames.pop);
-    const cover = await loadedCover(page, journeyNames.pop);
-    const panel = page.locator("[data-detail-panel]");
-    const scroll = page.locator("[data-panel-cover-scroll]");
-    if (mobile) {
-      const resize = panel.getByRole("button", { name: "Resize panel", exact: true });
-      await resize.click();
-      await expect(resize).toHaveAttribute("aria-expanded", "true");
-    } else {
-      await page.getByRole("button", { name: "Extend panel", exact: true }).click();
-      await expect(panel).toHaveAttribute("data-expanded", "true");
-    }
-    const coverBefore = await cover.boundingBox();
-    expect(coverBefore).not.toBeNull();
-    // A full mobile sheet covers the search row; it is checked again once the sheet is reduced.
-    const searchBefore = mobile ? null : await search.boundingBox();
-    if (mobile) {
-      await expect(search).toBeHidden();
-    } else {
-      expect(searchBefore).not.toBeNull();
-      // From md the cover starts behind the search.
-      expect(searchBefore!.y).toBeGreaterThanOrEqual(coverBefore!.y);
-      expect(searchBefore!.y + searchBefore!.height).toBeLessThan(coverBefore!.y + coverBefore!.height);
-      await search.click();
-      await expect(search).toBeFocused();
-      await search.press("Escape");
-    }
+  test.describe(mobile ? "mobile" : "desktop", () => {
+    // The mobile journey was a touch device project before the playground was removed.
+    test.use({ isMobile: mobile, hasTouch: mobile });
 
-    await panel.getByRole("button", { name: "Show more", exact: true }).click();
-    await expect(panel.getByRole("button", { name: "Show less", exact: true })).toBeVisible();
-    await scroll.evaluate((element) => { element.scrollTop = 150; });
-    await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBeGreaterThan(100);
-    const coverAfter = await cover.boundingBox();
-    expect(coverAfter!.y).toBeLessThan(coverBefore!.y - 100);
-    if (searchBefore) {
-      const searchAfter = await search.boundingBox();
-      expect(Math.abs(searchAfter!.y - searchBefore.y)).toBeLessThan(2);
-    }
-    await scroll.evaluate((element) => { element.scrollTop = 0; });
-    const credit = panel.getByRole("link", { name: journeyNames.credit });
-    await credit.scrollIntoViewIfNeeded();
-    await expect(credit).toBeVisible();
-    await expect(credit).toHaveAttribute("href", /commons\.wikimedia\.org/);
-    await expect(panel.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
-    const showLess = panel.getByRole("button", { name: "Show less", exact: true });
-    await showLess.scrollIntoViewIfNeeded();
-    await expect(showLess).toBeInViewport({ ratio: 1 });
-    await showLess.click();
-    await expect(panel.getByRole("button", { name: "Show more", exact: true })).toBeVisible();
+    test("genre cover scrolls beneath interactive search and clears across cached navigation", async ({ page }) => {
+      await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 });
+      await page.goto(`/?genre=${journey.pop}`);
+      const search = page.getByRole("combobox", { name: /Search/ });
+      await expect(search).toHaveValue(mobile ? "" : journeyNames.pop);
+      const cover = await loadedCover(page, journeyNames.pop);
+      const panel = page.locator("[data-detail-panel]");
+      const scroll = page.locator("[data-panel-cover-scroll]");
+      if (mobile) {
+        const resize = panel.getByRole("button", { name: "Resize panel", exact: true });
+        await resize.click();
+        await expect(resize).toHaveAttribute("aria-expanded", "true");
+      } else {
+        await page.getByRole("button", { name: "Extend panel", exact: true }).click();
+        await expect(panel).toHaveAttribute("data-expanded", "true");
+      }
+      const coverBefore = await cover.boundingBox();
+      expect(coverBefore).not.toBeNull();
+      // A full mobile sheet covers the search row; it is checked again once the sheet is reduced.
+      const searchBefore = mobile ? null : await search.boundingBox();
+      if (mobile) {
+        await expect(search).toBeHidden();
+      } else {
+        expect(searchBefore).not.toBeNull();
+        // From md the cover starts behind the search.
+        expect(searchBefore!.y).toBeGreaterThanOrEqual(coverBefore!.y);
+        expect(searchBefore!.y + searchBefore!.height).toBeLessThan(coverBefore!.y + coverBefore!.height);
+        await search.click();
+        await expect(search).toBeFocused();
+        await search.press("Escape");
+      }
 
-    if (mobile) {
-      const resize = panel.getByRole("button", { name: "Resize panel", exact: true });
-      await resize.click();
-      await expect(resize).toHaveAttribute("aria-expanded", "false");
-    } else {
-      await page.getByRole("button", { name: "Shrink panel", exact: true }).click();
-      await expect(panel).toHaveAttribute("data-expanded", "false");
-    }
-    await selectGenre(search, page, journeyNames.rock, mobile);
-    await expect(page).toHaveURL(new RegExp(journey.rock));
-    await expect(cover).toHaveCount(0);
-    await expect(credit).toHaveCount(0);
-    await expect(panel.getByText(/Imageless Rock summary/)).toBeVisible();
-    await selectGenre(search, page, journeyNames.pop, mobile);
-    await loadedCover(page, journeyNames.pop);
-    await selectGenre(search, page, journeyNames.rock, mobile);
-    await expect(cover).toHaveCount(0);
-    await expect(credit).toHaveCount(0);
+      await panel.getByRole("button", { name: "Show more", exact: true }).click();
+      await expect(panel.getByRole("button", { name: "Show less", exact: true })).toBeVisible();
+      await scroll.evaluate((element) => { element.scrollTop = 150; });
+      await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBeGreaterThan(100);
+      const coverAfter = await cover.boundingBox();
+      expect(coverAfter!.y).toBeLessThan(coverBefore!.y - 100);
+      if (searchBefore) {
+        const searchAfter = await search.boundingBox();
+        expect(Math.abs(searchAfter!.y - searchBefore.y)).toBeLessThan(2);
+      }
+      await scroll.evaluate((element) => { element.scrollTop = 0; });
+      const credit = panel.getByRole("link", { name: journeyNames.credit });
+      await credit.scrollIntoViewIfNeeded();
+      await expect(credit).toBeVisible();
+      await expect(credit).toHaveAttribute("href", /commons\.wikimedia\.org/);
+      await expect(panel.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
+      const showLess = panel.getByRole("button", { name: "Show less", exact: true });
+      await showLess.scrollIntoViewIfNeeded();
+      await expect(showLess).toBeInViewport({ ratio: 1 });
+      await showLess.click();
+      await expect(panel.getByRole("button", { name: "Show more", exact: true })).toBeVisible();
+
+      if (mobile) {
+        const resize = panel.getByRole("button", { name: "Resize panel", exact: true });
+        await resize.click();
+        await expect(resize).toHaveAttribute("aria-expanded", "false");
+      } else {
+        await page.getByRole("button", { name: "Shrink panel", exact: true }).click();
+        await expect(panel).toHaveAttribute("data-expanded", "false");
+      }
+      await selectGenre(search, page, journeyNames.rock, mobile);
+      await expect(page).toHaveURL(new RegExp(journey.rock));
+      await expect(cover).toHaveCount(0);
+      await expect(credit).toHaveCount(0);
+      await expect(panel.getByText(/Imageless Rock summary/)).toBeVisible();
+      await selectGenre(search, page, journeyNames.pop, mobile);
+      await loadedCover(page, journeyNames.pop);
+      await selectGenre(search, page, journeyNames.rock, mobile);
+      await expect(cover).toHaveCount(0);
+      await expect(credit).toHaveCount(0);
+    });
   });
 }
 

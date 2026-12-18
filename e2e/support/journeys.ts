@@ -96,7 +96,7 @@ const overview = (genreUuid: string, name: string, withImage: boolean) => wire(C
 });
 
 const searchResult = (genreUuid: string, name: string) => ({
-  uuid: genreUuid, name, wikidataId: null, tmtId: null, treeName: "global", genrePlaylistUuid: uuid(100 + genreUuid.length), root: { uuid: journey.rock, name: journeyNames.rock, wikidataId: null, tmtId: null },
+  uuid: genreUuid, name, wikidataId: null, tmtId: null, treeName: "global", genrePlaylistUuid: uuid(100 + Number(genreUuid.slice(-12))), root: { uuid: journey.rock, name: journeyNames.rock, wikidataId: null, tmtId: null },
   isUmbrella: false, viewsCount: 0,
 });
 
