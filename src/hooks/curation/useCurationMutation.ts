@@ -8,7 +8,7 @@ import { getGrowBackendBaseUrl } from "@lib/site-urls";
 
 type Fetch = ReturnType<typeof useFetchWrapper>["fetch"];
 
-const CURATION_QUERY_ROOTS = new Set(["referenceSongs", "referenceGenres"]);
+const CURATION_QUERY_ROOTS = new Set(["referenceSongs", "referenceGenres", "toRefineSongs"]);
 const isCurationQuery = (key: QueryKey) => typeof key[0] === "string" && CURATION_QUERY_ROOTS.has(key[0]);
 
 interface CurationMutationConfig<I, O> {
@@ -18,7 +18,9 @@ interface CurationMutationConfig<I, O> {
   optimistic?: (queryClient: QueryClient, input: I) => QueryKey[];
   undo?: (input: I, output: O) => I | null;
   undoAction?: (output: O) => (() => void) | undefined;
-  message: (input: I) => string;
+  message: (input: I, output: O) => string;
+  /** Shown as a warning toast instead of a success; the change still stands and keeps its undo. */
+  warning?: (output: O) => boolean;
   pendingLabel: (input: I) => string;
 }
 
@@ -46,9 +48,9 @@ export function useCurationMutation<I, O>(
     onSuccess: (output: O, input: I) => {
       const inverse = config.undo?.(input, output) ?? null;
       const onUndo = config.undoAction?.(output) ?? (inverse ? () => mutation.mutate(inverse) : undefined);
-      toast.success(config.message(input), {
-        action: onUndo ? { label: "Undo", onClick: onUndo } : undefined,
-      });
+      const options = { action: onUndo ? { label: "Undo", onClick: onUndo } : undefined };
+      if (config.warning?.(output)) toast.warning(config.message(input, output), options);
+      else toast.success(config.message(input, output), options);
     },
     onSettled: () => queryClient.invalidateQueries({ predicate: (query) => isCurationQuery(query.queryKey) }),
   });

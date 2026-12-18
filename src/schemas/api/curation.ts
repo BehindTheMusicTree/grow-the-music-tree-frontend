@@ -210,11 +210,17 @@ export type AssignSongGenreInput = z.infer<typeof AssignSongGenreInputSchema>;
 const PreviousSongGenreSchema = z.object({ uuid: z.string(), genre: z.string().nullable() });
 export const UndoSongGenreInputSchema = z.object({ undoToken: z.uuid() });
 
+const AssignSongGenreWarningSchema = z.enum(["umbrella"]).nullish();
+
 export const AssignSongGenreOutputSchema = z.union([
-  UndoSongGenreInputSchema.extend({ previous: z.array(PreviousSongGenreSchema) }),
+  UndoSongGenreInputSchema.extend({
+    previous: z.array(PreviousSongGenreSchema),
+    warning: AssignSongGenreWarningSchema,
+  }),
   z.object({
     undoToken: z.never().optional(),
     previous: z.array(PreviousSongGenreSchema.extend({ undoable: z.boolean() })),
+    warning: AssignSongGenreWarningSchema,
   }),
 ]);
 export type AssignSongGenreOutput = z.infer<typeof AssignSongGenreOutputSchema>;

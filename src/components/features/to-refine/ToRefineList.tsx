@@ -34,7 +34,7 @@ function ToRefineRow({ song }: { song: ToRefineSong }) {
           label={`Sous-genre de ${song.title}`}
           value={target?.name ?? ""}
           defaultText=""
-          excludeUmbrellas
+          warnUmbrellas
           onChange={(_itemId, name, uuid) => setTarget(uuid && name ? { uuid, name } : null)}
         />
       </div>

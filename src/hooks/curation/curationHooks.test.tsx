@@ -16,10 +16,15 @@ import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 const fetchMock = vi.fn();
 const undoFetchMock = vi.fn();
 const toastSuccess = vi.fn();
+const toastWarning = vi.fn();
 const toastError = vi.fn();
 
 vi.mock("sonner", () => ({
-  toast: { success: (...args: unknown[]) => toastSuccess(...args), error: (...args: unknown[]) => toastError(...args) },
+  toast: {
+    success: (...args: unknown[]) => toastSuccess(...args),
+    warning: (...args: unknown[]) => toastWarning(...args),
+    error: (...args: unknown[]) => toastError(...args),
+  },
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
 vi.mock("@behindthemusictree/app-kit/transport", () => ({
@@ -62,8 +67,8 @@ const genreDetailed = (uuid: string, parent: { uuid: string; name: string } | nu
 
 async function run<T extends { mutate: (input: never) => void }>(hook: { current: T }, input: unknown) {
   act(() => hook.current.mutate(input as never));
-  await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
-  return toastSuccess.mock.calls.at(-1) as [string, { action?: { onClick: () => void } }];
+  await waitFor(() => expect(toastSuccess.mock.calls.length + toastWarning.mock.calls.length).toBeGreaterThan(0));
+  return (toastWarning.mock.calls.at(-1) ?? toastSuccess.mock.calls.at(-1)) as [string, { action?: { onClick: () => void } }];
 }
 
 describe("curation hooks", () => {
@@ -190,6 +195,45 @@ describe("curation hooks", () => {
     expect(toastError).toHaveBeenCalledWith(message);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(undoFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("warns, without blocking, when the target is an umbrella, and keeps undo", async () => {
+    const undoToken = "c0af8092-c2d1-4ff5-af52-59d405f59cef";
+    fetchMock.mockResolvedValueOnce({
+      undoToken,
+      previous: [{ uuid: "r1", genre: "old", undoable: false }],
+      warning: "umbrella",
+    });
+    undoFetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const { result } = setup(() => useAssignSongGenre("refined"));
+    const [message, options] = await run(result, { songs: ["r1"], genre: "g-umb" });
+
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(message).toBe("1 song assigned to an umbrella genre, still to refine");
+    expect(options.action).toBeDefined();
+    act(() => options.action?.onClick());
+    await waitFor(() => expect(undoFetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(undoFetchMock.mock.calls[0][1].body)).toEqual({ undoToken });
+  });
+
+  it("reports a leaf assignment as a success with no warning", async () => {
+    fetchMock.mockResolvedValueOnce({ undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef", previous: [], warning: null });
+    const { result } = setup(() => useAssignSongGenre("refined"));
+    const [message] = await run(result, { songs: ["r1"], genre: "g-leaf" });
+
+    expect(toastWarning).not.toHaveBeenCalled();
+    expect(message).toBe("1 song refined");
+  });
+
+  it("keeps a song in an umbrella list after assignment until the list refetches", async () => {
+    fetchMock.mockResolvedValueOnce({ undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef", previous: [], warning: "umbrella" });
+    const { result, queryClient } = setup(() => useAssignSongGenre("refined"));
+    const key = ["toRefineSongs", 1];
+    queryClient.setQueryData(key, { results: [{ uuid: "r1" }] });
+    await run(result, { songs: ["r1"], genre: "g-umb" });
+
+    await waitFor(() => expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true));
+    expect(queryClient.getQueryData(key)).toEqual({ results: [{ uuid: "r1" }] });
   });
 
   it("offers no undo when moved songs came from several genres", async () => {
