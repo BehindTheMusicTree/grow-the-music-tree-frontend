@@ -54,7 +54,11 @@ export function useAssignSongGenre(label: string) {
       const genres = Array.from(new Set(output.previous.map((entry) => entry.genre)));
       return genres.length === 1 ? { songs: input.songs, genre: genres[0] } : null;
     },
-    message: (input) => `${input.songs.length} song${input.songs.length > 1 ? "s" : ""} ${label}`,
+    message: (input, output) => {
+      const count = `${input.songs.length} song${input.songs.length > 1 ? "s" : ""}`;
+      return output.warning === "umbrella" ? `${count} assigned to an umbrella genre, still to refine` : `${count} ${label}`;
+    },
+    warning: (output) => output.warning === "umbrella",
     pendingLabel: (input) => `Updating ${input.songs.length} song${input.songs.length > 1 ? "s" : ""}…`,
   });
 }
