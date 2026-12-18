@@ -145,10 +145,8 @@ cd grow-the-music-tree-frontend
    The **`@behindthemusictree/*`** packages are public on npmjs, so no token is needed:
 
    ```bash
-   npm install --legacy-peer-deps
+   pnpm install --frozen-lockfile
    ```
-
-   **Note:** We use `--legacy-peer-deps` to handle peer dependency conflicts, particularly with ESLint 9 and its plugins. This ensures consistent dependency resolution across local development and Docker builds.
 
 3. Set up environment variables:
 
@@ -276,13 +274,13 @@ Testing setup is currently in development. Basic testing infrastructure includes
 
 ```bash
 # Run linting
-npm run lint
+pnpm lint
 
 # Build the application (verifies no build errors)
-npm run build
+pnpm build
 
 # Start production build locally
-npm run start
+pnpm start
 ```
 
 #### Manual Testing Checklist
@@ -298,7 +296,7 @@ When testing your changes, verify:
 
 #### 4.1. Testing Builds During Development
 
-You can validate that your branch builds successfully by running local CI checks (`npm run lint`, `npm run test`, `npm run build`) before opening a PR. Deployment is handled by Coolify, which auto-builds staging on every push to `develop` and production on every push to `main` — there is no tag or manual-dispatch gate (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+You can validate that your branch builds successfully by running local CI checks (`pnpm lint`, `pnpm test`, `pnpm build`) before opening a PR. Deployment is handled by Coolify, which auto-builds staging on every push to `develop` and production on every push to `main` — there is no tag or manual-dispatch gate (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
 Stable release tags are created by the release workflow after a version change reaches
 `main`. Do not create, move, or delete release tags manually. Staging deploys from
@@ -360,8 +358,8 @@ Before submitting a Pull Request, ensure the following checks are completed:
 - ✅ Manual testing completed (see [Testing](#4-testing) section)
 - ✅ Tested on multiple browsers (Chrome, Firefox, Safari)
 - ✅ Tested on mobile devices (responsive design)
-- ✅ No build errors: `npm run build`
-- ✅ No linting errors: `npm run lint`
+- ✅ No build errors: `pnpm build`
+- ✅ No linting errors: `pnpm lint`
 
 **3. Documentation**
 
