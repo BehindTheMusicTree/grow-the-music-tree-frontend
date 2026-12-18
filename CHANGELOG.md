@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Genre tree: World stays anchored at the bottom of the genre wheel (6 h) and clicking its chip no longer rotates the ring; depends on `@behindthemusictree/genre-tree-view` `13.2.0` (genre-tree-view#527)
 - Curation: umbrella genres are offered in the song assignment pickers, tagged as umbrellas. Assigning a song to one goes through with a non-blocking warning that the song is still to refine (#718).
 - Mobile player: a mini bar while paused, a compact player above the navigation, and a full-screen expanded player (`?player=true`), all on one video surface so playback continues across them. Every presentation, desktop included, has a close button that stops playback. Depends on `@behindthemusictree/app-kit` / `app-kit-ui` `44.3.0`.
 - Depend on `@behindthemusictree/grow-api` `0.1.0-next.18`: the region map lexicon (`GET regions/map/genres/`) no longer returns `wikidataId` (BehindTheMusicTree/grow-the-music-tree-api#727). Nothing in production code read it; the map lexicon fixtures drop it (#667).

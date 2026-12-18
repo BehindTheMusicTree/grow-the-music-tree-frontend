@@ -413,6 +413,7 @@ describe("GenreTreeView", () => {
       const latest = () => treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
       expect(latest().nodes.map((node: { uuid: string }) => node.uuid)).not.toContain(andes);
       expect(latest().maxRadiusRootId).toBe(world);
+      expect(latest().bottomRootId).toBe(world);
 
       render(<>{latest().floatingControlsLeading}</>);
       fireEvent.click(screen.getByRole("button", { name: "World subtree" }));

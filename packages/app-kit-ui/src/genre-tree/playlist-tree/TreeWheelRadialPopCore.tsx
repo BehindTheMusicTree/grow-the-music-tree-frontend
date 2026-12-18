@@ -46,6 +46,8 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   nodes: GenreSelectionNode[];
   /** The collapsed root drawn at maximum radius; see `GenreTreeNode.forceMaxRootRadius`. */
   maxRadiusRootId?: string | null;
+  /** The root kept centered at the bottom of the wheel (World), see `GenreTreeWheelRadialPopCore`'s `bottomRootId`. */
+  bottomRootId?: string;
   /** Grouped counts by genre uuid; a missing entry means the counts have not loaded yet. */
   countsByGenreId: ReadonlyMap<string | null, GenreSelectionCount>;
   handleGenreCreationAction: (parent: CriteriaMinimum | null) => void;
@@ -89,6 +91,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
     className,
     nodes,
     maxRadiusRootId,
+    bottomRootId,
     countsByGenreId,
     handleGenreCreationAction,
     handleGenreRenameAction,
@@ -185,6 +188,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
     <GenreTreeWheelRadialPopCore
       {...treeProps}
       allowWheelRotation={allowWheelRotation}
+      bottomRootId={bottomRootId}
       floatingControlsLeading={floatingControlsLeading}
       busy={busy}
       defaultViewport={defaultViewport}

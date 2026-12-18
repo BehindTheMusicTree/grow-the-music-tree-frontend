@@ -283,6 +283,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     nodes,
     displayNodes,
     maxRadiusRootId,
+    worldRootId,
     hasWorldSubtree,
     worldSubtreeExpanded,
     toggleWorldSubtree,
@@ -755,6 +756,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                   scope={scope}
                   nodes={displayNodes}
                   maxRadiusRootId={maxRadiusRootId}
+                  bottomRootId={worldRootId ?? undefined}
                   countsByGenreId={countsByGenreId}
                   focusUuids={focusUuids}
                   handleGenreCreationAction={handleGenreCreationAction}
