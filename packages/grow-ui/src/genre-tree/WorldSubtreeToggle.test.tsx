@@ -68,6 +68,19 @@ describe("WorldSubtreeToggle", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("clears the busy state when the expansion throws", () => {
+    const onToggle = vi.fn(() => {
+      throw new Error("boom");
+    });
+    render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    flushFrame();
+
+    expect(() => flushFrame()).toThrow("boom");
+    act(() => undefined);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("ignores repeated activation while opening", () => {
     const onToggle = vi.fn();
     render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
