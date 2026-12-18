@@ -195,6 +195,12 @@ nothing for that check. An agent may replay only its own PR, under the condition
 `AGENTS.md`; otherwise it says in the PR description and in its report that the PR
 waits for a replay.
 
+Retries: an invalid replay that measured nothing (no phone, locked phone, lost focus,
+ADB error, a viewport or setup failure before any measurement) may be retried on the same
+commit once its cause is fixed, at most once more. Keep each attempt's log. A replay that
+measured a regression is not retried on the same commit. Two consecutive invalid replays
+on one commit stop the retries: diagnose the setup before trying again.
+
 To replay a PR, from a clean checkout of `origin/main` with dependencies installed
 and a validated phone connected:
 

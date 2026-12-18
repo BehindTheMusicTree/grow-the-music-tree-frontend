@@ -33,8 +33,10 @@ from a dedicated worktree detached at `origin/main` with dependencies installed,
 run `pnpm android:pr <PR> --confirm <first 12 characters of the head SHA>`.
 Never replay another author's PR or a fork, never dispatch `android-replay-publish.yml`
 and never write that check yourself. If no validated phone is connected or the
-replay is invalid, do not retry it: state in the PR description and in your final
-report that it needs an Android replay, with `pnpm android:pr <PR>`.
+replay is invalid, follow `CONTRIBUTING.md` § Physical Android replays (Retries): retry only
+an invalid replay that measured nothing, once its cause is fixed, and at most once more. Otherwise
+state in the PR description and in your final report that it needs an Android replay, with
+`pnpm android:pr <PR>`.
 
 When reviewing changes, read `.github/skills/code-review/SKILL.md` for
 repository-specific correctness checks. When changing a shared layout or tree
