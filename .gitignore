@@ -60,3 +60,6 @@ playwright-report/
 
 # Generated test coverage reports (root and workspace packages)
 coverage/
+
+# Generated from @behindthemusictree/brand by scripts/sync-home-icons.mjs
+/public/icons/grow/

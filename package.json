@@ -10,9 +10,9 @@
   },
   "scripts": {
     "prepare": "git rev-parse --git-dir > /dev/null 2>&1 && git config core.hooksPath .githooks || true",
-    "dev": "next dev --turbo --hostname localhost",
-    "build": "next build",
-    "build:debug": "NODE_ENV=development next build",
+    "dev": "node scripts/sync-home-icons.mjs && next dev --turbo --hostname localhost",
+    "build": "node scripts/sync-home-icons.mjs && next build",
+    "build:debug": "node scripts/sync-home-icons.mjs && NODE_ENV=development next build",
     "start": "next start",
     "lint": "eslint . && pnpm kit:check",
     "typecheck": "next typegen && tsc --noEmit",
