@@ -1,0 +1,127 @@
+{
+  "overallTotal": 4387,
+  "next": "http://grow-api-staging.themusictree.org/v1/genre-playlists/97864037-5707-4f7b-99d9-2b648a15814b/tracks/?page=2&pageSize=20",
+  "previous": null,
+  "results": [
+    {
+      "track": {
+        "uuid": "fffbfa80-e0b6-47d6-a129-320378cf0171",
+        "relativeUrl": "library/songs/fffbfa80-e0b6-47d6-a129-320378cf0171/",
+        "title": "She’s a Dancer",
+        "artists": [
+          {
+            "uuid": "723b6142-a12e-4265-82f5-102cd3c4a0f9",
+            "name": "A Taste of Honey",
+            "isSpecialPurpose": false
+          }
+        ],
+        "album": null,
+        "trackNumber": null,
+        "genre": {
+          "uuid": "af8fe27a-68d1-4d51-82d7-d6241592674b",
+          "name": "Disco"
+        },
+        "rating": null,
+        "language": null,
+        "playCount": 0,
+        "youtubeVideo": {
+          "id": "dS2qn9SwlIQ",
+          "unplayableReason": null,
+          "viewCount": 38008,
+          "availability": {
+            "status": "unknown",
+            "reason": null,
+            "country": null
+          }
+        },
+        "youtubeVideoId": "dS2qn9SwlIQ",
+        "musicbrainzRecordingId": "5eff2189-59fe-4833-9ec6-24254ea35c11",
+        "youtubeUnplayableReason": null,
+        "createdOn": "2026-11-28T02:10:41.950190Z",
+        "updatedOn": null
+      },
+      "position": 1
+    },
+    {
+      "track": {
+        "uuid": "fff848fd-8997-4078-811d-fef489f82f4d",
+        "relativeUrl": "library/songs/fff848fd-8997-4078-811d-fef489f82f4d/",
+        "title": "Dreaming of You",
+        "artists": [
+          {
+            "uuid": "2221faf5-72fd-4b0d-bd2f-9c16b1743657",
+            "name": "Hot Chocolate",
+            "isSpecialPurpose": false
+          }
+        ],
+        "album": null,
+        "trackNumber": null,
+        "genre": {
+          "uuid": "af8fe27a-68d1-4d51-82d7-d6241592674b",
+          "name": "Disco"
+        },
+        "rating": null,
+        "language": null,
+        "playCount": 0,
+        "youtubeVideo": {
+          "id": "8tsO6bSlDw4",
+          "unplayableReason": null,
+          "viewCount": 3306,
+          "availability": {
+            "status": "unknown",
+            "reason": null,
+            "country": null
+          }
+        },
+        "youtubeVideoId": "8tsO6bSlDw4",
+        "musicbrainzRecordingId": "02c22ee2-654b-40a6-9d62-5961984afdd4",
+        "youtubeUnplayableReason": null,
+        "createdOn": "2026-11-28T02:10:41.950190Z",
+        "updatedOn": null
+      },
+      "position": 2
+    },
+    {
+      "track": {
+        "uuid": "ffd5a769-c2fb-4152-a4fa-d574eee807b7",
+        "relativeUrl": "library/songs/ffd5a769-c2fb-4152-a4fa-d574eee807b7/",
+        "title": "Tell Me Now",
+        "artists": [
+          {
+            "uuid": "a0d6a2da-cf5a-4e32-8142-3df5cd00d6ee",
+            "name": "Lou Thom",
+            "isSpecialPurpose": false
+          }
+        ],
+        "album": null,
+        "trackNumber": null,
+        "genre": {
+          "uuid": "af8fe27a-68d1-4d51-82d7-d6241592674b",
+          "name": "Disco"
+        },
+        "rating": null,
+        "language": null,
+        "playCount": 0,
+        "youtubeVideo": {
+          "id": "pG0IEqg6-9s",
+          "unplayableReason": null,
+          "viewCount": 223,
+          "availability": {
+            "status": "eligible",
+            "reason": null,
+            "country": null
+          }
+        },
+        "youtubeVideoId": "pG0IEqg6-9s",
+        "musicbrainzRecordingId": "1edeeefe-9a32-4860-9f60-9edec38c0d9c",
+        "youtubeUnplayableReason": null,
+        "createdOn": "2026-11-28T02:10:41.950190Z",
+        "updatedOn": null
+      },
+      "position": 3
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "totalPages": 220
+}

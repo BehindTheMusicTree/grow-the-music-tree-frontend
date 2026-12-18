@@ -1,0 +1,85 @@
+{
+  "overallTotal": 6154,
+  "next": "http://grow-api-staging.themusictree.org/v1/genres/?page=2&pageSize=20",
+  "previous": null,
+  "results": [
+    {
+      "uuid": "77c4b640-5389-4db6-9bcd-36fa19c8e50a",
+      "name": "1-bit music",
+      "tmtId": null,
+      "parent": {
+        "uuid": "18acd958-1506-410f-a85e-bb87d570c539",
+        "name": "Bit music"
+      },
+      "createdOn": "2026-11-27T14:01:11.516145Z",
+      "side": null,
+      "wikidataId": "Q16894106",
+      "summary": null,
+      "treeName": "global",
+      "primaryParents": [
+        {
+          "uuid": "18acd958-1506-410f-a85e-bb87d570c539",
+          "name": "Bit music"
+        }
+      ],
+      "secondaryParents": [],
+      "hasNameConflict": false,
+      "isUnacceptedRoot": false,
+      "isUmbrella": false,
+      "scene": null
+    },
+    {
+      "uuid": "1c5b7018-caf9-4c7c-852f-f279ec2cb426",
+      "name": "2 tone",
+      "tmtId": null,
+      "parent": {
+        "uuid": "7a558095-c3f9-4cb8-ad67-de4dada50b42",
+        "name": "Ska"
+      },
+      "createdOn": "2026-11-27T14:01:11.623678Z",
+      "side": null,
+      "wikidataId": "Q209498",
+      "summary": "Two-tone, or 2 tone, also known as ska revival, is a genre of British popular music of the late 1970s and early 1980s that fused traditional Jamaican ska, rocksteady, and reggae music with elements of punk rock and new wave music. Its name derives from 2 Tone Records, a record label founded in 1979 by Jerry Dammers of the Specials, and references a desire to transcend and defuse racial tensions in Thatcher-era Britain: many two-tone groups, such as the Specials, the Selecter and the Beat, featured a mix of black, white, and multiracial people.\nOriginating in Coventry in the West Midlands of England in the late 1970s, it was part of the second wave of ska music. It followed on from the first ska music that developed in Jamaica in the 1950s and 1960s, infused with punk and new wave textures.\nAlthough two-tone's mainstream commercial appeal was largely limited to the UK, it influenced the ska punk movement that developed in the US in the late 1980s and 1990s.",
+      "treeName": "global",
+      "primaryParents": [
+        {
+          "uuid": "7a558095-c3f9-4cb8-ad67-de4dada50b42",
+          "name": "Ska"
+        }
+      ],
+      "secondaryParents": [],
+      "hasNameConflict": false,
+      "isUnacceptedRoot": false,
+      "isUmbrella": false,
+      "scene": null
+    },
+    {
+      "uuid": "fdb687db-7059-4039-8d94-c35118956e42",
+      "name": "2-step garage",
+      "tmtId": null,
+      "parent": {
+        "uuid": "885f65ff-0612-41bc-8740-e488d1717727",
+        "name": "UK garage"
+      },
+      "createdOn": "2026-11-27T14:01:11.518046Z",
+      "side": null,
+      "wikidataId": "Q1751409",
+      "summary": "2-step garage, or simply 2-step, is a genre of electronic music and a subgenre of UK garage. One of the primary characteristics of the 2-step sound – the term being coined to describe \"a general rubric for all kinds of jittery, irregular rhythms that don't conform to garage's traditional four-on-the-floor pulse\" – is that the rhythm lacks the kick drum pattern found in many other styles of electronic music with a regular four-on-the-floor beat.",
+      "treeName": "global",
+      "primaryParents": [
+        {
+          "uuid": "885f65ff-0612-41bc-8740-e488d1717727",
+          "name": "UK garage"
+        }
+      ],
+      "secondaryParents": [],
+      "hasNameConflict": false,
+      "isUnacceptedRoot": false,
+      "isUmbrella": false,
+      "scene": null
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "totalPages": 308
+}

@@ -57,3 +57,6 @@ next-env.d.ts
 # Playwright
 test-results/
 playwright-report/
+
+# Generated test coverage reports (root and workspace packages)
+coverage/

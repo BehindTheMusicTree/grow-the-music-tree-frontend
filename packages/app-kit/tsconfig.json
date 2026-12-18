@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.app-kit.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src"]
+}

@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { runConfigSchema, summarize, summarizeTrace } from "./perf-search.mjs";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { kitVersion, runConfigSchema, summarize, summarizeTrace } from "./perf-search.mjs";
 
 describe("performance evidence", () => {
   it("rejects missing configuration rather than profiling an assumed environment", () => {
@@ -36,5 +39,34 @@ describe("performance evidence", () => {
       { name: "Layout", ph: "X", ts: 5000, dur: 1000, pid: 1, tid: 2 },
     ] });
     expect(result).toEqual({ scriptingMs: 6, layoutMs: 1, paintMs: 0 });
+  });
+});
+
+describe("kit version identity", () => {
+  let repository: string;
+
+  beforeEach(async () => {
+    repository = await mkdtemp(path.join(os.tmpdir(), "perf-search-kit-"));
+  });
+
+  afterEach(async () => {
+    await rm(repository, { recursive: true, force: true });
+  });
+
+  it("reads the resolved version of a workspace dependency", async () => {
+    await writeFile(path.join(repository, "package.json"), JSON.stringify({ dependencies: { "@behindthemusictree/app-kit": "workspace:*" } }));
+    await mkdir(path.join(repository, "packages", "app-kit"), { recursive: true });
+    await writeFile(path.join(repository, "packages", "app-kit", "package.json"), JSON.stringify({ version: "48.4.2" }));
+    expect(await kitVersion(repository, "app-kit")).toBe("48.4.2");
+  });
+
+  it("keeps a registry pin for revisions without packages/", async () => {
+    await writeFile(path.join(repository, "package.json"), JSON.stringify({ dependencies: { "@behindthemusictree/app-kit": "48.4.1" } }));
+    expect(await kitVersion(repository, "app-kit")).toBe("48.4.1");
+  });
+
+  it("fails when the kit is not a dependency", async () => {
+    await writeFile(path.join(repository, "package.json"), JSON.stringify({ dependencies: {} }));
+    await expect(kitVersion(repository, "app-kit")).rejects.toThrow("not a dependency");
   });
 });

@@ -1,0 +1,48 @@
+{
+  "uuid": "fffbfa80-e0b6-47d6-a129-320378cf0171",
+  "relativeUrl": "library/songs/fffbfa80-e0b6-47d6-a129-320378cf0171/",
+  "title": "She’s a Dancer",
+  "artists": [
+    {
+      "uuid": "723b6142-a12e-4265-82f5-102cd3c4a0f9",
+      "name": "A Taste of Honey",
+      "isSpecialPurpose": false
+    }
+  ],
+  "album": null,
+  "trackNumber": null,
+  "genre": {
+    "uuid": "af8fe27a-68d1-4d51-82d7-d6241592674b",
+    "name": "Disco"
+  },
+  "rating": null,
+  "language": null,
+  "playlists": [
+    {
+      "uuid": "97864037-5707-4f7b-99d9-2b648a15814b",
+      "name": "Disco"
+    },
+    {
+      "uuid": "98cc58fb-4878-4993-b8c2-769c4441a38a",
+      "name": "Disco/Funk (grouping)"
+    }
+  ],
+  "playCount": 0,
+  "youtubeVideo": {
+    "id": "dS2qn9SwlIQ",
+    "unplayableReason": null,
+    "viewCount": 38008,
+    "availability": {
+      "status": "unknown",
+      "reason": null,
+      "country": null
+    }
+  },
+  "youtubeVideoId": "dS2qn9SwlIQ",
+  "musicbrainzRecordingId": "5eff2189-59fe-4833-9ec6-24254ea35c11",
+  "youtubeUnplayableReason": null,
+  "createdOn": "2026-11-28T02:10:41.950190Z",
+  "updatedOn": null,
+  "firstReleaseYear": null,
+  "essentialGenres": []
+}

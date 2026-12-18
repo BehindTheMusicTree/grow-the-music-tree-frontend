@@ -1,0 +1,32 @@
+[
+  {
+    "itemId": "LOCAL:malay-world",
+    "wikidataId": "LOCAL:malay-world",
+    "uuid": "c9de6dc7-1e68-44ba-bc2c-fb3340f795c7",
+    "name": "music of the Malay world",
+    "treeName": "regional",
+    "genrePlaylistUuid": "ddceb675-6a4c-47c9-b807-d6a1127a6bd8",
+    "isUmbrella": true,
+    "viewsCount": 0
+  },
+  {
+    "itemId": "LOCAL:region-q100",
+    "wikidataId": "LOCAL:region-q100",
+    "uuid": "918f9b52-4d78-4232-81c3-637d4b490038",
+    "name": "music of Boston",
+    "treeName": "regional",
+    "genrePlaylistUuid": "ce2844d4-1326-4448-bb12-1c4463acdaa9",
+    "isUmbrella": true,
+    "viewsCount": 0
+  },
+  {
+    "itemId": "LOCAL:region-q10126",
+    "wikidataId": "LOCAL:region-q10126",
+    "uuid": "e386e7d0-5675-46c4-84fa-da7737695f44",
+    "name": "music of Serang",
+    "treeName": "regional",
+    "genrePlaylistUuid": "ffaa68cd-9208-4f64-a4f9-f3cf8e3e94b7",
+    "isUmbrella": true,
+    "viewsCount": 0
+  }
+]

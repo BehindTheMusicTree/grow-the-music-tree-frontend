@@ -1,0 +1,44 @@
+[
+  {
+    "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
+    "name": "Rock music",
+    "tmtId": null,
+    "wikidataId": "Q11399",
+    "treeName": "global",
+    "genrePlaylistUuid": "764a5acf-1c72-4377-ba1c-3c21fdb087d3",
+    "isUmbrella": false,
+    "root": {
+      "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
+      "name": "Rock music"
+    },
+    "viewsCount": 389939922631
+  },
+  {
+    "uuid": "49fe02e7-c062-4db4-8451-965cc8faf86c",
+    "name": "Rock and roll",
+    "tmtId": null,
+    "wikidataId": "Q7749",
+    "treeName": "global",
+    "genrePlaylistUuid": "1ede7a12-651b-4d71-b270-fd467418d8c1",
+    "isUmbrella": false,
+    "root": {
+      "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
+      "name": "Rock music"
+    },
+    "viewsCount": 1432444917
+  },
+  {
+    "uuid": "24620a6f-a560-4f7a-b3a8-000437383456",
+    "name": "Rock musical",
+    "tmtId": null,
+    "wikidataId": "Q7354827",
+    "treeName": "global",
+    "genrePlaylistUuid": "2e3e8a8a-9563-472d-b993-f20178fe16f2",
+    "isUmbrella": false,
+    "root": {
+      "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
+      "name": "Rock music"
+    },
+    "viewsCount": 819280804
+  }
+]

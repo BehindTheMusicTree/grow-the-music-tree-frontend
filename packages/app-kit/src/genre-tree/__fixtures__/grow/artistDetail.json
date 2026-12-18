@@ -1,0 +1,101 @@
+{
+  "uuid": "723b6142-a12e-4265-82f5-102cd3c4a0f9",
+  "name": "A Taste of Honey",
+  "musicbrainzArtistId": "8fb61843-e724-41b4-86bd-6e3b3dfe9c6e",
+  "type": "group",
+  "country": "US",
+  "beginYear": 1971,
+  "endYear": 1982,
+  "ended": true,
+  "image": null,
+  "origin": {
+    "name": "Los Angeles",
+    "kind": "city",
+    "source": "begin_area",
+    "wikidataId": "Q65",
+    "longitude": -118.24368,
+    "latitude": 34.05223,
+    "regionId": "Q99"
+  },
+  "links": [
+    {
+      "kind": "discogs",
+      "url": "https://www.discogs.com/artist/60910"
+    },
+    {
+      "kind": "official",
+      "url": "http://www.atasteofhoney.net/home.htm"
+    },
+    {
+      "kind": "social",
+      "url": "https://myspace.com/aatasteofhoney"
+    }
+  ],
+  "members": [
+    {
+      "artist": {
+        "uuid": "3a89aba4-3c16-41f9-a10f-9c03bfe745b4",
+        "name": "Hazel Payne",
+        "isSpecialPurpose": false
+      },
+      "beginYear": null,
+      "endYear": null,
+      "ended": false,
+      "roles": []
+    },
+    {
+      "artist": {
+        "uuid": "64801831-9267-4ac1-b43c-09226e2a5e84",
+        "name": "Perry L. Kibble",
+        "isSpecialPurpose": false
+      },
+      "beginYear": null,
+      "endYear": null,
+      "ended": false,
+      "roles": [
+        "keyboard"
+      ]
+    },
+    {
+      "artist": {
+        "uuid": "e97e4f1e-a119-4c40-9f5b-5c14b03cdec2",
+        "name": "Janice Marie Johnson",
+        "isSpecialPurpose": false
+      },
+      "beginYear": null,
+      "endYear": null,
+      "ended": false,
+      "roles": [
+        "bass guitar"
+      ]
+    }
+  ],
+  "memberOf": [],
+  "albums": [
+    {
+      "uuid": "c9fb25c7-1b47-4bb8-abb1-777fe4745f45",
+      "name": "A Taste of Honey",
+      "year": "1978",
+      "primaryType": "album",
+      "secondaryTypes": []
+    },
+    {
+      "uuid": "5c2a5610-024a-4a36-8f3d-b0d5ff28c355",
+      "name": "Boogie Oogie Oogie / Disco Dancin’",
+      "year": "1978",
+      "primaryType": "single",
+      "secondaryTypes": []
+    },
+    {
+      "uuid": "a515eab6-6865-4e19-a386-d3b2e108a805",
+      "name": "Boogie Oogie Oogie / World Spin",
+      "year": "1978",
+      "primaryType": "single",
+      "secondaryTypes": []
+    }
+  ],
+  "tracksCount": 62,
+  "playableTracksCount": 20,
+  "createdOn": "2026-11-28T02:10:41.950190Z",
+  "updatedOn": "2026-11-28T12:59:47.359421Z"
+}

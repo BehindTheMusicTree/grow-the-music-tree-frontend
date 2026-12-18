@@ -1,0 +1,198 @@
+"use client";
+
+import { useCallback, useMemo, type ReactNode } from "react";
+import {
+  GenreTreeWheelRadialPopCore,
+  type GenreTreeViewport,
+  type GenreTreeProps,
+  type FocusChangeReason,
+  type GenreTreeAction,
+  type GenreTreeNode,
+} from "@behindthemusictree/genre-tree-view";
+
+import { usePlayer } from "@behindthemusictree/app-kit/player";
+
+import {
+  TrackBase,
+  defaultGenreSelectionMusic,
+  toCriteriaMinimum,
+  type CriteriaMinimum,
+  type GenreSelectionCount,
+  type GenreSelectionNode,
+} from "@behindthemusictree/app-kit/genre-tree";
+import type { GenreScope } from "@behindthemusictree/app-kit/genre-tree";
+import type { HostPanelProps } from "./hostPanelProps";
+import { useGenreSelectionPlayback, type GenreSelectionPlayback } from "./useGenreSelectionPlayback";
+import type { GenreTreeSizeMetric } from "./size-metric";
+import { toTreeNodes } from "./toTreeNodes";
+
+/** Pop-core focus is controlled-only: pass both props or neither. */
+export type GenreFocusProps =
+  | { focusGenreUuid?: undefined; onFocusGenreChange?: undefined }
+  | {
+      /** Zooms the pop-core wheel into this genre's subtree. An unknown or non-zoomable uuid shows
+       * the whole tree and fires `onFocusGenreChange(null, "rejected")`. */
+      focusGenreUuid: string | null;
+      /** Fires with the genre to focus and why: `"zoom-in"` / `"back"` (parent) / `"previous"` /
+       * `"root"` from the user's zoom controls, `"search"` when a selection outside the zoom refocuses
+       * to its top-level root (null for Mainstream Pop), and
+       * `"rejected"` when an invalid `focusGenreUuid` is reset to null. */
+      onFocusGenreChange: (uuid: string | null, reason: FocusChangeReason) => void;
+    };
+
+export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
+  scope: GenreScope;
+  className?: string;
+  nodes: GenreSelectionNode[];
+  /** The collapsed root drawn at maximum radius; see `GenreTreeNode.forceMaxRootRadius`. */
+  maxRadiusRootId?: string | null;
+  /** Grouped counts by genre uuid; a missing entry means the counts have not loaded yet. */
+  countsByGenreId: ReadonlyMap<string | null, GenreSelectionCount>;
+  handleGenreCreationAction: (parent: CriteriaMinimum | null) => void;
+  handleGenreRenameAction: (genre: CriteriaMinimum) => void;
+  additionalActions?: (node: GenreTreeNode) => GenreTreeAction[];
+  onNodeClick?: (node: GenreTreeNode) => void;
+  onNodeHover?: (node: GenreTreeNode) => void;
+  /** Overrides which node is shown highlighted, e.g. from a search selection. */
+  selectedNodeId?: string | null;
+  /** Fires when a user action changes the info panel's node, or `null` when it is closed. */
+  onSelectedNodeChange?: (node: GenreTreeNode | null) => void;
+  /** When true, suppresses per-node create/rename affordances. Defaults to false. */
+  readOnly?: boolean;
+  /** When false, clicking a chip still selects its root, but the ring doesn't spin to the
+   * landing angle. Defaults to true. */
+  allowWheelRotation?: boolean;
+  /** What node size is proportional to; defaults to the song count. */
+  sizeMetric?: GenreTreeSizeMetric;
+  /** Rendered in the floating controls, beside the zoom buttons. */
+  floatingControlsLeading?: ReactNode;
+  /** Shows the tree's busy indicator while the data behind it is changing. */
+  busy?: boolean;
+  /** Mount-only seed for the pan/zoom, replacing the initial fit. */
+  defaultViewport?: GenreTreeViewport;
+  /** Runtime viewport restoration request. */
+  viewportRestore?: GenreTreeProps["viewportRestore"];
+  /** Fires after a user-driven pan/zoom settles. */
+  onViewportChange?: (viewport: GenreTreeViewport) => void;
+  /** What node play buttons play; defaults to each node's own genre selection. */
+  playback?: GenreSelectionPlayback;
+  /** The open artist's footprint; nodes outside it are drawn muted. */
+  focusUuids?: ReadonlySet<string>;
+} & GenreFocusProps &
+  HostPanelProps;
+
+export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>(
+  props: GenrePlaylistTreeWheelRadialPopCoreProps<T>,
+) {
+  const {
+    scope,
+    className,
+    nodes,
+    maxRadiusRootId,
+    countsByGenreId,
+    handleGenreCreationAction,
+    handleGenreRenameAction,
+    additionalActions,
+    onNodeClick,
+    onNodeHover,
+    selectedNodeId,
+    onSelectedNodeChange,
+    readOnly = false,
+    allowWheelRotation,
+    sizeMetric = "songs",
+    floatingControlsLeading,
+    busy,
+    defaultViewport,
+    viewportRestore,
+    onViewportChange,
+    playback,
+  } = props;
+  const focus: GenreFocusProps = props;
+  const hostPanel: HostPanelProps = {
+    obscuredInset: props.obscuredInset,
+    onNodeStyleResolverChange: props.onNodeStyleResolverChange,
+  };
+  const { isPlaying, setIsPlaying } = usePlayer();
+  const defaultPlayback = useGenreSelectionPlayback<T>({ scope });
+  const { playing, play } = playback ?? defaultPlayback;
+  const playingNodeId = playing?.uuid ?? null;
+
+  const treeNodes = useMemo(
+    () => toTreeNodes(nodes, countsByGenreId, sizeMetric, props.focusUuids, maxRadiusRootId),
+    [nodes, countsByGenreId, sizeMetric, props.focusUuids, maxRadiusRootId],
+  );
+
+  const handlePlayPause = useCallback(
+    (nodeId: string) => {
+      const genre = nodes.find((node) => node.uuid === nodeId);
+      if (!genre) return;
+
+      if (nodeId === playingNodeId) {
+        setIsPlaying(!isPlaying);
+        return;
+      }
+
+      // Catalogue songs can be unplayable: only the playable count decides whether a play has anything to queue.
+      if ((countsByGenreId.get(genre.uuid)?.playableCount ?? 0) === 0) return;
+
+      void play(genre, defaultGenreSelectionMusic(genre.treeName));
+    },
+    [nodes, countsByGenreId, playingNodeId, isPlaying, setIsPlaying, play],
+  );
+
+  const handleAddChild = useCallback(
+    (parentId: string) => {
+      const genre = nodes.find((node) => node.uuid === parentId);
+      if (!genre) return;
+      handleGenreCreationAction(toCriteriaMinimum(genre));
+    },
+    [nodes, handleGenreCreationAction],
+  );
+
+  const handleRenameRequest = useCallback(
+    (node: GenreTreeNode) => {
+      const genre = nodes.find((candidate) => candidate.uuid === node.id);
+      if (!genre) return;
+      handleGenreRenameAction(toCriteriaMinimum(genre));
+    },
+    [nodes, handleGenreRenameAction],
+  );
+
+  const handleDeleteRequest = useCallback((node: GenreTreeNode) => {
+    if (confirm(`Are you sure you want to delete "${node.name}"?`)) {
+      // TODO: Implement delete genre
+    }
+  }, []);
+
+  const treeProps = {
+    className,
+    nodes: treeNodes,
+    playingNodeId,
+    playState: isPlaying ? ("playing" as const) : ("paused" as const),
+    onPlayPause: handlePlayPause,
+    onAddChild: readOnly ? undefined : handleAddChild,
+    onRenameRequest: readOnly ? undefined : handleRenameRequest,
+    onDeleteRequest: readOnly ? undefined : handleDeleteRequest,
+    additionalActions,
+    onNodeClick,
+    onNodeHover,
+    selectedNodeId,
+    onSelectedNodeChange,
+    ...hostPanel,
+  };
+
+  return (
+    <GenreTreeWheelRadialPopCore
+      {...treeProps}
+      allowWheelRotation={allowWheelRotation}
+      floatingControlsLeading={floatingControlsLeading}
+      busy={busy}
+      defaultViewport={defaultViewport}
+      viewportRestore={viewportRestore}
+      onViewportChange={onViewportChange}
+      {...(focus.onFocusGenreChange
+        ? { focusNodeId: focus.focusGenreUuid, onFocusChange: focus.onFocusGenreChange }
+        : { focusNodeId: undefined, onFocusChange: undefined })}
+    />
+  );
+}

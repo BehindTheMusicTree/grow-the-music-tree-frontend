@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.app-kit.json",
+  "compilerOptions": { "noEmit": true, "types": ["node"] },
+  "include": ["e2e/**/*.ts", "playwright.config.ts"]
+}
