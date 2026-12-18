@@ -3,7 +3,7 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import tseslint from "typescript-eslint";
 
 const config = [
-  globalIgnores([".claude/**", "packages/**", "apps/**"]),
+  globalIgnores([".claude/**", "packages/**"]),
   ...nextCoreWebVitals,
   {
     rules: {

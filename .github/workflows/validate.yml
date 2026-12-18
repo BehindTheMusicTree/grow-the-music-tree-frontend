@@ -92,9 +92,6 @@ jobs:
       - name: Build application
         run: pnpm run build
 
-      - name: Build playground
-        run: pnpm --filter app-kit-playground build
-
   e2e:
     name: Browser journeys
     runs-on: ubuntu-latest
