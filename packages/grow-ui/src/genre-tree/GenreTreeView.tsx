@@ -5,7 +5,7 @@ import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { DetailPanelSearchLayout, FloatingToggle, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 
 import {
   GenreTreeWheelSkeleton,
@@ -50,7 +50,7 @@ import { useGenreDetailContent } from "./GenreDetailPanel";
 import ChangeParentPopup, { type ParentChange } from "./ChangeParentPopup";
 import { useEntityPanel } from "./useEntityPanel";
 import { SizeMetricToggle } from "./SizeMetricToggle";
-import { RegionGlobeIcon } from "./RegionGlobeIcon";
+import { WorldSubtreeToggle } from "./WorldSubtreeToggle";
 import type { GenreTreeSizeMetric } from "./playlist-tree/size-metric";
 import { useGenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
 import type { GetGenreTreeShareUrl, GenreTreeShareTarget } from "./share";
@@ -776,14 +776,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                       <div className="flex items-center gap-2">
                         {floatingControlsLeading}
                         {hasWorldSubtree && (
-                          <FloatingToggle
-                            aria-label="World subtree"
-                            pressed={worldSubtreeExpanded}
-                            title={worldSubtreeExpanded ? "Hide subtree" : "Show subtree"}
-                            onPressedChange={toggleWorldSubtree}
-                          >
-                            <RegionGlobeIcon className="h-5 w-5" />
-                          </FloatingToggle>
+                          <WorldSubtreeToggle expanded={worldSubtreeExpanded} onToggle={toggleWorldSubtree} />
                         )}
                         {canSizeByViews && <SizeMetricToggle value={sizeMetric} onChange={changeSizeMetric} />}
                       </div>

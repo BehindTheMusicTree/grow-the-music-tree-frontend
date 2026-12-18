@@ -1,0 +1,98 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WorldSubtreeToggle } from "./WorldSubtreeToggle";
+
+let frames: Map<number, FrameRequestCallback>;
+let nextFrame: number;
+
+function flushFrame() {
+  const pending = [...frames.entries()];
+  frames.clear();
+  act(() => {
+    for (const [, callback] of pending) callback(0);
+  });
+}
+
+beforeEach(() => {
+  frames = new Map();
+  nextFrame = 1;
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    const id = nextFrame++;
+    frames.set(id, callback);
+    return id;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+    frames.delete(id);
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("WorldSubtreeToggle", () => {
+  it("paints the busy state before running the expansion", () => {
+    const onToggle = vi.fn();
+    render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Opening World subtree…");
+    expect(onToggle).not.toHaveBeenCalled();
+
+    flushFrame();
+    expect(onToggle).not.toHaveBeenCalled();
+    flushFrame();
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores repeated activation while opening", () => {
+    const onToggle = vi.fn();
+    render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    flushFrame();
+    flushFrame();
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the busy state once the expanded projection arrives", () => {
+    const onToggle = vi.fn();
+    const { rerender } = render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    flushFrame();
+    flushFrame();
+
+    rerender(<WorldSubtreeToggle expanded onToggle={onToggle} />);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("button", { name: "World subtree" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("does not expand again when the subtree opened meanwhile", () => {
+    const onToggle = vi.fn();
+    const { rerender } = render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    rerender(<WorldSubtreeToggle expanded onToggle={onToggle} />);
+    flushFrame();
+    flushFrame();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("collapses immediately without a busy state", () => {
+    const onToggle = vi.fn();
+    render(<WorldSubtreeToggle expanded onToggle={onToggle} />);
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("cancels a pending expansion on unmount", () => {
+    const onToggle = vi.fn();
+    const { unmount } = render(<WorldSubtreeToggle expanded={false} onToggle={onToggle} />);
+    fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+    unmount();
+    flushFrame();
+    flushFrame();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+});
