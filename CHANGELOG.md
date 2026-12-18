@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.2.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.2.0...v13.2.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **pop-core:** mount only viewport labels in the wheel overlay ([#556](https://github.com/BehindTheMusicTree/genre-tree-view/issues/556)) ([19adfdb](https://github.com/BehindTheMusicTree/genre-tree-view/commit/19adfdb0222323a45d22c23f43abebb0ebc58074))
+
 ## [13.2.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.1.0...v13.2.0) (2026-12-18)
 
 
