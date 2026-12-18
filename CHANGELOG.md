@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.0.2](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.0.1...v13.0.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **pop-core:** mount only visible radial labels ([#543](https://github.com/BehindTheMusicTree/genre-tree-view/issues/543)) ([e873ccc](https://github.com/BehindTheMusicTree/genre-tree-view/commit/e873cccc06f99ee87f3ff4361ef129978ec996a6))
+
 ## [13.0.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.0.0...v13.0.1) (2026-12-18)
 
 
