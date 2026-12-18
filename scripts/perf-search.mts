@@ -175,19 +175,24 @@ async function saveTrace(cdp: CDPSession, output: string): Promise<unknown> {
   return summarizeTrace(JSON.parse(raw.toString("utf8")));
 }
 
+// Build identity must name the resolved kit version: root dependencies are `workspace:*`.
+async function workspaceVersion(repository: string, directory: string): Promise<string> {
+  const manifest = JSON.parse(await readFile(path.join(repository, "packages", directory, "package.json"), "utf8"));
+  return manifest.version;
+}
+
 export async function capture(configFile: string, output: string): Promise<void> {
   const config = runConfigSchema.parse(JSON.parse(await readFile(configFile, "utf8")));
   const repository = path.resolve(config.repository);
   const git = (...args: string[]) => execFileSync("git", ["-C", repository, ...args], { encoding: "utf8" }).trim();
-  const packageJson = JSON.parse(await readFile(path.join(repository, "package.json"), "utf8"));
   const buildId = (await readFile(path.join(repository, ".next/BUILD_ID"), "utf8")).trim();
   const metadata = {
     ...config, repository, scenario: "search-bossa-v1", capturedAt: new Date().toISOString(),
     commit: git("rev-parse", "HEAD"), worktreeStatus: git("status", "--porcelain"),
     lockfileSha256: sha256(await readFile(path.join(repository, "pnpm-lock.yaml"))), buildId,
     captureScriptSha256: sha256(await readFile(fileURLToPath(import.meta.url))),
-    appKit: packageJson.dependencies["@behindthemusictree/app-kit"],
-    appKitUi: packageJson.dependencies["@behindthemusictree/app-kit-ui"],
+    appKit: await workspaceVersion(repository, "app-kit"),
+    appKitUi: await workspaceVersion(repository, "app-kit-ui"),
     node: process.version, pnpm: execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim(),
     os: { platform: os.platform(), release: os.release(), architecture: os.arch(), cpu: os.cpus()[0]?.model },
     viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2, headless: true,
