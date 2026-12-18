@@ -9,6 +9,7 @@ const config = {
   content: [
     "./index.html",
     "./src/**/*.{vue,js,ts,jsx,tsx}",
+    "./packages/app-kit-ui/src/**/*.{ts,tsx}",
     "./node_modules/@behindthemusictree/*/dist/**/*.{js,cjs}",
   ],
   theme: {

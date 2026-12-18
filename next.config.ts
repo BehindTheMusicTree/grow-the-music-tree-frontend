@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_APP_VERSION: version },
   images: { unoptimized: true },
   reactStrictMode: false,
+  transpilePackages: ["/app-kit", "/app-kit-ui"],
   productionBrowserSourceMaps: true,
   agentRules: false,
   async rewrites() {
