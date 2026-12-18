@@ -58,7 +58,7 @@ Music enthusiasts, researchers, and the general public interested in understandi
 - About (`/about`)
 - Health check (`/health`)
 
-Login/personal-library pages (Account, Spotify/Google auth callbacks, MyMusicTree, Spotify Library, My Library) were removed in v2.4.0 — `grow-the-music-tree-api` is single-tenant with no per-user auth model; personal-library features live in `hear-the-music-tree-frontend` instead.
+Login/personal-library pages (Account, Spotify/Google auth callbacks, MyMusicTree, Spotify Library, My Library) were removed in v2.4.0 — `grow-the-music-tree-api` is single-tenant with no per-user auth model.
 
 ## Tech Stack
 

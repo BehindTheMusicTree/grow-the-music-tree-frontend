@@ -28,7 +28,7 @@ Both sets are declared in Zod schemas: build-time vars in [`src/lib/env.ts`](../
 
 The banner **TheMusicTree** lockup and sidebar social icons use **`@behindthemusictree/brand`**. The lockup's organization site URL is embedded when that package is published; `NEXT_PUBLIC_THEMUSICTREE_URL` is not used.
 
-[`src/lib/site-urls.ts`](../src/lib/site-urls.ts) also imports the org's subdomain labels (`HTMT_API_SUBDOMAIN`, `AUDIOMETA_FRONT_SUBDOMAIN`) and `ORG_DOMAIN` from `brand` to compute `NEXT_PUBLIC_BACKEND_BASE_URL` and the AudioMeta link at build/runtime. Keep `@behindthemusictree/brand` reasonably current (`pnpm install` after a version bump) so these constants exist and stay accurate.
+[`src/lib/site-urls.ts`](../src/lib/site-urls.ts) also imports the org's subdomain label (`AUDIOMETA_FRONT_SUBDOMAIN`) and `ORG_DOMAIN` from `brand` to compute `NEXT_PUBLIC_BACKEND_BASE_URL` and the AudioMeta link at build/runtime. Keep `@behindthemusictree/brand` reasonably current (`pnpm install` after a version bump) so these constants exist and stay accurate.
 
 ## 4. Build-time env vars reference
 

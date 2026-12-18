@@ -105,6 +105,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Drop the tracked `.agent-plans/.gitignore`: plans now live in the common git directory.
 
 - Remove the local issue forms and `config.yml`: new issues use the shared forms from the organization `.github` repository.
+- References to HearTheMusicTree, which is no longer maintained, are removed from the docs, the About page and the app-kit site URL examples.
 - The `apps/playground` Vite app is deleted; its three browser journeys (genre ancestry, image cover, mobile search) now run in the root `e2e/` suite against the built app (#755).
 
 ### Fixed
