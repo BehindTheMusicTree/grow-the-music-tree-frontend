@@ -210,7 +210,7 @@ export type AssignSongGenreInput = z.infer<typeof AssignSongGenreInputSchema>;
 const PreviousSongGenreSchema = z.object({ uuid: z.string(), genre: z.string().nullable() });
 export const UndoSongGenreInputSchema = z.object({ undoToken: z.uuid() });
 
-const AssignSongGenreWarningSchema = z.enum(["umbrella"]).nullish();
+const AssignSongGenreWarningSchema = z.string().nullish();
 
 export const AssignSongGenreOutputSchema = z.union([
   UndoSongGenreInputSchema.extend({

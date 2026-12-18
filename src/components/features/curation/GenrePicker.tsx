@@ -124,8 +124,10 @@ export default function GenrePicker({
         open={open}
         onValueChange={(next) => {
           setText(next);
-          setUmbrellaPicked(false);
-          if (ITEM_ID_PATTERN.test(next.trim())) onChange(next.trim());
+          if (ITEM_ID_PATTERN.test(next.trim())) {
+            setUmbrellaPicked(false);
+            onChange(next.trim());
+          }
         }}
         onOpenChange={setOpen}
         onPick={pick}
