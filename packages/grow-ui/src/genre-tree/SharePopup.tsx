@@ -28,29 +28,12 @@ function resolveAbsoluteUrl(url: string): string | undefined {
 }
 
 async function copyText(text: string): Promise<boolean> {
+  if (!navigator.clipboard?.writeText) return false;
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Use the legacy copy path when clipboard access is denied or unavailable.
-  }
-
-  const input = document.createElement("textarea");
-  input.value = text;
-  input.setAttribute("readonly", "");
-  input.style.position = "fixed";
-  input.style.opacity = "0";
-  document.body.append(input);
-  input.select();
-
-  try {
-    return document.execCommand("copy");
+    await navigator.clipboard.writeText(text);
+    return true;
   } catch {
     return false;
-  } finally {
-    input.remove();
   }
 }
 
