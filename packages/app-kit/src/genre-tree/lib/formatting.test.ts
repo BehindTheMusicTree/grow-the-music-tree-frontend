@@ -7,7 +7,7 @@ describe("formatTime", () => {
   });
 
   it("does not pad seconds that are 10 or greater", () => {
-    expect(formatTime(125)).toBe("2:05".replace("05", "05"));
+    expect(formatTime(125)).toBe("2:05");
     expect(formatTime(150)).toBe("2:30");
   });
 

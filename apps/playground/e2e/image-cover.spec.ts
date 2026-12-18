@@ -73,7 +73,7 @@ test("genre cover scrolls beneath interactive search and clears across cached na
   const credit = panel.getByRole("link", { name: "Fixture photographer" });
   await credit.scrollIntoViewIfNeeded();
   await expect(credit).toBeVisible();
-  await expect(credit).toHaveAttribute("href", /commons.wikimedia.org/);
+  await expect(credit).toHaveAttribute("href", /commons\.wikimedia\.org/);
   await expect(panel.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
   const showLess = panel.getByRole("button", { name: "Show less", exact: true });
   await showLess.scrollIntoViewIfNeeded();
