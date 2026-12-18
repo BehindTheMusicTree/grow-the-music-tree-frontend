@@ -2,7 +2,7 @@
 
 `@behindthemusictree/app-kit-ui` — the styled BehindTheMusicTree components (popups, OAuth callback
 screen, genre tree) built on the headless `@behindthemusictree/app-kit`. It is a private workspace package consumed from
-source by the Grow and playground apps; it is not published. Those apps use its BTMT look; compose your
+source by the Grow app; it is not published. The app uses its BTMT look; compose your
 own UI on app-kit's hooks to get a different one.
 
 ## Subpaths

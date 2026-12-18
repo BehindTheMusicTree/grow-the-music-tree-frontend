@@ -1,6 +1,5 @@
 packages:
   - "packages/*"
-  - "apps/*"
 
 catalog:
   "@behindthemusictree/brand": 12.15.0
