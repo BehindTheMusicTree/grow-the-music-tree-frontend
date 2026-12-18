@@ -260,6 +260,7 @@ content group (not each node), and refits only when that group, the wheel size o
   `GenreNodeItemCount`, `NodeToolbar` (content only; the shell is ui's `DetailPanel`; load `styles.css`).
 - Helpers: `getGenreTreeColorByTmtId(tmtId?)` (fixed root colors keyed by `tmtId` only; FALLBACK_ROOT_COLOR otherwise), `getTextColorOnFill`, `tintSurface`, `ROOT_TINT_RATIO`, `TEXT_COLOR`, `ACCENT_TEXT_COLOR`, `DEFAULT_FRAME_WIDTH`, `DEFAULT_FRAME_HEIGHT`,
   `groupNodesByRoot`, `isZoomableNode`, `useGenreNodeRelations`.
+- A genre under several parents is passed as one node per occurrence: each has its own `id` and `parentId`, and they share `genreId`. Selection, focus and callbacks identify the occurrence by `id`; `genreId` is informational and no renderer reads it.
 - Types: `GenreTreeNode`, `GenreTreeProps`, `GenreTreePlayState`, `TreeOrientation`,
   `GenreTreeAction`, `InfoPanelChild`, `GenreNodeRelations`, `GenreNodeStyle`, `GenreNodeStyleResolver`, `ObscuredInset`, `GenreNodeAncestorsProps`, `GenreNodeFamilyProps`, `GenreNodeIconRenderer`, `GenreNodeItemCountProps`, `NodeToolbarProps`, `GenreTreeWheelProps`, `GenreTreeWheelRightProps`,
   `GenreTreeWheelRadialProps`, `GenreTreeWheelRadialPopCoreProps`, `GenreTreeViewMode` (`"pop-core"`, the only view mode), `FocusChangeReason`, `GenreTreeRootGroup`,

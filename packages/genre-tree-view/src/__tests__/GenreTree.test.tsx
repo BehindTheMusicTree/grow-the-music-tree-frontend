@@ -123,6 +123,31 @@ describe("GenreTree", () => {
     expect(onNodeClick.mock.calls[0][0]).toEqual(expect.objectContaining({ id: "child-a" }));
   });
 
+  it("reports each occurrence of a shared genre by its own id, with the shared genreId", () => {
+    const shared: GenreTreeNode[] = [
+      { id: "root", parentId: null, name: "Root", itemCount: 20 },
+      { id: "a", parentId: "root", name: "A", itemCount: 10 },
+      { id: "b", parentId: "root", name: "B", itemCount: 10 },
+      { id: "c-a", parentId: "a", genreId: "c", name: "C", itemCount: 10 },
+      { id: "c-b", parentId: "b", genreId: "c", name: "C", itemCount: 10 },
+    ];
+    const onNodeClick = vi.fn();
+    const { container, rerender } = render(<GenreTree nodes={shared} onNodeClick={onNodeClick} />);
+
+    expect(container.querySelectorAll("g.node").length).toBe(5);
+    fireEvent.click(container.querySelector("#group-c-a") as SVGGElement);
+    fireEvent.click(container.querySelector("#group-c-b") as SVGGElement);
+
+    expect(onNodeClick.mock.calls.map(([node]) => [node.id, node.parentId, node.genreId])).toEqual([
+      ["c-a", "a", "c"],
+      ["c-b", "b", "c"],
+    ]);
+
+    rerender(<GenreTree nodes={shared} selectedNodeId="c-b" onNodeClick={onNodeClick} />);
+    expect(container.querySelector("#group-c-b")!.getAttribute("class")).not.toContain("gtv-node--dimmed");
+    expect(container.querySelector("#group-c-a")!.getAttribute("class")).toContain("gtv-node--dimmed");
+  });
+
   it("does not fire onNodeClick while a reparent is in progress", () => {
     const onNodeClick = vi.fn();
     const { container } = render(

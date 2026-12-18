@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
 
 export interface GenreTreeNode {
+  /** Unique id of this occurrence in the tree; selection and callbacks identify occurrences by it. */
   id: string;
   parentId: string | null;
+  /** Shared identity of a genre that appears under several parents: each occurrence keeps its own
+   * `id` and `parentId` and carries the same `genreId`. Omit it for a genre with a single occurrence;
+   * renderers do not read it. */
+  genreId?: string;
   name: string;
   /** Subtree total: this node's own items plus all its descendants'. Parents must already include
    * their children's counts — the library displays and sizes by this value as-is, never summing. */

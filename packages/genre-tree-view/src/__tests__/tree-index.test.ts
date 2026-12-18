@@ -21,6 +21,20 @@ describe("buildTreeIndex", () => {
     expect(index.childrenByParentId.get("b")).toBeUndefined();
   });
 
+  it("keeps each occurrence of a shared genre on its own ancestry path", () => {
+    const shared: GenreTreeNode[] = [
+      { id: "r", parentId: null, name: "Root", itemCount: 0 },
+      { id: "a", parentId: "r", name: "A", itemCount: 0 },
+      { id: "b", parentId: "r", name: "B", itemCount: 0 },
+      { id: "c-a", parentId: "a", genreId: "c", name: "C", itemCount: 0 },
+      { id: "c-b", parentId: "b", genreId: "c", name: "C", itemCount: 0 },
+    ];
+    const sharedIndex = buildTreeIndex(shared);
+    expect(sharedIndex.ancestorsOf("c-a").map((n) => n.id)).toEqual(["r", "a"]);
+    expect(sharedIndex.ancestorsOf("c-b").map((n) => n.id)).toEqual(["r", "b"]);
+    expect(sharedIndex.byId.get("c-a")?.genreId).toBe("c");
+  });
+
   it("matches findRootId, including null for a dangling chain", () => {
     for (const node of NODES) expect(index.rootIdById.get(node.id)).toBe(findRootId(node.id, NODES));
     expect(index.rootIdById.get("orphan-child")).toBeNull();
