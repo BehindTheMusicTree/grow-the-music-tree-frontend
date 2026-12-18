@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.3.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.2.1...v13.3.0) (2026-12-18)
+
+
+### Features
+
+* **genre-tree-view:** hide World Music root, seat its children on core ([#557](https://github.com/BehindTheMusicTree/genre-tree-view/issues/557)) ([69aff49](https://github.com/BehindTheMusicTree/genre-tree-view/commit/69aff498379af90fcb7722e869a94ee8b7179a9d))
+
 ## [13.2.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.2.0...v13.2.1) (2026-12-18)
 
 
