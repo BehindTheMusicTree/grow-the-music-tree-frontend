@@ -234,8 +234,15 @@ The collision solver and fit envelopes share stage coordinates. At each settled 
 renderer projects label anchors around the wheel pivot and sets font sizes in screen
 pixels. Between placements a single relative transform follows the live stage view.
 This keeps large inverse-scaled fonts out of the composited stage on Android (#471).
-The overlay uses hidden visibility for collision-culled text until its owner is hovered.
-This keeps those text chunks from splitting the overlay during pinch settle.
+The overlay holds text only for visible labels: each owner records its label spec (see
+`radial-label.ts`) and the collision pass decides which labels get text. Collision-culled labels
+are not mounted, so a settle updates only visible text. Hovering a culled dot mounts its label at
+the placement the pass gave it. The dot and its revealed label share one hover target: moving from
+the dot onto the label keeps it mounted, and once the pointer leaves both, it unmounts after 150 ms. This keeps the
+overlay small during pinch settle (#471, #537).
+
+`WheelRadialCore` has no overlay, so its subtrees leave `deferLabels` unset and keep their label
+text inline.
 
 Radial Fit to frame measures natural node/label envelopes emitted by the layout, plus
 links and the wheel circle. The pop/core wheel also includes labels placed at the

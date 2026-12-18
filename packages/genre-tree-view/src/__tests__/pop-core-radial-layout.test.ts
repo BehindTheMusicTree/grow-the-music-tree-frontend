@@ -63,6 +63,17 @@ const noopCallbacks: RenderPopSubtreeCallbacks = {
   onReparentTargetSelect: () => {},
 };
 
+/** The collision pass's placement of every label, keyed by its owner's id. The paint runs for hidden
+ * labels too, so this reads what the overlay would mount without any label text in the DOM. */
+function labelPlacements(origin: d3.Selection<SVGGElement, unknown, null, undefined>, range: ReturnType<typeof getItemCountRange>, zoom: number) {
+  const placed = new Map<string, { hidden: boolean; anchor: string; fontSize: number; x: number; y: number }>();
+  hideCollidingLabels(d3, origin, range, zoom, (owner, dx, dy, anchor, fontSize, hidden) => {
+    const datum = d3.select(owner).datum() as { id?: string; data?: { id: string }; x: number; y: number };
+    placed.set(datum.id ?? datum.data!.id, { hidden, anchor, fontSize, x: datum.x + dx, y: datum.y + dy });
+  });
+  return placed;
+}
+
 const popRock: GenreTreeNode[] = [
   { id: "rock-pop", parentId: null, name: "Pop Rock", itemCount: 0 },
   { id: "arena-rock", parentId: "rock-pop", name: "Arena Rock", itemCount: 0 },
@@ -900,12 +911,10 @@ describe("renderPopSubtree dot + label nodes", () => {
     const envelopes = () => svg.selectAll<SVGRectElement, unknown>(".gtv-radial-fit-bounds").nodes().map((node) => node.outerHTML);
     const initial = envelopes();
     expect(initial).toHaveLength(3);
-    expect(svg.selectAll("text[data-gtv-radial-label]").size()).toBe(3);
-    hideCollidingLabels(d3, svg, range, 0.03);
-    const smallLabel = svg.select("text.gtv-node-label").style("font-size");
+    const sizes = (zoom: number) => [...labelPlacements(svg, range, zoom).values()].map((placed) => placed.fontSize);
+    const smallLabels = sizes(0.03);
     expect(envelopes()).toEqual(initial);
-    hideCollidingLabels(d3, svg, range, 0.7);
-    expect(svg.select("text.gtv-node-label").style("font-size")).not.toBe(smallLabel);
+    expect(sizes(0.7)).not.toEqual(smallLabels);
     expect(envelopes()).toEqual(initial);
   });
 
@@ -914,7 +923,7 @@ describe("renderPopSubtree dot + label nodes", () => {
     const overlay = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     document.body.appendChild(overlay);
     const range = getItemCountRange(nodes);
-    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, nodes), 90, 1000), "#123456", null, [], noopCallbacks, range);
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, nodes), 90, 1000), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
     renderRootLabels(origin, [{ id: "center", name: "Center", x: 0, y: 0, radius: 20, itemCount: 3 }], range);
     let update!: PanZoomViewListener;
     const unsubscribe = vi.fn();
@@ -928,7 +937,9 @@ describe("renderPopSubtree dot + label nodes", () => {
       origin.selectAll<SVGGElement, unknown>("g.node").nodes().map((group) => group.id.slice("group-".length)),
     );
     const texts = overlay.querySelectorAll("text");
-    expect(texts).toHaveLength(3);
+    const visible = [...labelPlacements(origin, range, 0.02).values()].filter((placed) => !placed.hidden).length;
+    expect(visible).toBeGreaterThan(0);
+    expect(texts).toHaveLength(visible);
     const label = texts[0];
     const px = parseFloat(label.style.fontSize);
     expect(px).toBeGreaterThan(0);
@@ -1029,14 +1040,11 @@ describe("renderPopSubtree dot + label nodes", () => {
     const dub = svg.select<SVGGElement>("#group-dub").datum() as { x: number; y: number };
     renderRootLabels(svg, [{ id: "rock", name: "Rock music", x: dub.x + 25, y: dub.y, radius: 10, itemCount: 1 }]);
 
-    hideCollidingLabels(d3, svg, range, 1);
+    const placed = labelPlacements(svg, range, 1);
 
-    const rootLabel = svg.select(".gtv-root-label .gtv-node-label");
-    expect(rootLabel.text()).toBe("Rock music");
-    expect(rootLabel.classed("gtv-node-label--hidden")).toBe(false);
-    expect(rootLabel.attr("text-anchor")).toBe("start");
+    expect(placed.get("rock")).toMatchObject({ hidden: false, anchor: "start" });
     expect(dub.x).toBeGreaterThanOrEqual(0);
-    expect(svg.select("#group-dub .gtv-node-label").attr("text-anchor")).not.toBe("start");
+    expect(placed.get("dub")!.anchor).not.toBe("start");
   });
 
   it("hides crowded ring-root labels but never the center's", () => {
@@ -1059,13 +1067,10 @@ describe("renderPopSubtree dot + label nodes", () => {
       })),
     ]);
 
-    hideCollidingLabels(d3, svg, range, 1);
-
-    const hidden = (id: string) =>
-      svg.selectAll<SVGGElement, { id: string }>("g.gtv-root-label").filter((d) => d.id === id).select(".gtv-node-label").classed("gtv-node-label--hidden");
-    expect(hidden("center")).toBe(false);
-    expect(hidden("big")).toBe(false);
-    expect(svg.selectAll(".gtv-root-label .gtv-node-label--hidden").size()).toBeGreaterThan(0);
+    const placed = labelPlacements(svg, range, 1);
+    expect(placed.get("center")!.hidden).toBe(false);
+    expect(placed.get("big")!.hidden).toBe(false);
+    expect([...placed.values()].some((label) => label.hidden)).toBe(true);
   });
 
   it("keeps every dot of a 17-child branch inside its measured wedge", () => {
@@ -1145,6 +1150,135 @@ describe("computePopRadialLayout stretch cap", () => {
   it("keeps the capped layout centered on the wedge center", () => {
     const a = angles(170);
     expect(((Math.max(...a) + Math.min(...a)) / 2) * (180 / Math.PI)).toBeCloseTo(90, 6);
+  });
+});
+
+describe("mountRadialScreenLabels", () => {
+  const siblings: GenreTreeNode[] = [
+    { id: "reggae", parentId: null, name: "Reggae", itemCount: 1 },
+    ...Array.from({ length: 17 }, (_, i) => ({
+      id: `sub-${i}`,
+      parentId: "reggae",
+      name: `Reggae Subgenre Number ${i}`,
+      itemCount: i + 1,
+    })),
+  ];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Mounts the overlay at a settled view of scale `zoom`; the overlay's viewport has no size in jsdom, so
+   * a label's overlay x is its layout x times the scale. */
+  function mount(origin: d3.Selection<SVGGElement, unknown, null, undefined>, range: ReturnType<typeof getItemCountRange>, zoom: number) {
+    const overlay = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    document.body.appendChild(overlay);
+    const cleanup = mountRadialScreenLabels(origin, overlay, range, (listener) => {
+      listener({ x: 0, y: 0, k: zoom }, true);
+      return vi.fn();
+    });
+    return { overlay, cleanup };
+  }
+
+  it("mounts text only for visible labels, so the overlay holds as many texts as visible placements", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+
+    const { overlay } = mount(origin, range, 1);
+
+    const visible = [...labelPlacements(origin, range, 1).values()].filter((placed) => !placed.hidden).length;
+    expect(overlay.querySelectorAll("text")).toHaveLength(visible);
+    expect(visible).toBeLessThan(siblings.length);
+    expect(origin.selectAll("text").empty()).toBe(true);
+  });
+
+  it("mounts a hidden label on hover at its placement and unmounts it after the pointer leaves", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { overlay } = mount(origin, range, 1);
+    const placed = labelPlacements(origin, range, 1);
+    const hiddenId = [...placed].find(([, label]) => label.hidden)![0];
+    const owner = origin.select<SVGGElement>(`#group-${hiddenId}`).node()!;
+    const labelOf = () => overlay.querySelector(`g[data-gtv-node-id="${hiddenId}"] text`);
+    expect(labelOf()).toBeNull();
+
+    owner.dispatchEvent(new MouseEvent("mouseenter"));
+    expect(Number(labelOf()!.getAttribute("x"))).toBeCloseTo(placed.get(hiddenId)!.x);
+    expect(labelOf()!.classList.contains("gtv-node-label--hidden")).toBe(true);
+
+    owner.dispatchEvent(new MouseEvent("mouseleave"));
+    vi.advanceTimersByTime(150);
+    expect(labelOf()).toBeNull();
+  });
+
+  it("keeps a revealed label while the pointer moves from its dot onto the label, and hides it after the grace period", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { overlay } = mount(origin, range, 1);
+    const hiddenId = [...labelPlacements(origin, range, 1)].find(([, label]) => label.hidden)![0];
+    const owner = origin.select<SVGGElement>(`#group-${hiddenId}`).node()!;
+    const group = overlay.querySelector<SVGGElement>(`g[data-gtv-node-id="${hiddenId}"]`)!;
+    const labelOf = () => group.querySelector("text");
+
+    owner.dispatchEvent(new MouseEvent("mouseenter"));
+    owner.dispatchEvent(new MouseEvent("mouseleave"));
+    vi.advanceTimersByTime(100);
+    group.dispatchEvent(new MouseEvent("mouseenter"));
+    vi.advanceTimersByTime(200);
+    expect(labelOf()).not.toBeNull();
+    expect(group.classList.contains("gtv-label-owner-hover")).toBe(true);
+
+    group.dispatchEvent(new MouseEvent("mouseleave"));
+    vi.advanceTimersByTime(149);
+    expect(labelOf()).not.toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(labelOf()).toBeNull();
+  });
+
+  it("cancels a pending hide on cleanup and ignores events from the detached owner", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderPopSubtree(d3, origin, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range, { deferLabels: true });
+    const { overlay, cleanup } = mount(origin, range, 1);
+    const hiddenId = [...labelPlacements(origin, range, 1)].find(([, label]) => label.hidden)![0];
+    const owner = origin.select<SVGGElement>(`#group-${hiddenId}`).node()!;
+    const group = overlay.querySelector(`g[data-gtv-node-id="${hiddenId}"]`);
+    owner.dispatchEvent(new MouseEvent("mouseenter"));
+    owner.dispatchEvent(new MouseEvent("mouseleave"));
+    const pending = vi.getTimerCount();
+
+    cleanup();
+    expect(vi.getTimerCount()).toBe(pending - 1);
+    owner.dispatchEvent(new MouseEvent("mouseenter"));
+    owner.dispatchEvent(new MouseEvent("mouseleave"));
+    expect(vi.getTimerCount()).toBe(pending - 1);
+    vi.advanceTimersByTime(150);
+    expect(overlay.childElementCount).toBe(0);
+    expect(group!.isConnected).toBe(false);
+  });
+
+  it("forwards click and dblclick on a revealed root label to the handlers on its owner", () => {
+    const range = getItemCountRange(siblings);
+    const origin = createSvg();
+    renderRootLabels(origin, [{ id: "center", name: "Center", x: 0, y: 0, radius: 20, itemCount: 3, alwaysShown: true }], range);
+    const onClick = vi.fn();
+    const onDoubleClick = vi.fn();
+    origin.selectAll("g.gtv-root-label").on("click", onClick).on("dblclick", onDoubleClick);
+    const { overlay } = mount(origin, range, 1);
+
+    const text = overlay.querySelector("text")!;
+    expect(text.textContent).toBe("Center");
+    text.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    text.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onDoubleClick).toHaveBeenCalledOnce();
   });
 });
 

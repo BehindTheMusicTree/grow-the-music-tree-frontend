@@ -849,6 +849,7 @@ export function WheelRadialPopCoreCore({
           },
           wheelItemCountRange,
           {
+            deferLabels: true,
             rootLinkOrigin,
             selectedNodeId: panel?.node.id ?? null,
             dotRadiusMemory: dotRadiusMemoryRef.current,
@@ -929,6 +930,7 @@ export function WheelRadialPopCoreCore({
           wheelItemCountRange,
           {
             isCoreSector: true,
+            deferLabels: true,
             rootLinkOrigin,
             selectedNodeId: panel?.node.id ?? null,
             dotRadiusMemory: dotRadiusMemoryRef.current,
@@ -998,6 +1000,7 @@ export function WheelRadialPopCoreCore({
         wheelItemCountRange,
         {
           skipRootNode: true,
+          deferLabels: true,
           isMainstreamSector: isCenterMainstream,
           selectedNodeId: panel?.node.id ?? null,
           dotRadiusMemory: dotRadiusMemoryRef.current,
@@ -1038,10 +1041,10 @@ export function WheelRadialPopCoreCore({
         };
       }),
     ], wheelItemCountRange);
-    // A root's name usually spills past its chip, so the label itself forwards clicks to the chip.
+    // A root's name usually spills past its chip, so its label forwards clicks to the chip. The
+    // overlay copies these handlers onto the label it mounts (see mountRadialScreenLabels).
     originGroup
       .selectAll<SVGGElement, RootLabelDatum>("g.gtv-root-label")
-      .select("text")
       .on("click", (_event, d) => {
         const chip =
           d.id === centerNode.id

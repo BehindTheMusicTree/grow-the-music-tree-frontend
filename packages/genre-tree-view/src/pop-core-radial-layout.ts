@@ -3,6 +3,7 @@ import * as d3 from "d3";
 
 import { createDeferredClick } from "./defer-click";
 import { svgLabelHalo } from "./label-halo-style";
+import { recordRadialLabel } from "./radial-label";
 import { GenreTreeAction, GenreTreeNode, GenreTreePlayState } from "./types";
 import {
   addReparentTargetOverlay,
@@ -508,8 +509,8 @@ export function getDotLabelGeometry(
   };
 }
 
-/** A root chip's label, drawn in the SVG (see renderRootLabels) so it shares the dot labels' look
- * and collision placement. `x`/`y` are the chip's center, `itemCount` its subtree total. */
+/** A root chip's label. renderRootLabels records it and its hit area; the screen-label overlay mounts its
+ * text, so it shares the dot labels' look and collision placement. `x`/`y` are the chip's center, `itemCount` its subtree total. */
 export interface RootLabelDatum {
   id: string;
   name: string;
@@ -541,6 +542,7 @@ export function renderRootLabels<E extends SVGElement>(
     .style("--gtv-node-fill", (d) => d.fill ?? TEXT_COLOR)
     .style("--gtv-node-hover-halo", (d) => svgLabelHalo(d.fill ?? TEXT_COLOR).stroke)
     .each(function (d) {
+      recordRadialLabel(this, { text: d.name });
       const fontSize = calculateNodeFontSize(d.itemCount, itemCountRange);
       const { box } = dotLabelCandidates(d.name, d.radius, fontSize, { gap: NODE_DOT_LABEL_GAP, preferRight: d.x >= 0 })[0];
       d3.select(this).append("rect")
@@ -551,15 +553,7 @@ export function renderRootLabels<E extends SVGElement>(
         .attr("height", Math.max(d.radius, box.y1) - Math.min(-d.radius, box.y0))
         .attr("fill", "none")
         .attr("pointer-events", "none");
-    })
-    .append("text")
-    .attr("class", "gtv-node-label")
-    .attr("data-gtv-radial-label", "")
-    .attr("dominant-baseline", "middle")
-    .attr("fill", TEXT_COLOR)
-    .attr("stroke", svgLabelHalo(TEXT_COLOR).stroke)
-    .style("stroke-width", svgLabelHalo(TEXT_COLOR).strokeWidth)
-    .text((d) => d.name);
+    });
 }
 
 export interface RenderPopSubtreeCallbacks {
@@ -598,6 +592,9 @@ export function renderPopSubtree(
   itemCountRange: ItemCountRange,
   options: {
     skipRootNode?: boolean;
+    // The wheel's screen-label overlay mounts these labels (see mountRadialScreenLabels), so the
+    // owner records its label spec instead of drawing the text. Other renderers keep inline text.
+    deferLabels?: boolean;
     // Core nodes continue the root chip's own solid-color style (matches every other renderer's
     // treatment of a root); pop nodes keep the lighter tint that sets the pop wedge apart from core.
     isCoreSector?: boolean;
@@ -816,34 +813,40 @@ export function renderPopSubtree(
   // Smallest dots painted last so a big dot never hides a small one it overlaps.
   nodes.sort((a, b) => targetDotRadius(b) - targetDotRadius(a));
 
-  nodes
-    .append("text")
-    .attr(
-      "class",
-      "gtv-node-label",
-    )
-    .attr("data-gtv-radial-label", "")
-    .each(function (d) {
-      const { labelX, anchor, fontSize } = getDotLabelGeometry(
-        d.x!,
-        d.data.name,
-        d.data.itemCount,
-        itemCountRange,
-      );
-      d3Lib
-        .select(this)
-        .attr("x", labelX)
-        .attr("text-anchor", anchor)
-        .style("font-size", `${fontSize}px`);
-    })
-    .attr("dominant-baseline", "middle")
-    .attr("fill", TEXT_COLOR)
-    .attr("stroke", svgLabelHalo(TEXT_COLOR).stroke)
-    .style("stroke-width", svgLabelHalo(TEXT_COLOR).strokeWidth)
-    // Opts back in past .gtv-wheel-pop-layer's inherited pointer-events: none — the hit area is
-    // sized for the label's initial spot, and hideCollidingLabels may move the label elsewhere.
-    .attr("pointer-events", "all")
-    .text((d) => d.data.name);
+  if (options.deferLabels) {
+    nodes.each(function (d) {
+      recordRadialLabel(this, { text: d.data.name, pointerEvents: "all" });
+    });
+  } else {
+    nodes
+      .append("text")
+      .attr(
+        "class",
+        "gtv-node-label",
+      )
+      .attr("data-gtv-radial-label", "")
+      .each(function (d) {
+        const { labelX, anchor, fontSize } = getDotLabelGeometry(
+          d.x!,
+          d.data.name,
+          d.data.itemCount,
+          itemCountRange,
+        );
+        d3Lib
+          .select(this)
+          .attr("x", labelX)
+          .attr("text-anchor", anchor)
+          .style("font-size", `${fontSize}px`);
+      })
+      .attr("dominant-baseline", "middle")
+      .attr("fill", TEXT_COLOR)
+      .attr("stroke", svgLabelHalo(TEXT_COLOR).stroke)
+      .style("stroke-width", svgLabelHalo(TEXT_COLOR).strokeWidth)
+      // Opts back in past .gtv-wheel-pop-layer's inherited pointer-events: none — the hit area is
+      // sized for the label's initial spot, and hideCollidingLabels may move the label elsewhere.
+      .attr("pointer-events", "all")
+      .text((d) => d.data.name);
+  }
 
   nodes.each(function (d: D3Node) {
     const group = d3Lib.select<SVGGElement, unknown>(this);
@@ -1016,7 +1019,7 @@ export function measureRadialLabelBounds(
 /** Places every dot label under `container` (across all rendered subtrees, so labels of
  * neighboring branches/sectors are checked against each other) on its first candidate spot (see
  * getDotLabelGeometry) that overlaps no higher-ranked label (see calculateLabelRank) and no dot, else marks it
- * `gtv-node-label--hidden` (CSS reveals it again on hover). Labels below the zoom's importance
+ * hidden (the wheel's overlay mounts a hidden label only while its owner is hovered). Labels below the zoom's importance
  * threshold (see isLabelRankedForZoom) are hidden outright. Labels are sized for `zoomScale`: zoomed
  * out they are bigger in layout units and collide more, so fewer of them show. */
 export function hideCollidingLabels<E extends SVGElement>(
