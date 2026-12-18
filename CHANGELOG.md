@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.2.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.1.0...v13.2.0) (2026-12-18)
+
+
+### Features
+
+* **pop-core:** anchor a root subtree at the bottom of the wheel ([#550](https://github.com/BehindTheMusicTree/genre-tree-view/issues/550)) ([34b558b](https://github.com/BehindTheMusicTree/genre-tree-view/commit/34b558bf97ed66b41ea3bca0017ef3fee36e23cd))
+
 ## [13.1.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.0.2...v13.1.0) (2026-12-18)
 
 
