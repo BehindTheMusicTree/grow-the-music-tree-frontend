@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
-import { ErrorCode } from "@behindthemusictree/app-kit/transport";
+import { ErrorCode } from "@behindthemusictree/grow-core/transport";
 import AppError from "./error";
 
 const captureException = vi.fn();

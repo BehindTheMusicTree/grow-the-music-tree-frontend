@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { YOUTUBE_UNPLAYABLE_REASON_LABELS } from "@behindthemusictree/app-kit/genre-tree";
-import { BasePopup } from "@behindthemusictree/app-kit-ui/popup";
-import { usePlaybackQuery } from "@behindthemusictree/app-kit/transport";
+import { YOUTUBE_UNPLAYABLE_REASON_LABELS } from "@behindthemusictree/grow-core/genre-tree";
+import { BasePopup } from "@behindthemusictree/grow-ui/popup";
+import { usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
 import { Input, RingLoader, Select } from "@behindthemusictree/ui";
 import { useUpdateSongVideo } from "@hooks/curation/useUpdateSongVideo";
 import { BANNER_HEIGHT } from "@lib/constants/layout";

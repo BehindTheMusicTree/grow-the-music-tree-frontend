@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { SEARCH_QUERY_MIN_LENGTH, createNameIndex, rankNameIndex } from "@behindthemusictree/app-kit/genre-tree";
-import { searchStatus, type SearchGroup } from "@behindthemusictree/app-kit-ui/genre-tree";
+import { SEARCH_QUERY_MIN_LENGTH, createNameIndex, rankNameIndex } from "@behindthemusictree/grow-core/genre-tree";
+import { searchStatus, type SearchGroup } from "@behindthemusictree/grow-ui/genre-tree";
 import type { KnownRegionKind, Region } from "@schemas/api/region-map";
 import type { RegionGenreEntry } from "./useRegionGenreIndex";
 

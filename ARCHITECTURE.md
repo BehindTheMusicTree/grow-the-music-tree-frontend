@@ -38,7 +38,7 @@ per-user account model, so per-user auth was never going to be built against it.
 `spotify-library.md`, `my-genre-tree.md`, and `spotify-auth-callback.md` under `docs/pages/`
 describe this removed feature and are stale.
 
-`@behindthemusictree/app-kit/auth`'s `SessionProvider` is still mounted in `providers.tsx` (app-kit
+`@behindthemusictree/grow-core/auth`'s `SessionProvider` is still mounted in `providers.tsx` (grow-core
 requires it as a context ancestor for other hooks it exports), but nothing in this app drives it —
 there's no login UI, no `useSpotifyAuth`/`useGoogleAuth`, and `AppContent.tsx` passes
 `routeRequiresAuth: false` / `routeRequiresSpotify: false` and no-op renderers to
@@ -60,28 +60,28 @@ Client code never calls grow-api directly; it calls the same-origin path returne
 code) returns the *real* upstream URL, `${GROW_API_ORIGIN}/v1/`. `GROW_API_ORIGIN` is a runtime
 env var (origin only, validated at boot by `src/lib/env.server.ts`); the API version is the
 `GROW_API_VERSION` constant in code, since it's part of the API contract, not deploy config. It
-doesn't use `app-kit/transport`'s `buildBackendBaseUrl`, because that module calls
+doesn't use `grow-core/transport`'s `buildBackendBaseUrl`, because that module calls
 `React.createContext` at import time and Route Handlers aren't a React runtime.
 
 ## Read-only mode
 
 The genre tree at `/` is read-only for everyone except the signed-in admin.
 `src/components/features/genre-tree/GenreTreePage.tsx` passes `readOnly={!useIsAdmin()}` to
-app-kit's `GenreTreeView`, which hides write-action UI. That's only the UI half: the grow-api proxy
+grow-core's `GenreTreeView`, which hides write-action UI. That's only the UI half: the grow-api proxy
 rejects anonymous writes with `401`, and grow-api verifies the admin's Google ID token on its own.
 See [docs/frontend-auth.md](docs/frontend-auth.md).
 
 ## State management
 
 - **Server state**: TanStack Query (`@tanstack/react-query`), one `QueryClient` (`queryClient` from
-  `@behindthemusictree/app-kit/transport`) wrapping the whole app in `providers.tsx`. Query
-  hooks/keys for the genre tree and library live in app-kit (`libraryEndpoints`,
+  `@behindthemusictree/grow-core/transport`) wrapping the whole app in `providers.tsx`. Query
+  hooks/keys for the genre tree and library live in grow-core (`libraryEndpoints`,
   `libraryQueryKeys`) and are parameterized per-page with the right scope/backend base URL — see
   `useLoadTrack` in `providers.tsx` for the pattern.
 - **App-kit-owned client state**: player state (`PlayerProvider`/`usePlayer`), popups
   (`PopupProvider`/`usePopup`), track-list sidebar visibility (`TrackListSidebarVisibilityProvider`)
-  — all from `@behindthemusictree/app-kit`, composed in `providers.tsx`. This app supplies the
-  `loadTrack` callback and the list/detail endpoints; app-kit owns the state shape.
+  — all from `@behindthemusictree/grow-core`, composed in `providers.tsx`. This app supplies the
+  `loadTrack` callback and the list/detail endpoints; grow-core owns the state shape.
 - **Local React context** (`src/contexts/`): `NightModeProvider` (region map night side) and
   `PlayerPanelProvider` (player panel layout). The genre tree always renders the pop-core view.
 - No Redux/Zustand/Jotai — nothing beyond React Query + the above context providers.
@@ -112,6 +112,6 @@ Dockerfile line should be removed as part of an unrelated cleanup.
 
 Vitest + Testing Library (happy-dom environment), tests co-located next to source as
 `*.test.ts(x)`. Config: [`vitest.config.ts`](vitest.config.ts) — notably
-`server.deps.inline: ["@behindthemusictree/app-kit"]` (app-kit ships un-prebundled ESM that needs
+`server.deps.inline: ["@behindthemusictree/grow-core"]` (grow-core ships un-prebundled ESM that needs
 inlining under Vitest) and a coverage gate (`v8` provider, thresholds in the `coverage.thresholds`
 block). Full strategy, mocking conventions, and directory rules: [docs/testing.md](docs/testing.md).

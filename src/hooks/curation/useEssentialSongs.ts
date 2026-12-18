@@ -1,6 +1,6 @@
 "use client";
 
-import { genreQueryKeys, type CriteriaOverview } from "@behindthemusictree/app-kit/genre-tree";
+import { genreQueryKeys, type CriteriaOverview } from "@behindthemusictree/grow-core/genre-tree";
 import { useCurationMutation } from "@hooks/curation/useCurationMutation";
 import { UpdateEssentialSongsInputSchema, UpdateGenreOutputSchema } from "@schemas/api/curation";
 

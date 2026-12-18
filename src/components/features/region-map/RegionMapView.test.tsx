@@ -1,4 +1,4 @@
-import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -33,7 +33,7 @@ const setSearch = (query: string) => {
 // URL writes are batched into a microtask, so history assertions run after it.
 const flushNavigation = () => act(async () => {});
 
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   usePlaybackContext: () => playback,
 }));
 const useIsAdminMock = vi.fn(() => false);
@@ -49,8 +49,8 @@ vi.mock("@hooks/useRegionMap", () => ({
   useRegionMapIndex: () => ({ data, isPending: false, isError: false }),
 }));
 
-vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@behindthemusictree/app-kit/genre-tree")>()),
+vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useArtist: () => ({ status: "idle" }),
   useSong: () => ({ status: "idle" }),
   useRegionGenreLexicon: () => ({ entries: [{ itemId: "Q1", uuid: makeGenreUuid("relative"), name: "Relative" }], isPending: false, isError: false }),
@@ -67,7 +67,7 @@ vi.mock("./RegionMapSearch", () => ({
     </>
   ),
 }));
-vi.mock("@behindthemusictree/app-kit-ui/genre-tree", () => ({
+vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
   EntityDetailPanel: ({ songUuid, artistUuid, onSongUuidChange, onArtistUuidChange, onSelectGenre }: { songUuid: string | null; artistUuid: string | null; onSongUuidChange: (uuid: string | null) => void; onArtistUuidChange: (uuid: string | null) => void; onSelectGenre: (genre: { uuid: string }) => void }) => (
     <section aria-label="Entity detail">
       {songUuid ?? artistUuid}

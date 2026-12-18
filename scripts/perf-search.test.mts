@@ -54,27 +54,27 @@ describe("kit version identity", () => {
   });
 
   it("reads the resolved version of a workspace dependency", async () => {
-    await writeFile(path.join(repository, "package.json"), JSON.stringify({ dependencies: { "@behindthemusictree/app-kit": "workspace:*" } }));
-    await mkdir(path.join(repository, "packages", "app-kit"), { recursive: true });
-    await writeFile(path.join(repository, "packages", "app-kit", "package.json"), JSON.stringify({ version: "48.4.2" }));
-    expect(await kitVersion(repository, "app-kit")).toBe("48.4.2");
+    await writeFile(path.join(repository, "package.json"), JSON.stringify({ dependencies: { "@behindthemusictree/grow-core": "workspace:*" } }));
+    await mkdir(path.join(repository, "packages", "grow-core"), { recursive: true });
+    await writeFile(path.join(repository, "packages", "grow-core", "package.json"), JSON.stringify({ version: "48.4.2" }));
+    expect(await kitVersion(repository, "grow-core")).toBe("48.4.2");
   });
 
   it("keeps a registry pin for revisions without packages/", async () => {
-    await writeFile(path.join(repository, "package.json"), JSON.stringify({ dependencies: { "@behindthemusictree/app-kit": "48.4.1" } }));
-    expect(await kitVersion(repository, "app-kit")).toBe("48.4.1");
+    await writeFile(path.join(repository, "package.json"), JSON.stringify({ dependencies: { "@behindthemusictree/grow-core": "48.4.1" } }));
+    expect(await kitVersion(repository, "grow-core")).toBe("48.4.1");
   });
 
   it("fails when the kit is not a dependency", async () => {
     await writeFile(path.join(repository, "package.json"), JSON.stringify({ dependencies: {} }));
-    await expect(kitVersion(repository, "app-kit")).rejects.toThrow("not a dependency");
+    await expect(kitVersion(repository, "grow-core")).rejects.toThrow("not a dependency");
   });
 });
 
 describe("kit version metadata in this repository", () => {
   const root = path.resolve(import.meta.dirname, "..");
 
-  it.each(["app-kit", "app-kit-ui"])("reads the workspace version of %s", async (name) => {
+  it.each(["grow-core", "grow-ui"])("reads the workspace version of %s", async (name) => {
     const manifest = JSON.parse(await readFile(path.join(root, "packages", name, "package.json"), "utf8"));
     expect(manifest.version).toMatch(/\S/);
     expect(await kitVersion(root, name)).toBe(manifest.version);

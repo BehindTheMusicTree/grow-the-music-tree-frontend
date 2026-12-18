@@ -1,5 +1,5 @@
-import { YoutubePlayerTrack } from "@behindthemusictree/app-kit/player";
-import { SongDetailed } from "@behindthemusictree/app-kit/genre-tree";
+import { YoutubePlayerTrack } from "@behindthemusictree/grow-core/player";
+import { SongDetailed } from "@behindthemusictree/grow-core/genre-tree";
 
 // grow only plays reference-tree songs, which have no self-hosted audio and play via
 // YouTube embed instead. A song without a video must never reach the player: its

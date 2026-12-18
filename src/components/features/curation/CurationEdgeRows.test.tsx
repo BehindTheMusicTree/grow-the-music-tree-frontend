@@ -4,7 +4,7 @@ import CurationEdgeRows from "./CurationEdgeRows";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: vi.fn() }),
   useValidatedMutation: () => ({ mutate: vi.fn(), formErrors: [], isPending: false }),
 }));

@@ -17,7 +17,7 @@ Shows one artist from the reference library: photo with its Commons credit, type
 
 ## Data
 
-- Artist detail from the grow API `artists/<uuid>/`, fetched client-side through `/api/grow-proxy` (`useArtist`, panel built by app-kit's `GenreTreeView`); an unknown or malformed uuid shows "This artist does not exist." in the panel
+- Artist detail from the grow API `artists/<uuid>/`, fetched client-side through `/api/grow-proxy` (`useArtist`, panel built by grow-core's `GenreTreeView`); an unknown or malformed uuid shows "This artist does not exist." in the panel
 - `image` is a 500 px Wikimedia Commons thumbnail (or `null`), shown with the author (falling back to "Wikimedia Commons") linking to the Commons page and the license, linked when `licenseUrl` is set
 - `origin` (nullable) is the artist's begin area (else area) from MusicBrainz; `renderPlaceLink` links it to `/map?region=<regionId>` when it has a `regionId`, otherwise the name is plain text
 - Tracks from `library/songs/?artist=<uuid>&ordering=title`, fetched client-side one page at a time

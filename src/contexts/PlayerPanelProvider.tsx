@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, ReactNode } from "react";
-import { usePlayer } from "@behindthemusictree/app-kit/player";
+import { usePlayer } from "@behindthemusictree/grow-core/player";
 
 interface PlayerPanelContextValue {
   /** Whether the player panel is on screen (desktop: track loaded; mobile: derived from presentation). */

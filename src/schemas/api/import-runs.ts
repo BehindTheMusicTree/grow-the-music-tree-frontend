@@ -53,7 +53,7 @@ export const LatestImportRunsSchema = z.object({
 
 export type LatestImportRuns = z.infer<typeof LatestImportRunsSchema>;
 
-// Not app-kit's PaginatedResponseSchema: app-kit's barrels create React contexts at import,
+// Not grow-core's PaginatedResponseSchema: grow-core's barrels create React contexts at import,
 // which breaks the server components that fetch this.
 export const ImportRunsPageSchema = z.object({
   overallTotal: z.number(),

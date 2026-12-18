@@ -2,8 +2,8 @@
 
 import { Input } from "@behindthemusictree/ui";
 import { useState } from "react";
-import { BasePopup, BasePopupProps } from "@behindthemusictree/app-kit-ui/popup";
-import { CriteriaMinimum, type GenreUuid, useCreateGenre } from "@behindthemusictree/app-kit/genre-tree";
+import { BasePopup, BasePopupProps } from "@behindthemusictree/grow-ui/popup";
+import { CriteriaMinimum, type GenreUuid, useCreateGenre } from "@behindthemusictree/grow-core/genre-tree";
 import { BANNER_HEIGHT } from "@lib/constants/layout";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 

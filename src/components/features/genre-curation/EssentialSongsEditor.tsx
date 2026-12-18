@@ -1,6 +1,6 @@
 "use client";
 
-import type { CriteriaOverview } from "@behindthemusictree/app-kit/genre-tree";
+import type { CriteriaOverview } from "@behindthemusictree/grow-core/genre-tree";
 import { useEssentialSongs } from "@hooks/curation/useEssentialSongs";
 
 export default function EssentialSongsEditor({ overview }: { overview: CriteriaOverview }) {

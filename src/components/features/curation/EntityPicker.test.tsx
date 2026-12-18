@@ -8,7 +8,7 @@ const targets = [
 ];
 
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: vi.fn() }),
   useQueryWithParse: () => ({ data: targets }),
 }));

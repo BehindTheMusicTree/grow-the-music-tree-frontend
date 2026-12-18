@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 import { act, renderHook } from "@testing-library/react";
 import { formatViewport, parseViewport, useGenreTreeUrlState } from "./useGenreTreeUrlState";
 

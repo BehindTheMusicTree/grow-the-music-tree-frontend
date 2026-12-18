@@ -5,11 +5,11 @@ import GenrePicker from "./GenrePicker";
 const searchMock = vi.fn();
 
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: vi.fn() }),
   useQueryWithParse: () => ({ data: undefined, isFetching: false }),
 }));
-vi.mock("@behindthemusictree/app-kit/genre-tree", () => ({
+vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   genreEndpoints: { search: () => "genres/search/" },
   GenreSearchResultsSchema: {},
   useRemoteSearch: (...args: unknown[]) => searchMock(...args),

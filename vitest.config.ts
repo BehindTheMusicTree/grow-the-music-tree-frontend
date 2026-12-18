@@ -23,7 +23,7 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, ".claude/**", "e2e/**", "packages/**"],
     server: {
       deps: {
-        inline: ["@behindthemusictree/app-kit"],
+        inline: ["@behindthemusictree/grow-core"],
       },
     },
     coverage: {

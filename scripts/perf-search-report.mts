@@ -8,7 +8,7 @@ const metricSchema = z.number().finite().nonnegative().nullable();
 const manifestSchema = z.object({
   schemaVersion: z.literal(1), status: z.literal("complete"), commit: z.string(),
   scenario: z.string(), buildMode: z.enum(["production", "react-profile"]), remoteSearch: z.enum(["live", "empty-fixture"]), captureScriptSha256: z.string(),
-  buildCommand: z.string(), buildId: z.string(), lockfileSha256: z.string(), appKit: z.string(), appKitUi: z.string(),
+  buildCommand: z.string(), buildId: z.string(), lockfileSha256: z.string(), growCore: z.string(), growUi: z.string(),
   node: z.string(), pnpm: z.string(), os: z.object({ platform: z.string(), release: z.string(), architecture: z.string(), cpu: z.string() }),
   browserVersion: z.string(), machine: z.string(), power: z.string(), backendRevision: z.string().nullable(), apiOrigin: z.string(),
   viewport: z.object({ width: z.number(), height: z.number() }), deviceScaleFactor: z.number(),
@@ -61,7 +61,7 @@ export async function report(directories: string[]) {
     });
     return {
       directory, commit: manifest.commit, buildMode: manifest.buildMode, identity,
-      buildIdentity: JSON.stringify([manifest.buildCommand, manifest.buildId, manifest.lockfileSha256, manifest.appKit, manifest.appKitUi]),
+      buildIdentity: JSON.stringify([manifest.buildCommand, manifest.buildId, manifest.lockfileSha256, manifest.growCore, manifest.growUi]),
       manifestSha256: createHash("sha256").update(raw).digest("hex"),
       metrics: {
         ...traceMetrics, typingMs: metrics.typingMs, settlementAfterTypingMs: metrics.settlementAfterTypingMs,

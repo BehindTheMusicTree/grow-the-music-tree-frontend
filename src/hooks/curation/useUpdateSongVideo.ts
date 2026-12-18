@@ -1,6 +1,6 @@
 "use client";
 
-import { editGenreSongPages, libraryQueryKeys } from "@behindthemusictree/app-kit/genre-tree";
+import { editGenreSongPages, libraryQueryKeys } from "@behindthemusictree/grow-core/genre-tree";
 import { useCurationMutation } from "@hooks/curation/useCurationMutation";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { SongVideoDetailSchema, UpdateSongVideoInputSchema } from "@schemas/api/curation";

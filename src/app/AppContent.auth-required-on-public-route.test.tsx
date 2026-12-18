@@ -4,8 +4,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { useEffect } from "react";
 import AppContent from "./AppContent";
-import { PopupProvider } from "@behindthemusictree/app-kit/popup";
-import { ConnectivityErrorProvider, useConnectivityError, AuthRequired, ErrorCode } from "@behindthemusictree/app-kit/transport";
+import { PopupProvider } from "@behindthemusictree/grow-core/popup";
+import { ConnectivityErrorProvider, useConnectivityError, AuthRequired, ErrorCode } from "@behindthemusictree/grow-core/transport";
 
 const pathnameRef = { current: "/" };
 const authRequiredError = new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED);
@@ -16,13 +16,13 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@behindthemusictree/app-kit/player")>();
+vi.mock("@behindthemusictree/grow-core/player", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@behindthemusictree/grow-core/player")>();
   return { ...actual, usePlayer: () => ({ playerTrackObject: null }) };
 });
 
-vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@behindthemusictree/app-kit/genre-tree")>();
+vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>();
   return {
     ...actual,
     useTrackListSidebarVisibility: () => ({ isTrackListSidebarVisible: false }),

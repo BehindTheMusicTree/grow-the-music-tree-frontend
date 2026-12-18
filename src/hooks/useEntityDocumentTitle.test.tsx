@@ -6,7 +6,7 @@ import { useEntityDocumentTitle } from "./useEntityDocumentTitle";
 let artist: { status: string; artist?: { name: string } } = { status: "idle" };
 let song: { status: string; song?: { title: string; artists?: { name: string }[] } } = { status: "idle" };
 
-vi.mock("@behindthemusictree/app-kit/genre-tree", () => ({
+vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   useArtist: () => artist,
   useSong: () => song,
 }));

@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import GenreDangerZone from "./GenreDangerZone";
-import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 
 const openDialog = vi.fn();
 const setRoot = vi.fn();
 
 vi.mock("./GenreCurationProvider", () => ({ useGenreCuration: () => ({ openDialog }) }));
-vi.mock("@behindthemusictree/app-kit/genre-tree", () => ({ useDeleteGenre: vi.fn() }));
-vi.mock("@behindthemusictree/app-kit-ui/popup", () => ({
+vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({ useDeleteGenre: vi.fn() }));
+vi.mock("@behindthemusictree/grow-ui/popup", () => ({
   BasePopup: ({ okButtonText, onOk, children }: { okButtonText: string; onOk: () => void; children: ReactNode }) => (
     <div>
       {children}

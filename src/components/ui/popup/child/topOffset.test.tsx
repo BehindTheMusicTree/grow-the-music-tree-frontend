@@ -2,7 +2,7 @@
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
-import { ErrorCode } from "@behindthemusictree/app-kit/transport";
+import { ErrorCode } from "@behindthemusictree/grow-core/transport";
 import { BANNER_HEIGHT } from "@lib/constants/layout";
 import GenreRenamePopup from "./GenreRenamePopup";
 import ImagePopup from "./ImagePopup";
@@ -11,10 +11,10 @@ import NetworkErrorPopup from "./NetworkErrorPopup";
 import GenreCreationPopup from "./GenreCreationPopup";
 import InternalErrorPopup from "./InternalErrorPopup";
 import InvalidInputPopup from "./InvalidInputPopup";
-import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/app-kit/genre-tree", () => ({
+vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   useUpdateGenre: () => ({ mutate: vi.fn(), formErrors: [] }),
   useCreateGenre: () => ({ mutate: vi.fn(), formErrors: [] }),
 }));

@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
-import type { TrackBase } from "@behindthemusictree/app-kit/genre-tree";
+import type { TrackBase } from "@behindthemusictree/grow-core/genre-tree";
 import { GenreCurationProvider } from "./GenreCurationProvider";
 import SongCheckbox from "./SongCheckbox";
 import SelectionBar from "./SelectionBar";
 
-vi.mock("@behindthemusictree/app-kit/popup", () => ({
+vi.mock("@behindthemusictree/grow-core/popup", () => ({
   usePopup: () => ({ showPopup: vi.fn(), hidePopup: vi.fn() }),
 }));
 vi.mock("./LinkSongsDialog", () => ({ default: () => null }));

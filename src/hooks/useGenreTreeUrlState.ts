@@ -3,7 +3,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { updateUrlQuery } from "@lib/urlQuery";
 import { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
-import type { FocusChangeReason, GenreTreeViewport } from "@behindthemusictree/app-kit-ui/genre-tree";
+import type { FocusChangeReason, GenreTreeViewport } from "@behindthemusictree/grow-ui/genre-tree";
 
 export const ZOOM_PARAM = "zoom";
 export const VIEW_PARAM = "view";

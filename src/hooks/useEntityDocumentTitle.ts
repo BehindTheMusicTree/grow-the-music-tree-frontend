@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useArtist, useSong } from "@behindthemusictree/app-kit/genre-tree";
+import { useArtist, useSong } from "@behindthemusictree/grow-core/genre-tree";
 import { APP_NAME } from "@lib/constants/app";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 

@@ -10,7 +10,7 @@ let latest: PipelineRunLatest | null = null;
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: refreshMock }) }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ setQueryData: vi.fn(), cancelQueries: vi.fn() }) }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: vi.fn() }),
   useValidatedMutation: () => ({ mutate: mutateMock, formErrors: [], isPending: false }),
   useQueryWithParse: () => ({ data: latest, refetch: vi.fn() }),

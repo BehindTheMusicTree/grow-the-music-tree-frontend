@@ -1,6 +1,6 @@
 "use client";
 
-import { GenreDetailPanel } from "@behindthemusictree/app-kit-ui/genre-tree";
+import { GenreDetailPanel } from "@behindthemusictree/grow-ui/genre-tree";
 import { ActionBand, ActionButton, Button, DetailPanel, FieldList, PanelBleed } from "@behindthemusictree/ui";
 import { ZoomIn } from "lucide-react";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";

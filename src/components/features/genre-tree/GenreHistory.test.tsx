@@ -7,7 +7,7 @@ import GenreHistory from "./GenreHistory";
 const fetchMock = vi.fn();
 
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: fetchMock }),
   useQueryWithParse: ({
     queryFn,

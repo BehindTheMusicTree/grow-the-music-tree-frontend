@@ -11,7 +11,7 @@ const toastError = vi.fn();
 
 vi.mock("sonner", () => ({ toast: { success: (...args: unknown[]) => toastSuccess(...args), error: (...args: unknown[]) => toastError(...args) } }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: fetchMock }),
   useValidatedMutation: (options: Parameters<typeof useMutation>[0]) => useMutation(options),
 }));

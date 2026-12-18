@@ -109,7 +109,7 @@ function requestsTo(endpoint: string): URL[] {
 
 describe("GenreTreePage selection paths", () => {
   beforeAll(async () => {
-    await import("@behindthemusictree/app-kit-ui/genre-tree");
+    await import("@behindthemusictree/grow-ui/genre-tree");
   });
 
   beforeEach(() => {

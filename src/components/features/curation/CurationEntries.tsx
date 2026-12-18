@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { z } from "zod";
 import { Button, Checkbox, Input, Pagination, Select } from "@behindthemusictree/ui";
-import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/app-kit/transport";
+import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import CurationEntryEditor from "@components/features/curation/CurationEntryEditor";
 import { isPendingCurationEntry } from "@components/features/curation/CurationStatus";
 import GenreRef from "@components/features/curation/GenreRef";

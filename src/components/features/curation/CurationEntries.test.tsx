@@ -9,8 +9,8 @@ const formErrorsMock = vi.fn((): { field: string; message: string }[] => []);
 const searchResultsMock = vi.fn(() => ({ results: [] as { id: string; label: string }[] }));
 let searchParams = new URLSearchParams();
 
-vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@behindthemusictree/app-kit/genre-tree")>()),
+vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useRemoteSearch: () => ({ results: [], isError: false, settled: true, pending: false }),
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParams,
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: vi.fn() }),
   useValidatedMutation: () => ({ mutate: mutateMock, formErrors: formErrorsMock(), isPending: false }),
   useQueryWithParse: ({ enabled }: { enabled: boolean }) => ({

@@ -14,7 +14,7 @@ import {
 } from "@behindthemusictree/grow-api";
 import { z } from "zod";
 
-// Mirrors app-kit's GenreUuidSchema: its genre-tree entry is client-only, and this module is also used server-side.
+// Mirrors grow-core's GenreUuidSchema: its genre-tree entry is client-only, and this module is also used server-side.
 const GenreUuidSchema = z.string().uuid().brand<"GenreUuid">();
 
 export const ITEM_ID_PATTERN = /^(Q\d+|LOCAL:[a-z0-9-]+)$/;
@@ -39,7 +39,7 @@ export const CurationEntrySchema = zGrowResponseCurationRule;
 
 export type CurationEntry = z.infer<typeof CurationEntrySchema>;
 
-// Not app-kit's PaginatedResponseSchema: app-kit's barrels create React contexts at import,
+// Not grow-core's PaginatedResponseSchema: grow-core's barrels create React contexts at import,
 // which breaks the server components that fetch this.
 export const CurationEntriesPageSchema = zGrowResponseCurationEntriesPage;
 

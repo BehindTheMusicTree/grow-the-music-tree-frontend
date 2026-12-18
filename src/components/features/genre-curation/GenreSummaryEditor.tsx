@@ -2,7 +2,7 @@
 
 import { Textarea } from "@behindthemusictree/ui";
 import { useEffect, useRef, useState } from "react";
-import type { CriteriaOverview } from "@behindthemusictree/app-kit/genre-tree";
+import type { CriteriaOverview } from "@behindthemusictree/grow-core/genre-tree";
 import { useGenreCuration } from "@components/features/genre-curation/GenreCurationProvider";
 import { useUpdateGenreSummary } from "@hooks/curation/useUpdateGenreSummary";
 

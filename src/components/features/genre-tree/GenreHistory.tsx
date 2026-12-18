@@ -1,7 +1,7 @@
 "use client";
 
 import { PanelSection } from "@behindthemusictree/ui";
-import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/app-kit/transport";
+import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-core/transport";
 import { GenreHistorySchema, type GenreHistoryEntry } from "@schemas/api/genre-history";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 

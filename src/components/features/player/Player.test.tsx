@@ -6,10 +6,10 @@ import { PlayerPanelProvider } from "@contexts/PlayerPanelProvider";
 const usePlayerMock = vi.fn();
 const trackEventMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@behindthemusictree/app-kit/player", () => ({
+vi.mock("@behindthemusictree/grow-core/player", () => ({
   usePlayer: () => usePlayerMock(),
 }));
-vi.mock("@behindthemusictree/app-kit-ui/genre-tree", () => ({
+vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
   PlayerPanel: ({
     isVisible,
     expanded,

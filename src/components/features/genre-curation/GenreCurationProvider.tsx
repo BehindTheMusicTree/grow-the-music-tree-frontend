@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import type { GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
-import { usePopup } from "@behindthemusictree/app-kit/popup";
+import type { GenreUuid } from "@behindthemusictree/grow-core/genre-tree";
+import { usePopup } from "@behindthemusictree/grow-core/popup";
 
 export interface CuratedGenre {
   uuid: GenreUuid;

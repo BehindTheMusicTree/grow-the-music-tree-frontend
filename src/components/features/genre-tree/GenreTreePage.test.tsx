@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { useState } from "react";
 import { act, render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
-import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
-import type { GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
-import type { GenreTreeViewProps } from "@behindthemusictree/app-kit-ui/genre-tree";
+import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
+import type { GenreUuid } from "@behindthemusictree/grow-core/genre-tree";
+import type { GenreTreeViewProps } from "@behindthemusictree/grow-ui/genre-tree";
 import GenreTreePage from "./GenreTreePage";
 
 // URL writes are batched into a microtask, so history assertions run after it.
@@ -85,13 +85,13 @@ vi.mock("@lib/site-urls", () => ({
   getGrowBackendBaseUrl: () => "/api/grow-proxy",
 }));
 
-vi.mock("@behindthemusictree/app-kit/popup", () => ({
+vi.mock("@behindthemusictree/grow-core/popup", () => ({
   usePopup: () => ({ showPopup: vi.fn(), hidePopup: vi.fn() }),
 }));
 
 const hasMainstreamPopRootMock = vi.fn<(nodes: { parentId: string | null; name: string }[]) => boolean>(() => true);
 
-vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
+vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useVisibleGenres: (options: { artistUuid?: string | null }) => useVisibleGenresMock(options),
   hasMainstreamPopRoot: (nodes: { parentId: string | null; name: string }[]) => hasMainstreamPopRootMock(nodes),
@@ -103,8 +103,8 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   useSong: () => ({ status: "idle" }),
 }));
 
-vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => {
-  const { SearchBox } = await importOriginal<typeof import("@behindthemusictree/app-kit-ui/genre-tree")>();
+vi.mock("@behindthemusictree/grow-ui/genre-tree", async (importOriginal) => {
+  const { SearchBox } = await importOriginal<typeof import("@behindthemusictree/grow-ui/genre-tree")>();
   return ({
   useGenreRemoteSearchGroup: (_base: unknown, query: string, select: (genre: { uuid: GenreUuid }) => void, options: { key?: string; label?: string }) => ({
     key: options.key ?? "genres", label: options.label, items: query ? [{ key: "g-regional", content: "Fra regional", onSelect: () => select({ uuid: makeGenreUuid("regional") }) }] : [],
