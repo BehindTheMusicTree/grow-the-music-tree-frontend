@@ -40,6 +40,11 @@ const REASONS: Partial<Record<string, { label: string; explanation: string }>> =
     label: "Vue générée renommée",
     explanation: "La vue générée est conservée sous son ancien nom.",
   },
+  overview_name_ambiguous: {
+    label: "Nom de vue ambigu",
+    explanation:
+      "Plusieurs vues portent le même nom sans qualificatif distinct : choisir un libellé dans label_overrides.",
+  },
   genre_not_in_graph: {
     label: "Genre absent du graphe",
     explanation: "Genre conservé par l'import bien qu'absent du graphe de référence.",
@@ -80,6 +85,12 @@ function explain({
 }: Pick<CurationReviewItem, "reason" | "target"> & { evidence: CurationReviewEvidence | null }) {
   const fallback = REASONS[reason]?.explanation ?? UNKNOWN_EXPLANATION;
   if (!evidence || reason === "redirect_self_edge") return fallback;
+  if (reason === "overview_name_ambiguous") {
+    const { name, members } = evidence;
+    return name && members && members.length > 1
+      ? `Les vues « ${name} » (${members.length}) portent le même nom sans qualificatif distinct : choisir un libellé dans label_overrides.`
+      : fallback;
+  }
   const { modified, instanceOf, subclassOf, hasIndigenousTo, conflictList, detail } = evidence;
   if (reason === "redirect_conflict") {
     return conflictList

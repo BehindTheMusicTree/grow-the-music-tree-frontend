@@ -76,6 +76,7 @@ describe("CurationReviewList", () => {
     ["synthetic_overview_orphaned", "Vue générée orpheline"],
     ["synthetic_overview_renamed", "Vue générée renommée"],
     ["genre_not_in_graph", "Genre absent du graphe"],
+    ["overview_name_ambiguous", "Nom de vue ambigu"],
     ["classification_cardinality", "Plusieurs parents globaux"],
     ["alias_target_missing", "Cible d'alias absente"],
     ["alias_target_ineligible", "Cible d'alias inéligible"],
@@ -382,5 +383,39 @@ describe("CurationReviewList", () => {
     );
     expect(screen.getByText("Racine classée régionale")).toBeInTheDocument();
     expect(screen.getByText("La règle contredit Wikidata : le pipeline l'a ignorée.")).toBeInTheDocument();
+  });
+
+  it("explains an ambiguous overview name from its members and falls back without them", () => {
+    render(
+      <CurationReviewList
+        items={[
+          {
+            ...base,
+            list: "a",
+            itemId: "Q1",
+            reason: "overview_name_ambiguous",
+            target: null,
+            evidence: { name: "Pop", members: ["Q1", "Q2"] },
+          },
+          {
+            ...base,
+            key: "Q2",
+            list: "a",
+            itemId: "Q2",
+            reason: "overview_name_ambiguous",
+            target: null,
+            evidence: { name: "Pop" },
+          },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Les vues « Pop » (2) portent le même nom sans qualificatif distinct : choisir un libellé dans label_overrides.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Plusieurs vues portent le même nom sans qualificatif distinct : choisir un libellé dans label_overrides."),
+    ).toBeInTheDocument();
   });
 });
