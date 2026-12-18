@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openControl } from "./control-fixture";
 
 import { background, matrix, viewportSelector } from "./gesture-geometry";
 
@@ -17,7 +18,7 @@ function collectLayers(value: unknown, found: Layer[]) {
 
 test("a zoom-in settles at the ideal raster scale", async ({ page, context, isMobile }, info) => {
   test.skip(isMobile || info.project.name !== "chromium-gpu", "reads the raster scale of a real GPU Chromium");
-  await page.goto("/");
+  await openControl(page);
   await page.locator(viewportSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(".gtv-node-dot").first()).toBeAttached();
   await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(0);

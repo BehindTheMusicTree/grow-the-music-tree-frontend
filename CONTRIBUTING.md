@@ -45,7 +45,7 @@ CodSpeed benchmark; the other checks still run. In `validate.yml`, `build` and `
 skipping only those steps. Any unlisted path, mixed diff, empty diff or change to `validate.yml`, `bench.yml` or the
 script runs everything, as does every push to `main`. List a path only after checking that nothing in the library,
 playground, `browser/` or tooling configs reads it.
-Browser checks use the compiled playground and canonical genre fixture. They assert gesture
+Browser checks use the compiled playground on the frozen gesture control fixture (`/?fixture=control`, 1,739 rows, `browser/control-fixture.ts`). The World fixture (`/` or `/?fixture=world`, 18,934 rows) is for World measurements only. They assert gesture
 behavior; attached Chrome performance counters are diagnostics, not phone timing budgets.
 `browser/pinch-jank.spec.ts` guards the phone pinch jank in the `build` (`chromium-touch`) and `drag-latency` (`chromium-gpu`) jobs: no composited layer larger
 than the viewport may be re-created during a pinch or its settle (locally: `--project=chromium-touch`).
@@ -114,7 +114,7 @@ on completion. Use a disposable emulator. Missing ADB, ambiguous devices, old or
 missing Chrome, and unavailable preview fail explicitly.
 
 Input uses CDP `Input.dispatchTouchEvent`, not native OS input. These are functional
-regression tests against the canonical fixture, not emulator latency or FPS gates;
+regression tests against the control fixture, not emulator latency or FPS gates;
 physical-phone latency needs separate measurements. Desktop and emulated-touch
 checks remain in `pnpm test:browser`. Reports, screenshots on failure, traces and
 console errors go to `android-report/` and `android-results/`.

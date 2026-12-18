@@ -1,4 +1,5 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
+import { openControl } from "./control-fixture";
 
 import { background, frame, matrix, touch, viewportSelector } from "./gesture-geometry";
 
@@ -22,7 +23,7 @@ test.use({ hasTouch: true });
 
 test.beforeEach(async ({ page, isMobile }, info) => {
   test.skip(!isMobile && info.project.name !== "chromium-gpu", "touch pinch only");
-  await page.goto("/");
+  await openControl(page);
   await page.locator(viewportSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(".gtv-node-dot").first()).toBeAttached();
   await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(0);

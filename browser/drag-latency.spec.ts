@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { openControl } from "./control-fixture";
 
 import { viewportSelector, matrix } from "./gesture-geometry";
 import { traceFirstDragFrame } from "./trace";
 
 test.beforeEach(async ({ page, context, isMobile }) => {
   test.skip(isMobile, "mouse drag only");
-  await page.goto("/");
+  await openControl(page);
   await page.locator(viewportSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(".gtv-node-dot").first()).toBeAttached();
   await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(0);

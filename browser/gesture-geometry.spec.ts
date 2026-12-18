@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { dragTarget, touch, viewportSelector } from "./gesture-geometry";
+import { openControl } from "./control-fixture";
 
 test("node hit areas provide a pinch target when decorative dots cannot receive input", async ({ page }) => {
-  await page.goto("/");
+  await openControl(page);
   await page.locator(viewportSelector).scrollIntoViewIfNeeded();
   await expect(page.locator("g.node .gtv-hover-hit-area").first()).toBeAttached();
   await expect.poll(() => dragTarget(page, "g.node .gtv-hover-hit-area")).not.toBeNull();

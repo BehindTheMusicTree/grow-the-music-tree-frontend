@@ -7,6 +7,7 @@ pnpm workspace with two members:
 - `packages/genre-tree-view` — the published library (tsup build, Vitest tests).
 - `apps/playground` — a Vite app for manually exercising the component against mock data; not
   published, depends on the library via `workspace:*`.
+  Its pop/core wheel loads `fixture=world` (default, 18,934 rows) or the frozen `fixture=control` (1,739 rows, the gesture budgets); `playground-fixture.ts` resolves the choice once at boot.
 
 ## Four renderers sharing one tree engine
 

@@ -85,6 +85,7 @@ export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, 
     }
     const url = new URL("http://127.0.0.1:4174/");
     url.searchParams.set("view", capture.view);
+    url.searchParams.set("fixture", "control");
     url.searchParams.set("replay", randomUUID());
 
     // Tunnels are released by the owner record, so a killed worker's mappings are reclaimed by the next replay (#532).
@@ -105,6 +106,7 @@ export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, 
             await cdp.send("Emulation.setDeviceMetricsOverride", capture.viewport);
             const viewport = page.locator(viewportSelector);
             await viewport.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+            await expect(page.locator('[data-pop-core-fixture="control"][data-source-rows="1739"]')).toBeAttached();
             return { cdp, viewport };
           }, { timeoutMs: SETUP_MS });
           const phase = <T,>(name: string, fn: () => Promise<T>, timeoutMs: number) => timer.run(name, fn, { timeoutMs });

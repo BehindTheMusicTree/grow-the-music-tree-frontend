@@ -1,6 +1,7 @@
 import type { Page, CDPSession } from "@playwright/test";
 import { test, expect } from "./fixture";
 import { viewportSelector, frame, matrices, matrix, touch, dragTarget, background } from "../gesture-geometry";
+import { openControl } from "../control-fixture";
 
 async function stable(page: Page) {
   let previous = await matrix(page);
@@ -33,7 +34,7 @@ const genreAt = (page: Page, point: { x: number; y: number }) => page.evaluate((
 }, point);
 
 test.beforeEach(async ({ androidPage: page }) => {
-  await page.goto("http://127.0.0.1:4173/");
+  await openControl(page, "http://127.0.0.1:4173");
   await page.locator(viewportSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(".gtv-node-dot").first()).toBeAttached();
   await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(0);

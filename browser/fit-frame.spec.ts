@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { openControl } from "./control-fixture";
 
 for (const renderer of ["Genre wheel (radial, pop/core)", "Genre wheel (radial)", "Genre wheel (bottom)", "Genre wheel (right)", "Genre tree (cards)"]) {
   test(`${renderer} returns to its initial frame after zoom and repeated fits`, async ({ page, isMobile }, info) => {
     test.skip(isMobile && renderer !== "Genre wheel (radial, pop/core)", "Other playground renderers hide fit controls on touch screens");
-    await page.goto("/");
+    await openControl(page);
     await page.getByRole("button", { name: renderer, exact: true }).click();
     const viewport = page.locator('div[style*="touch-action"]').first();
     await viewport.scrollIntoViewIfNeeded();
@@ -43,7 +44,7 @@ for (const renderer of ["Genre wheel (radial, pop/core)", "Genre wheel (radial)"
 
 test("radial pop/core keeps visible labels inside a narrow fitted viewport", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/");
+  await openControl(page);
   const viewport = page.locator('div[style*="touch-action"]').first();
   const centerLabel = viewport.locator(".gtv-root-label text").filter({ hasText: /^Mainstream Pop$/ });
   await expect(centerLabel).toBeVisible();
@@ -60,7 +61,7 @@ test("radial pop/core keeps visible labels inside a narrow fitted viewport", asy
 
 // The pop/core fit measures its content group as one box; it must match the union of the rendered content it replaces.
 test("radial pop/core fits its content group to the same box as the union of its rendered content", async ({ page }) => {
-  await page.goto("/");
+  await openControl(page);
   await page.getByRole("button", { name: "Genre wheel (radial, pop/core)", exact: true }).click();
   const viewport = page.locator('div[style*="touch-action"]').first();
   await viewport.scrollIntoViewIfNeeded();

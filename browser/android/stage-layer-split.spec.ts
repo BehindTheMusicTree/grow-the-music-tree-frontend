@@ -1,6 +1,7 @@
 import type { CDPSession, Page } from "@playwright/test";
 import { test, expect } from "./fixture";
 import { frame, matrix, touch, viewportSelector } from "../gesture-geometry";
+import { openControl } from "../control-fixture";
 
 // Missing overlay and white tiles during a pinch (#471). On Android Chrome 158 (Redmi Note 9 Pro, Grow
 // and the playground alike), the composited stage (will-change plus the held transform animation of
@@ -58,7 +59,7 @@ async function pinchIn(page: Page, cdp: CDPSession) {
 }
 
 test("no oversized wheel layer is composited for overlap after a pinch", async ({ androidPage: page, cdp }) => {
-  await page.goto("http://127.0.0.1:4173/");
+  await openControl(page, "http://127.0.0.1:4173");
   await page.locator(viewportSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(".gtv-node-dot").first()).toBeAttached();
   await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(0);

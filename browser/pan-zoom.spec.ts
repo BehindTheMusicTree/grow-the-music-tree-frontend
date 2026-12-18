@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openControl } from "./control-fixture";
 
 import { viewportSelector, frame, matrix, touch, dragTarget, background } from "./gesture-geometry";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await openControl(page);
   await page.locator(viewportSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(".gtv-node-dot").first()).toBeAttached();
   await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(0);

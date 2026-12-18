@@ -67,6 +67,7 @@ try {
 
   const url = new URL(`http://127.0.0.1:${PORT}/`);
   url.searchParams.set("view", values.view);
+  url.searchParams.set("fixture", "control");
   url.searchParams.set("replay", randomUUID());
   adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `'${url.href}'`, "-p", "com.android.chrome");
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${DEVTOOLS}`, { timeout: 10_000 });
