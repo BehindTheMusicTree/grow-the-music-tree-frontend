@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { APP_NAME } from "@constants/app";
 import growTheMusicTreePngIcon from "@behindthemusictree/brand/favicons/grow-the-music-tree/icon-192.png";
 import growTheMusicTreeFavicon from "@behindthemusictree/brand/favicons/grow-the-music-tree/favicon.svg";
+import { HOME_ICON_180_URL } from "@constants/home-screen-icons";
 import "./globals.css";
 import "@behindthemusictree/brand/styles";
 import "@behindthemusictree/brand/styles/icon-links.css";
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
       { url: faviconUrl, type: "image/svg+xml" },
     ],
     shortcut: faviconUrl,
-    apple: faviconUrl,
+    apple: [{ url: HOME_ICON_180_URL, sizes: "180x180", type: "image/png" }],
   },
 };
 
