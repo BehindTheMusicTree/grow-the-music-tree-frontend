@@ -733,7 +733,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       <div className="content-container flex-1 min-h-0 flex flex-row gap-4">
         <div className="tree-view-container relative flex-1 min-w-0 flex flex-col h-full">
           {isLoading ? (
-            <GenreTreeViewSkeleton viewMode="pop-core" />
+            <GenreTreeViewSkeleton />
           ) : isError ? (
             <p role="alert" className="m-auto text-center">
               Couldn&apos;t load the genre tree.{" "}

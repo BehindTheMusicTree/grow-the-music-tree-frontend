@@ -61,16 +61,16 @@ import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { trackEvent } from "@lib/analytics";
 
 // `ssr:false` on next/dynamic below only skips the wrapped component itself — Next.js still
-// invokes this `loading` fallback on the server. GenreTreeWheelSkeleton (used by
-// GenreTreeViewSkeleton for "pop-core") rounds its SVG coordinates well below float
-// precision noise, so it renders byte-identically on server and client and can safely SSR.
+// invokes this `loading` fallback on the server. GenreTreeViewSkeleton (the Pop/Core shape,
+// built on GenreTreeWheelSkeleton) rounds its SVG coordinates well below float precision
+// noise, so it renders byte-identically on server and client and can safely SSR.
 function GenreTreeViewLoadingFallback() {
   return (
     <div className="relative flex h-full flex-col">
       <div className="actions-container absolute left-5 top-5 z-30 flex justify-start">
         <div className="flex justify-start" />
       </div>
-      <GenreTreeViewSkeleton viewMode="pop-core" />
+      <GenreTreeViewSkeleton />
     </div>
   );
 }

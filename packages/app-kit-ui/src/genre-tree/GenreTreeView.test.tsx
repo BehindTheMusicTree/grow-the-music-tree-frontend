@@ -145,16 +145,13 @@ vi.mock("./playlist-tree/TreeWheelRadialPopCore", () => ({
 vi.mock("@behindthemusictree/genre-tree-view", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   GenreTreeWheelSkeleton: () => <div data-testid="genre-tree-wheel-skeleton" />,
-  // Mirrors the real GenreTreeViewSkeleton's viewMode -> shape delegation, since mocking the
+  // Mirrors the real GenreTreeViewSkeleton (no props, Pop/Core shape), since mocking the
   // barrel doesn't affect genre-tree-view's own internal GenreTreeViewSkeleton -> GenreTreeWheelSkeleton import.
-  GenreTreeViewSkeleton: ({ viewMode }: { viewMode: string }) =>
-    viewMode === "pop-core" ? (
-      <div className="tree-container flex-1 min-h-0 w-full relative">
-        <div data-testid="genre-tree-wheel-skeleton" />
-      </div>
-    ) : (
-      <div data-testid="genre-tree-skeleton" />
-    ),
+  GenreTreeViewSkeleton: () => (
+    <div className="tree-container flex-1 min-h-0 w-full relative">
+      <div data-testid="genre-tree-wheel-skeleton" />
+    </div>
+  ),
 }));
 
 import { GenreTreeView, type ArtistSearchProps, type GenreFocusProps, type GenreTreeViewProps } from "./GenreTreeView";

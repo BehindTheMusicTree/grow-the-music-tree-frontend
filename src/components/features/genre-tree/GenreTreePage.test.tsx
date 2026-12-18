@@ -202,9 +202,7 @@ vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => {
   );
   },
   searchStatus: () => undefined,
-  GenreTreeViewSkeleton: ({ viewMode }: { viewMode: string }) => (
-    <div data-testid="genre-tree-view-skeleton" data-viewmode={viewMode} />
-  ),
+  GenreTreeViewSkeleton: () => <div data-testid="genre-tree-view-skeleton" />,
 });
 });
 
