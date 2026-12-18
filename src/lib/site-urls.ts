@@ -1,5 +1,5 @@
 import { AUDIOMETA_FRONT_SUBDOMAIN, ORG_DOMAIN } from "@behindthemusictree/brand";
-import { buildSubdomainBaseUrl } from "@behindthemusictree/app-kit/transport";
+import { buildSubdomainBaseUrl } from "@behindthemusictree/grow-core/transport";
 import { publicEnv } from "@lib/env";
 
 /**
@@ -7,7 +7,7 @@ import { publicEnv } from "@lib/env";
  * `/api/grow-proxy`, which attaches the signed-in admin's ID token server-side.
  * The real upstream host is resolved separately in `@lib/grow-api-upstream-url` (server-only,
  * used by the proxy route handler itself — see that file for why it can't reuse this module's
- * app-kit-based `buildBackendBaseUrl`).
+ * grow-core-based `buildBackendBaseUrl`).
  */
 export function getGrowBackendBaseUrl(): string {
   return "/api/grow-proxy";

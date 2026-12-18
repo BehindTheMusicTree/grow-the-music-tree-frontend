@@ -7,7 +7,7 @@ const GROW_API_VERSION = "v1";
 /**
  * GrowTheMusicTree API base URL, as seen by the `/api/grow-proxy` route handler.
  *
- * Deliberately does not use `@behindthemusictree/app-kit/transport`'s `buildBackendBaseUrl`:
+ * Deliberately does not use `@behindthemusictree/grow-core/transport`'s `buildBackendBaseUrl`:
  * that module unconditionally calls `React.createContext` at import time (for an internal
  * session context), which breaks in a Route Handler's non-React runtime.
  */

@@ -4,8 +4,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, act, cleanup } from "@testing-library/react";
 import { useEffect } from "react";
 import AppContent from "./AppContent";
-import { PopupProvider } from "@behindthemusictree/app-kit/popup";
-import { ConnectivityErrorProvider, useConnectivityError, NetworkError, ErrorCode } from "@behindthemusictree/app-kit/transport";
+import { PopupProvider } from "@behindthemusictree/grow-core/popup";
+import { ConnectivityErrorProvider, useConnectivityError, NetworkError, ErrorCode } from "@behindthemusictree/grow-core/transport";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -13,8 +13,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@behindthemusictree/app-kit/player")>();
+vi.mock("@behindthemusictree/grow-core/player", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@behindthemusictree/grow-core/player")>();
   return { ...actual, usePlayer: () => ({ playerTrackObject: null }) };
 });
 

@@ -11,7 +11,7 @@ const loaded = (...entries: Lexicon["entries"]): Lexicon => ({ entries, isPendin
 let lexicon: Lexicon = { entries: [], isPending: true, isError: false };
 const lexiconEnabled = vi.fn();
 
-vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
+vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useRegionGenreLexicon: (_getBaseUrl: unknown, enabled: boolean) => {
     lexiconEnabled(enabled);
@@ -19,7 +19,7 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@behindthemusictree/app-kit-ui/genre-tree", () => ({
+vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
   GenreDetailPanel: ({
     genreUuid,
     onZoomIn,

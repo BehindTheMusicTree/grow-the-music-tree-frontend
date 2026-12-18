@@ -3,8 +3,8 @@ FROM node:26-alpine AS builder
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 # pnpm-workspace.yaml lists packages/*: frozen install needs their manifests too.
-COPY packages/app-kit/package.json packages/app-kit/
-COPY packages/app-kit-ui/package.json packages/app-kit-ui/
+COPY packages/grow-core/package.json packages/grow-core/
+COPY packages/grow-ui/package.json packages/grow-ui/
 RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile

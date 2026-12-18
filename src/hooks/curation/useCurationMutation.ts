@@ -3,7 +3,7 @@
 import { hashKey, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { z } from "zod";
-import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/app-kit/transport";
+import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 
 type Fetch = ReturnType<typeof useFetchWrapper>["fetch"];

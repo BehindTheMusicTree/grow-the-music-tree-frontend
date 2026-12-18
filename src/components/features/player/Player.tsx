@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePlayer } from "@behindthemusictree/app-kit/player";
-import { PlayerPanel, type MobilePresentation } from "@behindthemusictree/app-kit-ui/genre-tree";
+import { usePlayer } from "@behindthemusictree/grow-core/player";
+import { PlayerPanel, type MobilePresentation } from "@behindthemusictree/grow-ui/genre-tree";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
 import { cn } from "@lib/utils";
 import { trackEvent } from "@lib/analytics";

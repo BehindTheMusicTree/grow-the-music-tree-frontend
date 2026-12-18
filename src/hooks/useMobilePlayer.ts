@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
-import { usePlayer, PlayStates } from "@behindthemusictree/app-kit/player";
-import { useTrackList } from "@behindthemusictree/app-kit/genre-tree";
+import { usePlayer, PlayStates } from "@behindthemusictree/grow-core/player";
+import { useTrackList } from "@behindthemusictree/grow-core/genre-tree";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { MOBILE_LAYOUT_QUERY } from "@lib/constants/media";
 import { PLAYER_EXPANDED_PARAM } from "@lib/constants/routes";

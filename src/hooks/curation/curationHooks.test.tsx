@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ReactNode } from "react";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
-import { genreQueryKeys, libraryQueryKeys } from "@behindthemusictree/app-kit/genre-tree";
+import { genreQueryKeys, libraryQueryKeys } from "@behindthemusictree/grow-core/genre-tree";
 import { useAliasGenre } from "@hooks/curation/useAliasGenre";
 import { useAssignSongGenre } from "@hooks/curation/useAssignSongGenre";
 import { useEssentialSongs } from "@hooks/curation/useEssentialSongs";
@@ -11,7 +11,7 @@ import { useSetGenreRoot } from "@hooks/curation/useSetGenreRoot";
 import { useUpdateGenreSummary } from "@hooks/curation/useUpdateGenreSummary";
 import { useUpdateSongVideo } from "@hooks/curation/useUpdateSongVideo";
 import { AssignSongGenreOutputSchema } from "@schemas/api/curation";
-import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 
 const fetchMock = vi.fn();
 const undoFetchMock = vi.fn();
@@ -27,7 +27,7 @@ vi.mock("sonner", () => ({
   },
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: fetchMock }),
   useValidatedMutation: (options: {
     outputSchema: { parse: (value: unknown) => unknown };

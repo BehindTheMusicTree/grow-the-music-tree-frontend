@@ -27,7 +27,7 @@ it("verifies the evidence before comparing five matching samples", async () => {
   const manifest = {
     schemaVersion: 1, status: "complete", commit: "test", scenario: "test", buildMode: "production", remoteSearch: "live",
     captureScriptSha256: hash, browserVersion: "test", machine: "test", power: "AC", backendRevision: null,
-    buildCommand: "pnpm build", buildId: "test", lockfileSha256: hash, appKit: "test", appKitUi: "test",
+    buildCommand: "pnpm build", buildId: "test", lockfileSha256: hash, growCore: "test", growUi: "test",
     node: "test", pnpm: "test", os: { platform: "test", release: "test", architecture: "test", cpu: "test" },
     apiOrigin: "https://api.example.com", viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2,
     headless: true, cpuThrottling: 1, networkThrottling: "none", httpCache: "disabled", query: "bossa", keyDelayMs: 200,

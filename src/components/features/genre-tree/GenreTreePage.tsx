@@ -7,14 +7,14 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
-import { usePopup } from "@behindthemusictree/app-kit/popup";
+import { usePopup } from "@behindthemusictree/grow-core/popup";
 import {
   useVisibleGenres,
   CriteriaMinimum,
   hasMainstreamPopRoot,
   GenreUuidSchema,
   type GenreUuid,
-} from "@behindthemusictree/app-kit/genre-tree";
+} from "@behindthemusictree/grow-core/genre-tree";
 import {
   GenreTreeViewSkeleton,
   type FocusChangeReason,
@@ -22,7 +22,7 @@ import {
   type GenreTreeShareTarget,
   type GenreSearchGroupsProps,
   useGenreRemoteSearchGroup,
-} from "@behindthemusictree/app-kit-ui/genre-tree";
+} from "@behindthemusictree/grow-ui/genre-tree";
 import { useUpdateGenreParent } from "@hooks/curation/useUpdateGenreParent";
 import GenreCreationPopup from "@components/ui/popup/child/GenreCreationPopup";
 import GenreRenamePopup from "@components/ui/popup/child/GenreRenamePopup";
@@ -76,7 +76,7 @@ function GenreTreeViewLoadingFallback() {
 }
 
 const GenreTreeView = dynamic(
-  () => import("@behindthemusictree/app-kit-ui/genre-tree").then((mod) => mod.GenreTreeView),
+  () => import("@behindthemusictree/grow-ui/genre-tree").then((mod) => mod.GenreTreeView),
   { ssr: false, loading: () => <GenreTreeViewLoadingFallback /> },
 );
 

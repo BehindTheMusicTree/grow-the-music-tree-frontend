@@ -32,7 +32,7 @@ vi.mock("@components/features/curation/GenrePicker", () => ({
     );
   },
 }));
-vi.mock("@behindthemusictree/app-kit/transport", async (importOriginal) => ({
+vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useFetchWrapper: () => ({ fetch: fetchMock }),
   usePlaybackQuery: ({ queryKey, queryFn, schema }: { queryKey: unknown[]; queryFn: (fetch: unknown) => Promise<unknown>; schema: { parse: (v: unknown) => unknown } }) =>

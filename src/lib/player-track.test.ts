@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SongDetailed } from "@behindthemusictree/app-kit/genre-tree";
+import { SongDetailed } from "@behindthemusictree/grow-core/genre-tree";
 
 import { toPlayerTrack } from "@lib/player-track";
 

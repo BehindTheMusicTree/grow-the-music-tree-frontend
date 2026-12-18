@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { Button } from "@behindthemusictree/ui";
-import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/app-kit/transport";
+import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import GenreRef from "@components/features/curation/GenreRef";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import {

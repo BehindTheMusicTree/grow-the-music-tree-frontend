@@ -1,13 +1,13 @@
 "use client";
 
 import { useId, useState } from "react";
-import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/app-kit/transport";
+import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-core/transport";
 import { zV1GenresSearchListResponse } from "@behindthemusictree/grow-api";
 import {
   genreEndpoints,
   useRemoteSearch,
   type GenreUuid,
-} from "@behindthemusictree/app-kit/genre-tree";
+} from "@behindthemusictree/grow-core/genre-tree";
 import { Combobox } from "@behindthemusictree/ui";
 import { useDebouncedValue } from "@hooks/useDebouncedValue";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -46,7 +46,7 @@ export default function GenrePicker({
   const search = useDebouncedValue(text.trim(), 250);
   const isItemId = ITEM_ID_PATTERN.test(search);
   const enabled = open && search.length >= 2 && !isItemId;
-  // Not useGenreRemoteSearch: app-kit 43 types its treeName as canonical | regional.
+  // Not useGenreRemoteSearch: grow-core 43 types its treeName as canonical | regional.
   const genres = useRemoteSearch(getGrowBackendBaseUrl, {
     queryKey: (q) => ["curationGenreSearch", q],
     endpoint: genreEndpoints.search(),

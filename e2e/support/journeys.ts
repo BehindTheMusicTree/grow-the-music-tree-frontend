@@ -9,7 +9,7 @@ import {
 import {
   CriteriaOverviewSchema,
   ReferenceGenreDetailedSchema,
-} from "@behindthemusictree/app-kit/genre-tree";
+} from "@behindthemusictree/grow-core/genre-tree";
 import { installApi } from "./api";
 import { artist, ids, names } from "./fixtures";
 

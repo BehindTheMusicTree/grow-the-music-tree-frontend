@@ -3,13 +3,13 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import GenreRenamePopup from "./GenreRenamePopup";
-import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 
 const mutateMock = vi.fn();
 const formErrorsMock = vi.fn((): { field: string; message: string }[] => []);
 
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/app-kit/genre-tree", () => ({
+vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   useUpdateGenre: () => ({ mutate: mutateMock, formErrors: formErrorsMock() }),
 }));
 

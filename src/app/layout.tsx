@@ -6,7 +6,7 @@ import growTheMusicTreeFavicon from "@behindthemusictree/brand/favicons/grow-the
 import "./globals.css";
 import "@behindthemusictree/brand/styles";
 import "@behindthemusictree/brand/styles/icon-links.css";
-import "@behindthemusictree/app-kit-ui/genre-tree/styles.css";
+import "@behindthemusictree/grow-ui/genre-tree/styles.css";
 
 const pngIconUrl = typeof growTheMusicTreePngIcon === "string" ? growTheMusicTreePngIcon : growTheMusicTreePngIcon.src;
 const faviconUrl = typeof growTheMusicTreeFavicon === "string" ? growTheMusicTreeFavicon : growTheMusicTreeFavicon.src;

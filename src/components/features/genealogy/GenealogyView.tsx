@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { useGenreByWikidataId } from "@behindthemusictree/app-kit/genre-tree";
+import { useGenreByWikidataId } from "@behindthemusictree/grow-core/genre-tree";
 import { useGenealogy } from "@hooks/useGenealogy";
 import { TRADITION_PARAM, readQueryParam } from "@lib/entityParams";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";

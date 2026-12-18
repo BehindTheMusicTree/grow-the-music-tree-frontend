@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
-import type { GenreSearchResult, RegionGenreLexiconEntry } from "@behindthemusictree/app-kit/genre-tree";
+import type { GenreSearchResult, RegionGenreLexiconEntry } from "@behindthemusictree/grow-core/genre-tree";
 import fixture from "@schemas/api/region-map.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
 import RegionMapSearch from "./RegionMapSearch";
@@ -22,8 +22,8 @@ const remoteGenre = {
   wikidataId: "Q47005557", isUmbrella: false,
 } as GenreSearchResult;
 
-vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@behindthemusictree/app-kit/genre-tree")>()),
+vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useArtist: (uuid: string | null) =>
     uuid === "artist-1" ? { status: "success", artist: { name: "Kassav" } } : { status: "idle" },
   useSong: (uuid: string | null) =>
@@ -36,8 +36,8 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@behindthemusictree/app-kit-ui/genre-tree", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@behindthemusictree/app-kit-ui/genre-tree")>()),
+vi.mock("@behindthemusictree/grow-ui/genre-tree", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-ui/genre-tree")>()),
   useGenreRemoteSearchGroup: (
     _base: unknown, query: string, onSelect: (genre: GenreSearchResult) => void,
     options: { enabled: boolean; filter: (genre: GenreSearchResult) => boolean },

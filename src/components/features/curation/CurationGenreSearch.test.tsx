@@ -5,13 +5,13 @@ import CurationGenreSearch from "./CurationGenreSearch";
 
 const pushMock = vi.fn();
 
-vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@behindthemusictree/app-kit/genre-tree")>()),
+vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useRemoteSearch: () => ({ results: [], isError: false, settled: true, pending: false }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock }) }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/app-kit/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: vi.fn() }),
   useQueryWithParse: () => ({ data: undefined, isFetching: false }),
 }));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useFetchWrapper } from "@behindthemusictree/app-kit/transport";
+import { useFetchWrapper } from "@behindthemusictree/grow-core/transport";
 import { useCurationMutation } from "@hooks/curation/useCurationMutation";
 import { AliasGenreInputSchema, AliasGenreOutputSchema, AliasPreviewSchema } from "@schemas/api/curation";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";

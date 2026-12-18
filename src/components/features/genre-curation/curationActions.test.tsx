@@ -5,7 +5,7 @@ import GenreDangerZone from "./GenreDangerZone";
 import GenreSummaryEditor from "./GenreSummaryEditor";
 import SongRowActions from "./SongRowActions";
 import { MoveSongsPopup, UnlinkSongsPopup } from "./SongPopups";
-import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 
 const G1 = makeGenreUuid("g1");
 
@@ -32,11 +32,11 @@ vi.mock("./GenreCurationProvider", () => ({
   }),
 }));
 vi.mock("@tanstack/react-query", () => ({ skipToken: Symbol("skip"), useQuery: () => ({ data: m.overview.current }) }));
-vi.mock("@behindthemusictree/app-kit/genre-tree", () => ({
+vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   genreQueryKeys: { reference: { overview: (uuid: string) => ["overview", uuid] } },
   useDeleteGenre: () => ({ mutate: m.del, isPending: false, formErrors: [{ message: "nope" }] }),
 }));
-vi.mock("@behindthemusictree/app-kit-ui/popup", () => ({
+vi.mock("@behindthemusictree/grow-ui/popup", () => ({
   BasePopup: ({ title, children, onOk, okButtonText, okButtonDisabled }: {
     title: string;
     children: ReactNode;

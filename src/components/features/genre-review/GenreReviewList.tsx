@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { Button, Input } from "@behindthemusictree/ui";
-import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/app-kit/transport";
+import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import { curationGenreHref } from "@components/features/curation/GenreRef";
 import type { ConflictingGenre, GenreNameConflictGroup } from "@schemas/api/genre-name-conflicts";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";

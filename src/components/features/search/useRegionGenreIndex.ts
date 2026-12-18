@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { RegionGenreLexiconEntry } from "@behindthemusictree/app-kit/genre-tree";
+import type { RegionGenreLexiconEntry } from "@behindthemusictree/grow-core/genre-tree";
 import type { Region, RegionMapIndex } from "@schemas/api/region-map";
 
 export type RegionGenreEntry = {

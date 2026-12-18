@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useFetchGenreDetail, useArtist, useSong, useSearchQueryState, GenreUuidSchema, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
-import { SearchBox, useArtistSearchGroup, useGenreRemoteSearchGroup, useSongSearchGroup } from "@behindthemusictree/app-kit-ui/genre-tree";
+import { useFetchGenreDetail, useArtist, useSong, useSearchQueryState, GenreUuidSchema, type GenreUuid } from "@behindthemusictree/grow-core/genre-tree";
+import { SearchBox, useArtistSearchGroup, useGenreRemoteSearchGroup, useSongSearchGroup } from "@behindthemusictree/grow-ui/genre-tree";
 import { useSheetViewport } from "@behindthemusictree/ui";
 import { useRegionGenreIndex } from "@components/features/search/useRegionGenreIndex";
 import { usePlaceSearchGroup, useRegionGenreSearchGroup } from "@components/features/search/useRegionSearchGroups";

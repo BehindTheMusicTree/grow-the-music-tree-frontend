@@ -1,7 +1,7 @@
 "use client";
 
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { genreQueryKeys, type CriteriaOverview, type TrackBase } from "@behindthemusictree/app-kit/genre-tree";
+import { genreQueryKeys, type CriteriaOverview, type TrackBase } from "@behindthemusictree/grow-core/genre-tree";
 import { useGenreCuration } from "@components/features/genre-curation/GenreCurationProvider";
 import { MoveSongsPopup, UnlinkSongsPopup } from "@components/features/genre-curation/SongPopups";
 import SongVideoDialog from "@components/features/genre-curation/SongVideoDialog";

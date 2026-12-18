@@ -8,8 +8,8 @@ const refreshMock = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: refreshMock }) }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/app-kit/transport", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@behindthemusictree/app-kit/transport")>()),
+vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()),
   useFetchWrapper: () => ({ fetch: fetchMock }),
 }));
 vi.mock("@components/features/curation/GenrePicker", async () => {

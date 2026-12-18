@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense, useEffect, ReactNode } from "react";
-import { usePopup, useConnectivityErrorPopup } from "@behindthemusictree/app-kit/popup";
-import { usePlayer } from "@behindthemusictree/app-kit/player";
+import { usePopup, useConnectivityErrorPopup } from "@behindthemusictree/grow-core/popup";
+import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { initSentry } from "@lib/sentry";
 import { cn } from "@lib/utils";
 import { UserMenu } from "@components/features/menu/UserMenu";

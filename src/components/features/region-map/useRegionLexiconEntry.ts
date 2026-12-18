@@ -5,7 +5,7 @@ import {
   useRegionGenreLexicon,
   type RegionGenreLexicon,
   type RegionGenreLexiconEntry,
-} from "@behindthemusictree/app-kit/genre-tree";
+} from "@behindthemusictree/grow-core/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 
 /** The region map lexicon from the Grow backend. */

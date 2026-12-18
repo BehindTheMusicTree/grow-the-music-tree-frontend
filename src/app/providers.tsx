@@ -2,18 +2,18 @@
 
 import { ReactNode, useCallback } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient, useFetchWrapper, usePlaybackFetch, ConnectivityErrorProvider, Scope, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/app-kit/transport";
-import { SessionProvider } from "@behindthemusictree/app-kit/auth";
+import { queryClient, useFetchWrapper, usePlaybackFetch, ConnectivityErrorProvider, Scope, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
+import { SessionProvider } from "@behindthemusictree/grow-core/auth";
 import { SessionProvider as AuthSessionProvider } from "next-auth/react";
-import { TrackNounProvider } from "@behindthemusictree/app-kit/track-noun";
-import { PopupProvider } from "@behindthemusictree/app-kit/popup";
-import { PlayerProvider, PlayerTrack } from "@behindthemusictree/app-kit/player";
+import { TrackNounProvider } from "@behindthemusictree/grow-core/track-noun";
+import { PopupProvider } from "@behindthemusictree/grow-core/popup";
+import { PlayerProvider, PlayerTrack } from "@behindthemusictree/grow-core/player";
 import {
   TrackListSidebarVisibilityProvider,
   TrackListProvider,
   libraryEndpoints,
   SongDetailedSchema,
-} from "@behindthemusictree/app-kit/genre-tree";
+} from "@behindthemusictree/grow-core/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { toPlayerTrack } from "@lib/player-track";
 

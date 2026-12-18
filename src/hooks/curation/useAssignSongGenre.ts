@@ -1,7 +1,7 @@
 "use client";
 
 import { z } from "zod";
-import { editGenreSongPages, libraryQueryKeys } from "@behindthemusictree/app-kit/genre-tree";
+import { editGenreSongPages, libraryQueryKeys } from "@behindthemusictree/grow-core/genre-tree";
 import { useCurationMutation } from "@hooks/curation/useCurationMutation";
 import { AssignSongGenreInputSchema, AssignSongGenreOutputSchema, UndoSongGenreInputSchema } from "@schemas/api/curation";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";

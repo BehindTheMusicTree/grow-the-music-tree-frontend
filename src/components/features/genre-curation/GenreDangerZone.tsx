@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useDeleteGenre, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
+import { useDeleteGenre, type GenreUuid } from "@behindthemusictree/grow-core/genre-tree";
 import { ActionBand, ActionButton, PanelBleed, Select } from "@behindthemusictree/ui";
 import { ArrowUpToLine, Ban, Merge, Trash2, type LucideIcon } from "lucide-react";
-import { BasePopup } from "@behindthemusictree/app-kit-ui/popup";
+import { BasePopup } from "@behindthemusictree/grow-ui/popup";
 import GenrePicker from "@components/features/curation/GenrePicker";
 import { useGenreCuration } from "@components/features/genre-curation/GenreCurationProvider";
 import { useAliasGenre, useAliasPreview } from "@hooks/curation/useAliasGenre";

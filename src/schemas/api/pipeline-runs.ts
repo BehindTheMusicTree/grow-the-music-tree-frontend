@@ -166,7 +166,7 @@ export const PipelineRunLatestSchema = PipelineRunRequestSchema.extend({
 
 export type PipelineRunLatest = z.infer<typeof PipelineRunLatestSchema>;
 
-// Not app-kit's PaginatedResponseSchema: app-kit's barrels create React contexts at import,
+// Not grow-core's PaginatedResponseSchema: grow-core's barrels create React contexts at import,
 // which breaks the server components that fetch this.
 export const PipelineRunsPageSchema = z.object({
   overallTotal: z.number(),

@@ -13,7 +13,7 @@ import {
   ArtistDetailedSchema,
   ReferenceGenreDetailedSchema,
   SongDetailedSchema,
-} from "@behindthemusictree/app-kit/genre-tree";
+} from "@behindthemusictree/grow-core/genre-tree";
 import { RegionMapIndexSchema } from "../../src/schemas/api/region-map";
 
 /**

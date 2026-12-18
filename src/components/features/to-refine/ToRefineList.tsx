@@ -4,7 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Pagination } from "@behindthemusictree/ui";
-import { PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/app-kit/transport";
+import { PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
 import GenrePicker from "@components/features/curation/GenrePicker";
 import { useAssignSongGenre } from "@hooks/curation/useAssignSongGenre";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";

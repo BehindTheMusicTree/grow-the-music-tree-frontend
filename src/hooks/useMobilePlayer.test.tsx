@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, cleanup } from "@testing-library/react";
-import { PlayStates } from "@behindthemusictree/app-kit/player";
+import { PlayStates } from "@behindthemusictree/grow-core/player";
 import { deriveMobilePresentation, playerExpandedHref, useMobilePlayer } from "./useMobilePlayer";
 
 const push = vi.fn();
@@ -13,11 +13,11 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/map",
   useSearchParams: () => new URLSearchParams(search),
 }));
-vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@behindthemusictree/app-kit/player")>()),
+vi.mock("@behindthemusictree/grow-core/player", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/player")>()),
   usePlayer: () => usePlayerMock(),
 }));
-vi.mock("@behindthemusictree/app-kit/genre-tree", () => ({
+vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   useTrackList: () => ({ hasNextTrack: false }),
 }));
 

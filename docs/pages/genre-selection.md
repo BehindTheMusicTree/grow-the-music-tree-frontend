@@ -18,6 +18,6 @@ The full parameter table for both views is in [the map and tree URL contract](ma
 
 Artist filters remain in tree URLs when a genre is selected.
 
-This frontend change requires the coordinated app-kit entity-selection changes.
+This frontend change requires the coordinated grow-core entity-selection changes.
 Validate with locally packed shared packages until that dependency is available;
 package publication and application releases are separate operations.

@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.grow-core.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "rootDir": "src"
+  },
+  "include": ["src"]
+}

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BasePopup } from "@behindthemusictree/app-kit-ui/popup";
-import { useFetchWrapper } from "@behindthemusictree/app-kit/transport";
-import { useSongSearch } from "@behindthemusictree/app-kit/genre-tree";
+import { BasePopup } from "@behindthemusictree/grow-ui/popup";
+import { useFetchWrapper } from "@behindthemusictree/grow-core/transport";
+import { useSongSearch } from "@behindthemusictree/grow-core/genre-tree";
 import { Checkbox, Input, RingLoader } from "@behindthemusictree/ui";
 import { useAssignSongGenre } from "@hooks/curation/useAssignSongGenre";
 import { BANNER_HEIGHT } from "@lib/constants/layout";

@@ -21,8 +21,8 @@ const targetOf = (entry: unknown): string => {
 };
 
 describe("private kit export contract", () => {
-  it("app-kit exposes its headless entry points from source", () => {
-    const exports = readExports("packages/app-kit");
+  it("grow-core exposes its headless entry points from source", () => {
+    const exports = readExports("packages/grow-core");
     expect(Object.keys(exports)).toEqual([
       ".",
       "./transport",
@@ -36,17 +36,17 @@ describe("private kit export contract", () => {
     for (const [key, entry] of Object.entries(exports)) {
       const target = targetOf(entry);
       expect(target, key).toMatch(/^\.\/src\/.+\.ts$/);
-      expect(existsSync(path.join(root, "packages/app-kit", target)), key).toBe(true);
+      expect(existsSync(path.join(root, "packages/grow-core", target)), key).toBe(true);
     }
   });
 
-  it("app-kit-ui exposes its styled entry points and stylesheet from source", () => {
-    const exports = readExports("packages/app-kit-ui");
+  it("grow-ui exposes its styled entry points and stylesheet from source", () => {
+    const exports = readExports("packages/grow-ui");
     expect(Object.keys(exports)).toEqual([".", "./popup", "./auth", "./genre-tree", "./genre-tree/styles.css"]);
     for (const [key, entry] of Object.entries(exports)) {
       const target = key.endsWith(".css") ? (entry as string) : targetOf(entry);
       expect(target, key).not.toContain("dist/");
-      expect(existsSync(path.join(root, "packages/app-kit-ui", target)), key).toBe(true);
+      expect(existsSync(path.join(root, "packages/grow-ui", target)), key).toBe(true);
     }
   });
 });

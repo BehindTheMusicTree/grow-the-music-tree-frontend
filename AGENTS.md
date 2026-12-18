@@ -18,7 +18,7 @@ no `youtube_unplayable_reason`).
 - Tailwind CSS 3 (utility classes only — no CSS modules)
 - Vitest + Testing Library (happy-dom) for tests
 - pnpm as package manager
-- Internal packages: `@behindthemusictree/app-kit`, `brand`, `ui`
+- Internal packages: `@behindthemusictree/grow-core`, `brand`, `ui`
 
 ## Commands
 

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
-import { ErrorCode } from "@behindthemusictree/app-kit/transport";
+import { ErrorCode } from "@behindthemusictree/grow-core/transport";
 import InternalErrorPopup from "@components/ui/popup/child/InternalErrorPopup";
 
 export default function AppError({ error }: { error: Error & { digest?: string }; reset: () => void }) {
