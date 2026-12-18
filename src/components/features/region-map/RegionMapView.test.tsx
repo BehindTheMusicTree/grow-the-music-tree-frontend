@@ -21,6 +21,7 @@ type ChartProps = {
   onCameraChange: (camera: { lng: number; lat: number; zoom: number }) => void;
 };
 let lastProps: ChartProps;
+let indexPending = false;
 let playback: { country: string | null; ready: boolean; error: Error | null } = { country: null, ready: true, error: null };
 let search = new URLSearchParams();
 const pushState = vi.spyOn(window.history, "pushState");
@@ -46,7 +47,7 @@ vi.mock("@contexts/PlayerPanelProvider", () => ({
 vi.mock("@components/features/genre-tree/GenreHistory", () => ({ default: () => <div>Genre history</div> }));
 
 vi.mock("@hooks/useRegionMap", () => ({
-  useRegionMapIndex: () => ({ data, isPending: false, isError: false }),
+  useRegionMapIndex: () => ({ data, isPending: indexPending, isError: false }),
 }));
 
 vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
@@ -104,8 +105,9 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => search,
 }));
 
+let chartLoading = false;
 vi.mock("next/dynamic", () => ({
-  default: () =>
+  default: (_load: unknown, options?: { loading?: () => unknown }) =>
     function Chart({
       regions,
       onRegionClick,
@@ -118,6 +120,7 @@ vi.mock("next/dynamic", () => ({
       useEffect(() => {
         chartMounts += 1;
       }, []);
+      if (chartLoading) return options?.loading?.() ?? null;
       return (
         <>
           {Array.from(regions.values()).map((region) => (
@@ -146,6 +149,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   chartMounts = 0;
+  chartLoading = false;
+  indexPending = false;
   data = index;
   playback = { country: null, ready: true, error: null };
 });
@@ -340,7 +345,7 @@ describe("RegionMapView", () => {
       data = frenchIndex();
       playback = { country: null, ready: false, error: null };
       const { rerender } = render(<RegionMapView />);
-      expect(screen.getByRole("generic", { busy: true })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Loading region map" })).toBeInTheDocument();
       expect(chartMounts).toBe(0);
 
       playback = { country: "FR", ready: true, error: null };
@@ -372,6 +377,29 @@ describe("RegionMapView", () => {
       render(<RegionMapView />);
       expect(lastProps.homeCenter).toBeNull();
     });
+  });
+
+  it("shows one named busy region while the index loads, then the map", () => {
+    data = index;
+    indexPending = true;
+    const { rerender } = render(<RegionMapView />);
+    expect(screen.getByRole("region", { name: "Loading region map" })).toHaveAttribute("aria-busy", "true");
+
+    indexPending = false;
+    rerender(<RegionMapView />);
+    expect(screen.queryByRole("region", { name: "Loading region map" })).toBeNull();
+  });
+
+  it("shows the same busy region while the canvas loads, then the map", () => {
+    data = index;
+    chartLoading = true;
+    const { rerender } = render(<RegionMapView />);
+    expect(screen.getByRole("region", { name: "Loading region map" })).toHaveAttribute("aria-busy", "true");
+
+    chartLoading = false;
+    rerender(<RegionMapView />);
+    expect(screen.queryByRole("region", { name: "Loading region map" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^click / }).length).toBeGreaterThan(0);
   });
 
   it("renders nothing before the region map is computed", () => {

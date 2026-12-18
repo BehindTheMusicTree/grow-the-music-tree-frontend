@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@behindthemusictree/ui";
+import { EntityPanelSkeleton } from "../EntityPanelSkeleton";
 import {
   useArtist,
   type RenderArtistLink,
@@ -57,14 +57,7 @@ export function useArtistPanel({
         ...panel,
         title: "Artist",
         content: (
-          <div aria-busy="true" className="flex flex-col gap-2.5">
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-16 mt-2.5" />
-            <Skeleton className="h-16" />
-          </div>
+          <EntityPanelSkeleton withDiscography />
         ),
       };
     case "not-found":
