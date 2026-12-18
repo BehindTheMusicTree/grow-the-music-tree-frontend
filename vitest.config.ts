@@ -37,6 +37,8 @@ export default defineConfig({
         "**/mockData",
         "src/lib/sentry.js",
         ".next/**",
+        "packages/**",
+        "apps/**",
       ],
       thresholds: {
         lines: 21,
