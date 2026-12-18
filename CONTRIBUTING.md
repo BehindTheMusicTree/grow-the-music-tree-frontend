@@ -144,7 +144,11 @@ Both checks need Chrome on Android through ADB: iPhones and other browsers do no
 expose the trace counters. Connect one phone with ADB authorized, unlock it and open
 Chrome in portrait, then run `pnpm build` and `pnpm test:android:physical`. The runner
 reserves TCP 4174 for the preview and TCP 9334 for Chrome DevTools. It opens a fresh
-playground tab without clearing Chrome data.
+playground tab without clearing Chrome data. A replay records the two mappings it adds
+in `$TMPDIR/android-replay-tunnels-<serial>.json` and removes them on exit. A killed run
+leaves that record: the next replay on the phone removes only the mappings it names, and
+refuses a mapping that no replay opened (remove that one manually with `adb reverse --remove`
+or `adb forward --remove` once you confirm it is stale).
 
 On its affected baseline, a check's spec is deliberately red: a valid run ends with
 that check's failure assertion, not a setup, input, or tracing error. Per-run

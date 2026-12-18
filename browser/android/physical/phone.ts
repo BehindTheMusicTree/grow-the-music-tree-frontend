@@ -1,11 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { gunzipSync } from "node:zlib";
 import { expect, type CDPSession, type Locator, type Page } from "@playwright/test";
 import { chromium, type Browser } from "playwright";
 import { viewportSelector } from "../../gesture-geometry";
 import validated from "./validated-devices.json";
+import { acquireTunnels } from "../../../scripts/android-replay-tunnels.mjs";
 
 /** A touch capture recorded on a phone by scripts/android-record-pinch.mjs. */
 export interface TouchCapture {
@@ -36,8 +39,6 @@ export interface Phone {
 }
 
 export const adb = (...args: string[]) => execFileSync("adb", ["-d", ...args], { encoding: "utf8", timeout: 10_000 }).trim();
-const port = "tcp:4174";
-const devtools = "tcp:9334";
 
 const wheelState = (viewport: Locator) => viewport.evaluate((el) => {
   const rect = el.getBoundingClientRect();
@@ -63,35 +64,31 @@ export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, 
   url.searchParams.set("view", capture.view);
   url.searchParams.set("replay", randomUUID());
 
-  adb("reverse", "--no-rebind", port, port);
+  // Tunnels are released by the owner record, so a killed worker's mappings are reclaimed by the next replay (#532).
+  const tunnels = acquireTunnels({ adb, statePath: join(tmpdir(), `android-replay-tunnels-${serial}.json`) });
   try {
-    adb("forward", "--no-rebind", devtools, "localabstract:chrome_devtools_remote");
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `'${url.href}'`, "-p", "com.android.chrome");
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:9334", { timeout: 10_000 });
     try {
-      adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `'${url.href}'`, "-p", "com.android.chrome");
-      const browser = await chromium.connectOverCDP("http://127.0.0.1:9334", { timeout: 10_000 });
+      const context = browser.contexts()[0];
+      const findTab = () => context.pages().find((tab) => new URL(tab.url(), url).searchParams.get("replay") === url.searchParams.get("replay"));
+      await expect.poll(() => Boolean(findTab()), { message: "Chrome did not open the replay tab; keep the phone unlocked" }).toBe(true);
+      const page = findTab()!;
       try {
-        const context = browser.contexts()[0];
-        const findTab = () => context.pages().find((tab) => new URL(tab.url(), url).searchParams.get("replay") === url.searchParams.get("replay"));
-        await expect.poll(() => Boolean(findTab()), { message: "Chrome did not open the replay tab; keep the phone unlocked" }).toBe(true);
-        const page = findTab()!;
-        try {
-          await page.bringToFront();
-          const cdp = await context.newCDPSession(page);
-          await cdp.send("Emulation.setDeviceMetricsOverride", capture.viewport);
-          const viewport = page.locator(viewportSelector);
-          await viewport.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-          await run({ serial, fingerprint, model, browser, page, cdp, state: () => wheelState(viewport) });
-        } finally {
-          await page.close();
-        }
+        await page.bringToFront();
+        const cdp = await context.newCDPSession(page);
+        await cdp.send("Emulation.setDeviceMetricsOverride", capture.viewport);
+        const viewport = page.locator(viewportSelector);
+        await viewport.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        await run({ serial, fingerprint, model, browser, page, cdp, state: () => wheelState(viewport) });
       } finally {
-        await browser.close();
+        await page.close();
       }
     } finally {
-      adb("forward", "--remove", devtools);
+      await browser.close();
     }
   } finally {
-    adb("reverse", "--remove", port);
+    tunnels.release();
   }
 }
 
