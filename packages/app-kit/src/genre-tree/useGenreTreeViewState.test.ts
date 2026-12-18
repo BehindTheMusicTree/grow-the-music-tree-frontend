@@ -272,6 +272,16 @@ describe("useGenreTreeViewState world subtree", () => {
 
     expect(result.current.maxRadiusRootId).toBeNull();
     expect(result.current.hasWorldSubtree).toBe(false);
+    expect(result.current.worldRootId).toBeNull();
     expect(result.current.displayNodes).toEqual(result.current.nodes);
+  });
+
+  it("exposes the World root's UUID while the subtree is collapsed or expanded", () => {
+    mockVisible({ nodes: [pop, rock, node(WORLD, "World", { wikidataId: WORLD_QID }), andes, child] });
+    const { result } = renderHook(() => useGenreTreeViewState(worldOptions));
+    expect(result.current.worldRootId).toBe(WORLD);
+
+    act(() => result.current.toggleWorldSubtree());
+    expect(result.current.worldRootId).toBe(WORLD);
   });
 });

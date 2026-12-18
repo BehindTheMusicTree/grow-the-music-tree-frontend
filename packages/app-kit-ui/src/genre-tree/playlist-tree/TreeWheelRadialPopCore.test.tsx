@@ -87,6 +87,11 @@ function renderWheelRadialPopCore(
 const wheelProps = () => genreTreeWheelRadialPopCorePropsMock.mock.calls[0][0];
 
 describe("GenrePlaylistTreeWheelRadialPopCore", () => {
+  it("forwards bottomRootId to genre-tree-view's wheel", () => {
+    renderWheelRadialPopCore({ bottomRootId: ROCK });
+    expect(wheelProps().bottomRootId).toBe(ROCK);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     usePlayerMock.mockReturnValue({ isPlaying: false, setIsPlaying: vi.fn() });

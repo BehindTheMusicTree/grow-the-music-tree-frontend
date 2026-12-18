@@ -50,6 +50,8 @@ export interface UseGenreTreeViewStateResult {
   displayNodes: GenreSelectionNode[];
   /** The collapsed root drawn at maximum radius; null when absent or expanded. */
   maxRadiusRootId: string | null;
+  /** UUID of the World root, collapsed or expanded; null when absent. */
+  worldRootId: string | null;
   hasWorldSubtree: boolean;
   worldSubtreeExpanded: boolean;
   toggleWorldSubtree: () => void;
@@ -175,6 +177,7 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
     nodes,
     displayNodes: worldProjection.displayNodes,
     maxRadiusRootId: worldProjection.maxRadiusRootId,
+    worldRootId: worldProjection.rootUuid,
     hasWorldSubtree: worldProjection.rootUuid !== null,
     worldSubtreeExpanded,
     toggleWorldSubtree,
