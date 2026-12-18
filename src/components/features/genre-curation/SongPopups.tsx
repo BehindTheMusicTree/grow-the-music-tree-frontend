@@ -42,7 +42,7 @@ export function MoveSongsPopup({ songs, onClose, onDone }: PopupProps) {
     >
       <GenrePicker
         label="Target genre"
-        excludeUmbrellas
+        warnUmbrellas
         value={target?.name ?? ""}
         defaultText=""
         onChange={(_itemId, name, uuid) => setTarget(uuid && name ? { uuid, name } : null)}

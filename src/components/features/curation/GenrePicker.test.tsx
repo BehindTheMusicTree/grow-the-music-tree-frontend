@@ -26,8 +26,8 @@ const genre = (n: number, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-const renderPicker = (props: { excludeUmbrellas?: boolean; onChange?: () => void } = {}) => {
-  render(<GenrePicker label="Main parent" value="" defaultText="" onChange={props.onChange ?? vi.fn()} excludeUmbrellas={props.excludeUmbrellas} />);
+const renderPicker = (props: { warnUmbrellas?: boolean; onChange?: (...args: unknown[]) => void } = {}) => {
+  render(<GenrePicker label="Main parent" value="" defaultText="" onChange={props.onChange ?? vi.fn()} warnUmbrellas={props.warnUmbrellas} />);
   fireEvent.change(screen.getByRole("combobox", { name: "Main parent" }), { target: { value: "genre" } });
 };
 
@@ -65,15 +65,66 @@ describe("GenrePicker", () => {
     expect(screen.getAllByRole("option")).toHaveLength(1);
   });
 
-  it("leaves out umbrellas when asked to", () => {
+  it("keeps umbrellas in the list, tagged, when warnUmbrellas is set", () => {
     searchMock.mockReturnValue({
       results: [genre(1), genre(2, { isUmbrella: true })],
       isError: false,
       settled: true,
       pending: false,
     });
-    renderPicker({ excludeUmbrellas: true });
+    renderPicker({ warnUmbrellas: true });
 
-    expect(screen.getAllByRole("option")).toHaveLength(1);
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(2);
+    expect(options[1]).toHaveTextContent("parapluie");
+    expect(options[0]).not.toHaveTextContent("parapluie");
+  });
+
+  it("shows the umbrella warning once an umbrella is picked, and passes the pick on", () => {
+    const onChange = vi.fn();
+    searchMock.mockReturnValue({
+      results: [genre(1), genre(2, { isUmbrella: true })],
+      isError: false,
+      settled: true,
+      pending: false,
+    });
+    renderPicker({ warnUmbrellas: true, onChange });
+
+    expect(screen.queryByText(/Genre parapluie/)).toBeNull();
+    fireEvent.mouseDown(screen.getByRole("option", { name: /Genre 2/ }));
+
+    expect(onChange).toHaveBeenCalledWith("Q2", "Genre 2", genre(2).uuid);
+    expect(screen.getByText(/Genre parapluie/)).toHaveTextContent("Genre parapluie");
+  });
+
+  it("drops the umbrella warning when a leaf is picked instead", () => {
+    searchMock.mockReturnValue({
+      results: [genre(1), genre(2, { isUmbrella: true })],
+      isError: false,
+      settled: true,
+      pending: false,
+    });
+    renderPicker({ warnUmbrellas: true });
+
+    fireEvent.mouseDown(screen.getByRole("option", { name: /Genre 2/ }));
+    expect(screen.getByText(/Genre parapluie/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Main parent" }), { target: { value: "genre" } });
+    fireEvent.mouseDown(screen.getByRole("option", { name: /Genre 1/ }));
+
+    expect(screen.queryByText(/Genre parapluie/)).toBeNull();
+  });
+
+  it("does not tag or warn about umbrellas without warnUmbrellas", () => {
+    searchMock.mockReturnValue({
+      results: [genre(2, { isUmbrella: true })],
+      isError: false,
+      settled: true,
+      pending: false,
+    });
+    renderPicker();
+
+    expect(screen.getByRole("option")).not.toHaveTextContent("parapluie");
+    fireEvent.mouseDown(screen.getByRole("option"));
+    expect(screen.queryByText(/Genre parapluie/)).toBeNull();
   });
 });
