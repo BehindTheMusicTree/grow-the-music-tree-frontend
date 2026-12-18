@@ -1122,7 +1122,7 @@ describe("GenreTreeView", () => {
 
     beforeEach(() => {
       useVisibleGenresMock.mockReturnValue({
-        data: [popRoot, 
+        data: [popRoot,
           makeGenre({ uuid: makeGenreUuid("c1") }),
           makeGenre({ uuid: makeGenreUuid("c2") }),
           makeGenre({ uuid: makeGenreUuid("c3") }),
@@ -1157,7 +1157,7 @@ describe("GenreTreeView", () => {
     it("places Ancestors after Family or in the aside", () => {
       const scope = "reference" as const;
       useVisibleGenresMock.mockReturnValue({
-        data: [popRoot, 
+        data: [popRoot,
           makeGenre({ uuid: makeGenreUuid("c1") }),
           makeGenre({
             uuid: makeGenreUuid("c4"),
@@ -1286,7 +1286,7 @@ describe("GenreTreeView", () => {
     beforeEach(() => {
       vi.useFakeTimers();
       useVisibleGenresMock.mockReturnValue({
-        data: [popRoot, 
+        data: [popRoot,
           makeGenre({ uuid: makeGenreUuid("c1") }),
           makeGenre({ uuid: makeGenreUuid("c2") }),
           makeGenre({ uuid: makeGenreUuid("c3") }),
@@ -1642,7 +1642,7 @@ describe("GenreTreeView", () => {
 
     it("returns to the previously selected genre from the search field's Previous button", () => {
       useVisibleGenresMock.mockReturnValue({
-        data: [popRoot, 
+        data: [popRoot,
           makeGenre({ uuid: makeGenreUuid("c1"), name: "Jazz" }),
           makeGenre({ uuid: makeGenreUuid("c2"), name: "Blues" }),
         ],
@@ -1660,7 +1660,7 @@ describe("GenreTreeView", () => {
 
     it("follows a controlled selectedNodeId and reports user selections without owning them", () => {
       useVisibleGenresMock.mockReturnValue({
-        data: [popRoot, 
+        data: [popRoot,
           makeGenre({ uuid: makeGenreUuid("c1"), name: "Jazz" }),
           makeGenre({ uuid: makeGenreUuid("c2"), name: "Blues" }),
         ],
@@ -1861,7 +1861,7 @@ describe("GenreTreeView", () => {
 
     beforeEach(() => {
       useVisibleGenresMock.mockReturnValue({
-        data: [popRoot, 
+        data: [popRoot,
           makeGenre({ uuid: makeGenreUuid("c1"), name: "Jazz" }),
           makeGenre({ uuid: makeGenreUuid("c2"), name: "Blues" }),
         ],
@@ -2125,7 +2125,7 @@ describe("GenreTreeView", () => {
 
     beforeEach(() => {
       useVisibleGenresMock.mockReturnValue({
-        data: [popRoot, 
+        data: [popRoot,
           makeGenre({ uuid: makeGenreUuid("c1"), name: "Jazz" }),
           makeGenre({ uuid: makeGenreUuid("c2"), name: "Blues", parent: makeGenreUuid("c1") }),
         ],
