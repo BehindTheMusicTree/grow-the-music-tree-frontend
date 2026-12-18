@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.1.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.0.2...v13.1.0) (2026-12-18)
+
+
+### Features
+
+* **types:** add genreId shared by occurrences of a genre ([#546](https://github.com/BehindTheMusicTree/genre-tree-view/issues/546)) ([6aacb08](https://github.com/BehindTheMusicTree/genre-tree-view/commit/6aacb0827d946c7c1184c8986ef26baa00df682b))
+
 ## [13.0.2](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.0.1...v13.0.2) (2026-12-18)
 
 
