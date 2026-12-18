@@ -64,3 +64,29 @@ test("remaining budget shrinks with the time spent in phases", async () => {
   await timer.run("readiness", async () => clock.advance(250), { timeoutMs: 500 });
   assert.equal(timer.remainingMs(), 750);
 });
+
+test("the summary reports elapsed time and the time spent outside phases", async () => {
+  const clock = manualClock();
+  const timer = createPhaseTimer({ now: clock.now, budgetMs: 1000 });
+  await timer.run("navigation", async () => clock.advance(30), { timeoutMs: 500 });
+  clock.advance(50); // an await outside any phase
+  await timer.run("tab", async () => clock.advance(70), { timeoutMs: 500 });
+  assert.deepEqual(timer.summary(), {
+    elapsedMs: 150,
+    untimedMs: 50,
+    phases: [
+      { name: "navigation", ms: 30, status: "ok" },
+      { name: "tab", ms: 70, status: "ok" },
+    ],
+  });
+});
+
+test("freezing the timer keeps cleanup time out of the summary", async () => {
+  const clock = manualClock();
+  const timer = createPhaseTimer({ now: clock.now, budgetMs: 1000 });
+  await timer.run("trace", async () => clock.advance(40), { timeoutMs: 500 });
+  timer.freeze();
+  clock.advance(500); // cleanup
+  assert.equal(timer.summary().elapsedMs, 40);
+  assert.equal(timer.summary().untimedMs, 0);
+});

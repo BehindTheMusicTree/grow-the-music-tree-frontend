@@ -4,6 +4,7 @@
 export function createPhaseTimer({ now = () => performance.now(), budgetMs }) {
   const phases = [];
   const started = now();
+  let frozenAt;
 
   return {
     remainingMs: () => budgetMs - (now() - started),
@@ -36,5 +37,15 @@ export function createPhaseTimer({ now = () => performance.now(), budgetMs }) {
       }
     },
     report: () => phases.map((phase) => ({ ...phase })),
+    // Stops the clock, so cleanup after the phases is not counted as time the harness does not time.
+    freeze() {
+      frozenAt ??= now();
+    },
+    // The part of the elapsed time outside named phases is an await the harness does not time.
+    summary() {
+      const elapsedMs = (frozenAt ?? now()) - started;
+      const report = phases.map((phase) => ({ ...phase }));
+      return { elapsedMs, untimedMs: elapsedMs - report.reduce((sum, phase) => sum + phase.ms, 0), phases: report };
+    },
   };
 }

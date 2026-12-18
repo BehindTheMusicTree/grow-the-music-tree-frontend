@@ -51,6 +51,7 @@ const CLEANUP_RESERVE_MS = 2 * CLEANUP_STEP_MS + POST_TRACE_MS + 5_000;
 const NAVIGATION_MS = 10_000;
 const CDP_MS = 10_000;
 const TAB_MS = 10_000;
+const SETUP_MS = 15_000;
 
 export const adb = (...args: string[]) => execFileSync("adb", ["-d", ...args], { encoding: "utf8", timeout: 10_000 }).trim();
 
@@ -97,27 +98,34 @@ export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, 
         await timer.run("tab", () => expect.poll(() => Boolean(findTab()), { message: "Chrome did not open the replay tab; keep the phone unlocked" }).toBe(true), { timeoutMs: TAB_MS });
         const page = findTab()!;
         try {
-          await page.bringToFront();
-          const cdp = await context.newCDPSession(page);
-          await cdp.send("Emulation.setDeviceMetricsOverride", capture.viewport);
-          const viewport = page.locator(viewportSelector);
-          await viewport.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+          // The first page call waits for the renderer's main thread, so a slow mount stalls here by name (#548).
+          const { cdp, viewport } = await timer.run("setup", async () => {
+            await page.bringToFront();
+            const cdp = await context.newCDPSession(page);
+            await cdp.send("Emulation.setDeviceMetricsOverride", capture.viewport);
+            const viewport = page.locator(viewportSelector);
+            await viewport.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+            return { cdp, viewport };
+          }, { timeoutMs: SETUP_MS });
           const phase = <T,>(name: string, fn: () => Promise<T>, timeoutMs: number) => timer.run(name, fn, { timeoutMs });
           await run({ serial, fingerprint, model, browser, page, cdp, state: () => wheelState(viewport), phase, remainingMs: timer.remainingMs });
         } finally {
+          timer.freeze();
           await closeBounded("page close", () => page.close());
         }
       } finally {
+        timer.freeze();
         await closeBounded("browser close", () => browser.close());
       }
     } finally {
+      timer.freeze();
       tunnels.release();
     }
   } catch (error) {
-    console.error(`Android replay phases: ${JSON.stringify(timer.report())}`);
+    console.error(`Android replay phases: ${JSON.stringify(timer.summary())}`);
     throw error;
   } finally {
-    await info.attach("phases", { contentType: "application/json", body: JSON.stringify(timer.report(), null, 2) });
+    await info.attach("phases", { contentType: "application/json", body: JSON.stringify(timer.summary(), null, 2) });
   }
 }
 

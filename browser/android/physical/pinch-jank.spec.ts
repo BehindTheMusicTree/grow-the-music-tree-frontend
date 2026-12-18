@@ -71,6 +71,15 @@ test("recorded Android pinches keep their frames and commits", async () => {
   await withPhoneTab(pinchJank, "pinch-jank", async ({ serial, fingerprint, model, browser, page, cdp, state, phase, remainingMs }) => {
     const before = await phase("readiness", async () => {
       await expect.poll(async () => Math.abs((await state()).scale - startScale)).toBeLessThan(0.005);
+      await page.evaluate(() => {
+        for (const type of ["touchstart", "touchend", "touchcancel"]) {
+          window.addEventListener(type, (event) => {
+            const { touches, changedTouches } = event as TouchEvent;
+            if (type === "touchstart" && touches.length === changedTouches.length) performance.mark("gesture:start");
+            if (type !== "touchstart" && touches.length === 0) performance.mark("gesture:end");
+          }, { capture: true, passive: true });
+        }
+      });
       // Let the initial compositing and raster work settle before starting the capture.
       await delay(1500);
       const settled = await state();
@@ -78,15 +87,6 @@ test("recorded Android pinches keep their frames and commits", async () => {
       expect(Math.abs(settled.height - pinchJank.wheel.height)).toBeLessThan(2);
       return settled;
     }, 15_000);
-    await page.evaluate(() => {
-      for (const type of ["touchstart", "touchend", "touchcancel"]) {
-        window.addEventListener(type, (event) => {
-          const { touches, changedTouches } = event as TouchEvent;
-          if (type === "touchstart" && touches.length === changedTouches.length) performance.mark("gesture:start");
-          if (type !== "touchstart" && touches.length === 0) performance.mark("gesture:end");
-        }, { capture: true, passive: true });
-      }
-    });
 
     let elapsed = 0;
     const { dataLossOccurred, events } = await phase("trace", () => traceStream(
