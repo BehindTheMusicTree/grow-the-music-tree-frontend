@@ -828,12 +828,13 @@ describe("GenreTreeWheelRadialPopCore", () => {
       return match ? Number(match[1]) : NaN;
     };
 
+    const popGroup = container.querySelector(".gtv-wheel-pop-layer > g");
     const rectSpy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
       this: Element,
     ) {
       if (this === wheelContainer) return makeRect(0, 0, 800, 600);
       if (this === circle) return makeRect(300, 200, 200, 200);
-      if (this.matches(".gtv-node-dot, .gtv-link")) return makeRect(0, 0, 2000, 2000);
+      if (this === popGroup) return makeRect(0, 0, 2000, 2000);
       return makeRect(0, 0, 0, 0);
     });
 
@@ -845,6 +846,50 @@ describe("GenreTreeWheelRadialPopCore", () => {
     expect(getScale()).toBeLessThan(0.5);
 
     rectSpy.mockRestore();
+  });
+
+  it("reads a bounded number of rects across rerenders and zooms, whatever the node count", () => {
+    // The fit measures the wheel circle and the pop group, not every node: rect reads must not grow with the tree.
+    const bulk = Array.from({ length: 50 }, (_, i) => ({ id: `bulk-${i}`, parentId: "pop", name: `Bulk ${i}`, itemCount: 1 }));
+    const countReads = (nodes: GenreTreeNode[]) => {
+      const { container, rerender, unmount } = render(<GenreTreeWheelRadialPopCore nodes={nodes} />);
+      const viewport = container.querySelector(".gtv-wheel-container") as HTMLElement;
+      // fitToFrame bails before reading any element when the viewport has no size, so give it one.
+      const spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+        return this === viewport ? makeRect(0, 0, 800, 600) : makeRect(0, 0, 0, 0);
+      });
+      rerender(<GenreTreeWheelRadialPopCore nodes={nodes} />);
+      rerender(<GenreTreeWheelRadialPopCore nodes={nodes} />);
+      fireEvent.wheel(viewport, { ctrlKey: true, deltaY: -100, clientX: 50, clientY: 50 });
+      const reads = spy.mock.calls.length;
+      spy.mockRestore();
+      unmount();
+      return reads;
+    };
+
+    const small = countReads(NODES_WITH_POP);
+    const large = countReads([...NODES_WITH_POP, ...bulk]);
+    expect(large).toBe(small);
+    expect(small).toBeLessThan(40);
+  });
+
+  it("refits and measures the rebuilt content group when the nodes change, but not on an unchanged rerender", () => {
+    const { container, rerender } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} />);
+    const viewport = container.querySelector(".gtv-wheel-container") as HTMLElement;
+    const read = new Set<Element>();
+    const spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      read.add(this);
+      return this === viewport ? makeRect(0, 0, 800, 600) : makeRect(0, 0, 0, 0);
+    });
+
+    rerender(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} />);
+    expect(spy.mock.calls.length).toBe(0);
+
+    const extra = { id: "pop-extra", parentId: "pop", name: "Extra", itemCount: 1 };
+    rerender(<GenreTreeWheelRadialPopCore nodes={[...NODES_WITH_POP, extra]} />);
+    expect(spy.mock.calls.length).toBeGreaterThan(0);
+    expect(read.has(container.querySelector(".gtv-wheel-pop-layer > g")!)).toBe(true);
+    spy.mockRestore();
   });
 
   describe("region label", () => {

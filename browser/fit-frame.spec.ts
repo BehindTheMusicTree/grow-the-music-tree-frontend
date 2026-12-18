@@ -57,3 +57,33 @@ test("radial pop/core keeps visible labels inside a narrow fitted viewport", asy
     return Math.max(...overflow);
   })).toBeLessThanOrEqual(0);
 });
+
+// The pop/core fit measures its content group as one box; it must match the union of the rendered content it replaces.
+test("radial pop/core fits its content group to the same box as the union of its rendered content", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Genre wheel (radial, pop/core)", exact: true }).click();
+  const viewport = page.locator('div[style*="touch-action"]').first();
+  await viewport.scrollIntoViewIfNeeded();
+  const boxes = () => viewport.evaluate((element) => {
+    const svg = element.querySelector(".gtv-wheel-pop-layer")!;
+    const content = ".gtv-node-rect, .gtv-node-dot, text.gtv-node-label:not([data-gtv-radial-label]), .gtv-radial-fit-bounds, .gtv-link";
+    const rects = Array.from(svg.querySelectorAll(content), (node) => node.getBoundingClientRect());
+    const group = svg.querySelector(":scope > g")!.getBoundingClientRect();
+    return {
+      group: [group.left, group.top, group.right, group.bottom],
+      union: [
+        Math.min(...rects.map((r) => r.left)),
+        Math.min(...rects.map((r) => r.top)),
+        Math.max(...rects.map((r) => r.right)),
+        Math.max(...rects.map((r) => r.bottom)),
+      ],
+    };
+  });
+  const expectSameBox = async () => {
+    const { group, union } = await boxes();
+    group.forEach((edge, i) => expect(Math.abs(edge - union[i])).toBeLessThanOrEqual(0.5));
+  };
+  await expectSameBox();
+  await page.getByRole("button", { name: "Zoom in", exact: true }).first().click();
+  await expectSameBox();
+});

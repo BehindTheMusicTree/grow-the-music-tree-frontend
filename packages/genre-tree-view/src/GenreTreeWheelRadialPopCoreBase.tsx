@@ -49,7 +49,6 @@ import { FloatingControls } from "./FloatingControls";
 import { useExposeNodeStyleResolver } from "./use-expose-node-style";
 import { mountRadialScreenLabels } from "./radial-screen-labels";
 import { usePanZoom, type PanZoomView } from "./use-pan-zoom";
-import { queryTreeContentElements } from "./zoom-pan";
 import { useNodeInfoPanel } from "./use-node-info-panel";
 import { isZoomableNode, resolvePopCoreFrame } from "./pop-core-frame";
 import { GenreTreeNode, GenreTreeProps } from "./types";
@@ -367,6 +366,8 @@ export function WheelRadialPopCoreCore({
   const { zoomScale } = panZoom;
   const screenLabelsRef = useRef<SVGSVGElement>(null);
   const wheelCircleRef = useRef<HTMLDivElement>(null);
+  // The pop/core content group rebuilt by the render effect; fit measures it as one box instead of every node.
+  const originGroupRef = useRef<SVGGElement | null>(null);
   const centerChipRef = useRef<HTMLButtonElement>(null);
   const regionLabelRef = useRef<HTMLDivElement>(null);
   // Stage-space (pre pan/zoom) position and font size of the current root's name, so it pans and
@@ -1049,7 +1050,12 @@ export function WheelRadialPopCoreCore({
         chip?.click();
       })
       .on("dblclick", (_event, d) => chipClickRef.current.doubleClick(() => focusOnNodeRef.current(d.id)));
-    return mountRadialScreenLabels(originGroup, screenLabelsRef.current, wheelItemCountRange, subscribeView);
+    originGroupRef.current = originGroup.node();
+    const unmountLabels = mountRadialScreenLabels(originGroup, screenLabelsRef.current, wheelItemCountRange, subscribeView);
+    return () => {
+      originGroupRef.current = null;
+      unmountLabels();
+    };
   }, [
     subscribeView,
     centerNode,
@@ -1178,12 +1184,16 @@ export function WheelRadialPopCoreCore({
   // Starts the view fit to the wheel + rendered pop sectors instead of at scale 1 / pan (0, 0) —
   // guarded so it only fires once popSvgRef has actually rendered content, and never again
   // afterward so it doesn't fight the user's own pan/zoom on later selections/expansions.
+  // Measures two boxes, and only when the group, wheel size or frame changes: a per-node union made every
+  // zoom and rerender cost grow with the tree. Refits from ResizeObserver read the stored group as well.
+  const fitKeyRef = useRef<{ group: SVGGElement | null; radius: number; frame: string } | null>(null);
   useEffect(() => {
-    const elements = [
-      wheelCircleRef.current,
-      ...queryTreeContentElements(popSvgRef.current),
-    ];
+    const group = originGroupRef.current;
+    const last = fitKeyRef.current;
+    if (last && last.group === group && last.radius === coreRootCircleRadius && last.frame === viewportFrame) return;
+    const elements = [wheelCircleRef.current, group];
     if (!elements.some(Boolean)) return;
+    fitKeyRef.current = { group, radius: coreRootCircleRadius, frame: viewportFrame };
     panZoom.fitToFrame(elements, { silent: true });
   });
 
@@ -1503,10 +1513,7 @@ export function WheelRadialPopCoreCore({
         zoomControls={showZoomControls}
         leading={floatingControlsLeading}
         busy={busy}
-        onFit={() => panZoom.fitToFrame([
-                wheelCircleRef.current,
-                ...queryTreeContentElements(popSvgRef.current),
-              ])}
+        onFit={() => panZoom.fitToFrame([wheelCircleRef.current, originGroupRef.current])}
       />
     </div>
   );
