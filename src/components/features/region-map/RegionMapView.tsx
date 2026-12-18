@@ -65,11 +65,9 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   const regions = regionMapLookup(index);
   const selected = state.region === null ? undefined : regions.get(state.region);
 
-  // The URL camera wins; else an old `?path=` link frames its deepest known level, else the selection.
+  // The URL camera wins; else the selection. A selection carried in with About is dropped below, so it must not frame the globe either.
   const [initial] = useState(() => {
-    const legacyTarget = state.legacyPath.findLast((id) => regions.has(id));
-    // A selection carried in with About is dropped below, so it must not frame the globe either.
-    const target = legacyTarget ?? (selected && !state.about ? selected.id : null);
+    const target = selected && !state.about ? selected.id : null;
     return {
       camera: state.at,
       focus:
@@ -165,13 +163,10 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   const genreHasNoRegion =
     genreUuid !== null && !lexicon.isPending && !lexicon.isError && !genreEntries.some((entry) => entry.genre.uuid === genreUuid);
 
-  const hasLegacyPath = state.legacyPath.length > 0;
   const invalidRegion = state.region !== null && selected === undefined;
   useEffect(() => {
-    if (hasLegacyPath || invalidRegion) {
-      update({ legacyPath: null, ...(invalidRegion ? { region: null } : {}) }, "replace");
-    }
-  }, [hasLegacyPath, invalidRegion, update]);
+    if (invalidRegion) update({ region: null }, "replace");
+  }, [invalidRegion, update]);
 
   // Panning is not navigation: the camera replaces the history entry instead of adding one.
   const onCameraChange = useCallback((at: Camera) => update({ at }, "replace"), [update]);

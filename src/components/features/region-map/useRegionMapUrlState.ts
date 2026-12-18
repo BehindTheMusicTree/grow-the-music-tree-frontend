@@ -4,8 +4,6 @@ import { updateUrlQuery, type UrlQueryMethod } from "@lib/urlQuery";
 import { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, REGION_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
 
 export const AT_PARAM = "at";
-/** The drill path of the former level-based map, read only to frame old shared links. */
-export const LEGACY_PATH_PARAM = "path";
 export { GENRE_PARAM, REGION_PARAM };
 
 export type Camera = { lng: number; lat: number; zoom: number };
@@ -17,10 +15,9 @@ export type RegionMapUrlState = {
   genre: string | null;
   artist: string | null;
   song: string | null;
-  legacyPath: string[];
 };
 // About is opened by its link, which keeps the rest of the query; the map can only close it.
-export type RegionMapUrlUpdate = Partial<Omit<RegionMapUrlState, "legacyPath" | "about">> & { legacyPath?: null; about?: false };
+export type RegionMapUrlUpdate = Partial<Omit<RegionMapUrlState, "about">> & { about?: false };
 
 const MAX_CAMERA_ZOOM = 24;
 
@@ -47,7 +44,6 @@ export function useRegionMapUrlState() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
 
-  const rawPath = searchParams.get(LEGACY_PATH_PARAM);
   const state: RegionMapUrlState = {
     about: searchParams.has(ABOUT_PARAM),
     at: parseCamera(searchParams.get(AT_PARAM)),
@@ -55,7 +51,6 @@ export function useRegionMapUrlState() {
     genre: readQueryParam(searchParams, GENRE_PARAM),
     artist: readQueryParam(searchParams, ARTIST_PARAM),
     song: readQueryParam(searchParams, SONG_PARAM),
-    legacyPath: rawPath ? rawPath.split("/").filter(Boolean) : [],
   };
 
   const update = useCallback((changes: RegionMapUrlUpdate, method: UrlQueryMethod = "push") => {
@@ -83,7 +78,6 @@ export function useRegionMapUrlState() {
         params.delete(GENRE_PARAM);
         params.delete(ARTIST_PARAM);
       }
-      if (changes.legacyPath === null) params.delete(LEGACY_PATH_PARAM);
     }, method, pathname);
   }, [pathname]);
 

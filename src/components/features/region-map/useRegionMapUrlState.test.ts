@@ -17,8 +17,8 @@ describe("useRegionMapUrlState", () => {
     search = new URLSearchParams("at=2,46,5");
   });
 
-  it("reads the camera, region, genre and a legacy drill path from the query string", () => {
-    search = new URLSearchParams("at=2.5,46.1,5.25&path=Q142/Q12130&region=Q12130&genre=g1");
+  it("reads the camera, region and genre from the query string", () => {
+    search = new URLSearchParams("at=2.5,46.1,5.25&region=Q12130&genre=g1");
 
     expect(renderHook(() => useRegionMapUrlState()).result.current.state).toEqual({
       at: { lng: 2.5, lat: 46.1, zoom: 5.25 },
@@ -27,7 +27,6 @@ describe("useRegionMapUrlState", () => {
       artist: null,
       song: null,
       about: false,
-      legacyPath: ["Q142", "Q12130"],
     });
   });
 
@@ -108,16 +107,14 @@ describe("useRegionMapUrlState", () => {
     expect(window.location.search).toBe("?artist=a1");
   });
 
-  it("writes the camera rounded and removes the legacy path", async () => {
-    window.history.replaceState(null, "", "/map?path=Q142");
+  it("writes the camera rounded", async () => {
     const { update } = renderHook(() => useRegionMapUrlState()).result.current;
 
-    update({ at: { lng: 2.123456, lat: -46.987654, zoom: 5.4321 }, legacyPath: null }, "replace");
+    update({ at: { lng: 2.123456, lat: -46.987654, zoom: 5.4321 } }, "replace");
     await flushNavigation();
 
     const params = new URLSearchParams(window.location.search);
     expect(params.get("at")).toBe("2.1235,-46.9877,5.43");
-    expect(params.has("path")).toBe(false);
   });
 
   // Regression: an update built on the rendered params dropped an earlier update not yet rendered.
