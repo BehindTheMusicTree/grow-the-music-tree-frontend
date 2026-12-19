@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["npm"],
+  "baseBranches": ["develop"],
+  "branchPrefix": "feature/renovate-",
+  "dependencyDashboard": false,
+  "rangeStrategy": "pin",
+  "packageRules": [
+    {
+      "matchPackageNames": ["*"],
+      "enabled": false
+    },
+    {
+      "matchPackageNames": ["@behindthemusictree/grow-api"],
+      "matchDepTypes": ["dependencies", "devDependencies"],
+      "enabled": true,
+      "followTag": "next",
+      "rangeStrategy": "pin",
+      "groupName": "grow-api next",
+      "automerge": false
+    }
+  ]
+}
