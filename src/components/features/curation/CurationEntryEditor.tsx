@@ -49,7 +49,10 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
     },
   });
 
-  const submit = () => mutate({ row });
+  const submit = () => {
+    if (isPending) return;
+    mutate({ row });
+  };
   const set = (column: string, value: string) => setRow((current) => ({ ...current, [column]: value }));
 
   return (

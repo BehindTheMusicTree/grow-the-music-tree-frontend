@@ -85,7 +85,10 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
     },
   });
 
-  const submit = () => mutate({ edge: input });
+  const submit = () => {
+    if (isPending) return;
+    mutate({ edge: input });
+  };
   const set = <K extends keyof EdgeInput>(field: K, value: EdgeInput[K]) =>
     setInput((current) => ({ ...current, [field]: value }));
   const titles: Record<string, string> = { ...FIELD_TITLES, target_item_id: EDGE_TARGET_TITLES[input.relation] };

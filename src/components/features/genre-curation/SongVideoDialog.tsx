@@ -71,7 +71,8 @@ export function VideoForm({ current, isPending, onSave, onCancel }: VideoFormPro
       className="flex flex-col gap-3 min-w-[320px]"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!invalid) onSave({ youtubeVideoId: videoId, youtubeUnplayableReason: reason || null }, current);
+        if (!invalid && !isPending)
+          onSave({ youtubeVideoId: videoId, youtubeUnplayableReason: reason || null }, current);
       }}
     >
       <label className="flex flex-col gap-1 text-body font-medium">
