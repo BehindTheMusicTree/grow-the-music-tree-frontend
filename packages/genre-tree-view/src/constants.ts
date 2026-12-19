@@ -578,6 +578,14 @@ export const REGION_LABEL_MAX_PX = 48;
 export const CENTER_ON_ELEMENT_DURATION_MS = 450;
 // How long a single click waits for a second one before acting (see defer-click.ts).
 export const DOUBLE_CLICK_DELAY_MS = 250;
+// Movement (px) that turns a touch or click into a drag; smaller movement still counts as a tap.
+export const TAP_MOVE_TOLERANCE_PX = 4;
+// Longest a touch may stay down to count as one tap of a background double-tap zoom (see usePanZoom).
+export const DOUBLE_TAP_MAX_TAP_MS = 250;
+// Largest distance (px) between the two taps of a background double-tap zoom.
+export const DOUBLE_TAP_MAX_DISTANCE_PX = 24;
+// Zoom multiplier applied around the second tap of a background double-tap.
+export const DOUBLE_TAP_ZOOM_FACTOR = 2;
 // Minimum content (px) usePanZoom's pan clamp always keeps on-screen along each axis — dragging
 // or wheel-panning can bring the tree to this close to sliding fully out of the viewport, but no
 // closer, so the user can never lose it entirely and have no visible edge to drag back from.

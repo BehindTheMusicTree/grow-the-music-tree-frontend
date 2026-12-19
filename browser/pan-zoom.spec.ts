@@ -115,6 +115,34 @@ async function hoverableHiddenDot(page: Page) {
   });
 }
 
+test("a double-tap on background zooms in around the tap, and a single tap still selects", async ({ page, context, isMobile }) => {
+  test.skip(!isMobile, "CDP touch gesture");
+  const cdp = await context.newCDPSession(page);
+  const point = await background(page);
+  const viewport = await page.locator(viewportSelector).boundingBox();
+  if (!viewport) throw new Error("No viewport box");
+  const before = await matrix(page);
+  for (const id of [1, 2]) {
+    await touch(cdp, "touchStart", [{ ...point, id }]);
+    await touch(cdp, "touchEnd", []);
+    await page.waitForTimeout(100);
+  }
+  await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(before.k);
+  await page.waitForTimeout(700);
+  const after = await matrix(page);
+  // The content point under the second tap stays under it: its viewport-local coordinates map to the same spot.
+  const localX = point.x - viewport.x;
+  const localY = point.y - viewport.y;
+  expect(after.x + ((localX - before.x) / before.k) * after.k).toBeCloseTo(localX, 0);
+  expect(after.y + ((localY - before.y) / before.k) * after.k).toBeCloseTo(localY, 0);
+  await expect.poll(() => dragTarget(page, ".gtv-wheel-chip")).not.toBeNull();
+  const chip = await dragTarget(page, ".gtv-wheel-chip");
+  if (!chip) throw new Error("No visible chip to tap");
+  await touch(cdp, "touchStart", [{ ...chip, id: 3 }]);
+  await touch(cdp, "touchEnd", []);
+  await expect.poll(() => new URL(page.url()).searchParams.get("genre")).not.toBeNull();
+});
+
 test("hovering a dot mounts its collision-hidden label until the pointer leaves", async ({ page, isMobile }) => {
   test.skip(isMobile, "requires mouse hover");
   // Hidden labels are not mounted, so pick a dot whose overlay has no label text yet.

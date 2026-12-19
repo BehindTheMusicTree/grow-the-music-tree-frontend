@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { usePanZoom } from "../use-pan-zoom";
-import { DEFAULT_VIEWPORT_CENTER_GUARD_MS, PAN_MIN_VISIBLE_PX, PAN_ZOOM_SETTLE_MS, ZOOM_FIT_PADDING, ZOOM_MAX_SCALE, ZOOM_MIN_SCALE, ZOOM_PINCH_SCALE_SPEED } from "../constants";
+import { DEFAULT_VIEWPORT_CENTER_GUARD_MS, DOUBLE_CLICK_DELAY_MS, DOUBLE_TAP_MAX_DISTANCE_PX, DOUBLE_TAP_MAX_TAP_MS, PAN_MIN_VISIBLE_PX, PAN_ZOOM_SETTLE_MS, ZOOM_FIT_PADDING, ZOOM_MAX_SCALE, ZOOM_MIN_SCALE, ZOOM_PINCH_SCALE_SPEED } from "../constants";
 import { computeFitScale } from "../zoom-pan";
 
 const WHEEL_TICK_DELTA = 4.000244140625;
@@ -1559,6 +1559,147 @@ describe("usePanZoom", () => {
       cleanup();
     });
   });
+});
+
+describe("usePanZoom background double-tap zoom", () => {
+  function setup(wheelZoom: "always" | "modifier" = "always") {
+    const viewport = document.createElement("div");
+    viewport.getBoundingClientRect = () => ({ left: 0, top: 0, width: 500, height: 400 }) as DOMRect;
+    const chip = document.createElement("button");
+    chip.className = "gtv-wheel-chip";
+    viewport.append(chip);
+    document.body.append(viewport);
+    const stage = document.createElement("div");
+    let now = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+    const { result, unmount } = renderHook(() => usePanZoom({ current: viewport }, wheelZoom, { current: stage }));
+    const down = (pointerId: number, x: number, y: number, target: Element = viewport, pointerType = "touch") =>
+      act(() => { result.current.handlePointerDown({ pointerId, pointerType, button: 0, clientX: x, clientY: y, target, preventDefault: () => {} } as unknown as React.PointerEvent); });
+    const move = (pointerId: number, x: number, y: number) =>
+      act(() => { window.dispatchEvent(new PointerEvent("pointermove", { pointerId, clientX: x, clientY: y })); });
+    const up = (pointerId: number, x: number, y: number, type: "pointerup" | "pointercancel" = "pointerup") =>
+      act(() => { window.dispatchEvent(new PointerEvent(type, { pointerId, clientX: x, clientY: y })); });
+    const elapse = (ms: number) => { now += ms; };
+    const view = async () => {
+      await nextFrame();
+      return liveView(stage);
+    };
+    const cleanup = () => {
+      unmount();
+      viewport.remove();
+      clock.mockRestore();
+    };
+    return { viewport, chip, down, move, up, elapse, view, cleanup };
+  }
+
+  it.each(["always", "modifier"] as const)("%s mode: two quick touch taps on background zoom in around the second tap", async (wheelZoom) => {
+    const t = setup(wheelZoom);
+    t.down(1, 200, 150);
+    t.up(1, 200, 150);
+    t.elapse(100);
+    t.down(2, 204, 152);
+    t.up(2, 204, 152);
+    // The content point under the second release stays under it: 204 - 204 * 2, 152 - 152 * 2.
+    expect(await t.view()).toEqual({ panX: -204, panY: -152, zoomScale: 2 });
+    t.cleanup();
+  });
+
+  it("does not zoom for a lone tap, a second tap after the window, or a mouse click in between", async () => {
+    const t = setup();
+    t.down(1, 200, 150);
+    t.up(1, 200, 150);
+    t.elapse(DOUBLE_CLICK_DELAY_MS + 1);
+    t.down(2, 200, 150);
+    t.up(2, 200, 150);
+    t.elapse(100);
+    t.down(3, 200, 150, t.viewport, "mouse");
+    t.up(3, 200, 150);
+    t.elapse(100);
+    t.down(4, 200, 150);
+    t.up(4, 200, 150);
+    expect(await t.view()).toEqual({ panX: 0, panY: 0, zoomScale: 1 });
+    t.cleanup();
+  });
+
+  it("jitter within the tap tolerance still pairs, while a drag past it pans and breaks the pair", async () => {
+    const t = setup();
+    t.down(1, 200, 150);
+    t.up(1, 200, 150);
+    t.elapse(100);
+    t.down(2, 200, 150);
+    t.move(2, 203, 151);
+    t.up(2, 203, 151);
+    expect(await t.view()).toEqual({ panX: -203, panY: -151, zoomScale: 2 });
+    t.down(3, 200, 150);
+    t.up(3, 200, 150);
+    t.elapse(100);
+    const before = await t.view();
+    t.down(4, 200, 150);
+    t.move(4, 220, 150);
+    t.up(4, 220, 150);
+    t.elapse(100);
+    t.down(5, 200, 150);
+    t.up(5, 200, 150);
+    expect(await t.view()).toEqual({ panX: before.panX + 20, panY: before.panY, zoomScale: before.zoomScale });
+    t.cleanup();
+  });
+
+  it("repeated tap pairs stop at the maximum zoom scale", async () => {
+    const t = setup();
+    let id = 1;
+    for (let pair = 0; pair < 8; pair++) {
+      t.down(id, 200, 150);
+      t.up(id, 200, 150);
+      t.elapse(100);
+      t.down(id + 1, 200, 150);
+      t.up(id + 1, 200, 150);
+      t.elapse(100);
+      id += 2;
+    }
+    expect((await t.view()).zoomScale).toBe(ZOOM_MAX_SCALE);
+    t.cleanup();
+  });
+
+  it("a tap held past its maximum duration, or a second tap beyond the distance limit, does not zoom", async () => {
+    const t = setup();
+    t.down(1, 200, 150);
+    t.elapse(DOUBLE_TAP_MAX_TAP_MS + 1);
+    t.up(1, 200, 150);
+    t.elapse(100);
+    t.down(2, 200, 150);
+    t.up(2, 200, 150);
+    t.elapse(100);
+    t.down(3, 200 + DOUBLE_TAP_MAX_DISTANCE_PX + 1, 150);
+    t.up(3, 200 + DOUBLE_TAP_MAX_DISTANCE_PX + 1, 150);
+    expect(await t.view()).toEqual({ panX: 0, panY: 0, zoomScale: 1 });
+    t.cleanup();
+  });
+
+  it("a node tap, another finger or a cancelled touch in between cancels a pending tap", async () => {
+    const t = setup();
+    t.down(1, 200, 150);
+    t.up(1, 200, 150);
+    t.elapse(100);
+    t.down(2, 200, 150, t.chip);
+    t.up(2, 200, 150);
+    t.elapse(100);
+    t.down(3, 200, 150);
+    t.up(3, 200, 150);
+    t.elapse(100);
+    t.down(4, 200, 150);
+    t.down(5, 300, 300);
+    t.up(4, 200, 150);
+    t.up(5, 300, 300);
+    t.elapse(100);
+    t.down(6, 200, 150);
+    t.up(6, 200, 150, "pointercancel");
+    t.elapse(100);
+    t.down(7, 200, 150);
+    t.up(7, 200, 150);
+    expect(await t.view()).toEqual({ panX: 0, panY: 0, zoomScale: 1 });
+    t.cleanup();
+  });
+
 });
 
 describe("usePanZoom subscribeView", () => {

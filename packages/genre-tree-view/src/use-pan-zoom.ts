@@ -4,8 +4,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import {
   CENTER_ON_ELEMENT_DURATION_MS,
   DEFAULT_VIEWPORT_CENTER_GUARD_MS,
+  DOUBLE_CLICK_DELAY_MS,
+  DOUBLE_TAP_MAX_DISTANCE_PX,
+  DOUBLE_TAP_MAX_TAP_MS,
+  DOUBLE_TAP_ZOOM_FACTOR,
   PAN_MIN_VISIBLE_PX,
   PAN_ZOOM_SETTLE_MS,
+  TAP_MOVE_TOLERANCE_PX,
   ZOOM_ANIMATION_DURATION_MS,
   ZOOM_FIT_PADDING,
   ZOOM_MAX_SCALE,
@@ -925,6 +930,11 @@ export function usePanZoom(
   // landing (or the active pair otherwise changing) recomputes it instead of reusing a stale
   // distance/scale from a different pair — which would otherwise cause a sudden jump in zoom.
   const pinchStartRef = useRef<{ ids: [number, number]; distance: number; scale: number } | null>(null);
+  // A lone touch that starts on background (not a node, chip or control) is a tap candidate. Its
+  // tap is "paired" when it follows a completed tap closely enough; a paired tap zooms in around its
+  // release. An unpaired completed tap waits for a second one; any other input clears it.
+  const tapCandidateRef = useRef<{ pointerId: number; x: number; y: number; time: number; paired: boolean } | null>(null);
+  const completedTapRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
   const capturePointers = useCallback(() => {
     const viewport = viewportRef.current;
@@ -951,6 +961,13 @@ export function usePanZoom(
       const pointers = activePointersRef.current;
       if (!pointers.has(event.pointerId)) return;
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      // A tap candidate stays still until it moves past the tap tolerance; only then does it pan.
+      const tap = tapCandidateRef.current;
+      if (tap?.pointerId === event.pointerId) {
+        if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < TAP_MOVE_TOLERANCE_PX) return;
+        tapCandidateRef.current = null;
+      }
 
       if (pointers.size >= 2) {
         const [idA, idB] = pinchPointerIds(pointers);
@@ -984,7 +1001,7 @@ export function usePanZoom(
       if (suppressedPointersRef.current.has(event.pointerId)) return;
 
       if (candidatePointersRef.current.has(event.pointerId)) {
-        if (Math.hypot(event.clientX - lastPointRef.current.x, event.clientY - lastPointRef.current.y) < 4) return;
+        if (Math.hypot(event.clientX - lastPointRef.current.x, event.clientY - lastPointRef.current.y) < TAP_MOVE_TOLERANCE_PX) return;
         candidatePointersRef.current.delete(event.pointerId);
       }
       gestureMovedRef.current = true;
@@ -1042,7 +1059,19 @@ export function usePanZoom(
       if (gestureMovedRef.current) commitView();
       gestureMovedRef.current = false;
     }
-  }, [stableLostCapture, stablePointerMove, stablePointerUp, commitView]);
+
+    const tap = tapCandidateRef.current;
+    tapCandidateRef.current = null;
+    // Only a genuine release ends a tap; a cancelled or lost pointer pairs with nothing.
+    if (!tap || tap.pointerId !== event.pointerId || event.type !== "pointerup" || performance.now() - tap.time > DOUBLE_TAP_MAX_TAP_MS) {
+      completedTapRef.current = null;
+    } else if (tap.paired) {
+      completedTapRef.current = null;
+      zoomAtPoint((current) => clampZoomScale(current * DOUBLE_TAP_ZOOM_FACTOR, minScaleRef.current), event.clientX, event.clientY);
+    } else {
+      completedTapRef.current = { x: event.clientX, y: event.clientY, time: performance.now() };
+    }
+  }, [stableLostCapture, stablePointerMove, stablePointerUp, commitView, zoomAtPoint]);
   useEffect(() => {
     handlePointerUpRef.current = handlePointerUp;
   }, [handlePointerUp]);
@@ -1069,6 +1098,17 @@ export function usePanZoom(
     }
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     lastPointRef.current = { x: event.clientX, y: event.clientY };
+
+    if (wasEmpty && event.pointerType === "touch" && !isInteractive && !isNode) {
+      const now = performance.now();
+      const previous = completedTapRef.current;
+      // The gap is measured from the first tap's release, as defer-click.ts does for node clicks.
+      const paired = previous !== null && now - previous.time <= DOUBLE_CLICK_DELAY_MS && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= DOUBLE_TAP_MAX_DISTANCE_PX;
+      tapCandidateRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, time: now, paired };
+    } else {
+      tapCandidateRef.current = null;
+      completedTapRef.current = null;
+    }
 
     if (isInteractive || isPageScrollTouch) {
       suppressedPointersRef.current.add(event.pointerId);
@@ -1118,6 +1158,8 @@ export function usePanZoom(
     suppressActivationRef.current = false;
     gestureMovedRef.current = false;
     pinchStartRef.current = null;
+    tapCandidateRef.current = null;
+    completedTapRef.current = null;
     window.removeEventListener("pointermove", stablePointerMove);
     window.removeEventListener("pointerup", stablePointerUp);
     window.removeEventListener("pointercancel", stablePointerUp);
@@ -1158,6 +1200,8 @@ export function usePanZoom(
       suppressed.clear();
       candidates.clear();
       pinchStartRef.current = null;
+      tapCandidateRef.current = null;
+      completedTapRef.current = null;
       if (animationFrameIdRef.current !== null) cancelAnimationFrame(animationFrameIdRef.current);
       if (centerAnimationFrameIdRef.current !== null) cancelAnimationFrame(centerAnimationFrameIdRef.current);
       if (frameIdRef.current !== null) cancelAnimationFrame(frameIdRef.current);
