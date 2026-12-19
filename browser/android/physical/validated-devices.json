@@ -16,12 +16,12 @@
       "model": "Redmi Note 9 Pro",
       "checks": {
         "missing-tiles": {
-          "validated": "2026-12-05",
+          "validated": "2026-12-19",
           "baseline": [380, 380, 380]
         },
         "pinch-jank": {
-          "validated": "2026-12-15",
-          "baseline": [126, 133, 133]
+          "validated": "2026-12-19",
+          "baseline": [200.709, 125.5, 120.242]
         }
       }
     }
