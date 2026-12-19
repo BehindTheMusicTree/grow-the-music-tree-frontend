@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.4.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.4.0...v13.4.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* render nodes at medium size when every item count is equal ([#574](https://github.com/BehindTheMusicTree/genre-tree-view/issues/574)) ([c0594e6](https://github.com/BehindTheMusicTree/genre-tree-view/commit/c0594e6c374af7a903d348bbe1f4691ccb830019))
+
 ## [13.4.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.3.3...v13.4.0) (2026-12-19)
 
 
