@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.0.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.0.0...v14.0.1) (2026-12-19)
+
+
+### Performance Improvements
+
+* **genre-tree-view:** cut pop/core label placement and fit passes ([#591](https://github.com/BehindTheMusicTree/genre-tree-view/issues/591)) ([d01a3e1](https://github.com/BehindTheMusicTree/genre-tree-view/commit/d01a3e13d6125ab94be9620dc91fd8ed5040ea62))
+
 ## [14.0.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.4.4...v14.0.0) (2026-12-19)
 
 
