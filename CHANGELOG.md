@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.3.2](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.3.1...v13.3.2) (2026-12-19)
+
+
+### Performance Improvements
+
+* **genre-tree-view:** mount wheel label mirrors only while needed ([#563](https://github.com/BehindTheMusicTree/genre-tree-view/issues/563)) ([9b87948](https://github.com/BehindTheMusicTree/genre-tree-view/commit/9b879480985469d11acee12a3d9eea42a6d95de0))
+
 ## [13.3.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.3.0...v13.3.1) (2026-12-19)
 
 
