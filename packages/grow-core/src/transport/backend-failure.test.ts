@@ -72,6 +72,17 @@ describe("classifyBackendFailure", () => {
     });
   });
 
+  it("does not report a null response, which carries no issues to send", () => {
+    let thrown: unknown;
+    try {
+      parseWithLog(z.object({ id: z.string() }), null, "fetchGenre");
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(classifyBackendFailure(thrown, "query")).toBeUndefined();
+  });
+
   it("reports a response schema failure with its paths and codes only, never the values", () => {
     const schema = z.object({ name: z.string(), count: z.number() });
     let thrown: unknown;

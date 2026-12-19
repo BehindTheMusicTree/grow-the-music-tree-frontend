@@ -9,7 +9,14 @@ const reportBackendFailure = (failure) => {
       ? `API contract mismatch: ${failure.code ?? "response schema"}`
       : `Unexpected backend failure: ${failure.code}`;
   Sentry.captureException(new Error(message), {
-    fingerprint: ["backend-failure", failure.kind, failure.code ?? "", failure.route ?? "", String(failure.status ?? "")],
+    fingerprint: [
+      "backend-failure",
+      failure.kind,
+      failure.code ?? "",
+      failure.route ?? "",
+      String(failure.status ?? ""),
+      failure.issues?.map((issue) => `${issue.path}:${issue.code}`).join(",") ?? "",
+    ],
     extra: failure.issues ? { issues: failure.issues } : undefined,
     tags: {
       backend_failure_kind: failure.kind,
