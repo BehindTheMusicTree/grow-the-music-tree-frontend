@@ -67,6 +67,8 @@ jobs:
             NEXT_PUBLIC_TILES_BASE_URL=${{ vars.TILES_BASE_URL }}
             NEXT_PUBLIC_SENTRY_IS_ACTIVE=true
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.SENTRY_DSN }}
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=${{ github.ref == 'refs/heads/main' && 'production' || (github.ref == 'refs/heads/develop' && 'staging' || '') }}
+            NEXT_PUBLIC_SENTRY_RELEASE=${{ github.sha }}
             NEXT_PUBLIC_UMAMI_WEBSITE_ID=${{ github.ref == 'refs/heads/main' && vars.UMAMI_WEBSITE_ID || '' }}
             NEXT_PUBLIC_UMAMI_ORIGIN=${{ github.ref == 'refs/heads/main' && vars.UMAMI_ORIGIN || '' }}
           tags: ${{ steps.meta.outputs.tags }}

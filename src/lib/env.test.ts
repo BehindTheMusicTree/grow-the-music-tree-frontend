@@ -33,6 +33,8 @@ describe("env", () => {
 
   it("requires NEXT_PUBLIC_SENTRY_DSN only when Sentry is active", async () => {
     vi.stubEnv("NEXT_PUBLIC_SENTRY_IS_ACTIVE", "true");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_ENVIRONMENT", "staging");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_RELEASE", "abc123");
     vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "");
     await expect(import("@lib/env")).rejects.toThrow(/NEXT_PUBLIC_SENTRY_DSN/);
 
@@ -45,6 +47,30 @@ describe("env", () => {
     vi.stubEnv("NEXT_PUBLIC_SENTRY_IS_ACTIVE", "false");
     vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "");
     await expect(import("@lib/env")).resolves.toBeDefined();
+  });
+
+  it("requires Sentry environment and release only when Sentry is active", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_IS_ACTIVE", "true");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://key@o1.ingest.de.sentry.io/2");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_ENVIRONMENT", "");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_RELEASE", "abc123");
+    await expect(import("@lib/env")).rejects.toThrow(/NEXT_PUBLIC_SENTRY_ENVIRONMENT/);
+
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_ENVIRONMENT", "staging");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_RELEASE", "");
+    await expect(import("@lib/env")).rejects.toThrow(/NEXT_PUBLIC_SENTRY_RELEASE/);
+
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_ENVIRONMENT", "development");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_RELEASE", "abc123");
+    await expect(import("@lib/env")).rejects.toThrow(/NEXT_PUBLIC_SENTRY_ENVIRONMENT/);
+
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_ENVIRONMENT", "production");
+    const { publicEnv } = await import("@lib/env");
+    expect(publicEnv.NEXT_PUBLIC_SENTRY_ENVIRONMENT).toBe("production");
+    expect(publicEnv.NEXT_PUBLIC_SENTRY_RELEASE).toBe("abc123");
   });
 
   it("parses server env when all required vars are set", async () => {
