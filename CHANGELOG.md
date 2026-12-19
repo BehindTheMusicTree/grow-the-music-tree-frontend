@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.0.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.4.4...v14.0.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* replace hiddenRootId with a collapsible root ([#586](https://github.com/BehindTheMusicTree/genre-tree-view/issues/586))
+
+### Features
+
+* replace hiddenRootId with a collapsible root ([#586](https://github.com/BehindTheMusicTree/genre-tree-view/issues/586)) ([4ad274a](https://github.com/BehindTheMusicTree/genre-tree-view/commit/4ad274a8a8de3348ec31e5cd499027130b990e9a))
+
 ## [13.4.4](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.4.3...v13.4.4) (2026-12-19)
 
 
