@@ -422,15 +422,15 @@ describe("GenreTreeView", () => {
       const onToggle = vi.fn();
       renderView({ worldSubtree: { rootWikidataId: "Q205049", onToggle } });
       const latest = () => treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
-      expect(latest().nodes.map((node: { uuid: string }) => node.uuid)).not.toContain(andes);
-      expect(latest().maxRadiusRootId).toBe(world);
+      expect(latest().nodes.map((node: { uuid: string }) => node.uuid)).toContain(andes);
+      expect(latest().collapsibleRootId).toBe(world);
+      expect(latest().collapsibleRootCollapsed).toBe(true);
       expect(latest().bottomRootId).toBe(world);
 
       render(<>{latest().floatingControlsLeading}</>);
       fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
-      expect(onToggle).toHaveBeenLastCalledWith(true, { selection: false, focus: false });
-      expect(latest().nodes.map((node: { uuid: string }) => node.uuid)).toContain(andes);
-      expect(latest().maxRadiusRootId).toBeNull();
+      expect(onToggle).toHaveBeenCalledTimes(1);
+      expect(latest().collapsibleRootCollapsed).toBe(false);
     });
 
     describe("World subtree controls", () => {
@@ -463,38 +463,32 @@ describe("GenreTreeView", () => {
         expect(screen.getByRole("button", { name: "World subtree" })).toHaveAttribute("aria-pressed", "true");
       });
 
-      it("reports a zoom inside World on collapse so the host can reset it", () => {
+      it("unfolds when the wheel reports a target inside World", () => {
         worldGenres();
-        const onToggle = vi.fn();
-        renderView({ worldSubtree: { ...worldSubtree, onToggle }, focusGenreUuid: andes, onFocusGenreChange: vi.fn() });
-        expect(latest().maxRadiusRootId).toBeNull();
+        renderView({ worldSubtree, focusGenreUuid: null, onFocusGenreChange: vi.fn() });
+        expect(latest().collapsibleRootCollapsed).toBe(true);
 
-        const leading = render(<>{latest().floatingControlsLeading}</>);
-        fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+        act(() => latest().onCollapsibleRootCollapsedChange(false));
 
-        expect(onToggle).toHaveBeenLastCalledWith(false, { selection: false, focus: true });
-        leading.unmount();
+        expect(latest().collapsibleRootCollapsed).toBe(false);
       });
 
-      it("opens the subtree when a hidden descendant is picked from search", () => {
+      it("leaves the fold to the wheel when a hidden descendant is picked from search", () => {
         worldGenres();
         renderView({ worldSubtree });
-        expect(latest().maxRadiusRootId).toBe(world);
+        expect(latest().collapsibleRootCollapsed).toBe(true);
 
         search("Andes");
+        act(() => latest().onCollapsibleRootCollapsedChange(false));
 
-        expect(latest().maxRadiusRootId).toBeNull();
+        expect(latest().collapsibleRootCollapsed).toBe(false);
         expect(latest().nodes.map((node: { uuid: string }) => node.uuid)).toContain(andes);
       });
 
-      it("offers Focus on World only while its subtree is drawn", () => {
+      it("offers Focus on World while its subtree is folded", () => {
         worldGenres();
         renderView({ worldSubtree, focusGenreUuid: null, onFocusGenreChange: vi.fn() });
         search("World");
-        expect(screen.queryByRole("button", { name: "Focus" })).toBeNull();
-
-        render(<>{latest().floatingControlsLeading}</>);
-        fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
         expect(screen.getByRole("button", { name: "Focus" })).toBeInTheDocument();
       });
 
@@ -509,7 +503,7 @@ describe("GenreTreeView", () => {
         fireEvent.click(screen.getByRole("button", { name: "Size by views" }));
 
         expect(latest().sizeMetric).toBe("views");
-        expect(latest().maxRadiusRootId).toBeNull();
+        expect(latest().collapsibleRootCollapsed).toBe(false);
         expect(onToggle).toHaveBeenCalledTimes(1);
       });
 

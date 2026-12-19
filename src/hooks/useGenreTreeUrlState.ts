@@ -101,8 +101,9 @@ export function useGenreTreeUrlState() {
           else params.delete(ZOOM_PARAM);
           params.delete(VIEW_PARAM);
         },
-        // A rejected zoom must not stay in history, or browser back would land on it again.
-        reason === "rejected" ? "replace" : "push",
+        // A rejected zoom must not stay in history, or browser back would land on it again. Folding a root
+        // clears a zoom inside it in place, as the subtree it pointed at is gone.
+        reason === "rejected" || reason === "collapse" ? "replace" : "push",
         pathname,
       ),
     [pathname],
@@ -114,15 +115,10 @@ export function useGenreTreeUrlState() {
   }, [pathname]);
 
   const onWorldSubtreeToggle = useCallback(
-    (expanded: boolean, affected: { selection: boolean; focus: boolean }) =>
+    () =>
       updateUrlQuery(
-        (params) => {
-          // The tree refits silently after a toggle without calling onViewportChange, so a kept view would be stale.
-          params.delete(VIEW_PARAM);
-          if (expanded) return;
-          if (affected.selection) params.delete(GENRE_PARAM);
-          if (affected.focus) params.delete(ZOOM_PARAM);
-        },
+        // The tree refits silently after a toggle without calling onViewportChange, so a kept view would be stale.
+        (params) => params.delete(VIEW_PARAM),
         "replace",
         pathname,
       ),

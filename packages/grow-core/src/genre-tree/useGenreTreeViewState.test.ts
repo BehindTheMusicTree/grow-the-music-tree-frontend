@@ -173,12 +173,10 @@ describe("useGenreTreeViewState world subtree", () => {
 
   const worldOptions = { ...options, worldSubtreeRootWikidataId: WORLD_QID };
 
-  it("draws World collapsed at maximum radius without its descendants", () => {
+  it("starts folded and keeps every node, World included", () => {
     const { result } = renderHook(() => useGenreTreeViewState(worldOptions));
 
     expect(result.current.worldSubtreeExpanded).toBe(false);
-    expect(result.current.maxRadiusRootId).toBe(WORLD);
-    expect(result.current.displayNodes.map((n) => n.uuid)).toEqual([POP, ROCK, WORLD]);
     expect(result.current.nodes.map((n) => n.uuid)).toEqual([POP, ROCK, WORLD, ANDES, CHILD]);
   });
 
@@ -189,102 +187,37 @@ describe("useGenreTreeViewState world subtree", () => {
     );
 
     expect(result.current.worldSubtreeExpanded).toBe(true);
-    expect(result.current.displayNodes.map((n) => n.uuid)).toContain(ANDES);
     expect(onWorldSubtreeToggle).not.toHaveBeenCalled();
-
-    act(() => result.current.toggleWorldSubtree());
-    expect(result.current.displayNodes.map((n) => n.uuid)).not.toContain(ANDES);
   });
 
-  it("reports the effective World state, including an opening by a World descendant target", () => {
+  it("reports the effective World state on mount and on each change", () => {
     const onWorldSubtreeExpandedChange = vi.fn();
-    const { result, rerender } = renderHook(
-      (props: { focus: string | null }) =>
-        useGenreTreeViewState({ ...worldOptions, focusGenreUuid: props.focus, onWorldSubtreeExpandedChange }),
-      { initialProps: { focus: null as string | null } },
-    );
+    const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, onWorldSubtreeExpandedChange }));
     expect(onWorldSubtreeExpandedChange).toHaveBeenLastCalledWith(false);
 
-    rerender({ focus: ANDES });
+    act(() => result.current.setWorldSubtreeExpanded(true));
     expect(result.current.worldSubtreeExpanded).toBe(true);
     expect(onWorldSubtreeExpandedChange).toHaveBeenLastCalledWith(true);
   });
 
-  it("restores the full tree and notifies the host on each manual toggle", () => {
+  it("flips the state and notifies the host on each manual toggle", () => {
     const onWorldSubtreeToggle = vi.fn();
     const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, onWorldSubtreeToggle }));
 
     act(() => result.current.toggleWorldSubtree());
     expect(result.current.worldSubtreeExpanded).toBe(true);
-    expect(result.current.maxRadiusRootId).toBeNull();
-    expect(result.current.displayNodes).toHaveLength(5);
-    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(true, { selection: false, focus: false });
+    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith();
 
     act(() => result.current.toggleWorldSubtree());
     expect(result.current.worldSubtreeExpanded).toBe(false);
-    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: false, focus: false });
     expect(onWorldSubtreeToggle).toHaveBeenCalledTimes(2);
   });
 
-  it("opens when a descendant is selected and stays open until collapsed", () => {
-    const { result, rerender } = renderHook((props: { selected: string | null }) => useGenreTreeViewState({ ...worldOptions, selectedGenreUuid: props.selected }), {
-      initialProps: { selected: null as string | null },
-    });
-    expect(result.current.worldSubtreeExpanded).toBe(false);
-
-    rerender({ selected: CHILD });
-    expect(result.current.worldSubtreeExpanded).toBe(true);
-
-    rerender({ selected: null });
-    expect(result.current.worldSubtreeExpanded).toBe(true);
-  });
-
-  it("reports the selected descendant it hides on collapse", () => {
-    const onWorldSubtreeToggle = vi.fn();
-    const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, selectedGenreUuid: CHILD, onWorldSubtreeToggle }));
-
-    act(() => result.current.toggleWorldSubtree());
-    expect(result.current.worldSubtreeExpanded).toBe(false);
-    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: true, focus: false });
-  });
-
-  it("does not open when only World is selected", () => {
-    const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, selectedGenreUuid: WORLD }));
+  // Unfolding for a target inside World is GTV's call (`onCollapsibleRootCollapsedChange`), not the hook's.
+  it("does not unfold on its own when a World descendant is selected", () => {
+    const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, selectedGenreUuid: CHILD }));
 
     expect(result.current.worldSubtreeExpanded).toBe(false);
-    expect(result.current.maxRadiusRootId).toBe(WORLD);
-  });
-
-  it("opens when zoomed into World or below, including a zoom link present at mount", () => {
-    const { result, rerender } = renderHook((props: { focus: string | null }) => useGenreTreeViewState({ ...worldOptions, focusGenreUuid: props.focus }), {
-      initialProps: { focus: ANDES as string | null },
-    });
-    expect(result.current.worldSubtreeExpanded).toBe(true);
-
-    rerender({ focus: null });
-    rerender({ focus: WORLD });
-    expect(result.current.worldSubtreeExpanded).toBe(true);
-  });
-
-  it("reports a zoom left on World or below on collapse and does not reopen on the stale zoom", () => {
-    const onWorldSubtreeToggle = vi.fn();
-    const { result, rerender } = renderHook((props: { focus: string | null }) => useGenreTreeViewState({ ...worldOptions, focusGenreUuid: props.focus, onWorldSubtreeToggle }), {
-      initialProps: { focus: CHILD as string | null },
-    });
-
-    act(() => result.current.toggleWorldSubtree());
-    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: false, focus: true });
-
-    rerender({ focus: CHILD });
-    expect(result.current.worldSubtreeExpanded).toBe(false);
-  });
-
-  it("reports no focus change when the zoom is outside World", () => {
-    const onWorldSubtreeToggle = vi.fn();
-    const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, focusGenreUuid: POP, onWorldSubtreeToggle }));
-
-    act(() => result.current.toggleWorldSubtree());
-    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(true, { selection: false, focus: false });
   });
 
   it("keeps an unaccepted World root and its subtree out of the tree and the control", () => {
@@ -298,13 +231,11 @@ describe("useGenreTreeViewState world subtree", () => {
   it("does nothing without a World root", () => {
     const { result } = renderHook(() => useGenreTreeViewState(options));
 
-    expect(result.current.maxRadiusRootId).toBeNull();
     expect(result.current.hasWorldSubtree).toBe(false);
     expect(result.current.worldRootId).toBeNull();
-    expect(result.current.displayNodes).toEqual(result.current.nodes);
   });
 
-  it("exposes the World root's UUID while the subtree is collapsed or expanded", () => {
+  it("exposes the World root's UUID while the subtree is folded or unfolded", () => {
     mockVisible({ nodes: [pop, rock, node(WORLD, "World", { wikidataId: WORLD_QID }), andes, child] });
     const { result } = renderHook(() => useGenreTreeViewState(worldOptions));
     expect(result.current.worldRootId).toBe(WORLD);
