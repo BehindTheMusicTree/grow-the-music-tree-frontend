@@ -3,6 +3,7 @@ import {
   buildCurationRowSchema,
   CurationEdgesPageSchema,
   CurationHistoryPageSchema,
+  CurationReviewEvidenceSchema,
   CurationReviewItemsSchema,
   CurationStatusSchema,
   toCurationRow,
@@ -181,6 +182,11 @@ describe("CurationReviewItemsSchema", () => {
     };
 
     expect(CurationReviewItemsSchema.safeParse([item]).success).toBe(true);
+  });
+
+  it("keeps the members of an ambiguous overview name and drops a malformed list", () => {
+    expect(CurationReviewEvidenceSchema.parse({ name: "Pop", members: ["Q1", "Q2"] }).members).toEqual(["Q1", "Q2"]);
+    expect(CurationReviewEvidenceSchema.parse({ name: "Pop", members: "Q1" }).members).toBeUndefined();
   });
 });
 

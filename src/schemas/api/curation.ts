@@ -191,6 +191,7 @@ export const CurationReviewEvidenceSchema = z.object({
   hasIndigenousTo: z.boolean().optional().catch(undefined),
   conflictList: optionalString,
   detail: optionalString,
+  members: z.array(z.string()).optional().catch(undefined),
 });
 
 export type CurationReviewEvidence = z.infer<typeof CurationReviewEvidenceSchema>;

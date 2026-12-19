@@ -71,6 +71,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Pipeline runs**: the run's step list shows the Discogs ingestion, the Gold build and the region map upload and merge (`ingesting_discogs`, `building_gold`, `uploading_region_map`, `merging_region_map`), and the `building_genres` step is labelled « Ingestion Wikidata et construction des genres » since it waits for the parallel wikidata chain. A stage a kind doesn't list lands on the nearest earlier step. Needs the grow stages of migration `0128`. Tests in `labels.test.ts` and `PipelineRunPanel.test.tsx`.
 
+- Curation review: the `overview_name_ambiguous` reason (several overviews share a name without a distinct qualifier) has its own label and names the member count when the API returns the members (grow-the-music-tree-api#873).
+
 ### Changed
 
 - Workspace packages renamed: `@behindthemusictree/app-kit` is now `@behindthemusictree/grow-core` (headless) and `@behindthemusictree/app-kit-ui` is now `@behindthemusictree/grow-ui` (styled). Both stay private; no runtime behaviour change. Perf artifacts record `growCore` / `growUi` keys (#779).
