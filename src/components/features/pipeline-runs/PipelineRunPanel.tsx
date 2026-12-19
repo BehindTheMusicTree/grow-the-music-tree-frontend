@@ -8,8 +8,17 @@ import { Button, StepList } from "@behindthemusictree/ui";
 import { useFetchWrapper, useQueryWithParse, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import { formatDuration } from "@components/features/import-runs/importedOn";
 import {
-  KIND_LABELS, STAGE_LABELS, asLatest, UPLOAD_STAGES, WIKIDATA_JOIN_LABEL, foregroundStepDetails, isPipelineRunActive, originOf, stepsOf,
-  wikidataRetryLabel, wikidataStepsOf,
+  KIND_LABELS,
+  STAGE_LABELS,
+  asLatest,
+  UPLOAD_STAGES,
+  WIKIDATA_JOIN_LABEL,
+  foregroundStepDetails,
+  isPipelineRunActive,
+  originOf,
+  stepsOf,
+  wikidataRetryLabel,
+  wikidataStepsOf,
 } from "@components/features/pipeline-runs/labels";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import {
@@ -37,13 +46,21 @@ function stageWeights(kind: PipelineRunKind, typical: PipelineRunLatest["typical
 }
 
 /** Fraction of the run done, or null when there's no bar to show. */
-function progressOf({ kind, status, stage, stageCurrent, stageTotal, typicalStageSeconds }: PipelineRunLatest): number | null {
+function progressOf({
+  kind,
+  status,
+  stage,
+  stageCurrent,
+  stageTotal,
+  typicalStageSeconds,
+}: PipelineRunLatest): number | null {
   if (status === "succeeded") return 1;
   if (status === "queued") return 0;
   if (status !== "running") return null;
   const weights = stageWeights(kind, typicalStageSeconds);
   const index = stage ? Math.max(stageIndexOf(kind, stage), 0) : 0;
-  const sub = stage && UPLOAD_STAGES.includes(stage) && stageCurrent !== null && stageTotal ? stageCurrent / stageTotal : 0;
+  const sub =
+    stage && UPLOAD_STAGES.includes(stage) && stageCurrent !== null && stageTotal ? stageCurrent / stageTotal : 0;
   const done = weights.slice(0, index).reduce((sum, weight) => sum + weight, 0) + weights[index] * sub;
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   // Medians are rounded to whole seconds, so a degenerate set can sum to 0.
@@ -56,8 +73,8 @@ function labelOf({ kind, status, stage, stageCurrent, stageTotal, error, stepTel
       return "En file d'attente";
     case "running": {
       if (kind === "sync_artists" && stage === null) return "Préparation";
-      const waitingForWikidata = stage === "building_genres" &&
-        stepTelemetry?.foreground.some((step) => step.stage === "building_genres");
+      const waitingForWikidata =
+        stage === "building_genres" && stepTelemetry?.foreground.some((step) => step.stage === "building_genres");
       const label = waitingForWikidata ? WIKIDATA_JOIN_LABEL : STAGE_LABELS[stage ?? "fetching_rules"];
       return stage && UPLOAD_STAGES.includes(stage) && stageCurrent !== null && stageTotal !== null
         ? `${label} (${stageCurrent}/${stageTotal})`
@@ -94,8 +111,16 @@ function useNow(ticking: boolean) {
   );
 }
 
-const START_DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" });
-const START_TIME_FORMAT = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+const START_DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: "Europe/Paris",
+});
+const START_TIME_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Paris",
+});
 
 function durationOf({ status, startedOn, finishedOn }: PipelineRunRequest, now: number | null) {
   if (!startedOn || status === "queued") return null;
@@ -116,7 +141,9 @@ function ImportProgressNote({ progress, now }: { progress: ImportProgress; now: 
       ? `Fusion : étape ${progress.step}${progress.stepStartedAt && now !== null ? ` depuis ${formatDuration(progress.stepStartedAt, now)}` : ""}`
       : "Fusion : en attente",
     `tentative ${progress.attempt}`,
-    progress.heartbeatAt && now !== null ? `dernier signe de vie il y a ${formatDuration(progress.heartbeatAt, now)}` : null,
+    progress.heartbeatAt && now !== null
+      ? `dernier signe de vie il y a ${formatDuration(progress.heartbeatAt, now)}`
+      : null,
     progress.sql.waitEventType
       ? `attente SQL : ${progress.sql.waitEventType} (${progress.sql.blockerCount ?? 0} bloquant${progress.sql.blockerCount === 1 ? "" : "s"})`
       : null,
@@ -158,11 +185,14 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   };
   const onSuccess = async (updated: PipelineRunRequest) => {
     await queryClient.cancelQueries({ queryKey: PIPELINE_RUN_LATEST_QUERY_KEY });
-    queryClient.setQueryData<PipelineRunLatest | null>(PIPELINE_RUN_LATEST_QUERY_KEY, (cached) => asLatest(updated, cached));
+    queryClient.setQueryData<PipelineRunLatest | null>(PIPELINE_RUN_LATEST_QUERY_KEY, (cached) =>
+      asLatest(updated, cached),
+    );
   };
   const launch = useValidatedMutation({
     inputSchema: z.enum(["curation", "full", "sync"]),
     outputSchema: PipelineRunRequestSchema,
+    meta: { blocking: false },
     mutationFn: (kind) =>
       fetch("pipeline/runs/", true, false, { method: "POST", body: JSON.stringify({ kind }) }, undefined, false, true),
     onSuccess,
@@ -171,6 +201,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   const cancel = useValidatedMutation({
     inputSchema: z.string().uuid(),
     outputSchema: PipelineRunRequestSchema,
+    meta: { blocking: false },
     mutationFn: (uuid) =>
       fetch(`pipeline/runs/${uuid}/cancel/`, true, false, { method: "POST" }, undefined, false, true),
     onSuccess,
@@ -201,7 +232,8 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
       <div className="flex flex-wrap gap-2">
         <Button
           onClick={() => launch.mutate("curation")}
-          disabled={pendingCount === 0 || active || launch.isPending}
+          disabled={pendingCount === 0 || active || (launch.isPending && launch.variables !== "curation")}
+          pending={launch.isPending && launch.variables === "curation"}
         >
           Appliquer la curation
         </Button>
@@ -209,11 +241,16 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
           onClick={() =>
             window.confirm("Lancer une ingestion complète ? Le run dure plusieurs heures.") && launch.mutate("full")
           }
-          disabled={active || launch.isPending}
+          disabled={active || (launch.isPending && launch.variables !== "full")}
+          pending={launch.isPending && launch.variables === "full"}
         >
           Lancer une ingestion complète
         </Button>
-        <Button onClick={() => launch.mutate("sync")} disabled={active || launch.isPending}>
+        <Button
+          onClick={() => launch.mutate("sync")}
+          disabled={active || (launch.isPending && launch.variables !== "sync")}
+          pending={launch.isPending && launch.variables === "sync"}
+        >
           Réimporter le dernier Gold
         </Button>
         {request && active && (
@@ -236,7 +273,9 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
           )}
           {wikidataSteps.length > 0 && (
             <div className="mt-2 flex flex-col gap-1">
-              <p id={wikidataHeadingId} className="text-body font-medium">Chaîne Wikidata et Geohistory</p>
+              <p id={wikidataHeadingId} className="text-body font-medium">
+                Chaîne Wikidata et Geohistory
+              </p>
               <StepList
                 aria-labelledby={wikidataHeadingId}
                 statusLabels={{ done: "terminée", current: "en cours", pending: "à venir", failed: "interrompue" }}
@@ -247,7 +286,11 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
           {request.status === "running" && request.activeImport && (
             <ImportProgressNote progress={request.activeImport} now={now} />
           )}
-          {retry && <p role="status" className="text-body text-gray-600">{retry}</p>}
+          {retry && (
+            <p role="status" className="text-body text-gray-600">
+              {retry}
+            </p>
+          )}
           <p aria-live="polite" className={request.status === "failed" ? "text-red-600" : "text-gray-700"}>
             {KIND_LABELS[request.kind]} : {labelOf(request)}
           </p>
@@ -255,9 +298,15 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
             {originOf(request)}
             {duration && ` · ${duration}`}
           </p>
-          {request.status === "running" && (request.stage === "importing_graph" || request.stage === "merging_songs" || request.stage === "merging_artists" || request.stage === "merging_region_map") && (
-            <p className="text-body text-gray-600">Une annulation laisse la fusion déjà commencée aller à son terme.</p>
-          )}
+          {request.status === "running" &&
+            (request.stage === "importing_graph" ||
+              request.stage === "merging_songs" ||
+              request.stage === "merging_artists" ||
+              request.stage === "merging_region_map") && (
+              <p className="text-body text-gray-600">
+                Une annulation laisse la fusion déjà commencée aller à son terme.
+              </p>
+            )}
         </div>
       )}
       {[...launch.formErrors, ...cancel.formErrors].map((error, index) => (

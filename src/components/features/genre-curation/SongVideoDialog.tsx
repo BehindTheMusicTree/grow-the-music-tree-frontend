@@ -4,7 +4,7 @@ import { useState } from "react";
 import { YOUTUBE_UNPLAYABLE_REASON_LABELS } from "@behindthemusictree/grow-core/genre-tree";
 import { BasePopup } from "@behindthemusictree/grow-ui/popup";
 import { usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
-import { Input, RingLoader, Select } from "@behindthemusictree/ui";
+import { Button, Input, RingLoader, Select } from "@behindthemusictree/ui";
 import { useUpdateSongVideo } from "@hooks/curation/useUpdateSongVideo";
 import { BANNER_HEIGHT } from "@lib/constants/layout";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -76,11 +76,7 @@ export function VideoForm({ current, isPending, onSave, onCancel }: VideoFormPro
     >
       <label className="flex flex-col gap-1 text-body font-medium">
         YouTube URL or ID
-        <Input
-          type="text"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
+        <Input type="text" value={text} onChange={(event) => setText(event.target.value)} />
       </label>
       {invalid && (
         <p role="alert" className="text-red-600">
@@ -97,10 +93,7 @@ export function VideoForm({ current, isPending, onSave, onCancel }: VideoFormPro
       )}
       <label className="flex flex-col gap-1 text-body font-medium">
         Unplayable reason
-        <Select
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-        >
+        <Select value={reason} onChange={(event) => setReason(event.target.value)}>
           <option value="">None</option>
           {Object.entries(YOUTUBE_UNPLAYABLE_REASON_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
@@ -123,13 +116,14 @@ export function VideoForm({ current, isPending, onSave, onCancel }: VideoFormPro
         <button type="button" onClick={onCancel} className="px-4 py-2 border rounded cursor-pointer hover:bg-gray-100">
           Cancel
         </button>
-        <button
+        <Button
           type="submit"
-          disabled={invalid || isPending}
+          disabled={invalid}
+          pending={isPending}
           className="px-4 py-2 text-white bg-blue-600 rounded cursor-pointer hover:bg-blue-700 disabled:opacity-50"
         >
           Save
-        </button>
+        </Button>
       </div>
     </form>
   );

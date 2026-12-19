@@ -78,7 +78,8 @@ export default function LinkSongsDialog({ genre, onClose }: { genre: CuratedGenr
       showOkButton
       showCancelButton
       okButtonText={`Link ${checked.size || ""}`.trim()}
-      okButtonDisabled={checked.size === 0 || isPending}
+      okButtonDisabled={checked.size === 0}
+      okButtonPending={isPending}
       onOk={() => {
         mutate({ songs: Array.from(checked), genre: genre.uuid }, { onSuccess: onClose });
       }}

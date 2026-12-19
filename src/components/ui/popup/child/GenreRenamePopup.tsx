@@ -40,7 +40,7 @@ export default function GenreRenamePopup({ onClose, genre }: GenreRenamePopupPro
       showCancelButton
       okButtonText="Save"
       cancelButtonText="Cancel"
-      okButtonDisabled={isPending}
+      okButtonPending={isPending}
       onOk={submit}
       onCancel={onClose}
       onClose={onClose}
@@ -48,13 +48,7 @@ export default function GenreRenamePopup({ onClose, genre }: GenreRenamePopupPro
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <label className="block text-body font-medium text-gray-700 mb-1">Name</label>
-            <Input
-              type="text"
-              name="name"
-              value={name}
-              onChange={handleChange}
-              autoFocus
-            />
+            <Input type="text" name="name" value={name} onChange={handleChange} autoFocus />
           </div>
           {formErrors.length > 0 && (
             <div className="flex justify-end gap-3">

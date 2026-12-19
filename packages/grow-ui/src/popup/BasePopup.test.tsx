@@ -33,7 +33,11 @@ describe("BasePopup", () => {
   });
 
   it("sizes to its content instead of filling the width when fitContent is set", () => {
-    render(<BasePopup title="Title" fitContent>content</BasePopup>);
+    render(
+      <BasePopup title="Title" fitContent>
+        content
+      </BasePopup>,
+    );
 
     const panel = screen.getByText("content").closest(".popup-content")?.parentElement;
     expect(panel).toHaveClass("w-fit", "max-w-lg");
@@ -114,6 +118,24 @@ describe("BasePopup", () => {
     );
 
     expect(() => fireEvent.click(screen.getByRole("button", { name: "OK" }))).not.toThrow();
+  });
+
+  it("marks the OK button busy and ignores clicks while okButtonPending is true", () => {
+    const onOk = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <BasePopup title="Title" showOkButton okButtonPending onOk={onOk} onCancel={onCancel}>
+        content
+      </BasePopup>,
+    );
+
+    const ok = screen.getByRole("button", { name: "OK" });
+    expect(ok).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(ok);
+    expect(onOk).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it("disables the OK button when okButtonDisabled is true", () => {

@@ -41,6 +41,7 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
   const { mutate, formErrors, isPending } = useValidatedMutation({
     inputSchema,
     outputSchema: CurationEntrySchema,
+    meta: { blocking: false },
     mutationFn: (data) => fetch(path, true, false, { method: entry ? "PATCH" : "POST", body: JSON.stringify(data) }),
     onSuccess: () => {
       router.refresh();
@@ -60,7 +61,7 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
       showCancelButton
       okButtonText="Enregistrer"
       cancelButtonText="Annuler"
-      okButtonDisabled={isPending}
+      okButtonPending={isPending}
       onOk={submit}
       onCancel={onClose}
       onClose={onClose}

@@ -2,12 +2,14 @@
 
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { genreQueryKeys, type CriteriaOverview, type TrackBase } from "@behindthemusictree/grow-core/genre-tree";
+import { Button } from "@behindthemusictree/ui";
 import { useGenreCuration } from "@components/features/genre-curation/GenreCurationProvider";
 import { MoveSongsPopup, UnlinkSongsPopup } from "@components/features/genre-curation/SongPopups";
 import SongVideoDialog from "@components/features/genre-curation/SongVideoDialog";
 import { useEssentialSongs } from "@hooks/curation/useEssentialSongs";
 
-const BUTTON = "bg-transparent px-1 py-0 text-[length:inherit] leading-none cursor-pointer hover:bg-gray-100 rounded disabled:opacity-50";
+const BUTTON =
+  "bg-transparent px-1 py-0 text-[length:inherit] leading-none cursor-pointer hover:bg-gray-100 rounded disabled:opacity-50";
 
 export default function SongRowActions({ song }: { song: TrackBase }) {
   const { genre, openDialog } = useGenreCuration();
@@ -31,16 +33,17 @@ export default function SongRowActions({ song }: { song: TrackBase }) {
 
   return (
     <span className="flex items-center gap-1">
-      <button
+      <Button
         type="button"
         aria-label={isEssential ? `Remove ${song.title} from essential songs` : `Mark ${song.title} essential`}
         aria-pressed={isEssential}
-        disabled={!overview || essential.isPending}
+        disabled={!overview}
+        pending={essential.isPending}
         onClick={toggleEssential}
         className={BUTTON}
       >
         {isEssential ? "★" : "☆"}
-      </button>
+      </Button>
       <button
         type="button"
         aria-label={`Move ${song.title} to another genre`}

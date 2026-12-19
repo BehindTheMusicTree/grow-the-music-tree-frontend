@@ -71,6 +71,7 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
   const { mutate, formErrors, isPending } = useValidatedMutation({
     inputSchema,
     outputSchema: CurationEdgeSchema,
+    meta: { blocking: false },
     mutationFn: ({ edge: data }) => {
       const { item_id, ...patch } = data;
       return fetch(edge ? `curation/edges/${edge.uuid}/` : "curation/edges/", true, false, {
@@ -98,7 +99,7 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
       showCancelButton
       okButtonText="Enregistrer"
       cancelButtonText="Annuler"
-      okButtonDisabled={isPending}
+      okButtonPending={isPending}
       onOk={submit}
       onCancel={onClose}
       onClose={onClose}

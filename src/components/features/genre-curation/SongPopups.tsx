@@ -24,7 +24,8 @@ export function MoveSongsPopup({ songs, onClose, onDone }: PopupProps) {
       showOkButton
       showCancelButton
       okButtonText="Move"
-      okButtonDisabled={!target || isPending}
+      okButtonDisabled={!target}
+      okButtonPending={isPending}
       onOk={() => {
         if (!target) return;
         mutate(
@@ -63,7 +64,7 @@ export function UnlinkSongsPopup({ songs, onClose, onDone }: PopupProps) {
       showOkButton
       showCancelButton
       okButtonText="Unlink"
-      okButtonDisabled={isPending}
+      okButtonPending={isPending}
       onOk={() => {
         mutate(
           { songs, genre: null },

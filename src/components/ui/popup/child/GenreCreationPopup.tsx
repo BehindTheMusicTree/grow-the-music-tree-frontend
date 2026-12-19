@@ -51,7 +51,7 @@ export default function GenreCreationPopup({ onClose, onCreated, parent, ...rest
       showCancelButton
       okButtonText="Save"
       cancelButtonText="Cancel"
-      okButtonDisabled={isPending}
+      okButtonPending={isPending}
       onOk={submit}
       onCancel={onClose}
       children={
@@ -59,22 +59,11 @@ export default function GenreCreationPopup({ onClose, onCreated, parent, ...rest
           <div className="grid grid-cols-2 gap-6">
             <div className="space-y-4">
               <label className="block text-body font-medium text-gray-700 mb-1">Parent</label>
-              <Input
-                type="text"
-                name="parent"
-                value={parent?.name || "(root genre)"}
-                disabled
-              />
+              <Input type="text" name="parent" value={parent?.name || "(root genre)"} disabled />
             </div>
             <div className="space-y-4">
               <label className="block text-body font-medium text-gray-700 mb-1">Name</label>
-              <Input
-                type="text"
-                name="name"
-                value={name}
-                onChange={handleChange}
-                autoFocus
-              />
+              <Input type="text" name="name" value={name} onChange={handleChange} autoFocus />
             </div>
           </div>
           {formErrors.length > 0 && (

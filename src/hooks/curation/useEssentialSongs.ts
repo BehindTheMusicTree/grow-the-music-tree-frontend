@@ -15,11 +15,14 @@ export function useEssentialSongs() {
       }),
     optimistic: (queryClient, { uuid, tracks }) => {
       const key = genreQueryKeys.reference.overview(uuid);
-      queryClient.setQueryData(key, (data: CriteriaOverview | undefined) => (data ? { ...data, essentialSongs: tracks } : data));
+      queryClient.setQueryData(key, (data: CriteriaOverview | undefined) =>
+        data ? { ...data, essentialSongs: tracks } : data,
+      );
       return [key];
     },
     undo: ({ uuid, tracks, previous }) => ({ uuid, tracks: previous, previous: tracks }),
     message: () => "Essential songs updated",
     pendingLabel: () => "Saving essential songs…",
+    blocking: false,
   });
 }

@@ -3,7 +3,11 @@
 import { z } from "zod";
 import { editGenreSongPages, libraryQueryKeys } from "@behindthemusictree/grow-core/genre-tree";
 import { useCurationMutation } from "@hooks/curation/useCurationMutation";
-import { AssignSongGenreInputSchema, AssignSongGenreOutputSchema, UndoSongGenreInputSchema } from "@schemas/api/curation";
+import {
+  AssignSongGenreInputSchema,
+  AssignSongGenreOutputSchema,
+  UndoSongGenreInputSchema,
+} from "@schemas/api/curation";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 
 export function useAssignSongGenre(label: string) {
@@ -29,6 +33,7 @@ export function useAssignSongGenre(label: string) {
     },
     message: () => "Song genre changes restored",
     pendingLabel: () => "Restoring song genres…",
+    blocking: false,
   });
 
   return useCurationMutation({
@@ -40,7 +45,9 @@ export function useAssignSongGenre(label: string) {
       if (input.genre !== null) return [];
       const moved = new Set(input.songs);
       const prefix = libraryQueryKeys.reference.songs.all[0];
-      const keys = queryClient.getQueriesData({ queryKey: [prefix, getGrowBackendBaseUrl(), "genre"] }).map(([key]) => key);
+      const keys = queryClient
+        .getQueriesData({ queryKey: [prefix, getGrowBackendBaseUrl(), "genre"] })
+        .map(([key]) => key);
       keys.forEach((key) =>
         queryClient.setQueryData<Parameters<typeof editGenreSongPages>[0]>(key, (data) =>
           editGenreSongPages(data, (tracks) => tracks.filter((track) => !moved.has((track as { uuid: string }).uuid))),
@@ -56,9 +63,12 @@ export function useAssignSongGenre(label: string) {
     },
     message: (input, output) => {
       const count = `${input.songs.length} song${input.songs.length > 1 ? "s" : ""}`;
-      return output.warning === "umbrella" ? `${count} assigned to an umbrella genre, still to refine` : `${count} ${label}`;
+      return output.warning === "umbrella"
+        ? `${count} assigned to an umbrella genre, still to refine`
+        : `${count} ${label}`;
     },
     warning: (output) => output.warning === "umbrella",
     pendingLabel: (input) => `Updating ${input.songs.length} song${input.songs.length > 1 ? "s" : ""}…`,
+    blocking: false,
   });
 }

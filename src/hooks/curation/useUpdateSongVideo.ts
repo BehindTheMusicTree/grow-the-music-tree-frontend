@@ -13,7 +13,9 @@ export function useUpdateSongVideo() {
       fetch(`library/songs/${uuid}/`, true, false, { method: "PATCH", body: JSON.stringify(video) }),
     optimistic: (queryClient, { uuid, video }) => {
       const prefix = libraryQueryKeys.reference.songs.all[0];
-      const keys = queryClient.getQueriesData({ queryKey: [prefix, getGrowBackendBaseUrl(), "genre"] }).map(([key]) => key);
+      const keys = queryClient
+        .getQueriesData({ queryKey: [prefix, getGrowBackendBaseUrl(), "genre"] })
+        .map(([key]) => key);
       keys.forEach((key) => {
         queryClient.setQueryData(key, (data: Parameters<typeof editGenreSongPages>[0]) =>
           editGenreSongPages(data, (tracks) =>
@@ -34,5 +36,6 @@ export function useUpdateSongVideo() {
     undo: ({ uuid, video, previous }) => ({ uuid, video: previous, previous: video }),
     message: () => "Video updated",
     pendingLabel: () => "Updating video…",
+    blocking: false,
   });
 }

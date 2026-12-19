@@ -1,15 +1,20 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { MoveSongsPopup } from "./SongPopups";
 
 const mutateMock = vi.fn();
 const pickerSpy = vi.fn();
+const write = vi.hoisted(() => ({ isPending: false }));
 
 vi.mock("@hooks/curation/useAssignSongGenre", () => ({
-  useAssignSongGenre: () => ({ mutate: (...args: unknown[]) => mutateMock(...args), isPending: false }),
+  useAssignSongGenre: () => ({ mutate: (...args: unknown[]) => mutateMock(...args), isPending: write.isPending }),
 }));
 vi.mock("@components/features/curation/GenrePicker", () => ({
-  default: (props: { label: string; warnUmbrellas?: boolean; onChange: (id: string, name: string, uuid: string) => void }) => {
+  default: (props: {
+    label: string;
+    warnUmbrellas?: boolean;
+    onChange: (id: string, name: string, uuid: string) => void;
+  }) => {
     pickerSpy(props);
     return (
       <button type="button" onClick={() => props.onChange("Q2", "Rock", "g-umb")}>
@@ -20,6 +25,23 @@ vi.mock("@components/features/curation/GenrePicker", () => ({
 }));
 
 describe("MoveSongsPopup", () => {
+  afterEach(cleanup);
+
+  it("marks Move as busy and ignores a click while the write is pending, leaving Cancel enabled", () => {
+    write.isPending = true;
+    const onClose = vi.fn();
+    render(<MoveSongsPopup songs={["s1"]} onClose={onClose} />);
+
+    const move = screen.getByRole("button", { name: "Move" });
+    expect(move).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(move);
+    expect(mutateMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    write.isPending = false;
+  });
+
   it("asks the picker to warn about umbrellas, and moves the songs to the umbrella picked", () => {
     render(<MoveSongsPopup songs={["s1"]} onClose={vi.fn()} />);
 
