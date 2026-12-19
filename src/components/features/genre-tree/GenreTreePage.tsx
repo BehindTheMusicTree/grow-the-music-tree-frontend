@@ -195,9 +195,10 @@ function ZoomableGenreTreeView({
   useEntityDocumentTitle(selectedGenreUuid ? null : artistUuid, selectedGenreUuid ? null : songUuid);
 
   const handleSelectedGenreUuidChange = useCallback(
-    (id: GenreUuid | null) => {
-      setDetailCollapsed(false);
-      setSelectedGenreUuid(id);
+    (id: GenreUuid | null, method?: "push" | "replace") => {
+      // Folding a root clears a selection inside it in place: the panel keeps its state.
+      if (method !== "replace") setDetailCollapsed(false);
+      setSelectedGenreUuid(id, method);
       if (id !== null) trackEvent("genre_select");
     },
     [setSelectedGenreUuid],

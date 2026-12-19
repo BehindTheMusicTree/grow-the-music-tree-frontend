@@ -241,37 +241,43 @@ describe("useGenreTreeUrlState World subtree toggle", () => {
     setSearch("");
   });
 
-  async function toggle(query: string, expanded: boolean, affected: { selection: boolean; focus: boolean }) {
-    setSearch(query);
-    renderState().result.current.onWorldSubtreeToggle(expanded, affected);
+  it("drops only the view on toggle, without a history entry", async () => {
+    setSearch(`genre=${andes}&zoom=${world}&view=1.0,2.0,1.50&size=views&artist=band`);
+    renderState().result.current.onWorldSubtreeToggle();
     await flushNavigation();
-  }
-
-  it("drops only the view when expanding, without a history entry", async () => {
-    await toggle(`genre=${andes}&zoom=${world}&view=1.0,2.0,1.50&size=views&artist=band`, true, {
-      selection: false,
-      focus: false,
-    });
     expect(replaceState).toHaveBeenCalledWith(null, "", `/?genre=${andes}&zoom=${world}&size=views&artist=band`);
     expect(pushState).not.toHaveBeenCalled();
   });
 
-  it("keeps the selected World root and drops the zoom on World when collapsing", async () => {
-    await toggle(`genre=${world}&zoom=${world}&view=1.0,2.0,1.50`, false, { selection: false, focus: true });
+  it("replaces the history entry when a fold clears the zoom on World", async () => {
+    setSearch(`genre=${world}&zoom=${world}&view=1.0,2.0,1.50`);
+    renderState().result.current.setFocus(null, "collapse");
+    await flushNavigation();
     expect(replaceState).toHaveBeenCalledWith(null, "", `/?genre=${world}`);
+    expect(pushState).not.toHaveBeenCalled();
   });
 
-  it("drops a selected and zoomed World descendant when collapsing", async () => {
-    await toggle(`genre=${andes}&zoom=${andes}&size=views&view=1.0,2.0,1.50`, false, { selection: true, focus: true });
+  it("clears a selected and zoomed World descendant in place when folding", async () => {
+    setSearch(`genre=${andes}&zoom=${andes}&size=views&view=1.0,2.0,1.50`);
+    const state = renderState().result.current;
+    state.setSelectedGenreUuid(null, "replace");
+    state.setFocus(null, "collapse");
+    await flushNavigation();
     expect(replaceState).toHaveBeenCalledWith(null, "", "/?size=views");
     expect(pushState).not.toHaveBeenCalled();
   });
 
-  it("drops only the hidden target when the other one is outside World", async () => {
-    await toggle(`genre=${andes}&zoom=${pop}`, false, { selection: true, focus: false });
+  it("keeps a zoom outside World when the selection inside it is cleared", async () => {
+    setSearch(`genre=${andes}&zoom=${pop}`);
+    renderState().result.current.setSelectedGenreUuid(null, "replace");
+    await flushNavigation();
     expect(replaceState).toHaveBeenLastCalledWith(null, "", `/?zoom=${pop}`);
+  });
 
-    await toggle(`genre=${pop}&zoom=${andes}`, false, { selection: false, focus: true });
+  it("keeps a selection outside World when the zoom inside it is cleared", async () => {
+    setSearch(`genre=${pop}&zoom=${andes}`);
+    renderState().result.current.setFocus(null, "collapse");
+    await flushNavigation();
     expect(replaceState).toHaveBeenLastCalledWith(null, "", `/?genre=${pop}`);
   });
 });

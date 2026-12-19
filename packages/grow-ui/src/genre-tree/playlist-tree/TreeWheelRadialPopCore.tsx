@@ -44,8 +44,12 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   scope: GenreScope;
   className?: string;
   nodes: GenreSelectionNode[];
-  /** The collapsed root drawn at maximum radius; see `GenreTreeNode.forceMaxRootRadius`. */
-  maxRadiusRootId?: string | null;
+  /** Root that folds to its maximum radius (World), see GTV's `collapsibleRootId`. */
+  collapsibleRootId?: string;
+  /** Controlled folded state, see GTV's `collapsibleRootCollapsed`. */
+  collapsibleRootCollapsed?: boolean;
+  /** Fired with `false` when a selection or zoom inside the root unfolds it. */
+  onCollapsibleRootCollapsedChange?: (collapsed: boolean) => void;
   /** The root kept centered at the bottom of the wheel (World), see `GenreTreeWheelRadialPopCore`'s `bottomRootId`. */
   bottomRootId?: string;
   /** Grouped counts by genre uuid; a missing entry means the counts have not loaded yet. */
@@ -57,8 +61,9 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   onNodeHover?: (node: GenreTreeNode) => void;
   /** Overrides which node is shown highlighted, e.g. from a search selection. */
   selectedNodeId?: string | null;
-  /** Fires when a user action changes the info panel's node, or `null` when it is closed. */
-  onSelectedNodeChange?: (node: GenreTreeNode | null) => void;
+  /** Fires when a user action changes the info panel's node, or `null` when it is closed. `details.reason` is
+   * `"collapse"` when folding the root cleared the selection. */
+  onSelectedNodeChange?: (node: GenreTreeNode | null, details?: { reason: "collapse" }) => void;
   /** When true, suppresses per-node create/rename affordances. Defaults to false. */
   readOnly?: boolean;
   /** When false, clicking a chip still selects its root, but the ring doesn't spin to the
@@ -90,7 +95,9 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
     scope,
     className,
     nodes,
-    maxRadiusRootId,
+    collapsibleRootId,
+    collapsibleRootCollapsed,
+    onCollapsibleRootCollapsedChange,
     bottomRootId,
     countsByGenreId,
     handleGenreCreationAction,
@@ -121,8 +128,8 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
   const playingNodeId = playing?.uuid ?? null;
 
   const treeNodes = useMemo(
-    () => toTreeNodes(nodes, countsByGenreId, sizeMetric, props.focusUuids, maxRadiusRootId),
-    [nodes, countsByGenreId, sizeMetric, props.focusUuids, maxRadiusRootId],
+    () => toTreeNodes(nodes, countsByGenreId, sizeMetric, props.focusUuids),
+    [nodes, countsByGenreId, sizeMetric, props.focusUuids],
   );
 
   const handlePlayPause = useCallback(
@@ -189,6 +196,9 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
       {...treeProps}
       allowWheelRotation={allowWheelRotation}
       bottomRootId={bottomRootId}
+      collapsibleRootId={collapsibleRootId}
+      collapsibleRootCollapsed={collapsibleRootCollapsed}
+      onCollapsibleRootCollapsedChange={onCollapsibleRootCollapsedChange}
       floatingControlsLeading={floatingControlsLeading}
       busy={busy}
       defaultViewport={defaultViewport}
