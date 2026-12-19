@@ -3,6 +3,7 @@ export * from "./fetch-wrapper";
 export * from "./useFetchWrapper";
 export * from "./usePlaybackFetch";
 export * from "./query-client";
+export * from "./backend-failure";
 export * from "./site-urls";
 export * from "./connectivity-error-context";
 export * from "./lib/parse-with-log";
