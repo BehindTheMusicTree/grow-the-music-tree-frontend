@@ -17,10 +17,23 @@ interface Placement {
   box: Box;
 }
 
+type Handler = (this: SVGGElement, event: Event, datum: unknown) => void;
+
 interface OverlayLabel {
   spec: RadialLabelSpec;
-  group: SVGGElement;
+  owner: SVGGElement;
+  /** Position in the owner order, which the mirror groups keep as their paint order. */
+  index: number;
+  isRoot: boolean;
+  nodeId?: string;
+  className: string | null;
+  style: string | null;
+  datum: unknown;
+  /** The owner's own listeners, re-bound to each mirror group while it is mounted. */
+  handlers: { event: string; handler: Handler }[];
   placement?: Placement;
+  /** Mirror group and text, mounted only while the label is needed (see syncLabel). */
+  group?: SVGGElement;
   text?: SVGTextElement;
   /** Whether the label's text is mounted for the viewport (collision-visible and inside the window). */
   inWindow: boolean;
@@ -81,33 +94,40 @@ export function mountRadialScreenLabels(
   subscribeView: UsePanZoomResult["subscribeView"],
 ) {
   const labels = new Map<SVGGElement, OverlayLabel>();
+  const ordered: OverlayLabel[] = [];
   origin.selectAll<SVGGElement, unknown>("g.node, g.gtv-root-label").each(function () {
     const owner = d3.select(this);
     const isRoot = this.classList.contains("gtv-root-label");
-    const group = d3.select(svg).append("g")
-      .attr("class", owner.attr("class"))
-      .attr("style", owner.attr("style"))
-      .datum(owner.datum());
-    const label: OverlayLabel = { spec: radialLabelSpec(this), group: group.node()!, inWindow: false, hovered: false };
+    // Both targets share the node's deferred-click state and its original panel anchor.
+    // A root's text forwards its clicks to the chip through the same handlers.
+    const handlers: OverlayLabel["handlers"] = [];
+    for (const event of isRoot ? ["click", "dblclick"] : ["click", "dblclick", "pointerenter", "mouseenter", "mouseleave"]) {
+      const handler = owner.on(event) as Handler | null;
+      if (handler) handlers.push({ event, handler });
+    }
+    const label: OverlayLabel = {
+      spec: radialLabelSpec(this),
+      owner: this,
+      index: ordered.length,
+      isRoot,
+      nodeId: isRoot ? undefined : (owner.datum() as d3.HierarchyNode<GenreTreeNode>).data.id,
+      className: owner.attr("class"),
+      style: owner.attr("style"),
+      datum: owner.datum(),
+      handlers,
+      inWindow: false,
+      hovered: false,
+    };
     labels.set(this, label);
+    ordered.push(label);
 
     if (isRoot) {
       owner.attr("class", "gtv-root-label-anchor");
-    } else {
-      group.attr("data-gtv-node-id", (owner.datum() as d3.HierarchyNode<GenreTreeNode>).data.id);
+      return;
     }
-    // Both targets share the node's deferred-click state and its original panel anchor.
-    // A root's text forwards its clicks to the chip through the same handlers.
-    for (const event of isRoot ? ["click", "dblclick"] : ["click", "dblclick", "pointerenter", "mouseenter", "mouseleave"]) {
-      const handler = owner.on(event);
-      if (handler) group.on(event, handler.bind(this));
-    }
-    if (isRoot) return;
-
     // The label is no longer inside the owner, so the pointer can cross from the dot to its text. Both
     // targets share one grace period: entering either cancels the pending hide, leaving either schedules it.
     owner.on("mouseenter.label", () => revealLabel(label)).on("mouseleave.label", () => scheduleHide(label));
-    d3.select(label.group).on("mouseenter.label", () => revealLabel(label)).on("mouseleave.label", () => scheduleHide(label));
   });
 
   let base: PanZoomView | undefined;
@@ -119,16 +139,46 @@ export function mountRadialScreenLabels(
 
   // Positions are projected at the view of the last collision pass (`base`); the overlay transform
   // carries them to the current view, so a label mounted later on hover lands where the pass put it.
+  // A label holds a mirror group and text only while it is needed, so a dot that never shows its label
+  // costs no DOM. Groups stay in owner order, so overlapping labels paint and hit-test as before.
+  const mountGroup = (label: OverlayLabel) => {
+    const group = document.createElementNS(svg.namespaceURI, "g") as SVGGElement;
+    const mirror = d3.select(group)
+      .attr("class", label.className)
+      .attr("style", label.style)
+      .datum(label.datum);
+    if (label.nodeId !== undefined) mirror.attr("data-gtv-node-id", label.nodeId);
+    for (const { event, handler } of label.handlers) {
+      mirror.on(event, (e: Event, datum: unknown) => handler.call(label.owner, e, datum));
+    }
+    if (!label.isRoot) {
+      mirror
+        .on("mouseenter.label", () => revealLabel(label))
+        .on("mouseleave.label", () => scheduleHide(label));
+    }
+    let next: SVGGElement | null = null;
+    for (let i = label.index + 1; i < ordered.length && !next; i++) next = ordered[i].group ?? null;
+    svg.insertBefore(group, next);
+    label.group = group;
+  };
+
+  const unmountGroup = (label: OverlayLabel) => {
+    label.group?.remove();
+    label.group = undefined;
+    label.text = undefined;
+  };
+
   const syncLabel = (label: OverlayLabel) => {
     const placement = label.placement;
     if (!placement || !base || (!label.hovered && (placement.hidden || !label.inWindow))) {
-      label.text?.remove();
-      label.text = undefined;
+      unmountGroup(label);
       return;
     }
+    if (!label.group) mountGroup(label);
+    d3.select(label.group!).classed("gtv-label-owner-hover", label.hovered);
     if (!label.text) {
       label.text = createRadialLabel(label.spec);
-      label.group.appendChild(label.text);
+      label.group!.appendChild(label.text);
     }
     d3.select(label.text)
       .attr("x", base.x + (width / 2 + placement.x) * base.k)
@@ -142,7 +192,6 @@ export function mountRadialScreenLabels(
     window.clearTimeout(label.hideTimer);
     label.hideTimer = undefined;
     label.hovered = true;
-    d3.select(label.group).classed("gtv-label-owner-hover", true);
     syncLabel(label);
   };
 
@@ -151,7 +200,6 @@ export function mountRadialScreenLabels(
     label.hideTimer = window.setTimeout(() => {
       label.hideTimer = undefined;
       label.hovered = false;
-      d3.select(label.group).classed("gtv-label-owner-hover", false);
       syncLabel(label);
     }, 150);
   };

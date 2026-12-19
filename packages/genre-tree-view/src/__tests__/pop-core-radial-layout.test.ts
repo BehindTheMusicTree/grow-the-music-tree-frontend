@@ -933,8 +933,10 @@ describe("renderPopSubtree dot + label nodes", () => {
       return unsubscribe;
     });
     expect(origin.selectAll("text").empty()).toBe(true);
+    // Only visible labels hold a mirror group; a dot whose label is collision-hidden costs no DOM until hovered.
+    const placed = labelPlacements(origin, range, 0.02);
     expect(Array.from(overlay.querySelectorAll<SVGGElement>("[data-gtv-node-id]"), (group) => group.dataset.gtvNodeId)).toEqual(
-      origin.selectAll<SVGGElement, unknown>("g.node").nodes().map((group) => group.id.slice("group-".length)),
+      origin.selectAll<SVGGElement, unknown>("g.node").nodes().map((group) => group.id.slice("group-".length)).filter((id) => !placed.get(id)!.hidden),
     );
     const texts = overlay.querySelectorAll("text");
     const visible = [...labelPlacements(origin, range, 0.02).values()].filter((placed) => !placed.hidden).length;
@@ -1230,10 +1232,10 @@ describe("mountRadialScreenLabels", () => {
     const { overlay } = mount(origin, range, 1);
     const hiddenId = [...labelPlacements(origin, range, 1)].find(([, label]) => label.hidden)![0];
     const owner = origin.select<SVGGElement>(`#group-${hiddenId}`).node()!;
-    const group = overlay.querySelector<SVGGElement>(`g[data-gtv-node-id="${hiddenId}"]`)!;
-    const labelOf = () => group.querySelector("text");
-
+    expect(overlay.querySelector(`g[data-gtv-node-id="${hiddenId}"]`)).toBeNull();
     owner.dispatchEvent(new MouseEvent("mouseenter"));
+    const group = overlay.querySelector<SVGGElement>(`g[data-gtv-node-id="${hiddenId}"]`)!;
+    const labelOf = () => overlay.querySelector(`g[data-gtv-node-id="${hiddenId}"] text`);
     owner.dispatchEvent(new MouseEvent("mouseleave"));
     vi.advanceTimersByTime(100);
     group.dispatchEvent(new MouseEvent("mouseenter"));
@@ -1255,8 +1257,8 @@ describe("mountRadialScreenLabels", () => {
     const { overlay, cleanup } = mount(origin, range, 1);
     const hiddenId = [...labelPlacements(origin, range, 1)].find(([, label]) => label.hidden)![0];
     const owner = origin.select<SVGGElement>(`#group-${hiddenId}`).node()!;
-    const group = overlay.querySelector(`g[data-gtv-node-id="${hiddenId}"]`);
     owner.dispatchEvent(new MouseEvent("mouseenter"));
+    const group = overlay.querySelector(`g[data-gtv-node-id="${hiddenId}"]`);
     owner.dispatchEvent(new MouseEvent("mouseleave"));
     const pending = vi.getTimerCount();
 

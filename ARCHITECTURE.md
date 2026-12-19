@@ -242,7 +242,7 @@ owner records its label spec (see `radial-label.ts`) and the collision pass deci
 visible. Collision culling is the zoom-dependent decision that a label has room at all; viewport
 windowing is the view-dependent decision that a visible label is on or near the screen. The window is
 the viewport grown by 256 CSS px (`OVERSCAN_PX`) on each side, mapped into wheel coordinates. Labels
-outside it hold no text element, so a pan only mounts or unmounts the labels crossing that edge.
+outside it hold no mirror group and no text element, so a pan only mounts or unmounts the labels crossing that edge. A hovered label keeps its group mounted.
 Pure pans reuse the mounted window and do not rerun the collision pass. The window is replaced when
 the viewport comes within 128 CSS px of its edge (`REFRESH_GUARD_PX`), when the projected window
 exceeds twice the viewport grown by the overscan, and after a zoom or resize, which also reruns
