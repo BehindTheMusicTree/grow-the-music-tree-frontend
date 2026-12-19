@@ -55,4 +55,5 @@ export type { GenreTreeWheelRightProps } from "./GenreTreeWheelRight";
 export type { GenreTreeWheelRadialProps } from "./GenreTreeWheelRadial";
 export type { GenreTreeWheelRadialPopCoreProps } from "./GenreTreeWheelRadialPopCore";
 export type { FocusChangeReason } from "./GenreTreeWheelRadialPopCoreBase";
+export type { SelectedNodeChangeDetails } from "./types";
 export type { GenreTreeRootGroup } from "./root-grouping";

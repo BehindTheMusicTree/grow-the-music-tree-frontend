@@ -34,6 +34,7 @@ import {
   POP_WEDGE_SPAN_DEGREES,
   renderPopSubtree,
   type RootLabelDatum,
+  collapsedRootLabelRadius,
 } from "./pop-core-radial-layout";
 import {
   computeRadialLayout,
@@ -50,7 +51,12 @@ import { useExposeNodeStyleResolver } from "./use-expose-node-style";
 import { mountRadialScreenLabels } from "./radial-screen-labels";
 import { usePanZoom, type PanZoomView } from "./use-pan-zoom";
 import { useNodeInfoPanel } from "./use-node-info-panel";
-import { isZoomableNode, resolvePopCoreFrame } from "./pop-core-frame";
+import {
+  isStrictRootDescendant,
+  isZoomableNode,
+  resolvePopCoreFrame,
+  withoutRootDescendants,
+} from "./pop-core-frame";
 import { GenreTreeNode, GenreTreeProps } from "./types";
 import {
   ACCENT_COLOR,
@@ -82,7 +88,14 @@ import {
 /** Why `onFocusChange` fired: the info panel's "Zoom in" button or a node double-click, the parent ("back") /
  * root-view buttons and breadcrumb, a `selectedNodeId` outside the current zoom (e.g. a search result), or a
  * `focusNodeId` that isn't zoomable (see `isZoomableNode`). */
-export type FocusChangeReason = "zoom-in" | /** @deprecated no longer emitted */ "previous" | "back" | "root" | "search" | "rejected";
+export type FocusChangeReason =
+  | "zoom-in"
+  | /** @deprecated no longer emitted */ "previous"
+  | "back"
+  | "root"
+  | "search"
+  | "rejected"
+  | "collapse";
 
 /** Focus is controlled-only: pass both props or neither, since the wheel never moves its own focus. */
 export type PopCoreFocusProps =
@@ -97,7 +110,7 @@ export type PopCoreFocusProps =
        * or a double-click on it or its label (`"zoom-in"`), the focus node's parent (`"back"`), null for the whole tree (`"root"`),
        * the selection's top-level root — or null when that root is Mainstream Pop or the selection
        * is itself a root — when `selectedNodeId` lies outside the zoom (`"search"`), and null when
-       * `focusNodeId` isn't zoomable (`"rejected"`). Omit both props to hide the zoom-in and back
+       * `focusNodeId` isn't zoomable (`"rejected"`), and null when folding a collapsible root takes the focused subtree away (`"collapse"`). Omit both props to hide the zoom-in and back
        * controls and never refocus on an outside selection. */
       onFocusChange: (id: string | null, reason: FocusChangeReason) => void;
     };
@@ -114,9 +127,19 @@ export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes" | "rootColor"
    * fires `onRootSelect`, but the ring does not rotate, and its chip stays on its sector's bisector.
    * Ignored when it isn't one of the ring's roots. */
   bottomRootId?: string;
-  /** Id of a ring root (World Music) that is not drawn: no chip, no label, no link. Its direct children
-   * sit on the ring, as the top of their core branches. Ignored when it isn't one of the ring's roots. */
-  hiddenRootId?: string;
+  /** Id of a top-level root (World Music) whose subtree folds. Folded (the default): its chip and label
+   * are drawn, its descendants are not. Unfolded: its chip is not drawn, its direct children sit on the
+   * ring, and its name is drawn centered in its sector, clickable like its chip. Selecting or zooming
+   * into a descendant unfolds it; folding clears such a selection or zoom. Ignored unless it is a
+   * ring root: a top-level node of `nodes` other than the center ("Mainstream Pop"), which stays on the disc. */
+  collapsibleRootId?: string;
+  /** Controlled folded state. Pair it with `onCollapsibleRootCollapsedChange`; omit it to let the wheel
+   * hold the state, seeded by `defaultCollapsibleRootCollapsed`. */
+  collapsibleRootCollapsed?: boolean;
+  /** Initial folded state when uncontrolled. Defaults to true. */
+  defaultCollapsibleRootCollapsed?: boolean;
+  /** Fired with `false` when a selection or zoom inside the root unfolds it. */
+  onCollapsibleRootCollapsedChange?: (collapsed: boolean) => void;
 } & PopCoreFocusProps;
 
 // The wheel always lands the just-clicked root on the right (matches WheelRadialCore's own
@@ -181,7 +204,10 @@ export function WheelRadialPopCoreCore({
   busy,
   allowWheelRotation = true,
   bottomRootId,
-  hiddenRootId,
+  collapsibleRootId,
+  collapsibleRootCollapsed,
+  defaultCollapsibleRootCollapsed = true,
+  onCollapsibleRootCollapsedChange,
   selectedNodeId,
   focusNodeId: requestedFocusNodeId = null,
   onFocusChange,
@@ -199,9 +225,52 @@ export function WheelRadialPopCoreCore({
     if (isFocusRejected) onFocusChange?.(null, "rejected");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- report each rejected id once, not on every new callback identity
   }, [isFocusRejected, requestedFocusNodeId]);
-  const { center: layoutCenterNode, centerHasPopDisc, centerNodes: centerSubtreeNodes, ringNodes } = useMemo(
+  // Only a ring root can fold: a top-level node other than the center. Any other id is ignored.
+  const collapsibleRootNode = collapsibleRootId === undefined ? undefined : index.byId.get(collapsibleRootId);
+  const collapsibleRootIdResolved =
+    collapsibleRootNode?.parentId === null && collapsibleRootNode.name !== CENTER_NODE_NAME ? collapsibleRootId : undefined;
+  // A selection or zoom inside the subtree unfolds it. The rising edge is handled during render, so the
+  // first frame already shows the subtree; the flag clears when the consumer folds the root again.
+  const collapsibleTargetActive =
+    collapsibleRootIdResolved !== undefined &&
+    ((selectedNodeId != null && isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved, selectedNodeId)) ||
+      focusNodeId === collapsibleRootIdResolved ||
+      (focusNodeId !== null && isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved, focusNodeId)));
+  const [uncontrolledCollapsed, setUncontrolledCollapsed] = useState(defaultCollapsibleRootCollapsed);
+  const requestedCollapsed = collapsibleRootCollapsed ?? uncontrolledCollapsed;
+  const [prevTargetActive, setPrevTargetActive] = useState(false);
+  const [autoExpanded, setAutoExpanded] = useState(false);
+  const [prevRequestedCollapsed, setPrevRequestedCollapsed] = useState(requestedCollapsed);
+  if (collapsibleTargetActive !== prevTargetActive) {
+    setPrevTargetActive(collapsibleTargetActive);
+    if (collapsibleTargetActive) {
+      // Only a fold being undone counts as a change to report; an already expanded root stays as is.
+      if (requestedCollapsed) setAutoExpanded(true);
+      setUncontrolledCollapsed(false);
+    }
+  }
+  if (requestedCollapsed !== prevRequestedCollapsed) {
+    setPrevRequestedCollapsed(requestedCollapsed);
+    if (requestedCollapsed) setAutoExpanded(false);
+  }
+  const collapsed = collapsibleRootIdResolved !== undefined && requestedCollapsed && !autoExpanded;
+
+  const onCollapsibleRootCollapsedChangeRef = useRef(onCollapsibleRootCollapsedChange);
+  useEffect(() => {
+    onCollapsibleRootCollapsedChangeRef.current = onCollapsibleRootCollapsedChange;
+  });
+  useEffect(() => {
+    if (autoExpanded) onCollapsibleRootCollapsedChangeRef.current?.(false);
+  }, [autoExpanded]);
+
+  const { center: layoutCenterNode, centerHasPopDisc, centerNodes: centerSubtreeNodes, ringNodes: frameRingNodes } = useMemo(
     () => resolvePopCoreFrame(nodes, focusNodeId),
     [nodes, focusNodeId],
+  );
+  // The fold applies only unfocused: a focus frame already shows the subtree it zooms into.
+  const ringNodes = useMemo(
+    () => (collapsed && focusNodeId === null ? withoutRootDescendants(frameRingNodes, collapsibleRootIdResolved!) : frameRingNodes),
+    [collapsed, focusNodeId, frameRingNodes, collapsibleRootIdResolved],
   );
   // The frame rewrites a focused view's center/ring roots to parentId: null for layout only —
   // anything handed to the consumer or the info panel gets the original node instead.
@@ -285,7 +354,10 @@ export function WheelRadialPopCoreCore({
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const dotRadiusMemoryRef = useRef(new Map<string, number>());
-  const viewportFrame = useMemo(() => JSON.stringify([focusNodeId, nodes.map(({ id, parentId, side }) => [id, parentId, side])]), [nodes, focusNodeId]);
+  const viewportFrame = useMemo(
+    () => JSON.stringify([focusNodeId, collapsed, nodes.map(({ id, parentId, side }) => [id, parentId, side])]),
+    [nodes, focusNodeId, collapsed],
+  );
   // Pop-subtree node cards scale against the whole tree's item counts, not just their own subtree's
   // — a pop chain's few nodes can have a narrow itemCount spread that would otherwise get stretched
   // across the full size range and render wildly inconsistent card sizes next to core siblings.
@@ -342,6 +414,24 @@ export function WheelRadialPopCoreCore({
   // exactly one hook instance for the whole component instance, so only one panel is ever open at
   // a time regardless of which sector's node was clicked.
   const { panel: openPanel, showNodeInfo, closeNodeInfo } = useNodeInfoPanel({ selectedNodeId, onSelectedNodeChange });
+  // Folding takes away what the subtree held: a selected descendant leaves the URL with the panel, a
+  // zoomed one resets the zoom. The root itself stays selected or zoomed.
+  const collapsedRef = useRef(collapsed);
+  useEffect(() => {
+    if (collapsedRef.current === collapsed) return;
+    collapsedRef.current = collapsed;
+    if (!collapsed || collapsibleRootIdResolved === undefined) return;
+    const shownNodeId = selectedNodeId !== undefined ? selectedNodeId : (openPanel?.node.id ?? null);
+    if (shownNodeId && isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved, shownNodeId)) {
+      closeNodeInfo({ reason: "collapse" });
+    }
+    if (
+      focusNodeId !== null &&
+      (focusNodeId === collapsibleRootIdResolved || isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved, focusNodeId))
+    ) {
+      onFocusChange?.(null, "collapse");
+    }
+  }, [collapsed, collapsibleRootIdResolved, selectedNodeId, openPanel, focusNodeId, index, closeNodeInfo, onFocusChange]);
   // Derived per frame, not closed by an effect: a focus change can leave the open (or selected)
   // node outside the drawn subtree, and nothing orders such an effect against the selection one.
   // The focus node itself counts: when it has a pop child that child is the drawn center, so the
@@ -454,10 +544,13 @@ export function WheelRadialPopCoreCore({
     [groups, splitByRootId],
   );
 
+  // The unfolded root keeps its branches on the ring but draws no chip of its own.
   const hiddenRootIdResolved = useMemo(
     () =>
-      hiddenRootId !== undefined && groups.some((group) => group.root.id === hiddenRootId) ? hiddenRootId : undefined,
-    [groups, hiddenRootId],
+      focusNodeId === null && !collapsed && groups.some((group) => group.root.id === collapsibleRootIdResolved)
+        ? collapsibleRootIdResolved
+        : undefined,
+    [focusNodeId, collapsed, groups, collapsibleRootIdResolved],
   );
 
   // How far past the ring roots' own circle the tallest developed root's pop wedge reaches —
@@ -796,6 +889,28 @@ export function WheelRadialPopCoreCore({
   // while every root's pop wedges fan outward from it toward coreRootCircleRadius.
   const middleCircleFloor = mainstreamCircleRadius;
 
+  const handleChipClick = (rootId: string) => {
+    setTopRootId(rootId);
+    if (allowWheelRotation && bottomIndex < 0) setRotationTopRootId(rootId);
+  };
+
+  // A root's chip click, shared with its centered label when the root has no chip.
+  const activateRoot = (rootId: string, element: Element, nativeEvent: MouseEvent) => {
+    // The deferred click runs after the double-click window: the consumer may have removed the root since.
+    const root = index.byId.get(rootId);
+    if (!root) return;
+    panZoom.centerOnElement(element, ZOOM_FOCUS_SCALE);
+    handleChipClick(rootId);
+    if (!reparentingNodeId) {
+      showNodeInfo(root, element, viewportRef.current);
+      onNodeClick?.(root, nativeEvent);
+    }
+  };
+  const activateRootRef = useRef(activateRoot);
+  useEffect(() => {
+    activateRootRef.current = activateRoot;
+  });
+
   // Read via a ref rather than depending on `onRootSelect` directly — consumers commonly pass an
   // inline callback, which would otherwise re-fire this effect (and any state it sets) every render.
   const onRootSelectRef = useRef(onRootSelect);
@@ -1045,8 +1160,25 @@ export function WheelRadialPopCoreCore({
         alwaysShown: true,
         muted: centerNode.muted,
       },
-      ...groups.filter((group) => group.root.id !== hiddenRootIdResolved).map((group) => {
+      ...groups.map((group) => {
         const itemCount = rootItemCountById.get(group.root.id)!;
+        if (group.root.id === hiddenRootIdResolved) {
+          const { x, y } = getRadialPointOnCircle(
+            rootAngleByRootId.get(group.root.id) ?? 0,
+            collapsedRootLabelRadius(mainstreamCircleRadius, coreRootCircleRadius),
+          );
+          return {
+            id: group.root.id,
+            name: group.root.name,
+            x,
+            y,
+            radius: 0,
+            itemCount,
+            fill: getGenreNodeStyle(index, group.root.id).fill,
+            muted: group.root.muted,
+            centered: true,
+          };
+        }
         const { x, y } = getRadialPointOnCircle(
           rootChipAngleByRootId.get(group.root.id) ?? 0,
           coreRootCircleRadius,
@@ -1067,7 +1199,17 @@ export function WheelRadialPopCoreCore({
     // overlay copies these handlers onto the label it mounts (see mountRadialScreenLabels).
     originGroup
       .selectAll<SVGGElement, RootLabelDatum>("g.gtv-root-label")
-      .on("click", (_event, d) => {
+      .on("click", (event, d) => {
+        if (d.centered) {
+          // currentTarget is null once dispatch returns, so the deferred action needs the element now.
+          const label = event.currentTarget as SVGGElement;
+          activationClickRef.current.schedule(
+            () => activateRootRef.current(d.id, label, event),
+            () => focusOnNodeRef.current(d.id),
+            d.id,
+          );
+          return;
+        }
         const chip =
           d.id === centerNode.id
             ? centerChipRef.current
@@ -1098,6 +1240,7 @@ export function WheelRadialPopCoreCore({
     svgCanvasRadius,
     mainstreamCircleRadius,
     rootChipAngleByRootId,
+    rootAngleByRootId,
     reparentingNodeId,
     centerSubtreeHierarchy,
     centerNodeColor,
@@ -1213,17 +1356,14 @@ export function WheelRadialPopCoreCore({
     panZoom.fitToFrame(elements, { silent: true });
   });
 
-  const handleChipClick = (rootId: string) => {
-    setTopRootId(rootId);
-    if (allowWheelRotation && bottomIndex < 0) setRotationTopRootId(rootId);
-  };
-
   // The center (and the focus node, which isn't drawn when its pop child is the center) has no
   // `#group-` element: its chip stands in for it.
+  // An unfolded root has no chip: its centered label stands in for it.
   const nodeElement = (id: string) =>
     id === centerNode.id || id === focusNodeId
       ? centerChipRef.current
-      : viewportRef.current?.querySelector(`#group-${CSS.escape(id)}`);
+      : viewportRef.current?.querySelector(`#group-${CSS.escape(id)}`) ??
+        viewportRef.current?.querySelector(`#${CSS.escape("gtv-root-label-" + id)}`);
 
   // Centers the viewport on a drawn node and opens its info panel, as a direct click would.
   const selectNode = (id: string, { automatic = false, notify = true } = {}) => {
@@ -1238,6 +1378,8 @@ export function WheelRadialPopCoreCore({
   // externally-selected node and open its info panel exactly as a direct click would.
   useEffect(() => {
     if (!selectedNodeId || openPanel?.node.id === selectedNodeId) return;
+    // A folded root hides the selection; the fold's own effect clears it, so nothing refocuses onto the root.
+    if (collapsed && collapsibleRootIdResolved !== undefined && isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved, selectedNodeId)) return;
     if (onFocusChange && index.byId.has(selectedNodeId) && !isInFrame(selectedNodeId)) {
       // Outside the current zoom (e.g. a search result): refocus on its top-level root, whose frame
       // holds its whole subtree (the whole tree for Mainstream Pop's lineage or a root itself);
@@ -1248,7 +1390,7 @@ export function WheelRadialPopCoreCore({
     }
     selectNode(selectedNodeId, { automatic: true, notify: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- panZoom re-created on pan/zoom; guarded by the openPanel?.node.id check above
-  }, [selectedNodeId, index, openPanel, showNodeInfo, centerSubtreeNodeIds, ringRootById, focusNodeId]);
+  }, [selectedNodeId, index, openPanel, showNodeInfo, centerSubtreeNodeIds, ringRootById, focusNodeId, collapsed, collapsibleRootIdResolved]);
 
   // One divider per boundary between two angularly-adjacent ring roots — see WheelRadialCore's own
   // copy of this computation for why each root's own continuous angle plus half its
@@ -1460,17 +1602,11 @@ export function WheelRadialPopCoreCore({
                       onClick={(event) => {
                         const chip = event.currentTarget;
                         const nativeEvent = event.nativeEvent;
-                        activationClickRef.current.schedule(() => {
-                          panZoom.centerOnElement(
-                            chip,
-                            ZOOM_FOCUS_SCALE,
-                          );
-                          handleChipClick(group.root.id);
-                          if (!reparentingNodeId) {
-                            showNodeInfo(root, chip, viewportRef.current);
-                            onNodeClick?.(root, nativeEvent);
-                          }
-                        }, () => focusOnNode(group.root.id), group.root.id);
+                        activationClickRef.current.schedule(
+                          () => activateRootRef.current(group.root.id, chip, nativeEvent),
+                          () => focusOnNode(group.root.id),
+                          group.root.id,
+                        );
                       }}
                       onDoubleClick={() => activationClickRef.current.doubleClick(() => focusOnNode(group.root.id))}
                     />

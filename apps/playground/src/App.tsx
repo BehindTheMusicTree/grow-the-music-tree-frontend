@@ -11,7 +11,7 @@ import {
   type GenreTreeViewport,
 } from "@behindthemusictree/genre-tree-view";
 import { version as genreTreeViewVersion } from "@behindthemusictree/genre-tree-view/package.json";
-import { MusicNoteIcon, VisibilityIcon } from "./icons";
+import { MusicNoteIcon, PublicIcon, VisibilityIcon } from "./icons";
 import type { PlaygroundFixture } from "./playground-fixture";
 import { buildMuseDemoNodes, demoItemCount, withSubtreeTotals } from "./muse-demo";
 
@@ -54,6 +54,32 @@ function SizeMetricToggle({ value, onChange }: { value: SizeMetric; onChange: (n
         </button>
       ))}
     </div>
+  );
+}
+
+function WorldToggle({ expanded, onChange }: { expanded: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="World subtree"
+      aria-pressed={expanded}
+      title={expanded ? "Fold World" : "Unfold World"}
+      onClick={() => onChange(!expanded)}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: 36,
+        height: 36,
+        border: "1px solid #e4e4e7",
+        borderRadius: 8,
+        cursor: "pointer",
+        background: expanded ? "#18181b" : "#fff",
+        color: expanded ? "#fff" : "#18181b",
+      }}
+    >
+      <PublicIcon size={18} />
+    </button>
   );
 }
 
@@ -573,11 +599,12 @@ export function App({ fixture, initialPopCoreNodes }: { fixture: PlaygroundFixtu
   const [nodes, setNodes] = useState<GenreTreeNode[]>(initialNodes);
   const [wheelNodes, setWheelNodes] = useState<GenreTreeNode[]>(largeWheelNodes);
   const [popCoreNodes, setPopCoreNodes] = useState<GenreTreeNode[]>(initialPopCoreNodes);
-  // The regional export's World Music root (Wikidata Q205049): hidden and anchored at the bottom, absent from older fixtures.
+  // The regional export's World Music root (Wikidata Q205049): folded by default and anchored at the bottom, absent from older fixtures.
   const popCoreWorldRootId = useMemo(
     () => initialPopCoreNodes.find((node) => !node.parentId && node.genreId === "Q205049")?.id,
     [initialPopCoreNodes],
   );
+  const [worldCollapsed, setWorldCollapsed] = useState(true);
   const [popCoreSelectedNodeId, setPopCoreSelectedNodeId] = useState<string | null>(
     () => new URLSearchParams(window.location.search).get("genre"),
   );
@@ -832,25 +859,40 @@ export function App({ fixture, initialPopCoreNodes }: { fixture: PlaygroundFixtu
           }}
         >
           <GenreTreeWheelRadialPopCore
-            floatingControlsLeading={<SizeMetricToggle value={sizeMetric} onChange={setSizeMetric} />}
+            floatingControlsLeading={
+              <div style={{ display: "flex", gap: 8 }}>
+                <SizeMetricToggle value={sizeMetric} onChange={setSizeMetric} />
+                {popCoreWorldRootId && (
+                  <WorldToggle
+                    expanded={!worldCollapsed}
+                    onChange={(expanded) => {
+                      setWorldCollapsed(!expanded);
+                      writePopCoreUrl("view", null, "replace");
+                    }}
+                  />
+                )}
+              </div>
+            }
             busy={busy}
             itemCountScaleMax={popCoreItemCountScaleMax}
             nodes={metricPopCoreNodes}
             {...popCoreCallbacks}
             allowWheelRotation={allowWheelRotation}
-            hiddenRootId={popCoreWorldRootId}
+            collapsibleRootId={popCoreWorldRootId}
+            collapsibleRootCollapsed={worldCollapsed}
+            onCollapsibleRootCollapsedChange={setWorldCollapsed}
             bottomRootId={popCoreWorldRootId}
             onRootSelect={(rootId) => appendLog(`wheel-radial-pop-core selected root ${rootId}`)}
             selectedNodeId={popCoreSelectedNodeId}
-            onSelectedNodeChange={(node) => {
+            onSelectedNodeChange={(node, details) => {
               setPopCoreSelectedNodeId(node?.id ?? null);
-              writePopCoreUrl("genre", node?.id ?? null, "push");
+              writePopCoreUrl("genre", node?.id ?? null, details?.reason === "collapse" ? "replace" : "push");
             }}
             focusNodeId={popCoreFocusNodeId}
-            onFocusChange={(id) => {
+            onFocusChange={(id, reason) => {
               setPopCoreFocusNodeId(id);
               writePopCoreUrl("view", null, "replace");
-              writePopCoreUrl("zoom", id, "push");
+              writePopCoreUrl("zoom", id, reason === "collapse" ? "replace" : "push");
             }}
             defaultViewport={popCoreDefaultViewport}
             showZoomControls="always"

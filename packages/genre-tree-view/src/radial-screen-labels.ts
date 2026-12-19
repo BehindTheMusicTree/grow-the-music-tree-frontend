@@ -26,6 +26,8 @@ interface OverlayLabel {
   index: number;
   isRoot: boolean;
   nodeId?: string;
+  /** A centered root label's `data-gtv-root-id`, mirrored like `nodeId`. */
+  rootId?: string;
   className: string | null;
   style: string | null;
   datum: unknown;
@@ -111,6 +113,7 @@ export function mountRadialScreenLabels(
       index: ordered.length,
       isRoot,
       nodeId: isRoot ? (owner.datum() as { id: string }).id : (owner.datum() as d3.HierarchyNode<GenreTreeNode>).data.id,
+      rootId: owner.attr("data-gtv-root-id") ?? undefined,
       className: owner.attr("class"),
       style: owner.attr("style"),
       datum: owner.datum(),
@@ -148,6 +151,7 @@ export function mountRadialScreenLabels(
       .attr("style", label.style)
       .datum(label.datum);
     if (label.nodeId !== undefined) mirror.attr("data-gtv-node-id", label.nodeId);
+    if (label.rootId !== undefined) mirror.attr("data-gtv-root-id", label.rootId);
     for (const { event, handler } of label.handlers) {
       mirror.on(event, (e: Event, datum: unknown) => handler.call(label.owner, e, datum));
     }

@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildPopHierarchy,
   calculateMainstreamPopOuterCircleRadius,
+  centeredRootLabelCandidate,
+  collapsedRootLabelRadius,
   calculatePopSubtreeRadialExtent,
   computeCenterRadialLayout,
   computePopRadialLayout,
@@ -1753,5 +1755,20 @@ describe("createRadialLabelBoundsMeasurer", () => {
     expect(readsForCreate).toBeGreaterThan(0);
     [0.2, 0.5, 1, 3].forEach((scale) => measure(scale));
     expect(query.mock.calls.length).toBe(readsForCreate);
+  });
+});
+
+describe("collapsed root label", () => {
+  it("sits two thirds of the way from the Pop circle out to the Core circle", () => {
+    expect(collapsedRootLabelRadius(10, 40)).toBeCloseTo(30);
+  });
+
+  it("builds a middle-anchored candidate whose box is centered on the origin", () => {
+    const { x, y, anchor, box } = centeredRootLabelCandidate("World", 12);
+    expect(anchor).toBe("middle");
+    expect(x).toBeCloseTo(0);
+    expect(box.x0).toBeCloseTo(-box.x1);
+    expect(box.y0).toBeCloseTo(-box.y1);
+    expect(y).toBeCloseTo(0);
   });
 });

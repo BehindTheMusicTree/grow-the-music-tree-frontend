@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isZoomableNode, resolvePopCoreFrame } from "../pop-core-frame";
+import { isStrictRootDescendant, isZoomableNode, resolvePopCoreFrame, withoutRootDescendants } from "../pop-core-frame";
 import type { GenreTreeNode } from "../types";
 
 const NODES: GenreTreeNode[] = [
@@ -109,5 +109,32 @@ describe("isZoomableNode", () => {
 
   it("rejects an unknown id", () => {
     expect(isZoomableNode(NODES, "nope")).toBe(false);
+  });
+});
+
+describe("collapsible root frame helpers", () => {
+  const ROOTS_BY_ID = new Map<string, string | null>([
+    ["root-w", null],
+    ["w-a", "root-w"],
+    ["w-a-child", "root-w"],
+    ["w-b", "root-w"],
+    ["root-b", null],
+  ]);
+  const NODES: GenreTreeNode[] = [
+    { id: "root-w", parentId: null, name: "World", itemCount: 4 },
+    { id: "w-a", parentId: "root-w", name: "Celtic", itemCount: 2 },
+    { id: "w-a-child", parentId: "w-a", name: "Irish", itemCount: 1 },
+    { id: "w-b", parentId: "root-w", name: "Andean", itemCount: 1 },
+    { id: "root-b", parentId: null, name: "Electronic", itemCount: 3 },
+  ];
+
+  it("counts only strict descendants of the root as in its subtree", () => {
+    expect(isStrictRootDescendant(ROOTS_BY_ID, "root-w", "root-w")).toBe(false);
+    expect(isStrictRootDescendant(ROOTS_BY_ID, "root-w", "w-a-child")).toBe(true);
+    expect(isStrictRootDescendant(ROOTS_BY_ID, "root-w", "root-b")).toBe(false);
+  });
+
+  it("removes the root's descendants and keeps the root and the other roots", () => {
+    expect(withoutRootDescendants(NODES, "root-w").map((node) => node.id)).toEqual(["root-w", "root-b"]);
   });
 });

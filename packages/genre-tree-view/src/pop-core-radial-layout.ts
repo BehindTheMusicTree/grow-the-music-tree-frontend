@@ -526,6 +526,27 @@ export interface RootLabelDatum {
   fill?: string;
   /** Greys the label out like its muted chip. */
   muted?: boolean;
+  /** A label with no chip (the collapsible root expanded): its text is centered on `x`/`y`, which sit
+   * in the sector's bisector, and it has no dot obstacle. */
+  centered?: boolean;
+}
+
+/** Radius of an expanded collapsible root's centered label: two thirds of the way from the Pop circle out to the Core circle. */
+export function collapsedRootLabelRadius(rPop: number, rCore: number): number {
+  return rPop + (2 / 3) * (rCore - rPop);
+}
+
+/** A label candidate whose box is centered on the origin: the "above" spot of a zero-radius dot, shifted so its box straddles (0, 0). */
+export function centeredRootLabelCandidate(text: string, fontSize: number): DotLabelCandidate {
+  const above = dotLabelCandidates(text, 0, fontSize, { gap: 0, preferRight: true }).find((candidate) => candidate.anchor === "middle")!;
+  const dx = -(above.box.x0 + above.box.x1) / 2;
+  const dy = -(above.box.y0 + above.box.y1) / 2;
+  return {
+    x: above.x + dx,
+    y: above.y + dy,
+    anchor: "middle",
+    box: { x0: above.box.x0 + dx, y0: above.box.y0 + dy, x1: above.box.x1 + dx, y1: above.box.y1 + dy },
+  };
 }
 
 export function renderRootLabels<E extends SVGElement>(
@@ -540,13 +561,17 @@ export function renderRootLabels<E extends SVGElement>(
     .data(roots)
     .join("g")
     .attr("class", (d) => "gtv-root-label" + (d.muted ? " gtv-root-label--muted" : ""))
+    .attr("id", (d) => "gtv-root-label-" + d.id)
+    .attr("data-gtv-root-id", (d) => (d.centered ? d.id : null))
     .attr("transform", (d) => `translate(${d.x}, ${d.y})`)
     .style("--gtv-node-fill", (d) => d.fill ?? TEXT_COLOR)
     .style("--gtv-node-hover-halo", (d) => svgLabelHalo(d.fill ?? TEXT_COLOR).stroke)
     .each(function (d) {
       recordRadialLabel(this, { text: d.name });
       const fontSize = calculateNodeFontSize(d.itemCount, itemCountRange);
-      const { box } = dotLabelCandidates(d.name, d.radius, fontSize, { gap: NODE_DOT_LABEL_GAP, preferRight: d.x >= 0 })[0];
+      const { box } = d.centered
+        ? centeredRootLabelCandidate(d.name, fontSize)
+        : dotLabelCandidates(d.name, d.radius, fontSize, { gap: NODE_DOT_LABEL_GAP, preferRight: d.x >= 0 })[0];
       d3.select(this).append("rect")
         .attr("class", "gtv-radial-fit-bounds")
         .attr("x", Math.min(-d.radius, box.x0))
@@ -984,17 +1009,20 @@ function layoutRadialLabels(
         calculateLabelFontSizeAtZoom(d.itemCount, itemCountRange, zoomScale),
         zoomScale,
       );
-      return [d.id, { fontSize, candidates: dotLabelCandidates(d.name, d.radius, fontSize, { gap: NODE_DOT_LABEL_GAP, preferRight: d.x >= 0 }) }];
+      const candidates = d.centered
+        ? [centeredRootLabelCandidate(d.name, fontSize)]
+        : dotLabelCandidates(d.name, d.radius, fontSize, { gap: NODE_DOT_LABEL_GAP, preferRight: d.x >= 0 });
+      return [d.id, { fontSize, candidates }];
     }),
   );
   const items = [
     ...inputs.roots.map(({ datum: d }) => ({
       id: `root:${d.id}`,
       labels: rootGeometryById.get(d.id)!.candidates.map((candidate) => offset(candidate.box, d.x, d.y)),
-      dot: { x0: d.x - d.radius, x1: d.x + d.radius, y0: d.y - d.radius, y1: d.y + d.radius },
+      dot: d.centered ? undefined : { x0: d.x - d.radius, x1: d.x + d.radius, y0: d.y - d.radius, y1: d.y + d.radius },
       // Ring roots outrank every dot label (ranks are <= 1), bigger roots first.
-      priority: d.alwaysShown ? Infinity : 1 + calculateLabelRank(d.itemCount, itemCountRange, 1),
-      forced: d.alwaysShown,
+      priority: d.alwaysShown || d.centered ? Infinity : 1 + calculateLabelRank(d.itemCount, itemCountRange, 1),
+      forced: d.alwaysShown || d.centered,
     })),
     ...inputs.nodes.map(({ datum: d, rank }) => {
       const { candidates, dot } = geometryById.get(d.data.id)!;

@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
 
+/** Second argument of `onSelectedNodeChange`: why the selection was cleared, when the wheel itself cleared it. */
+export interface SelectedNodeChangeDetails {
+  reason: "collapse";
+}
+
 export interface GenreTreeNode {
   /** Unique id of this occurrence in the tree; selection and callbacks identify occurrences by it. */
   id: string;
@@ -205,7 +210,7 @@ export interface GenreTreeProps {
    * cleared inside the tree (the host owns the panel's close button, so closing it does not fire this) — so a consumer driving `selectedNodeId` stays in sync. Not fired when
    * re-selecting the selected node, when following the consumer's own `selectedNodeId`, nor when the
    * consumer clears `selectedNodeId` to `null`/`undefined`. The detail panel itself is the host's. */
-  onSelectedNodeChange?: (node: GenreTreeNode | null) => void;
+  onSelectedNodeChange?: (node: GenreTreeNode | null, details?: SelectedNodeChangeDetails) => void;
   /** Area the host's detail panel covers over the viewport, so a selected node is centered in what
    * stays visible. Supply the panel's stable (last-open) inset: the panel mounts after the click,
    * so a measurement taken then would arrive too late for the first centering. */

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { GenreTreeNode } from "./types";
+import { GenreTreeNode, SelectedNodeChangeDetails } from "./types";
 
 export interface NodeInfoPanelState {
   node: GenreTreeNode;
@@ -12,7 +12,7 @@ export interface UseNodeInfoPanelOptions {
    * consumer initiated it. */
   selectedNodeId?: string | null;
   /** See GenreTreeProps.onSelectedNodeChange. */
-  onSelectedNodeChange?: (node: GenreTreeNode | null) => void;
+  onSelectedNodeChange?: (node: GenreTreeNode | null, details?: SelectedNodeChangeDetails) => void;
 }
 
 export interface UseNodeInfoPanelResult {
@@ -26,7 +26,7 @@ export interface UseNodeInfoPanelResult {
     viewport: Element | null | undefined,
     options?: { notify?: boolean },
   ) => void;
-  closeNodeInfo: () => void;
+  closeNodeInfo: (details?: SelectedNodeChangeDetails) => void;
 }
 
 /** Owns the "which node's info panel is open, and on which side" state for one renderer instance
@@ -72,15 +72,23 @@ export function useNodeInfoPanel({
     [selectedNodeId],
   );
 
-  const closeNodeInfo = useCallback(() => {
-    if (selectedNodeId !== undefined) {
-      if (selectedNodeId !== null) onSelectedNodeChangeRef.current?.(null);
-      return;
-    }
-    setPanel(null);
-    shownNodeIdRef.current = null;
-    onSelectedNodeChangeRef.current?.(null);
-  }, [selectedNodeId]);
+  const closeNodeInfo = useCallback(
+    (details?: SelectedNodeChangeDetails) => {
+      // Without details the call keeps its one-argument shape for existing consumers.
+      const notifyCleared = () => {
+        if (details) onSelectedNodeChangeRef.current?.(null, details);
+        else onSelectedNodeChangeRef.current?.(null);
+      };
+      if (selectedNodeId !== undefined) {
+        if (selectedNodeId !== null) notifyCleared();
+        return;
+      }
+      setPanel(null);
+      shownNodeIdRef.current = null;
+      notifyCleared();
+    },
+    [selectedNodeId],
+  );
 
   return {
     panel: selectedNodeId !== undefined && panel?.node.id !== selectedNodeId ? null : panel,

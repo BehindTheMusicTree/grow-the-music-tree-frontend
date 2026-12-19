@@ -83,3 +83,23 @@ export function resolvePopCoreFrame(nodes: GenreTreeNode[], focusNodeId: string 
   const centerNodes = asRoot(popChild);
   return { center: centerNodes[0], centerHasPopDisc: true, centerNodes, ringNodes };
 }
+
+/** Whether `id` lies strictly below the top-level root `rootId` (the root itself doesn't count). */
+export function isStrictRootDescendant(rootIdById: ReadonlyMap<string, string | null>, rootId: string, id: string): boolean {
+  return id !== rootId && rootIdById.get(id) === rootId;
+}
+
+/** `nodes` without the strict descendants of the top-level root `rootId`; the root stays. */
+export function withoutRootDescendants(nodes: readonly GenreTreeNode[], rootId: string): GenreTreeNode[] {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const topRootId = (node: GenreTreeNode) => {
+    let current = node;
+    const seen = new Set<string>();
+    while (current.parentId !== null && byId.has(current.parentId) && !seen.has(current.id)) {
+      seen.add(current.id);
+      current = byId.get(current.parentId)!;
+    }
+    return current.id;
+  };
+  return nodes.filter((node) => node.id === rootId || topRootId(node) !== rootId);
+}
