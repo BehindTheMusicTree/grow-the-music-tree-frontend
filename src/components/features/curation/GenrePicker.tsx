@@ -61,6 +61,8 @@ export default function GenrePicker({
     schema: CurationItemSearchSchema,
     context: "GenrePicker",
     enabled: enabled && catalog,
+    // Keyed on typed text, like useRemoteSearch: a failed catalog search settles at once.
+    retry: false,
   });
   const isFetching = genres.pending || items.isFetching;
   const options: Option[] = catalog

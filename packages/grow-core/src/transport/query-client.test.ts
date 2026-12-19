@@ -94,7 +94,10 @@ describe("createQueryClient failure reporting", () => {
 
 describe("createQueryClient read retry", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    setBackendFailureReporter(undefined);
+  });
 
   const observe = (client: QueryClient, queryFn: () => Promise<unknown>) => {
     const observer = new QueryObserver(client, { queryKey: ["read"], queryFn });
@@ -126,6 +129,20 @@ describe("createQueryClient read retry", () => {
     await vi.runAllTimersAsync();
 
     expect(queryFn).toHaveBeenCalledTimes(1);
+    expect(observer.getCurrentResult().status).toBe("error");
+    unsubscribe();
+  });
+
+  it("reports a read once, after its last attempt fails", async () => {
+    const report = vi.fn();
+    setBackendFailureReporter(report);
+    const queryFn = vi.fn().mockRejectedValue(backendError500());
+    const { observer, unsubscribe } = observe(createQueryClient(), queryFn);
+
+    await vi.runAllTimersAsync();
+
+    expect(queryFn).toHaveBeenCalledTimes(4);
+    expect(report).toHaveBeenCalledTimes(1);
     expect(observer.getCurrentResult().status).toBe("error");
     unsubscribe();
   });

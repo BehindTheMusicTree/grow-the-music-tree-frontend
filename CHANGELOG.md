@@ -118,7 +118,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Sentry: unexpected backend failures (5xx, and `BAC5000` without a response) from queries and mutations are now reported, with their route model and status only; handled errors are not reported.
-- Reads (genre tree, lists, selection trees and counts) retry a transient failure up to three times before showing an error; a 404, an expired session or an invalid input is not retried. Searches keep their single attempt (#814).
+- Reads retry a transient failure before showing an error; a 404, an expired session, an invalid input or a response that breaks its schema is not retried. Playback and search requests keep their own retry policy (#814).
 - Region map: selected zones no longer get a dark blurred halo around their outline.
 - Selected countries and subdivisions stand out in emerald on the region map, even when they have no songs.
 - Region map: on mobile, an expanded detail sheet now covers the search bar instead of passing under it.

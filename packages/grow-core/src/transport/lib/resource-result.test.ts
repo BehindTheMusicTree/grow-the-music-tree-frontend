@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { z } from "zod";
 import { AuthRequired, BackendError, BadRequestError, NetworkError, ServiceError } from "../app-errors/app-error";
 import { ErrorCode } from "../app-errors/app-error-codes";
 import { readRetry, toResourceResult } from "./resource-result";
@@ -47,6 +48,10 @@ describe("readRetry", () => {
 
   it("never retries a 404", () => {
     expect(readRetry(0, notFound)).toBe(false);
+  });
+
+  it("never retries a schema mismatch", () => {
+    expect(readRetry(0, new z.ZodError([]))).toBe(false);
   });
 
   it("retries other failures up to three times", () => {
