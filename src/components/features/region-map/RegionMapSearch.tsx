@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useFetchGenreDetail, useArtist, useSong, useSearchQueryState, GenreUuidSchema, type GenreUuid } from "@behindthemusictree/grow-core/genre-tree";
 import { SearchBox, useArtistSearchGroup, useGenreRemoteSearchGroup, useSongSearchGroup } from "@behindthemusictree/grow-ui/genre-tree";
 import { useSheetViewport } from "@behindthemusictree/ui";
+import { PHONE_LANDSCAPE_QUERY, useMediaQuery } from "@hooks/useMediaQuery";
 import { useRegionGenreIndex } from "@components/features/search/useRegionGenreIndex";
 import { usePlaceSearchGroup, useRegionGenreSearchGroup } from "@components/features/search/useRegionSearchGroups";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -50,8 +51,9 @@ export default function RegionMapSearch({ index, regions, onPick, onPickArtist, 
   else if (artistOpen) selectedName = artist.status === "success" ? artist.artist.name : null;
   else selectedName = regionOverview.panelName;
   const panelOpen = selectedRegion !== undefined || selectedGenreUuid !== null || songOpen || artistOpen;
-  // Below md the panel header carries the title and Close, so the search field stays empty.
-  const titleInSearch = !useSheetViewport();
+  // Below md, or in phone landscape, the panel header carries the title and Close, so the search field stays empty.
+  const phoneLandscape = useMediaQuery(PHONE_LANDSCAPE_QUERY);
+  const titleInSearch = !useSheetViewport() && !phoneLandscape;
   const shownName = titleInSearch ? selectedName : null;
   const { query, setQuery, isTyping, clear } = useSearchQueryState({ selectedName: shownName, onClear: onClosePanel });
   const text = isTyping ? query : "";
@@ -74,19 +76,20 @@ export default function RegionMapSearch({ index, regions, onPick, onPickArtist, 
   const groups = [places, regionGenres, otherGenres, artists, songs].filter((group) => group !== undefined);
 
   return (
-    <SearchBox
-      className={className}
-      trailingAction={<SearchAccountAction />}
-      trailingActionBreakpoint="md"
-      label="Search the map"
-      placeholder="Search places, genres, artists, songs"
-      value={query}
-      onValueChange={setQuery}
-      onClear={panelOpen && titleInSearch ? clear : undefined}
-      clearLabel="Close panel"
-      groups={groups}
-      onPicked={() => setQuery(shownName ?? "")}
-      onFocus={() => setFocused(true)}
-    />
+    <div data-panel-search className={className}>
+      <SearchBox
+        trailingAction={<SearchAccountAction />}
+        trailingActionBreakpoint="md"
+        label="Search the map"
+        placeholder="Search places, genres, artists, songs"
+        value={query}
+        onValueChange={setQuery}
+        onClear={panelOpen && titleInSearch ? clear : undefined}
+        clearLabel="Close panel"
+        groups={groups}
+        onPicked={() => setQuery(shownName ?? "")}
+        onFocus={() => setFocused(true)}
+      />
+    </div>
   );
 }

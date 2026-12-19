@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Plus } from "lucide-react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { DetailPanelSearchLayout, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { usePhoneLandscape } from "./usePhoneLandscape";
 
 import {
   GenreTreeWheelSkeleton,
@@ -636,8 +637,9 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     );
   };
 
-  // Below md, DetailPanel's header carries the title and Close, so the search field stays empty.
-  const titleInSearch = !useSheetViewport();
+  // Below md, or in phone landscape, DetailPanel's header carries the title and Close, so the search field stays empty.
+  const phoneLandscape = usePhoneLandscape();
+  const titleInSearch = !useSheetViewport() && !phoneLandscape;
   const actions = (
     <>
       {!isLoading && !isError && (
