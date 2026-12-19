@@ -642,7 +642,16 @@ export function renderPopSubtree(
   const sectorFill = isCoreSector
     ? rootColor
     : tintSurface(rootColor, POP_SECTOR_TINT_RATIO);
-  const nodeFill = (d: D3Node) => nodeFillOf?.(d.data) ?? sectorFill;
+  // A node's fill is read by its style, halo and dot; resolving it once avoids repeating the genre lookup.
+  const fillByNode = new Map<D3Node, string>();
+  const nodeFill = (d: D3Node) => {
+    let fill = fillByNode.get(d);
+    if (fill === undefined) {
+      fill = nodeFillOf?.(d.data) ?? sectorFill;
+      fillByNode.set(d, fill);
+    }
+    return fill;
+  };
   // The center's white rootColor would tint its links and dot borders to white, invisible on the
   // white wheel.
   const linkColor = isMainstreamSector

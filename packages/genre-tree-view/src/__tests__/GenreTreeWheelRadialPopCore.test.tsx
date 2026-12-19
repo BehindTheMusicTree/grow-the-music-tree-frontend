@@ -1522,4 +1522,19 @@ describe("GenreTreeWheelRadialPopCore", () => {
       expect(container.querySelector(".gtv-info-panel")).toBeNull();
     });
   });
+
+  it("keeps a rendered node element and calls the latest onNodeClick when a parent rerenders with the same nodes", () => {
+    const firstClick = vi.fn();
+    const latestClick = vi.fn();
+    const { container, rerender } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} onNodeClick={firstClick} />);
+    const popGroup = popSectorForRoot(container, "root-a")?.querySelector("#group-a-pop") as SVGGElement;
+
+    rerender(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} onNodeClick={latestClick} />);
+
+    expect(popSectorForRoot(container, "root-a")?.querySelector("#group-a-pop")).toBe(popGroup);
+    fireEvent.click(popGroup);
+    expect(firstClick).not.toHaveBeenCalled();
+    expect(latestClick).toHaveBeenCalledTimes(1);
+    expect(latestClick.mock.calls[0][0]).toEqual(expect.objectContaining({ id: "a-pop" }));
+  });
 });
