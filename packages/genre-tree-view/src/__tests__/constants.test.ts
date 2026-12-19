@@ -46,6 +46,10 @@ import {
 } from "../constants";
 import { buildTreeIndex } from "../tree-index";
 
+// Size of a node whose range can't rank it: the middle of [MIN, MAX], rounded like calculateNodeDimensions.
+const MID_NODE_WIDTH = Math.round(MIN_NODE_WIDTH + 0.5 * (MAX_NODE_WIDTH - MIN_NODE_WIDTH));
+const MID_NODE_HEIGHT = Math.round(MIN_NODE_HEIGHT + 0.5 * (MAX_NODE_HEIGHT - MIN_NODE_HEIGHT));
+
 describe("getGenreTreeColorByTmtId", () => {
   it("returns the fixed color mapped to a root's tmtId", () => {
     expect(getGenreTreeColorByTmtId("tmtg_gma585mc9s")).toBe("#8A2BE2");
@@ -104,7 +108,7 @@ describe("calculateLinkWidth", () => {
     const range = { min: 10, max: 10000 };
     expect(calculateLinkWidth(10, range)).toBeCloseTo(MIN_NODE_HEIGHT * LINK_TO_NODE_HEIGHT_RATIO, 5);
     expect(calculateLinkWidth(10000, range)).toBeCloseTo(MAX_NODE_HEIGHT * LINK_TO_NODE_HEIGHT_RATIO, 5);
-    expect(calculateLinkWidth(5, { min: 5, max: 5 })).toBeCloseTo(MIN_NODE_HEIGHT * LINK_TO_NODE_HEIGHT_RATIO, 5);
+    expect(calculateLinkWidth(5, { min: 5, max: 5 })).toBeCloseTo(MID_NODE_HEIGHT * LINK_TO_NODE_HEIGHT_RATIO, 5);
   });
 });
 
@@ -149,11 +153,17 @@ describe("calculateNodeDimensions", () => {
     expect(large.HEIGHT).toBeGreaterThan(small.HEIGHT);
   });
 
-  it("falls back to the minimum size when every node in range shares the same itemCount", () => {
+  it("renders every node at the middle size when every node in range shares the same itemCount", () => {
     const range = { min: 7, max: 7 };
     const dims = calculateNodeDimensions(7, range);
-    expect(dims.WIDTH).toBe(MIN_NODE_WIDTH);
-    expect(dims.HEIGHT).toBe(MIN_NODE_HEIGHT);
+    expect(dims.WIDTH).toBe(MID_NODE_WIDTH);
+    expect(dims.HEIGHT).toBe(MID_NODE_HEIGHT);
+  });
+
+  it("renders an all-zero range at the middle size instead of the minimum", () => {
+    const dims = calculateNodeDimensions(0, { min: 0, max: 0 });
+    expect(dims.WIDTH).toBe(MID_NODE_WIDTH);
+    expect(dims.HEIGHT).toBe(MID_NODE_HEIGHT);
   });
 
   it("scales logarithmically — equal ratios above the minimum grow size by roughly equal amounts", () => {
@@ -181,7 +191,18 @@ describe("calculateNodeDotRadius", () => {
 
   it("floors near-empty genres at the minimum radius", () => {
     expect(calculateNodeDotRadius(0, range)).toBe(NODE_DOT_MIN_RADIUS);
-    expect(calculateNodeDotRadius(0, { min: 0, max: 0 })).toBe(NODE_DOT_MIN_RADIUS);
+  });
+
+  it("renders an all-zero range at the middle radius instead of the minimum", () => {
+    const midRadius = Math.sqrt((NODE_DOT_MIN_RADIUS ** 2 + NODE_DOT_MAX_RADIUS ** 2) / 2);
+    expect(calculateNodeDotRadius(0, { min: 0, max: 0 })).toBeCloseTo(midRadius, 6);
+  });
+
+  it("renders a zero itemCountScaleMax range at the middle radius capped by maxDotRadius", () => {
+    const nodes = [{ itemCount: 0 }, { itemCount: 0 }];
+    const scaled = getItemCountRange(nodes, { itemCountScaleMax: 0 });
+    const midRadius = Math.sqrt((NODE_DOT_MIN_RADIUS ** 2 + scaled.maxDotRadius! ** 2) / 2);
+    expect(calculateNodeDotRadius(0, scaled)).toBeCloseTo(midRadius, 6);
   });
 });
 

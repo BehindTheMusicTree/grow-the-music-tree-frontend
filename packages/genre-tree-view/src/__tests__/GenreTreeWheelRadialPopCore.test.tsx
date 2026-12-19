@@ -19,7 +19,7 @@ import {
   POP_WEDGE_SPAN_DEGREES,
 } from "../pop-core-radial-layout";
 import { buildTreeHierarchyStructure } from "../NodeHelper";
-import { MUTED_SECTOR_FILL, NODE_DOT_MAX_RADIUS, NODE_LAYOUT_SLOT_RADIUS, LOW_DENSITY_DOT_MAX_RADIUS, POP_TREE_DEPTH_RADIAL_SPACING } from "../constants";
+import { MUTED_SECTOR_FILL, NODE_DOT_MAX_RADIUS, NODE_DOT_MIN_RADIUS, NODE_LAYOUT_SLOT_RADIUS, LOW_DENSITY_DOT_MAX_RADIUS, POP_TREE_DEPTH_RADIAL_SPACING } from "../constants";
 import type { GenreTreeNode } from "../types";
 import { stubBackdropLayout } from "./backdrop-test-utils";
 import { linkPathEndpoints } from "./link-path-test-utils";
@@ -1279,6 +1279,16 @@ describe("GenreTreeWheelRadialPopCore", () => {
       );
       expect(chipFor(container, "World").style.width).toBe(chipFor(container, "Rock").style.width);
       expect(chipFor(container, "Blues").style.width).not.toBe(chipFor(container, "Rock").style.width);
+    });
+
+    it("draws ring chips at the middle size when every itemCount is 0", () => {
+      const nodes = NODES_WITH_POP.map((node) => ({ ...node, itemCount: 0 }));
+      const { container } = render(
+        <GenreTreeWheelRadialPopCore nodes={nodes} focusNodeId="root-a" onFocusChange={vi.fn()} />,
+      );
+      // 10 nodes put the density cap at LOW_DENSITY_DOT_MAX_RADIUS; the middle of [NODE_DOT_MIN_RADIUS, cap] in area.
+      const midRadius = Math.sqrt((NODE_DOT_MIN_RADIUS ** 2 + LOW_DENSITY_DOT_MAX_RADIUS ** 2) / 2);
+      expect(parseFloat(chipFor(container, "Punk").style.width)).toBeCloseTo(2 * midRadius, 3);
     });
 
     it("resets an unzoomable focus via onFocusChange(null, \"rejected\") instead of throwing", () => {

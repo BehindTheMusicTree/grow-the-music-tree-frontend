@@ -364,12 +364,18 @@ export function getItemCountRange(
 
 /** Log-scaled position of itemCount within `range`, normalized to [0, 1] — the node with the
  * lowest itemCount in range always sits at 0 and the highest always at 1, regardless of the
- * actual counts involved. A degenerate range (every node sharing one count) falls back to 0.
+ * actual counts involved. A degenerate range (every node sharing one count, zero included) sits at
+ * UNIFORM_RANGE_POSITION: the range can't rank nodes, so they share the middle of the scale rather
+ * than all reading as the smallest.
  * Real track counts commonly span tens to tens of thousands: a linear scale would flatten
  * nearly every node down near the minimum and let only the very largest stand out, so position
  * is computed on a log scale instead — equal *ratios* of item count grow a node by roughly
  * equal amounts, not equal absolute differences. log1p (not log) so an itemCount of 0 is finite. */
+const UNIFORM_RANGE_POSITION = 0.5;
+
 export function logarithmicPosition(itemCount: number, range: ItemCountRange): number {
+  // Same condition as logScalePosition's degenerate case (log1p is monotonic), which it reports as 0.
+  if (Math.max(range.max, 0) <= Math.max(range.min, 0)) return UNIFORM_RANGE_POSITION;
   return logScalePosition(itemCount, range);
 }
 
