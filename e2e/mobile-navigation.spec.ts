@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { installApi } from "./support/api";
 import { ids, names } from "./support/fixtures";
 import { dragSheet } from "./support/touch";
+import { installMapTiles } from "./support/map-tiles";
 
 let unstubbed: string[] = [];
 
@@ -206,15 +207,32 @@ for (const [width, height] of [[844, 390], [932, 430]]) {
   });
 }
 
-test("a full map sheet restores search and hides its grabber at desktop width", async ({ page }) => {
+test("a full map sheet restores search and zoom controls at desktop width", async ({ page }) => {
+  await installMapTiles(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/map?genre=${ids.punk}`);
   const grabber = page.getByRole("button", { name: "Resize panel", exact: true });
-  await grabber.click();
+  const controls = page.getByRole("group", { name: "Zoom controls" });
+  await expect(controls).toBeVisible();
+  const panel = page.locator("[data-detail-panel]");
+  const expectControlsAboveSheet = async () => {
+    await expect.poll(async () => {
+      const controlsBox = (await controls.boundingBox())!;
+      const panelBox = (await panel.boundingBox())!;
+      return panelBox.y - controlsBox.y - controlsBox.height;
+    }).toBeGreaterThan(0);
+  };
+  await expectControlsAboveSheet();
+  await grabber.press("End");
+  await expect(panel).toHaveAttribute("data-sheet-position", "title");
+  await expectControlsAboveSheet();
+  await grabber.press("Home");
   await expect(page.getByRole("combobox")).toBeHidden();
+  await expect(controls).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator("[data-detail-panel]")).toHaveAttribute("data-collapsed", "false");
+  await expect(panel).toHaveAttribute("data-collapsed", "false");
   await expect(grabber).toBeHidden();
+  await expect(controls).toBeVisible();
   const search = page.getByRole("combobox");
   await expect(search).toHaveValue(names.punk);
   await search.click();
