@@ -105,6 +105,27 @@ describe("usePlaybackQuery", () => {
     await waitFor(() => expect(result.current.data).toEqual({ ok: false }));
   });
 
+  it("never keeps data across a null playback key, even when the old query key ends in null", async () => {
+    playbackState.key = null;
+    playbackState.fetchBound
+      .mockResolvedValueOnce({ ok: true })
+      .mockReturnValueOnce(new Promise(() => {}));
+    const { result, rerender } = renderHook(
+      ({ id }: { id: string | null }) => usePlaybackQuery({
+        getBackendBaseUrl: () => "https://api.example.com",
+        queryKey: ["thing", id],
+        queryFn: (fetchBound) => fetchBound(`thing/${id}`),
+        schema: z.object({ ok: z.boolean() }),
+        placeholderData: keepPreviousData,
+      }),
+      { wrapper, initialProps: { id: null as string | null } },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    rerender({ id: "b" });
+    expect(result.current.isPlaceholderData).toBe(false);
+    expect(result.current.data).toBeUndefined();
+  });
+
   it("retries once, with no delay, after a stale-context abort", async () => {
     playbackState.fetchBound.mockRejectedValueOnce(abort()).mockResolvedValueOnce({ ok: true });
     const { result } = renderHook(() => useIt(), { wrapper });
