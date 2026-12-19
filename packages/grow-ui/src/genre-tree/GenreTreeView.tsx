@@ -130,6 +130,10 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   worldSubtree?: {
     rootWikidataId: string;
     onToggle?: (expanded: boolean, affected: { selection: boolean; focus: boolean }) => void;
+    /** Initial state at mount only; the host restores its remembered choice through this. */
+    defaultExpanded?: boolean;
+    /** Called on every change of the effective state, including openings by a World target. */
+    onExpandedChange?: (expanded: boolean) => void;
   };
   /** Optional mobile action inside the search pill; e.g. the host's account menu. */
   searchTrailingAction?: ReactNode;
@@ -308,6 +312,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     worldSubtreeRootWikidataId: worldSubtree?.rootWikidataId,
     focusGenreUuid: focus.focusGenreUuid,
     onWorldSubtreeToggle: worldSubtree?.onToggle,
+    defaultWorldSubtreeExpanded: worldSubtree?.defaultExpanded,
+    onWorldSubtreeExpandedChange: worldSubtree?.onExpandedChange,
   });
 
   const isGenreUpdating = useIsMutating({ mutationKey: genreUpdateMutationKey }) > 0;

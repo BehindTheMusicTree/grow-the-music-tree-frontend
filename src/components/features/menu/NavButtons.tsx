@@ -6,6 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Info } from "lucide-react";
 import { useNightMode } from "@contexts/NightModeProvider";
+import { useTreeViewState } from "@contexts/TreeViewStateProvider";
 import logo from "@behindthemusictree/brand/marks/grow-the-music-tree/grow-the-music-tree-mark-circled.png";
 import mapMark from "@behindthemusictree/brand/favicons/the-music-map/icon-192.png";
 import { APP_NAME } from "@lib/constants/app";
@@ -87,8 +88,11 @@ function AboutButtonFallback() {
 function ViewLink({ target, isCurrent, label, children }: { target: "/" | typeof REGION_MAP_HREF; isCurrent: boolean; label: string; children: ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { framing } = useTreeViewState();
   const carriesGenre = pathname === "/" || pathname === REGION_MAP_HREF;
-  const href = carriesGenre ? viewSwitchHref(target, searchParams) : target;
+  // Only the way back from the map restores the tree's camera and zoom; the Tree tab on the tree keeps its URL.
+  const restoresFraming = pathname === REGION_MAP_HREF && target === "/";
+  const href = carriesGenre ? viewSwitchHref(target, searchParams, restoresFraming ? framing : undefined) : target;
 
   return (
     <Link href={href} prefetch={false} className={navItemClassName} aria-label={label} aria-current={isCurrent ? "page" : undefined} data-active={isCurrent && !searchParams.has(ABOUT_PARAM)}>

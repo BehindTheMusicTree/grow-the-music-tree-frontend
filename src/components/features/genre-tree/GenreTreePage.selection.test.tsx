@@ -2,7 +2,16 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vite
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Providers from "@app/providers";
 import regionMapFixture from "@schemas/api/region-map.current.fixture.json";
-import GenreTreePage from "./GenreTreePage";
+import GenreTreePageContent from "./GenreTreePage";
+import { TreeViewStateProvider } from "@contexts/TreeViewStateProvider";
+
+function GenreTreePage() {
+  return (
+    <TreeViewStateProvider>
+      <GenreTreePageContent />
+    </TreeViewStateProvider>
+  );
+}
 
 const flushNavigation = () => act(async () => {});
 

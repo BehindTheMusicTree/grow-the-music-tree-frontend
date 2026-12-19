@@ -182,6 +182,34 @@ describe("useGenreTreeViewState world subtree", () => {
     expect(result.current.nodes.map((n) => n.uuid)).toEqual([POP, ROCK, WORLD, ANDES, CHILD]);
   });
 
+  it("starts with the remembered World state at mount, without notifying the host", () => {
+    const onWorldSubtreeToggle = vi.fn();
+    const { result } = renderHook(() =>
+      useGenreTreeViewState({ ...worldOptions, defaultWorldSubtreeExpanded: true, onWorldSubtreeToggle }),
+    );
+
+    expect(result.current.worldSubtreeExpanded).toBe(true);
+    expect(result.current.displayNodes.map((n) => n.uuid)).toContain(ANDES);
+    expect(onWorldSubtreeToggle).not.toHaveBeenCalled();
+
+    act(() => result.current.toggleWorldSubtree());
+    expect(result.current.displayNodes.map((n) => n.uuid)).not.toContain(ANDES);
+  });
+
+  it("reports the effective World state, including an opening by a World descendant target", () => {
+    const onWorldSubtreeExpandedChange = vi.fn();
+    const { result, rerender } = renderHook(
+      (props: { focus: string | null }) =>
+        useGenreTreeViewState({ ...worldOptions, focusGenreUuid: props.focus, onWorldSubtreeExpandedChange }),
+      { initialProps: { focus: null as string | null } },
+    );
+    expect(onWorldSubtreeExpandedChange).toHaveBeenLastCalledWith(false);
+
+    rerender({ focus: ANDES });
+    expect(result.current.worldSubtreeExpanded).toBe(true);
+    expect(onWorldSubtreeExpandedChange).toHaveBeenLastCalledWith(true);
+  });
+
   it("restores the full tree and notifies the host on each manual toggle", () => {
     const onWorldSubtreeToggle = vi.fn();
     const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, onWorldSubtreeToggle }));

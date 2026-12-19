@@ -45,6 +45,7 @@ import {
   useGenreTreeUrlState,
 } from "@hooks/useGenreTreeUrlState";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
+import { useTreeViewState } from "@contexts/TreeViewStateProvider";
 import AboutContent from "@components/features/about/AboutContent";
 import GenreHistory from "@components/features/genre-tree/GenreHistory";
 import { renderArtistLink } from "@components/features/artist/renderArtistLink";
@@ -286,9 +287,16 @@ function GenreTreePageContent() {
     focusGenreUuid,
     setFocus,
     defaultViewport,
+    currentView,
     onViewportChange,
     onWorldSubtreeToggle,
   } = useGenreTreeUrlState();
+  const { worldSubtreeExpanded, setWorldSubtreeExpanded, rememberFraming } = useTreeViewState();
+
+  // Only the Tree URL writes this memory: Map reads it on the link back, so a cleared param must clear it here too.
+  useEffect(() => {
+    rememberFraming({ view: currentView, zoom: focusGenreUuid });
+  }, [currentView, focusGenreUuid, rememberFraming]);
 
   // Shares the react-query cache with GenreTreeView's internal fetches (same queryKeys), so this
   // doesn't trigger extra network requests. Also checks the tree can be shown in pop-core.
@@ -408,7 +416,12 @@ function GenreTreePageContent() {
       focus={{ focusGenreUuid, onFocusGenreChange: setFocus }}
       defaultViewport={defaultViewport}
       onViewportChange={onViewportChange}
-      worldSubtree={{ rootWikidataId: WORLD_ROOT_WIKIDATA_ID, onToggle: onWorldSubtreeToggle }}
+      worldSubtree={{
+        rootWikidataId: WORLD_ROOT_WIKIDATA_ID,
+        onToggle: onWorldSubtreeToggle,
+        defaultExpanded: worldSubtreeExpanded,
+        onExpandedChange: setWorldSubtreeExpanded,
+      }}
       renderGenreDetailExtras={isAdmin ? (overview) => <GenreHistory genreUuid={overview.uuid} /> : undefined}
       renderArtistLink={renderArtistLink}
       renderSongLink={renderSongLink}
