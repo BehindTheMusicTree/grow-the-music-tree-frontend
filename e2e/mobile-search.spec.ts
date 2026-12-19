@@ -49,6 +49,8 @@ for (const width of [390, 639, 640, 767]) {
       return document.activeElement === el;
     });
     expect(focused).toBe(false);
+    // The sheet animates its height to full after the click: hit-test only once it has settled.
+    await expect.poll(async () => (await page.locator("[data-detail-panel]").boundingBox())!.y).toBeLessThanOrEqual(1);
     expect(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest("[data-detail-panel]")), point)).toBe(true);
     expect(await headerPaddingTop(page)).toBe(peekPadding);
     await expect(close).toBeVisible();

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installApi } from "./support/api";
 import { ids, names } from "./support/fixtures";
+import { dragSheet } from "./support/touch";
+import { installMapTiles } from "./support/map-tiles";
 
 let unstubbed: string[] = [];
 
@@ -159,6 +161,85 @@ for (const width of [667, 844]) {
     await context.close();
   });
 }
+
+for (const [width, height] of [[844, 390], [932, 430]]) {
+  test(`touch landscape at ${width}x${height} drags the half-width sheet through title, full and peek`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+    const page = await context.newPage();
+    const { unstubbed: missing } = await installApi(page);
+    await page.goto(`/map?genre=${ids.punk}`);
+    const panel = page.locator("[data-detail-panel]");
+    const grabber = panel.getByRole("button", { name: "Resize panel", exact: true });
+    const search = page.getByRole("combobox", { includeHidden: true });
+    await expect(panel).toHaveAttribute("data-sheet-position", "peek");
+    const stop = async (position: "title" | "peek" | "full") => {
+      await expect(panel).toHaveAttribute("data-sheet-position", position);
+      expect(new URL(page.url()).searchParams.get("genre")).toBe(ids.punk);
+      const box = (await panel.boundingBox())!;
+      expect(box.x).toBe(0);
+      expect(box.width).toBeCloseTo(width / 2, 0);
+      if (position === "full") {
+        expect(box.y).toBeLessThanOrEqual(1);
+        await expect(search).toBeHidden();
+        expect(await search.evaluate((el) => {
+          (el as HTMLElement).focus();
+          return document.activeElement === el;
+        })).toBe(false);
+      } else {
+        await expect(search).toBeVisible();
+      }
+      await expect(search).toHaveValue("");
+    };
+
+    await dragSheet(page, grabber, 200);
+    await stop("title");
+    await dragSheet(page, grabber, "top");
+    await stop("full");
+    await dragSheet(page, grabber, 200);
+    await stop("peek");
+    await dragSheet(page, grabber, "top");
+    await stop("full");
+    await dragSheet(page, grabber, 300);
+    await stop("title");
+    expect(missing).toEqual([]);
+    await context.close();
+  });
+}
+
+test("a full map sheet restores search and zoom controls at desktop width", async ({ page }) => {
+  await installMapTiles(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/map?genre=${ids.punk}`);
+  const grabber = page.getByRole("button", { name: "Resize panel", exact: true });
+  const controls = page.getByRole("group", { name: "Zoom controls" });
+  await expect(controls).toBeVisible();
+  const panel = page.locator("[data-detail-panel]");
+  const expectControlsAboveSheet = async () => {
+    await expect(controls).toBeInViewport({ ratio: 1 });
+    await expect.poll(async () => {
+      const controlsBox = (await controls.boundingBox())!;
+      const panelBox = (await panel.boundingBox())!;
+      return panelBox.y - controlsBox.y - controlsBox.height;
+    }).toBeGreaterThan(0);
+  };
+  await expectControlsAboveSheet();
+  await grabber.press("End");
+  await expect(panel).toHaveAttribute("data-sheet-position", "title");
+  await expectControlsAboveSheet();
+  await grabber.press("Home");
+  await expect(page.getByRole("combobox")).toBeHidden();
+  await expect(controls).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(panel).toHaveAttribute("data-collapsed", "false");
+  await expect(grabber).toBeHidden();
+  await expect(controls).toBeVisible();
+  await controls.getByRole("button", { name: "Fit to frame" }).click({ trial: true });
+  const search = page.getByRole("combobox");
+  await expect(search).toHaveValue(names.punk);
+  await search.click();
+  await expect(search).toBeFocused();
+});
 
 for (const width of [667, 844]) {
   test(`touch landscape at ${width}px keeps player controls reachable`, async ({ browser }) => {

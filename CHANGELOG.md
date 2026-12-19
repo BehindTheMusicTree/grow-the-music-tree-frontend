@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- On phones, drag a tree or map detail panel between title-only, peek, and full height without clearing the selection. Reopening starts at peek (#798).
 - Sentry: events carry their environment (`staging` on `develop`, `production` on `main`) and the build commit as release, both required while Sentry is active (#737).
 - Home screen: Grow is added with its full-colour mark on black (Apple touch icon and web manifest, `home-*.png` from `/brand` `12.17.0`, #788).
 - Genre tree: World stays anchored at the bottom of the genre wheel (6 h) and clicking its chip no longer rotates the ring; depends on `@behindthemusictree/genre-tree-view` `13.2.0` (genre-tree-view#527)

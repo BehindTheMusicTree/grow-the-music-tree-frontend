@@ -8,7 +8,7 @@ import { EntityDetailPanel, GenreDetailPanel } from "@behindthemusictree/grow-ui
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
 import { usePlaybackContext } from "@behindthemusictree/grow-core/transport";
-import { Breadcrumb, DetailPanel } from "@behindthemusictree/ui";
+import { Breadcrumb, DetailPanel, DetailPanelSearchLayout } from "@behindthemusictree/ui";
 import { regionMapLookup } from "@lib/region-map-index";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
@@ -194,11 +194,32 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   );
   const trail = selected ? ancestry(selected, regions) : [];
 
+  // The mobile sheet's visible top, so map controls sit above it at every detent (title, peek, full).
+  const sheetRootRef = useRef<HTMLDivElement>(null);
+  const panelReady = home.current !== null;
+  useEffect(() => {
+    const root = sheetRootRef.current;
+    const panel = root?.querySelector<HTMLElement>("[data-detail-panel]");
+    if (!root || !panel || collapsed) return;
+    const measure = () => {
+      const inset = Math.max(0, Math.round(root.getBoundingClientRect().bottom - panel.getBoundingClientRect().top));
+      root.style.setProperty("--region-sheet-inset", `${inset}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--region-sheet-inset");
+    };
+  }, [panelReady, state.about, state.genre, state.artist, state.song, selected, collapsed]);
+
   if (home.current === null) return <RegionMapSkeleton />;
 
   return (
     <div className="h-full">
-      <div className="relative h-full max-md:[&:has([data-detail-panel][data-collapsed=false][data-sheet=true]_[aria-label='Resize_panel'][aria-expanded=true])_[data-detail-panel]]:z-30">
+      <DetailPanelSearchLayout ref={sheetRootRef} className="relative h-full max-md:[&_[data-detail-panel][data-sheet-full=true]]:z-30 [[data-sheet-viewport]_&]:[&_[data-detail-panel][data-sheet-full=true]]:z-30">
         <RegionMapCanvas
           tileset={index.tileset}
           regions={regions}
@@ -288,7 +309,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
             onClose={clearSelection}
           />
         ) : null}
-      </div>
+      </DetailPanelSearchLayout>
     </div>
   );
 }
