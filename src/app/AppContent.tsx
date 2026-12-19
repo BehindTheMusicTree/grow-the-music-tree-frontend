@@ -4,6 +4,7 @@ import { Suspense, useEffect, ReactNode } from "react";
 import { usePopup, useConnectivityErrorPopup } from "@behindthemusictree/grow-core/popup";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { cn } from "@lib/utils";
+import { PHONE_LANDSCAPE_QUERY, useMediaQuery } from "@hooks/useMediaQuery";
 import { UserMenu } from "@components/features/menu/UserMenu";
 
 import InternalErrorPopup from "@components/ui/popup/child/InternalErrorPopup";
@@ -19,6 +20,8 @@ import { NightModeProvider } from "@contexts/NightModeProvider";
 export default function AppContent({ children }: { children: ReactNode }) {
   const { playerTrackObject } = usePlayer();
   const { activePopup } = usePopup();
+  // Phone landscape keeps the detail panel as a left-half sheet above `md`: the ui host contract applies there.
+  const phoneLandscape = useMediaQuery(PHONE_LANDSCAPE_QUERY);
 
   useEffect(() => {}, [playerTrackObject]);
 
@@ -42,9 +45,10 @@ export default function AppContent({ children }: { children: ReactNode }) {
       <div className="h-screen [--mobile-nav-h:4rem] md:[--mobile-nav-h:0rem] phone-landscape:![--mobile-nav-h:4rem] phone-landscape:[--detail-panel-obscured-edge:left]">
         <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h)+var(--mobile-player-h,0px))] top-0 flex">
           <div
+            data-sheet-viewport={phoneLandscape ? "" : undefined}
             className={cn(
               "group relative flex min-h-0 w-full flex-grow",
-              "phone-landscape:[&_[data-detail-panel]]:!left-0 phone-landscape:[&_[data-detail-panel]]:!right-auto phone-landscape:[&_[data-detail-panel]]:!w-1/2 phone-landscape:[&_[data-detail-panel]]:!top-auto phone-landscape:[&_[data-detail-panel]]:!bottom-0 phone-landscape:[&_[data-detail-panel]]:!pb-0 phone-landscape:[&_[data-detail-panel]]:!h-1/2 phone-landscape:[&_[data-detail-panel]:has([aria-label='Resize_panel'][aria-expanded=true])]:!h-full phone-landscape:[&_[data-detail-panel][data-expanded=true]]:!h-full phone-landscape:[&_[data-detail-panel]_[aria-label='Resize_panel']]:!flex phone-landscape:[&_[data-detail-panel][data-collapsed=true]]:!translate-x-0 phone-landscape:[&_[data-detail-panel][data-collapsed=true]]:!translate-y-full",
+              "phone-landscape:[--layout-sheet-peek:50%] phone-landscape:[&_[data-detail-panel]]:!left-0 phone-landscape:[&_[data-detail-panel]]:!right-auto phone-landscape:[&_[data-detail-panel]]:!w-1/2 phone-landscape:[&_[data-detail-panel]]:!pb-0",
 
               activePopup && "pointer-events-none blur-sm",
             )}

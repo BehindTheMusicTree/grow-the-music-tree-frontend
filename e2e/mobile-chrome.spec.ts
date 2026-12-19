@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { installApi } from "./support/api";
-import { ids } from "./support/fixtures";
+import { ids, names } from "./support/fixtures";
+import { dragSheet, expectSheetPosition } from "./support/touch";
 
 test.beforeEach(async ({ page }) => {
   await installApi(page);
@@ -107,4 +108,63 @@ for (const hasTouch of [false, true]) {
       }).toBe(true);
     });
   });
+}
+
+for (const path of ["/", "/map"]) {
+  for (const width of [390, 640]) {
+    test.describe(`${path} touch sheet at ${width}px`, () => {
+      test.use({ hasTouch: true });
+
+      test("drags through title, full and peek, and reopens at peek", async ({ page }) => {
+        test.setTimeout(90_000);
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(`${path}?genre=${ids.punk}`);
+        const panel = page.locator("[data-detail-panel]");
+        const grabber = panel.getByRole("button", { name: "Resize panel", exact: true });
+        const stop = async (position: "title" | "peek" | "full") => {
+          await expectSheetPosition(page, position);
+          expect(new URL(page.url()).searchParams.get("genre")).toBe(ids.punk);
+          await expect(panel.getByRole("heading", { name: names.punk, exact: true })).toBeVisible();
+          const body = panel.locator("[data-panel-content]");
+          if (position === "title") {
+            await expect(body).toBeHidden();
+            expect(await body.getByRole("button", { includeHidden: true }).first().evaluate((button) => {
+              (button as HTMLButtonElement).focus();
+              return document.activeElement === button;
+            })).toBe(false);
+          } else {
+            await expect(body).toBeVisible();
+          }
+          if (path === "/map") {
+            // Tiles are stubbed, so check the measured inset consumed by the map controls.
+            await expect.poll(() => panel.evaluate((el) => {
+              const inset = parseFloat(getComputedStyle(el).getPropertyValue("--region-sheet-inset"));
+              return Math.abs(inset - el.getBoundingClientRect().height);
+            })).toBeLessThanOrEqual(1);
+          }
+        };
+
+        await stop("peek");
+        const peekHeight = (await panel.boundingBox())!.height;
+        await dragSheet(page, grabber, 200, async () => {
+          await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(peekHeight);
+          await expectSheetPosition(page, "peek");
+        });
+        await stop("title");
+        await dragSheet(page, grabber, "top");
+        await stop("full");
+        await dragSheet(page, grabber, 500);
+        await stop("peek");
+        await dragSheet(page, grabber, "top");
+        await stop("full");
+        await dragSheet(page, grabber, 700);
+        await stop("title");
+
+        await panel.getByRole("button", { name: "Close", exact: true }).filter({ visible: true }).first().click();
+        await expect(page.locator("[data-detail-panel][data-collapsed=false]")).toHaveCount(0);
+        await page.goBack();
+        await stop("peek");
+      });
+    });
+  }
 }

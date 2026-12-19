@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installApi } from "./support/api";
 import { ids, names } from "./support/fixtures";
+import { dragSheet } from "./support/touch";
 
 let unstubbed: string[] = [];
 
@@ -159,6 +160,56 @@ for (const width of [667, 844]) {
     await context.close();
   });
 }
+
+for (const [width, height] of [[844, 390], [932, 430]]) {
+  test(`touch landscape at ${width}x${height} drags the half-width sheet through title, full and peek`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+    const page = await context.newPage();
+    const { unstubbed: missing } = await installApi(page);
+    await page.goto(`/map?genre=${ids.punk}`);
+    const panel = page.locator("[data-detail-panel]");
+    const grabber = panel.getByRole("button", { name: "Resize panel", exact: true });
+    await expect(panel).toHaveAttribute("data-sheet-position", "peek");
+    const stop = async (position: "title" | "peek" | "full") => {
+      await expect(panel).toHaveAttribute("data-sheet-position", position);
+      expect(new URL(page.url()).searchParams.get("genre")).toBe(ids.punk);
+      const box = (await panel.boundingBox())!;
+      expect(box.x).toBe(0);
+      expect(box.width).toBeCloseTo(width / 2, 0);
+      if (position === "full") {
+        expect(box.y).toBeLessThanOrEqual(1);
+        const search = (await page.getByRole("combobox").boundingBox())!;
+        const coveredBySheet = await page.evaluate(
+          ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-detail-panel]") != null,
+          { x: search.x + search.width / 2, y: search.y + search.height / 2 },
+        );
+        expect(coveredBySheet).toBe(true);
+      }
+      await expect(page.getByRole("combobox")).toHaveValue("");
+    };
+
+    await dragSheet(page, grabber, 200);
+    await stop("title");
+    await dragSheet(page, grabber, "top");
+    await stop("full");
+    await dragSheet(page, grabber, 200);
+    await stop("peek");
+    await dragSheet(page, grabber, "top");
+    await stop("full");
+    await dragSheet(page, grabber, 300);
+    await stop("title");
+    expect(missing).toEqual([]);
+    await context.close();
+  });
+}
+
+test("a desktop width shows no sheet handle", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/map?genre=${ids.punk}`);
+  await expect(page.locator("[data-detail-panel]")).toHaveAttribute("data-collapsed", "false");
+  await expect(page.getByRole("button", { name: "Resize panel", exact: true })).toBeHidden();
+});
 
 for (const width of [667, 844]) {
   test(`touch landscape at ${width}px keeps player controls reachable`, async ({ browser }) => {
