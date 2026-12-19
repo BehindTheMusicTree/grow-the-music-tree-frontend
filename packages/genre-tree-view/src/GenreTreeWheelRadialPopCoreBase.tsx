@@ -49,7 +49,7 @@ import {
 import { FloatingControls } from "./FloatingControls";
 import { useExposeNodeStyleResolver } from "./use-expose-node-style";
 import { mountRadialScreenLabels } from "./radial-screen-labels";
-import { usePanZoom, type PanZoomView } from "./use-pan-zoom";
+import { usePanZoom, type PanZoomView, type PanZoomViewListener } from "./use-pan-zoom";
 import { useNodeInfoPanel } from "./use-node-info-panel";
 import {
   isStrictRootDescendant,
@@ -475,6 +475,7 @@ export function WheelRadialPopCoreCore({
   });
   const { zoomScale } = panZoom;
   const screenLabelsRef = useRef<SVGSVGElement>(null);
+  const releaseLabelViewRef = useRef<(() => void) | null>(null);
   const wheelCircleRef = useRef<HTMLDivElement>(null);
   // The pop/core content group rebuilt by the render effect; fit measures it as one box instead of every node.
   const originGroupRef = useRef<SVGGElement | null>(null);
@@ -1218,9 +1219,35 @@ export function WheelRadialPopCoreCore({
       })
       .on("dblclick", (_event, d) => activationClickRef.current.doubleClick(() => focusOnNodeRef.current(d.id)));
     originGroupRef.current = originGroup.node();
-    const unmountLabels = mountRadialScreenLabels(originGroup, screenLabelsRef.current, wheelItemCountRange, subscribeView);
+    // The overlay's first placement waits for the fit effect below: a subscription replays the
+    // pre-fit view synchronously, and placing labels there costs a full pass the fit replaces.
+    // Release delivers the view as it is then, once per commit.
+    let holdingView = true;
+    let heldListener: PanZoomViewListener | undefined;
+    const subscribeHeld = (listener: PanZoomViewListener) => {
+      heldListener = listener;
+      const unsubscribe = subscribeView((view, settled) => {
+        if (!holdingView) listener(view, settled);
+      });
+      return () => {
+        heldListener = undefined;
+        unsubscribe();
+      };
+    };
+    const unmountLabels = mountRadialScreenLabels(originGroup, screenLabelsRef.current, wheelItemCountRange, subscribeHeld);
+    releaseLabelViewRef.current = () => {
+      holdingView = false;
+      const listener = heldListener;
+      if (!listener) return;
+      let current: PanZoomView | undefined;
+      subscribeView((view) => {
+        current = view;
+      })();
+      if (current) listener(current, true);
+    };
     return () => {
       originGroupRef.current = null;
+      releaseLabelViewRef.current = null;
       unmountLabels();
     };
   }, [
@@ -1354,6 +1381,12 @@ export function WheelRadialPopCoreCore({
     if (!elements.some(Boolean)) return;
     fitKeyRef.current = { group, radius: coreRootCircleRadius, frame: viewportFrame };
     panZoom.fitToFrame(elements, { silent: true });
+  });
+  // Declared after the fit effect, so it runs once the commit's fit has been applied on every path.
+  useEffect(() => {
+    const release = releaseLabelViewRef.current;
+    releaseLabelViewRef.current = null;
+    release?.();
   });
 
   // The center (and the focus node, which isn't drawn when its pop child is the center) has no

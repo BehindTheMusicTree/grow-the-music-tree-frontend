@@ -58,10 +58,13 @@ describe("computeRadialLayout", () => {
 
   it("recomputes evenly-spaced angles from the newly clicked root when weights are uniform", () => {
     const layout = computeRadialLayout([1, 1, 1, 1, 1], 2, 0);
-    const byIndex = layout.reduce<Record<number, (typeof layout)[number]>>((acc, slot) => {
-      acc[slot.rootIndex] = slot;
-      return acc;
-    }, {});
+    const byIndex = layout.reduce<Record<number, (typeof layout)[number]>>(
+      (acc, slot) => {
+        acc[slot.rootIndex] = slot;
+        return acc;
+      },
+      {},
+    );
 
     expect(byIndex[2]).toEqual({ rootIndex: 2, angle: 0 });
     expect(byIndex[3]).toEqual({ rootIndex: 3, angle: 72 });
@@ -72,10 +75,13 @@ describe("computeRadialLayout", () => {
 
   it("evenly spaces all 6 roots at 60-degree steps when weights are uniform", () => {
     const layout = computeRadialLayout([1, 1, 1, 1, 1, 1], 0, 0);
-    const byIndex = layout.reduce<Record<number, (typeof layout)[number]>>((acc, slot) => {
-      acc[slot.rootIndex] = slot;
-      return acc;
-    }, {});
+    const byIndex = layout.reduce<Record<number, (typeof layout)[number]>>(
+      (acc, slot) => {
+        acc[slot.rootIndex] = slot;
+        return acc;
+      },
+      {},
+    );
 
     expect(byIndex[0]).toEqual({ rootIndex: 0, angle: 0 });
     expect(byIndex[1]).toEqual({ rootIndex: 1, angle: 60 });
@@ -87,14 +93,20 @@ describe("computeRadialLayout", () => {
 
   it("evenly spaces all 7 roots at 360/7-degree steps when weights are uniform", () => {
     const layout = computeRadialLayout([1, 1, 1, 1, 1, 1, 1], 0, 0);
-    const byIndex = layout.reduce<Record<number, (typeof layout)[number]>>((acc, slot) => {
-      acc[slot.rootIndex] = slot;
-      return acc;
-    }, {});
+    const byIndex = layout.reduce<Record<number, (typeof layout)[number]>>(
+      (acc, slot) => {
+        acc[slot.rootIndex] = slot;
+        return acc;
+      },
+      {},
+    );
 
     const step = 360 / 7;
     for (let i = 0; i < 7; i++) {
-      expect(byIndex[i]).toEqual({ rootIndex: i, angle: expect.closeTo(i * step, 6) });
+      expect(byIndex[i]).toEqual({
+        rootIndex: i,
+        angle: expect.closeTo(i * step, 6),
+      });
     }
   });
 
@@ -148,10 +160,13 @@ describe("computeRadialLayout", () => {
     // Root 3's weight (7) dwarfs its three weight-1 neighbors, so both gaps touching it (to root 2
     // and wrapping around to root 0) should be much wider than the gap between two light roots.
     const layout = computeRadialLayout([1, 1, 1, 7], 0, 0);
-    const byIndex = layout.reduce<Record<number, (typeof layout)[number]>>((acc, slot) => {
-      acc[slot.rootIndex] = slot;
-      return acc;
-    }, {});
+    const byIndex = layout.reduce<Record<number, (typeof layout)[number]>>(
+      (acc, slot) => {
+        acc[slot.rootIndex] = slot;
+        return acc;
+      },
+      {},
+    );
 
     const lightGap = byIndex[1].angle - byIndex[0].angle;
     const heavyGap = byIndex[3].angle - byIndex[2].angle;
@@ -282,7 +297,9 @@ describe("computeSectorSymmetricSpan", () => {
     const angles = [0, 10, 180];
     for (let i = 0; i < angles.length; i++) {
       const { start, end } = computeSectorBounds(angles, i);
-      expect(computeSectorSymmetricSpan(angles, i)).toBeLessThanOrEqual(end - start + 1e-9);
+      expect(computeSectorSymmetricSpan(angles, i)).toBeLessThanOrEqual(
+        end - start + 1e-9,
+      );
     }
   });
 });
@@ -311,7 +328,8 @@ describe("calculateWheelRadiusForAngles", () => {
     const radius = calculateWheelRadiusForAngles(angles, 350, 260);
 
     const wraparoundGapDeg = 360 - 200;
-    const chordAcrossWraparound = 2 * radius * Math.sin((wraparoundGapDeg * Math.PI) / 360);
+    const chordAcrossWraparound =
+      2 * radius * Math.sin((wraparoundGapDeg * Math.PI) / 360);
     expect(chordAcrossWraparound).toBeGreaterThanOrEqual(350);
   });
 });
@@ -326,6 +344,42 @@ describe("solveRingRadius", () => {
     const radius = solveRingRadius((r) => (60 * 100) / r, 300);
     expect(radius).toBeGreaterThanOrEqual(6000 / (2 * Math.PI));
     expect(radius).toBeLessThan(6000 / (2 * Math.PI) + 1.01);
+  });
+
+  // The radius fits, and one unit below it does not. Both demand shapes below are monotone.
+  const expectSmallestFit = (demand: (r: number) => number, radius: number) => {
+    expect(demand(radius)).toBeLessThanOrEqual(2 * Math.PI);
+    expect(demand(radius - 1)).toBeGreaterThan(2 * Math.PI);
+  };
+
+  it("finds the smallest fit when demand falls slower than 1/radius", () => {
+    const demand = (r: number) => 200 / Math.sqrt(r);
+    expectSmallestFit(demand, solveRingRadius(demand, 300));
+  });
+
+  it("finds the smallest fit when demand falls faster than 1/radius", () => {
+    const demand = (r: number) => (6000 * 1000) / (r * r);
+    expectSmallestFit(demand, solveRingRadius(demand, 300));
+  });
+});
+
+describe("solveRingRadius evaluations", () => {
+  it("converges on the reciprocal demand within a few evaluations and the same precision", () => {
+    let calls = 0;
+    const radius = solveRingRadius((r) => {
+      calls++;
+      return (60 * 100) / r;
+    }, 300);
+    const exact = 6000 / (2 * Math.PI);
+    expect(calls).toBeLessThanOrEqual(7);
+    expect(radius).toBeGreaterThanOrEqual(exact);
+    expect(radius).toBeLessThan(exact + 1.01);
+  });
+
+  it("returns the measured fitting endpoint after one evaluation when the floor already fits", () => {
+    let calls = 0;
+    expect(solveRingRadius(() => (calls++, 1), 500)).toBe(500);
+    expect(calls).toBe(1);
   });
 });
 
@@ -385,12 +439,20 @@ describe("computeRootWedgeAxes", () => {
   });
 
   it("clamps the chip to the sector minus its half width", () => {
-    const axes = computeRootWedgeAxes({ ...base, chipOffsetDeg: 40, popNeedDeg: 0 });
+    const axes = computeRootWedgeAxes({
+      ...base,
+      chipOffsetDeg: 40,
+      popNeedDeg: 0,
+    });
     expect(axes.chipOffsetDeg).toBe(25);
   });
 
   it("stops the pop axis short when its need is large, the chip still reaching its offset", () => {
-    const axes = computeRootWedgeAxes({ ...base, chipOffsetDeg: 20, popNeedDeg: 50 });
+    const axes = computeRootWedgeAxes({
+      ...base,
+      chipOffsetDeg: 20,
+      popNeedDeg: 50,
+    });
     expect(axes.chipOffsetDeg).toBe(20);
     expect(axes.popOffsetDeg).toBe(5);
     expect(axes.popSpanDeg).toBe(50);
@@ -399,17 +461,31 @@ describe("computeRootWedgeAxes", () => {
   it("never drops the pop span below its need and keeps its edges inside the sector", () => {
     for (const chipOffsetDeg of [-40, -12, 0, 7, 30]) {
       for (const popNeedDeg of [0, 20, 55, 60]) {
-        const { popOffsetDeg, popSpanDeg } = computeRootWedgeAxes({ ...base, chipOffsetDeg, popNeedDeg });
+        const { popOffsetDeg, popSpanDeg } = computeRootWedgeAxes({
+          ...base,
+          chipOffsetDeg,
+          popNeedDeg,
+        });
         expect(popSpanDeg).toBeGreaterThanOrEqual(popNeedDeg - 1e-9);
-        expect(popOffsetDeg - popSpanDeg / 2).toBeGreaterThanOrEqual(-30 - 1e-9);
+        expect(popOffsetDeg - popSpanDeg / 2).toBeGreaterThanOrEqual(
+          -30 - 1e-9,
+        );
         expect(popOffsetDeg + popSpanDeg / 2).toBeLessThanOrEqual(30 + 1e-9);
       }
     }
   });
 
   it("handles negative offsets symmetrically", () => {
-    const pos = computeRootWedgeAxes({ ...base, chipOffsetDeg: 20, popNeedDeg: 50 });
-    const neg = computeRootWedgeAxes({ ...base, chipOffsetDeg: -20, popNeedDeg: 50 });
+    const pos = computeRootWedgeAxes({
+      ...base,
+      chipOffsetDeg: 20,
+      popNeedDeg: 50,
+    });
+    const neg = computeRootWedgeAxes({
+      ...base,
+      chipOffsetDeg: -20,
+      popNeedDeg: 50,
+    });
     expect(neg.chipOffsetDeg).toBe(-pos.chipOffsetDeg);
     expect(neg.popOffsetDeg).toBe(-pos.popOffsetDeg);
     expect(neg.popSpanDeg).toBe(pos.popSpanDeg);

@@ -178,18 +178,58 @@ export function calculateWheelRadiusForAngles(angles: number[], maxChipWidth: nu
 /** Smallest radius ≥ `floorRadius` at which `angleNeededAt(radius)` (rad, non-increasing in
  * radius) fits the full circle — binary-searched since what a ring needs depends on its radius. */
 export function solveRingRadius(angleNeededAt: (radius: number) => number, floorRadius: number): number {
-  const fits = (radius: number) => angleNeededAt(radius) <= 2 * Math.PI;
-  if (fits(floorRadius)) return floorRadius;
+  // Demand is close to proportional to 1/radius, so the zero of the excess is interpolated in 1/radius.
+  // Bisection takes over whenever a step fails to halve the bracket, which bounds the worst case.
+  const excess = (radius: number) => angleNeededAt(radius) - 2 * Math.PI;
+  if (excess(floorRadius) <= 0) return floorRadius;
   let lo = floorRadius;
+  let fLo = excess(lo);
   let hi = floorRadius * 2;
-  while (!fits(hi)) {
+  let fHi = excess(hi);
+  while (fHi > 0) {
     lo = hi;
+    fLo = fHi;
     hi *= 2;
+    fHi = excess(hi);
   }
+  let bisectNext = false;
   while (hi - lo > 1) {
-    const mid = (lo + hi) / 2;
-    if (fits(mid)) hi = mid;
-    else lo = mid;
+    const width = hi - lo;
+    const interpolated = 1 / (1 / lo + (fLo / (fLo - fHi)) * (1 / hi - 1 / lo));
+    const useBisection = bisectNext || !(interpolated > lo && interpolated < hi);
+    const mid = useBisection ? (lo + hi) / 2 : interpolated;
+    const fMid = excess(mid);
+    if (fMid <= 0) {
+      hi = mid;
+      fHi = fMid;
+    } else {
+      lo = mid;
+      fLo = fMid;
+    }
+    // A root found by interpolation sits next to the moved endpoint: one unit toward the other end
+    // settles the precision in one more evaluation instead of a long one-sided creep.
+    if (!useBisection && hi - lo > 1) {
+      const probe = fMid <= 0 ? hi - 1 : lo + 1;
+      if (probe > lo && probe < hi) {
+        const fProbe = excess(probe);
+        if (fMid <= 0) {
+          if (fProbe > 0) {
+            lo = probe;
+            fLo = fProbe;
+          } else {
+            hi = probe;
+            fHi = fProbe;
+          }
+        } else if (fProbe <= 0) {
+          hi = probe;
+          fHi = fProbe;
+        } else {
+          lo = probe;
+          fLo = fProbe;
+        }
+      }
+    }
+    bisectNext = hi - lo > width / 2;
   }
   return hi;
 }

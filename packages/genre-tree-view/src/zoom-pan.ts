@@ -151,6 +151,12 @@ export function computeFitFrame(
     // Bound the extra zoom-out so collision boxes cannot grow without limit.
     const minScale = Math.min(scale, ZOOM_MIN_SCALE) / 2;
     const maxAttempts = 12;
+    const available = { w: viewportWidth - padding * 2, h: viewportHeight - padding * 2 };
+    let prior: FitSample | undefined;
+    // A jump predicted from two measurements is verified by the next measurement; if it does not
+    // fit, or fits with slack, the search resumes from the ordinary step without predicting again.
+    let speculative: { scale: number; fallback: number } | undefined;
+    let predicting = true;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const labels = labelBoundsAtScale(scale);
       bounds = labels ? {
@@ -160,9 +166,44 @@ export function computeFitFrame(
         y1: Math.max(content.y1, labels.y1),
       } : content;
       const next = Math.max(minScale, fitScale(bounds));
+      if (speculative) {
+        const { scale: guessed, fallback } = speculative;
+        speculative = undefined;
+        predicting = false;
+        if (next >= guessed * 0.999 && next <= guessed * 1.01) break;
+        scale = next > guessed * 1.01 ? fallback : next;
+        continue;
+      }
       if (next >= scale * 0.999 || attempt === maxAttempts) break;
-      scale = next;
+      const sample: FitSample = { scale, w: bounds.x1 - bounds.x0, h: bounds.y1 - bounds.y0 };
+      const predicted = predicting && prior && attempt < maxAttempts - 1
+        ? predictFitScale(prior, sample, available)
+        : undefined;
+      prior = sample;
+      if (predicted !== undefined && predicted >= Math.max(minScale, next / 2) && predicted < next) {
+        speculative = { scale: predicted, fallback: next };
+        scale = predicted;
+      } else {
+        scale = next;
+      }
     }
   }
   return { scale, bounds };
+}
+
+type FitSample = { scale: number; w: number; h: number };
+
+/** Fixed-size label overhang makes each axis extent `A + B / s` in content units, so the screen
+ * extent `(A + B / s) * s` is linear in `s`. Two measurements determine A and B per axis, and the
+ * scale at which the screen extent equals the available size follows from that. Returns undefined
+ * when the samples cannot describe a shrinking fit. */
+function predictFitScale(a: FitSample, b: FitSample, available: { w: number; h: number }): number | undefined {
+  if (!(b.scale < a.scale)) return undefined;
+  const axis = (ea: number, eb: number, avail: number) => {
+    const B = (eb - ea) / (1 / b.scale - 1 / a.scale);
+    const A = eb - B / b.scale;
+    return A > 0 ? (avail - B) / A : Infinity;
+  };
+  const predicted = Math.min(axis(a.w, b.w, available.w), axis(a.h, b.h, available.h));
+  return Number.isFinite(predicted) && predicted > 0 ? predicted : undefined;
 }
