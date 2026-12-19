@@ -27,7 +27,7 @@ Provides a public, read-only, interactive visualization of the shared music genr
 
 ## Static Generation
 
-Cannot be statically generated - requires dynamic data and real-time updates.
+The route prerenders its shell, but its data is fetched on the client and updates in real time. On a direct About URL the first HTML may select Tree before hydration corrects it; see [First load of About URLs](map.md#first-load-of-about-urls).
 
 ## Notes
 
