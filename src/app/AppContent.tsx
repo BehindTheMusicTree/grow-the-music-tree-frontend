@@ -3,7 +3,6 @@
 import { Suspense, useEffect, ReactNode } from "react";
 import { usePopup, useConnectivityErrorPopup } from "@behindthemusictree/grow-core/popup";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
-import { initSentry } from "@lib/sentry";
 import { cn } from "@lib/utils";
 import { UserMenu } from "@components/features/menu/UserMenu";
 
@@ -20,10 +19,6 @@ import { NightModeProvider } from "@contexts/NightModeProvider";
 export default function AppContent({ children }: { children: ReactNode }) {
   const { playerTrackObject } = usePlayer();
   const { activePopup } = usePopup();
-
-  useEffect(() => {
-    initSentry();
-  }, []);
 
   useEffect(() => {}, [playerTrackObject]);
 

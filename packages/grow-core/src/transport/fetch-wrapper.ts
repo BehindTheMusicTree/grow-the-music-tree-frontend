@@ -5,6 +5,7 @@ import {
 } from "./app-errors/app-error-factory";
 import { AppError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
+import { recordBackendFailureContext, toRouteModel } from "./backend-failure";
 
 // Stale keep-alive connections (e.g. browser↔Cloudflare) can drop a request before it reaches the server.
 const NETWORK_RETRY_DELAYS_MS = [300, 900];
@@ -83,9 +84,11 @@ export const fetchWrapper = async <T>(
   }
 
   let responseHookFailed = false;
+  let response: Response | undefined;
   try {
     assertWellFormedRequest(finalUrl, finalOptions);
     const result = await fetchWithNetworkRetry(finalUrl, finalOptions);
+    response = result;
     try {
       await onResponse?.(result);
     } catch (error) {
@@ -115,6 +118,10 @@ export const fetchWrapper = async <T>(
     } else {
       appError = createNetworkOrBackendError(caughtError, finalUrl, backendBaseUrl);
     }
+    recordBackendFailureContext(appError, {
+      status: response?.status,
+      route: backendBaseUrl ? toRouteModel(finalUrl, backendBaseUrl) : undefined,
+    });
 
     // Report it, then still reject: callers (React Query's retry policy) need the typed error.
     handleError?.(appError);

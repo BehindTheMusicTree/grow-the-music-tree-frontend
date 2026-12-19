@@ -1,6 +1,14 @@
 import * as Sentry from "@sentry/nextjs";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { publicEnv } from "@lib/env";
+import { setBackendFailureReporter } from "@behindthemusictree/grow-core/transport";
+
+const reportBackendFailure = (failure) => {
+  Sentry.captureException(new Error(`Unexpected backend failure: ${failure.code}`), {
+    tags: { backend_error_code: failure.code },
+    extra: { route: failure.route, status: failure.status },
+  });
+};
 
 export function initSentry() {
   if (publicEnv.NEXT_PUBLIC_SENTRY_IS_ACTIVE !== "true") {
@@ -27,6 +35,8 @@ export function initSentry() {
     const tracesSampleRate = publicEnv.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE;
     const replaysSessionSampleRate = publicEnv.NEXT_PUBLIC_SENTRY_REPLAY_SESSION_SAMPLE_RATE;
     const replaysOnErrorSampleRate = publicEnv.NEXT_PUBLIC_SENTRY_REPLAY_ON_ERROR_SAMPLE_RATE;
+
+    setBackendFailureReporter(reportBackendFailure);
 
     Sentry.init({
       dsn: publicEnv.NEXT_PUBLIC_SENTRY_DSN,
