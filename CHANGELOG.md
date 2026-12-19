@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.3.3](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.3.2...v13.3.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **genre-tree-view:** zoom on touch double-tap around the tapped point ([#567](https://github.com/BehindTheMusicTree/genre-tree-view/issues/567)) ([38d419d](https://github.com/BehindTheMusicTree/genre-tree-view/commit/38d419deb265629aa8281d3ada06ce444444fd04))
+
 ## [13.3.2](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.3.1...v13.3.2) (2026-12-19)
 
 
