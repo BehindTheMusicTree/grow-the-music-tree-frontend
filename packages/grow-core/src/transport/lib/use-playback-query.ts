@@ -42,7 +42,7 @@ export function usePlaybackQuery<T>({
 
   const scopedPlaceholder: PlaceholderDataFunction<T> | T | undefined = isPlaceholderFunction<T>(placeholderData)
     ? (previousData, previousQuery) =>
-        previousQuery?.queryKey.at(-1) === playback.key ? placeholderData(previousData, previousQuery) : undefined
+        playback.key !== null && previousQuery?.queryKey.at(-1) === playback.key ? placeholderData(previousData, previousQuery) : undefined
     : placeholderData;
 
   return useQueryWithParse({

@@ -6,7 +6,7 @@ Four states apply to every remote list and search. Use the same meaning everywhe
 | --- | --- | --- |
 | First load | Nothing valid for the current scope yet | Local skeleton (`Skeleton` with `aria-busy="true"`), same geometry as the content |
 | Updating | Same scope, previous results still valid (`isPlaceholderData`, or a search past its debounce with results) | Keep the rows usable; `aria-busy` and a dimmed list on the list container only |
-| Scope change | Filter, tree, sort or playback country changed | Drop previous results; never show them as current |
+| Scope change | Filter, tree or playback country changed | Drop previous results; never show them as current |
 | Settled empty / error | The active request finished | Empty copy only once settled; an error offers Retry |
 
 ## Guards
