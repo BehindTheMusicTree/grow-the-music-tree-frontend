@@ -20,7 +20,7 @@ export function RegionMapControls({ canZoomIn, canZoomOut, onZoomIn, onZoomOut, 
         // Class names must stay literal so Tailwind's scanner can see them.
         "group-has-[[data-detail-panel][data-side=right]:not([data-collapsed=true])]:md:right-[calc(var(--layout-detail-panel-w)+0.75rem)]",
         "group-has-[[data-detail-panel][data-sheet=true]:not([data-collapsed=true])]:max-md:bottom-[calc(var(--region-sheet-inset,0px)+0.75rem)]",
-        "group-has-[[data-detail-panel][data-sheet-full=true]]:hidden",
+        "group-has-[[data-detail-panel][data-sheet-full=true]]:max-md:hidden",
       )}
     >
       <ZoomControls

@@ -170,6 +170,7 @@ for (const [width, height] of [[844, 390], [932, 430]]) {
     await page.goto(`/map?genre=${ids.punk}`);
     const panel = page.locator("[data-detail-panel]");
     const grabber = panel.getByRole("button", { name: "Resize panel", exact: true });
+    const search = page.getByRole("combobox", { includeHidden: true });
     await expect(panel).toHaveAttribute("data-sheet-position", "peek");
     const stop = async (position: "title" | "peek" | "full") => {
       await expect(panel).toHaveAttribute("data-sheet-position", position);
@@ -179,14 +180,15 @@ for (const [width, height] of [[844, 390], [932, 430]]) {
       expect(box.width).toBeCloseTo(width / 2, 0);
       if (position === "full") {
         expect(box.y).toBeLessThanOrEqual(1);
-        const search = (await page.getByRole("combobox").boundingBox())!;
-        const coveredBySheet = await page.evaluate(
-          ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-detail-panel]") != null,
-          { x: search.x + search.width / 2, y: search.y + search.height / 2 },
-        );
-        expect(coveredBySheet).toBe(true);
+        await expect(search).toBeHidden();
+        expect(await search.evaluate((el) => {
+          (el as HTMLElement).focus();
+          return document.activeElement === el;
+        })).toBe(false);
+      } else {
+        await expect(search).toBeVisible();
       }
-      await expect(page.getByRole("combobox")).toHaveValue("");
+      await expect(search).toHaveValue("");
     };
 
     await dragSheet(page, grabber, 200);
@@ -204,11 +206,19 @@ for (const [width, height] of [[844, 390], [932, 430]]) {
   });
 }
 
-test("a desktop width shows no sheet handle", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("a full map sheet restores search and hides its grabber at desktop width", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/map?genre=${ids.punk}`);
+  const grabber = page.getByRole("button", { name: "Resize panel", exact: true });
+  await grabber.click();
+  await expect(page.getByRole("combobox")).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator("[data-detail-panel]")).toHaveAttribute("data-collapsed", "false");
-  await expect(page.getByRole("button", { name: "Resize panel", exact: true })).toBeHidden();
+  await expect(grabber).toBeHidden();
+  const search = page.getByRole("combobox");
+  await expect(search).toHaveValue(names.punk);
+  await search.click();
+  await expect(search).toBeFocused();
 });
 
 for (const width of [667, 844]) {

@@ -76,19 +76,20 @@ export default function RegionMapSearch({ index, regions, onPick, onPickArtist, 
   const groups = [places, regionGenres, otherGenres, artists, songs].filter((group) => group !== undefined);
 
   return (
-    <SearchBox
-      className={className}
-      trailingAction={<SearchAccountAction />}
-      trailingActionBreakpoint="md"
-      label="Search the map"
-      placeholder="Search places, genres, artists, songs"
-      value={query}
-      onValueChange={setQuery}
-      onClear={panelOpen && titleInSearch ? clear : undefined}
-      clearLabel="Close panel"
-      groups={groups}
-      onPicked={() => setQuery(shownName ?? "")}
-      onFocus={() => setFocused(true)}
-    />
+    <div data-panel-search className={className}>
+      <SearchBox
+        trailingAction={<SearchAccountAction />}
+        trailingActionBreakpoint="md"
+        label="Search the map"
+        placeholder="Search places, genres, artists, songs"
+        value={query}
+        onValueChange={setQuery}
+        onClear={panelOpen && titleInSearch ? clear : undefined}
+        clearLabel="Close panel"
+        groups={groups}
+        onPicked={() => setQuery(shownName ?? "")}
+        onFocus={() => setFocused(true)}
+      />
+    </div>
   );
 }

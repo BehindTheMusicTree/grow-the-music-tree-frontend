@@ -13,16 +13,18 @@ for (const width of [390, 640]) {
     await page.goto(`/map?genre=${ids.punk}`);
     const handle = page.getByRole("button", { name: "Resize panel", exact: true });
     await expect(handle).toHaveAttribute("aria-expanded", "false");
+    const search = page.getByRole("combobox");
+    const box = (await search.boundingBox())!;
     await handle.click();
     await expect(handle).toHaveAttribute("aria-expanded", "true");
-    const search = (await page.getByRole("combobox").boundingBox())!;
-    const coveredBySheet = await page.evaluate(
+    await expect(search).toBeHidden();
+    await expect.poll(() => page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-detail-panel]") != null,
-      { x: search.x + search.width / 2, y: search.y + search.height / 2 },
-    );
-    expect(coveredBySheet).toBe(true);
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    )).toBe(true);
     await handle.click();
     await expect(handle).toHaveAttribute("aria-expanded", "false");
+    await expect(search).toBeVisible();
   });
 }
 

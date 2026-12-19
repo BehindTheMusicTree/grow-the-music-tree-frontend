@@ -6,6 +6,11 @@ catalog:
   "@behindthemusictree/genre-tree-view": "13.4.3"
   "@behindthemusictree/ui": 0.33.0
 
+peerDependencyRules:
+  allowedVersions:
+    # The tree view does not use UI's removed sheetTitleStop prop; Grow covers the combination in browser tests.
+    "@behindthemusictree/genre-tree-view@13.4.3>@behindthemusictree/ui": "0.33.0"
+
 overrides:
   "glob": "13.0.1"
   "lodash": "~4.18.0"

@@ -8,7 +8,7 @@ import { EntityDetailPanel, GenreDetailPanel } from "@behindthemusictree/grow-ui
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
 import { usePlaybackContext } from "@behindthemusictree/grow-core/transport";
-import { Breadcrumb, DetailPanel } from "@behindthemusictree/ui";
+import { Breadcrumb, DetailPanel, DetailPanelSearchLayout } from "@behindthemusictree/ui";
 import { regionMapLookup } from "@lib/region-map-index";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
@@ -219,7 +219,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
 
   return (
     <div className="h-full">
-      <div ref={sheetRootRef} className="relative h-full [&_[data-detail-panel][data-sheet-full=true]]:z-30">
+      <DetailPanelSearchLayout ref={sheetRootRef} className="relative h-full max-md:[&_[data-detail-panel][data-sheet-full=true]]:z-30 [[data-sheet-viewport]_&]:[&_[data-detail-panel][data-sheet-full=true]]:z-30">
         <RegionMapCanvas
           tileset={index.tileset}
           regions={regions}
@@ -309,7 +309,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
             onClose={clearSelection}
           />
         ) : null}
-      </div>
+      </DetailPanelSearchLayout>
     </div>
   );
 }
