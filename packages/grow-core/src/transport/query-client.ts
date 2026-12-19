@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { classifyBackendFailure, type BackendFailure } from "./backend-failure";
+import { readRetry } from "./lib/resource-result";
 
 export type BackendFailureReporter = (failure: BackendFailure) => void;
 
@@ -27,7 +28,7 @@ export const createQueryClient = () =>
     defaultOptions: {
       queries: {
         staleTime: 60 * 1000, // 1 minute
-        retry: false,
+        retry: readRetry,
       },
     },
   });

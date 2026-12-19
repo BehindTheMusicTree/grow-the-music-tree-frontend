@@ -3,7 +3,7 @@ import { isNotFoundError, isRetryableError } from "../app-errors/app-error";
 const MAX_RESOURCE_ATTEMPTS = 3;
 
 /** React Query `retry` for a single resource: final errors (see `isRetryableError`) never retry, others retry up to three times. */
-export const resourceRetry = (failureCount: number, error: Error) =>
+export const readRetry = (failureCount: number, error: Error) =>
   isRetryableError(error) && failureCount < MAX_RESOURCE_ATTEMPTS;
 
 export type ResourceResult<T> =

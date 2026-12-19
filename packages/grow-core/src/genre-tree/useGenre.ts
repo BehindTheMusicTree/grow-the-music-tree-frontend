@@ -15,7 +15,7 @@ import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
 import { useValidatedMutation } from "../transport/lib/use-validated-mutation";
 import { Scope } from "../transport/lib/scope";
 import { assertReferenceScope, type GenreScope } from "./lib/reference-scope";
-import { resourceRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
+import { readRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
 import { CriteriaDetailedSchema, CriteriaDetailed } from "./schemas/criteria/detailed";
 import { CriteriaOverviewSchema, CriteriaOverview } from "./schemas/criteria/overview";
 import { CriteriaMinimumSchema } from "./schemas/criteria/minimum";
@@ -83,7 +83,7 @@ export function useFetchGenreDetail<D extends GenreDetail = GenreDetail>(
     schema,
     context: "useFetchGenreDetail",
     enabled: validUuid !== null,
-    retry: resourceRetry,
+    retry: readRetry,
   });
 
   const result = toResourceResult({ id, isValidId: validUuid !== null, data, error, isPending });
@@ -123,7 +123,7 @@ function useGenreOverviewQueryOptions<O extends GenreOverview>(
       queryFn: async () =>
         parseWithLog(schema, await fetch(genreEndpoints.reference.overview(id), true, false), "useFetchGenreOverview"),
       staleTime: GENRE_OVERVIEW_STALE_TIME_MS,
-      retry: resourceRetry,
+      retry: readRetry,
     }),
     [fetch, schema],
   );
