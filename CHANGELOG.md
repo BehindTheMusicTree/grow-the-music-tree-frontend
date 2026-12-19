@@ -117,6 +117,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sentry: unexpected backend failures (5xx, and `BAC5000` without a response) from queries and mutations are now reported, with their route model and status only; handled errors are not reported.
 - Region map: selected zones no longer get a dark blurred halo around their outline.
 - Selected countries and subdivisions stand out in emerald on the region map, even when they have no songs.
 - Region map: on mobile, an expanded detail sheet now covers the search bar instead of passing under it.
