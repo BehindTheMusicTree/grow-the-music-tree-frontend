@@ -5,8 +5,12 @@ import { setBackendFailureReporter } from "@behindthemusictree/grow-core/transpo
 
 const reportBackendFailure = (failure) => {
   Sentry.captureException(new Error(`Unexpected backend failure: ${failure.code}`), {
-    tags: { backend_error_code: failure.code },
-    extra: { route: failure.route, status: failure.status },
+    fingerprint: ["backend-failure", failure.code, failure.route ?? "", String(failure.status ?? "")],
+    tags: {
+      backend_error_code: failure.code,
+      backend_route: failure.route ?? "none",
+      backend_status: String(failure.status ?? "none"),
+    },
   });
 };
 
