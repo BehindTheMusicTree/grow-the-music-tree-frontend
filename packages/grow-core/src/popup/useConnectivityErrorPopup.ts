@@ -7,7 +7,6 @@ import {
   BadRequestError,
   ClientError,
   ConnectivityError,
-  InvalidInputError,
   NetworkError,
   ServiceError,
 } from "../transport/app-errors/app-error";
@@ -32,7 +31,7 @@ export interface UseConnectivityErrorPopupOptions {
   renderers: ConnectivityErrorPopupRenderers;
 }
 
-const ALWAYS_REDISPLAY_ON_REPEAT = [NetworkError, BackendError, ClientError, ServiceError, InvalidInputError];
+const ALWAYS_REDISPLAY_ON_REPEAT = [NetworkError, BackendError, ClientError, ServiceError];
 
 /**
  * Classifies the shared connectivity-error state into the right popup and shows it. Consuming apps
@@ -96,9 +95,6 @@ export function useConnectivityErrorPopup({
       ) {
         popup = renderer.renderSpotifyOnlyAuthPopup();
         popupType = AUTH_POPUP_TYPE;
-      } else if (error instanceof InvalidInputError) {
-        console.error("[InvalidInputError]", error.code, error.json);
-        popup = renderer.renderInternalErrorPopup(error.code, { onClose });
       } else if (
         routeRequiresSpotify &&
         error instanceof BackendError &&

@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { BackendError, ClientError } from "./app-errors/app-error";
+import { z } from "zod";
+import { BackendError, ClientError, InvalidInputError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
 import { classifyBackendFailure, recordBackendFailureContext, toRouteModel } from "./backend-failure";
+import { parseWithLog } from "./lib/parse-with-log";
 
 const BASE = "https://api.example.test/v1";
+const FIELD_ERRORS = { details: { fieldErrors: { name: [{ message: "Required" }] } } };
 
 describe("toRouteModel", () => {
   it("drops the query string and replaces identifiers with :id", () => {
@@ -20,25 +23,78 @@ describe("toRouteModel", () => {
 });
 
 describe("classifyBackendFailure", () => {
-  it("reports a 5xx response with its route and status", () => {
+  it("reports a 5xx response as a server failure with its route and status", () => {
     const error = new BackendError(ErrorCode.BACKEND_UNAVAILABLE);
     recordBackendFailureContext(error, { status: 503, route: "genres/tree/" });
 
-    expect(classifyBackendFailure(error)).toEqual({ code: ErrorCode.BACKEND_UNAVAILABLE, route: "genres/tree/", status: 503 });
+    expect(classifyBackendFailure(error, "query")).toEqual({
+      kind: "server",
+      code: ErrorCode.BACKEND_UNAVAILABLE,
+      route: "genres/tree/",
+      status: 503,
+    });
   });
 
-  it("reports BAC5000 without a response, without inventing a status", () => {
-    expect(classifyBackendFailure(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR))).toEqual({
-      code: ErrorCode.BACKEND_INTERNAL_ERROR,
+  it("reports BAC5000 without a response as a server failure, without inventing a status", () => {
+    const error = new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR);
+
+    expect(classifyBackendFailure(error, "query")).toEqual({ kind: "server", code: ErrorCode.BACKEND_INTERNAL_ERROR });
+  });
+
+  it("reports a 400 from a query as a contract mismatch", () => {
+    const error = new InvalidInputError(ErrorCode.BACKEND_INVALID_INPUT, { field: "name" });
+    recordBackendFailureContext(error, { status: 400, route: "genres/tree/" });
+
+    expect(classifyBackendFailure(error, "query")).toEqual({
+      kind: "contract",
+      code: ErrorCode.BACKEND_INVALID_INPUT,
+      route: "genres/tree/",
+      status: 400,
     });
+  });
+
+  it("ignores a 400 with field errors from a mutation, which is form validation", () => {
+    const error = new InvalidInputError(ErrorCode.BACKEND_INVALID_INPUT, FIELD_ERRORS);
+    recordBackendFailureContext(error, { status: 400, route: "genres/:id/" });
+
+    expect(classifyBackendFailure(error, "mutation")).toBeUndefined();
+  });
+
+  it("reports a 400 without field errors from a mutation as a contract mismatch", () => {
+    const error = new InvalidInputError(ErrorCode.BACKEND_INVALID_INPUT, { details: {} });
+    recordBackendFailureContext(error, { status: 400, route: "genres/:id/" });
+
+    expect(classifyBackendFailure(error, "mutation")).toEqual({
+      kind: "contract",
+      code: ErrorCode.BACKEND_INVALID_INPUT,
+      route: "genres/:id/",
+      status: 400,
+    });
+  });
+
+  it("reports a response schema failure with its paths and codes only, never the values", () => {
+    const schema = z.object({ name: z.string(), count: z.number() });
+    let thrown: unknown;
+    try {
+      parseWithLog(schema, { name: "SECRET-VALUE", count: "nope" }, "fetchGenre");
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(classifyBackendFailure(thrown, "query")).toEqual({
+      kind: "contract",
+      route: "fetchGenre",
+      issues: [{ path: "count", code: "invalid_type" }],
+    });
+    expect(classifyBackendFailure(thrown, "mutation")).toEqual(classifyBackendFailure(thrown, "query"));
   });
 
   it("ignores handled 4xx, auth and local errors", () => {
     const notFound = new BackendError(ErrorCode.BACKEND_NOT_FOUND);
     recordBackendFailureContext(notFound, { status: 404, route: "genres/:id/" });
 
-    expect(classifyBackendFailure(notFound)).toBeUndefined();
-    expect(classifyBackendFailure(new ClientError(ErrorCode.CLIENT_UNKNOWN))).toBeUndefined();
-    expect(classifyBackendFailure(new Error("boom"))).toBeUndefined();
+    expect(classifyBackendFailure(notFound, "query")).toBeUndefined();
+    expect(classifyBackendFailure(new ClientError(ErrorCode.CLIENT_UNKNOWN), "query")).toBeUndefined();
+    expect(classifyBackendFailure(new Error("Invalid input data"), "mutation")).toBeUndefined();
   });
 });

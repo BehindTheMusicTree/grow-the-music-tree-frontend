@@ -1,12 +1,22 @@
-import { BackendError } from "./app-errors/app-error";
+import { z } from "zod";
+import { BackendError, InvalidInputError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
+import { hasFieldErrors } from "./lib/field-errors";
+
+export type FailureSource = "query" | "mutation";
 
 export type BackendFailure = {
-  code: ErrorCode;
+  // server: an unexpected backend failure. contract: the API and the client disagree on the shape of a request or response.
+  kind: "server" | "contract";
+  // Absent for a response schema failure, which has no error code.
+  code?: ErrorCode;
   // Route model relative to the backend base URL (ids replaced by `:id`), never the full URL or its query.
+  // For a response schema failure, the name of the parser that rejected it.
   route?: string;
   // Only set when a response was received; a missing status is not inferred.
   status?: number;
+  // Response schema failures only: issue paths and codes, never the received values.
+  issues?: { path: string; code: string }[];
 };
 
 export type BackendFailureContext = { status?: number; route?: string };
@@ -31,16 +41,35 @@ export const toRouteModel = (url: string, backendBaseUrl: string): string | unde
     .join("/");
 };
 
-// Unexpected failures: any 5xx the backend returned, or a BAC5000 that never got a response.
+// Unexpected failures: any 5xx the backend returned, or a BAC5000 that never got a response (server);
+// a 400 the API rejected as a contract mismatch, or a response that failed its schema (contract).
 // Handled outcomes (auth, 4xx, offline, aborts, third-party services) are not reported.
-export const classifyBackendFailure = (error: unknown): BackendFailure | undefined => {
+// A 400 with field errors from a mutation is form validation shown inline, so it is not reported.
+export const classifyBackendFailure = (error: unknown, source: FailureSource): BackendFailure | undefined => {
+  if (error instanceof z.ZodError) {
+    const { route } = contexts.get(error) ?? {};
+    return {
+      kind: "contract",
+      ...(route !== undefined && { route }),
+      issues: error.issues.map((issue) => ({ path: issue.path.map(String).join("."), code: issue.code })),
+    };
+  }
+  if (error instanceof InvalidInputError) {
+    if (source === "mutation" && hasFieldErrors(error.json)) return undefined;
+    return withContext("contract", error);
+  }
   if (!(error instanceof BackendError)) return undefined;
-  const context = contexts.get(error) ?? {};
-  const { status, route } = context;
+  const status = contexts.get(error)?.status;
   const unexpected =
     status !== undefined ? status >= 500 && status <= 599 : error.code === ErrorCode.BACKEND_INTERNAL_ERROR;
   if (!unexpected) return undefined;
+  return withContext("server", error);
+};
+
+const withContext = (kind: BackendFailure["kind"], error: { code: ErrorCode } & object): BackendFailure => {
+  const { status, route } = contexts.get(error) ?? {};
   return {
+    kind,
     code: error.code,
     ...(route !== undefined && { route }),
     ...(status !== undefined && { status }),
