@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.4.2](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.4.1...v13.4.2) (2026-12-19)
+
+
+### Performance Improvements
+
+* **genre-tree-view:** read wheel label owners once per fit ([#568](https://github.com/BehindTheMusicTree/genre-tree-view/issues/568)) ([c68341a](https://github.com/BehindTheMusicTree/genre-tree-view/commit/c68341ad96a943b91976f2e3c4ed86dafc027f12))
+
 ## [13.4.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.4.0...v13.4.1) (2026-12-19)
 
 
