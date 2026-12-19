@@ -1416,7 +1416,7 @@ describe("GenreTreeView", () => {
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
 
       expect(input).toHaveValue("Jazz");
-      expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:hidden");
+      expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
 
       fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
 
@@ -2066,7 +2066,7 @@ describe("GenreTreeView", () => {
       render(<GenreTreeView {...baseProps()} artistUuid={suggestion.uuid} onArtistUuidChange={onArtistUuidChange} />);
 
       expect(screen.getByRole("complementary", { name: "Band" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:hidden");
+      expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
       expect(screen.getByRole("combobox", { name: "Search" })).toHaveValue("Band");
 
       fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
@@ -2077,7 +2077,7 @@ describe("GenreTreeView", () => {
       const overlayPanel = { title: "About", content: "x", onClose: vi.fn() };
       render(<GenreTreeView {...baseProps()} overlayPanel={overlayPanel} artistUuid={suggestion.uuid} />);
 
-      expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:hidden");
+      expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:[&:not([data-sheet-viewport]_*)]:hidden");
       expect(screen.getByRole("combobox", { name: "Search" })).toHaveValue("About");
 
       fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
