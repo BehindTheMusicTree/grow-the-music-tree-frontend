@@ -4,6 +4,8 @@ export const SONG_PARAM = "song";
 export const REGION_PARAM = "region";
 export const TRADITION_PARAM = "tradition";
 export const ABOUT_PARAM = "about";
+export const ZOOM_PARAM = "zoom";
+export const VIEW_PARAM = "view";
 
 /** An absent or blank parameter names nothing, so Grow reads it as `null` and never hands `""` to a panel or an API path. */
 export function readQueryParam(searchParams: Pick<URLSearchParams, "get">, key: string): string | null {

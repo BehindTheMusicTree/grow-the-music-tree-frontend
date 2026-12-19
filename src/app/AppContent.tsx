@@ -16,6 +16,7 @@ import NetworkErrorPopup from "@components/ui/popup/child/NetworkErrorPopup";
 
 import { PlayerPanelProvider } from "@contexts/PlayerPanelProvider";
 import { NightModeProvider } from "@contexts/NightModeProvider";
+import { TreeViewStateProvider } from "@contexts/TreeViewStateProvider";
 
 export default function AppContent({ children }: { children: ReactNode }) {
   const { playerTrackObject } = usePlayer();
@@ -42,6 +43,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
   return (
     <PlayerPanelProvider>
     <NightModeProvider>
+    <TreeViewStateProvider>
       <div className="h-screen [--mobile-nav-h:4rem] md:[--mobile-nav-h:0rem] phone-landscape:![--mobile-nav-h:4rem] phone-landscape:[--detail-panel-obscured-edge:left]">
         <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h)+var(--mobile-player-h,0px))] top-0 flex">
           <div
@@ -72,6 +74,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
         </Suspense>
         {activePopup}
       </div>
+    </TreeViewStateProvider>
     </NightModeProvider>
     </PlayerPanelProvider>
   );

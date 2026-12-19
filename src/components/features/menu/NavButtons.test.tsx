@@ -1,8 +1,16 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { useEffect } from "react";
 import NavButtons from "./NavButtons";
 import { NightModeProvider } from "@contexts/NightModeProvider";
+import { TreeViewStateProvider, useTreeViewState, type TreeFraming } from "@contexts/TreeViewStateProvider";
+
+function RememberFraming({ framing }: { framing: TreeFraming }) {
+  const { rememberFraming } = useTreeViewState();
+  useEffect(() => rememberFraming(framing), [framing, rememberFraming]);
+  return null;
+}
 
 let searchParams = new URLSearchParams();
 let pathname = "/";
@@ -23,7 +31,9 @@ vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api", getAudio
 function renderHeader() {
   render(
     <NightModeProvider>
-      <NavButtons />
+      <TreeViewStateProvider>
+        <NavButtons />
+      </TreeViewStateProvider>
     </NightModeProvider>,
   );
 }
@@ -43,6 +53,39 @@ describe("NavButtons", () => {
     expect(names).toEqual(["GrowTheMusicTree home", "Region map", "About"]);
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tree", "Map", "About"]);
     expect(screen.getByRole("link", { name: "GrowTheMusicTree home" })).toHaveAttribute("href", "/");
+  });
+
+  it("restores the remembered tree framing on the link back from the map", () => {
+    pathname = "/map";
+    searchParams = new URLSearchParams("genre=abc&region=Q1");
+    render(
+      <NightModeProvider>
+        <TreeViewStateProvider>
+          <RememberFraming framing={{ view: "12.0,34.0,1.50", zoom: "rock" }} />
+          <NavButtons />
+        </TreeViewStateProvider>
+      </NightModeProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "GrowTheMusicTree home" })).toHaveAttribute(
+      "href",
+      "/?genre=abc&zoom=rock&view=12.0%2C34.0%2C1.50",
+    );
+  });
+
+  it("leaves the tree's own Tree link without the remembered framing", () => {
+    pathname = "/";
+    searchParams = new URLSearchParams("genre=abc");
+    render(
+      <NightModeProvider>
+        <TreeViewStateProvider>
+          <RememberFraming framing={{ view: "12.0,34.0,1.50", zoom: "rock" }} />
+          <NavButtons />
+        </TreeViewStateProvider>
+      </NightModeProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "GrowTheMusicTree home" })).toHaveAttribute("href", "/?genre=abc");
   });
 
   it("toggles night mode from the current map button without navigating", () => {
@@ -189,7 +232,9 @@ describe("NavButtons", () => {
     suspendSearchParams = true;
     const html = renderToStaticMarkup(
       <NightModeProvider>
-        <NavButtons />
+        <TreeViewStateProvider>
+          <NavButtons />
+        </TreeViewStateProvider>
       </NightModeProvider>,
     );
 

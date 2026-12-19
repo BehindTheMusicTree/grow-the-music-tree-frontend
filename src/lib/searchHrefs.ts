@@ -1,5 +1,6 @@
 import { REGION_MAP_HREF } from "@lib/constants/routes";
-import { ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
+import { ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, VIEW_PARAM, ZOOM_PARAM, readQueryParam } from "@lib/entityParams";
+import type { TreeFraming } from "@contexts/TreeViewStateProvider";
 
 /** Both visualizations identify genre entities independently of their playlists. */
 export const treeGenreHref = (genreUuid: string | null) =>
@@ -12,12 +13,24 @@ export const mapRegionHref = (regionId: string, genreUuid: string | null = null)
   return `${REGION_MAP_HREF}?${params.toString()}`;
 };
 
-/** Switching between the tree and the map keeps the open genre, artist and song; every other parameter belongs to one view. */
-export const viewSwitchHref = (target: "/" | typeof REGION_MAP_HREF, searchParams: URLSearchParams) => {
+/**
+ * Switching between the tree and the map keeps the open genre, artist and song; every other parameter belongs to one view.
+ * The tree's camera and zoom come only from `framing` (the tree's remembered state), never from the map's query: the map
+ * URL must not carry them, so going back to the tree restores them from that memory.
+ */
+export const viewSwitchHref = (
+  target: "/" | typeof REGION_MAP_HREF,
+  searchParams: URLSearchParams,
+  framing?: TreeFraming,
+) => {
   const carried = new URLSearchParams();
   for (const key of [GENRE_PARAM, ARTIST_PARAM, SONG_PARAM]) {
     const value = readQueryParam(searchParams, key);
     if (value) carried.set(key, value);
+  }
+  if (target === "/" && framing) {
+    if (framing.zoom) carried.set(ZOOM_PARAM, framing.zoom);
+    if (framing.view) carried.set(VIEW_PARAM, framing.view);
   }
   const query = carried.toString();
   return query ? `${target}?${query}` : target;

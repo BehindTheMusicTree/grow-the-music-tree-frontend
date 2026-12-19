@@ -2,16 +2,22 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { updateUrlQuery } from "@lib/urlQuery";
-import { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
+import {
+  ABOUT_PARAM,
+  ARTIST_PARAM,
+  GENRE_PARAM,
+  SONG_PARAM,
+  VIEW_PARAM,
+  ZOOM_PARAM,
+  readQueryParam,
+} from "@lib/entityParams";
 import type { FocusChangeReason, GenreTreeViewport } from "@behindthemusictree/grow-ui/genre-tree";
 
-export const ZOOM_PARAM = "zoom";
-export const VIEW_PARAM = "view";
 export const SIZE_PARAM = "size";
 /** Wikidata identifier of the World root, collapsible to its maximum radius without its descendants. */
 export const WORLD_ROOT_WIKIDATA_ID = "Q205049";
 
-export { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, SONG_PARAM };
+export { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, VIEW_PARAM, ZOOM_PARAM };
 
 export type SizeMetric = "songs" | "views";
 
@@ -39,6 +45,7 @@ export function useGenreTreeUrlState() {
   const sizeMetric: SizeMetric = searchParams.get(SIZE_PARAM) === "views" ? "views" : "songs";
   // Mount-only seed: the library ignores later changes, and later URL writes must not feed back.
   const [defaultViewport] = useState(() => parseViewport(view));
+  const currentView = parseViewport(view) === undefined ? null : view;
   const setSelectedGenreUuid = useCallback(
     (id: string | null, method: "push" | "replace" = "push") =>
       updateUrlQuery((params) => {
@@ -139,6 +146,7 @@ export function useGenreTreeUrlState() {
     focusGenreUuid: zoom,
     setFocus,
     defaultViewport,
+    currentView,
     onViewportChange,
     onWorldSubtreeToggle,
   };

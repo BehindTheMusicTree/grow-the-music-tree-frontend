@@ -8,6 +8,11 @@ The URL is the source of truth for both views. Two rules:
   `updateUrlQuery` takes the writer's rendered pathname and drops a write whose page has been left, so a late
   camera or viewport report cannot land on the other view.
 
+Tree view-state params (`view`, `zoom`) and the World subtree choice stay out of Map URLs. They are remembered in app
+state (`TreeViewStateProvider`), and the Tree link from the map (`viewSwitchHref`, `/` target only) restores them.
+The Map keeps no copy: a Tree URL that is opened directly, or a Map reached without a Tree visit, starts from the
+default framing.
+
 `?artist=&genre=` is a valid state; hand-edited URLs may carry several entities. The in-app setters below clear the
 entities they outrank, and each view shows one panel.
 

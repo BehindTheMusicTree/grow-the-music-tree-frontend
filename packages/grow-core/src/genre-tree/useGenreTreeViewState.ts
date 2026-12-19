@@ -35,6 +35,10 @@ export interface UseGenreTreeViewStateOptions<O extends CriteriaOverview = Crite
    * selected or zoomed, the subtree does not reopen for a new target.
    */
   onWorldSubtreeToggle?: (expanded: boolean, affected: { selection: boolean; focus: boolean }) => void;
+  /** Initial World subtree state on mount only; a later change does not reset it. */
+  defaultWorldSubtreeExpanded?: boolean;
+  /** Reports every change of the effective state, manual or automatic, so the host can restore it later. */
+  onWorldSubtreeExpandedChange?: (expanded: boolean) => void;
 }
 
 export interface UseGenreTreeViewStateResult {
@@ -83,6 +87,8 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   worldSubtreeRootWikidataId,
   focusGenreUuid,
   onWorldSubtreeToggle,
+  defaultWorldSubtreeExpanded = false,
+  onWorldSubtreeExpandedChange,
 }: UseGenreTreeViewStateOptions<O>): UseGenreTreeViewStateResult {
   const [allowWheelRotation, setAllowWheelRotation] = useState(false);
   const [internalSelectedGenreUuid, setInternalSelectedGenreUuid] = useState<GenreUuid | null>(null);
@@ -107,7 +113,7 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   }, [visible.nodes]);
   const visibleUuids = useMemo(() => new Set(nodes.map((node) => node.uuid)), [nodes]);
 
-  const [worldSubtreeExpanded, setWorldSubtreeExpanded] = useState(false);
+  const [worldSubtreeExpanded, setWorldSubtreeExpanded] = useState(defaultWorldSubtreeExpanded);
   const worldProjection = useMemo(
     () => projectWorldSubtree(nodes, worldSubtreeRootWikidataId, worldSubtreeExpanded),
     [nodes, worldSubtreeRootWikidataId, worldSubtreeExpanded],
@@ -132,6 +138,9 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
       focus: !expanded && focusInWorldSubtree,
     });
   }, [worldSubtreeExpanded, selectedIsWorldDescendant, focusInWorldSubtree, onWorldSubtreeToggle]);
+  useEffect(() => {
+    onWorldSubtreeExpandedChange?.(worldSubtreeExpanded);
+  }, [worldSubtreeExpanded, onWorldSubtreeExpandedChange]);
 
   const selectedNode = useMemo(() => nodes.find((node) => node.uuid === selectedGenreUuid), [nodes, selectedGenreUuid]);
   const selectNode = useCallback((node: { id: string } | null) => {

@@ -4,7 +4,16 @@ import { act, render, screen, cleanup, fireEvent, waitFor } from "@testing-libra
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 import type { GenreUuid } from "@behindthemusictree/grow-core/genre-tree";
 import type { GenreTreeViewProps } from "@behindthemusictree/grow-ui/genre-tree";
-import GenreTreePage from "./GenreTreePage";
+import GenreTreePageContent from "./GenreTreePage";
+import { TreeViewStateProvider } from "@contexts/TreeViewStateProvider";
+
+function GenreTreePage() {
+  return (
+    <TreeViewStateProvider>
+      <GenreTreePageContent />
+    </TreeViewStateProvider>
+  );
+}
 
 // URL writes are batched into a microtask, so history assertions run after it.
 const flushNavigation = () => act(async () => {});
