@@ -80,8 +80,8 @@ importers:
         version: 5.7.0(react@18.3.1)
     devDependencies:
       '@behindthemusictree/ui':
-        specifier: 0.28.3
-        version: 0.28.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 0.32.0
+        version: 0.32.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@codspeed/vitest-plugin':
         specifier: 6.0.1
         version: 6.0.1(tinybench@2.9.0)(vite@7.3.2(@types/node@22.20.1))(vitest@4.1.11)
@@ -229,8 +229,8 @@ packages:
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
 
-  '@behindthemusictree/ui@0.28.3':
-    resolution: {integrity: sha512-QThHrWT+hJA7Ct6cyLp1EibRrtjw31F7QZy+FAt8xZvtDi6U7wrHPa/pZckVoFflsH15tHGtuhBhg10RMvU8vQ==}
+  '@behindthemusictree/ui@0.32.0':
+    resolution: {integrity: sha512-V/bby49qYLQ1Kg2zSF+uSNkZUR7jSpOFzVP9pW8a+afampUE0a0WsZI1ubqkMzjdnRy9w0T8tvy5uLdI2eDKag==}
     peerDependencies:
       '@behindthemusictree/brand': ^12.13.0
       react: '>=18.0.0'
@@ -2307,7 +2307,7 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
-  '@behindthemusictree/ui@0.28.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@behindthemusictree/ui@0.32.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       class-variance-authority: 0.7.1
       clsx: 2.1.1

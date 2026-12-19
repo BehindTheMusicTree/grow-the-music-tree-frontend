@@ -330,13 +330,6 @@ nav.gtv-wheel-breadcrumb {
   }
 }
 
-/* Pinch and pan replace the buttons on a touch screen (see `showZoomControls`). */
-@media (pointer: coarse) {
-  .gtv-zoom-controls--auto {
-    display: none;
-  }
-}
-
 .gtv-info-panel-children-list {
   display: flex;
   flex-wrap: wrap;

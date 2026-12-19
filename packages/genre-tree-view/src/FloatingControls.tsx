@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { ZoomControls } from "@behindthemusictree/ui";
 
 import { BusyIndicator } from "./BusyIndicator";
@@ -14,8 +14,24 @@ interface FloatingControlsProps {
   busy?: boolean;
 }
 
+const COARSE_POINTER = "(pointer: coarse)";
+
+// Some environments (jsdom, older embedded webviews) have no matchMedia: they count as a fine pointer.
+function subscribeCoarsePointer(onChange: () => void) {
+  const media = window.matchMedia?.(COARSE_POINTER);
+  if (!media) return () => {};
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function isCoarsePointer() {
+  return window.matchMedia?.(COARSE_POINTER).matches ?? false;
+}
+
 /** The bottom-right zoom in / zoom out / fit-to-frame buttons, shared by every tree layout. */
 export function FloatingControls({ panZoom, onFit, zoomControls, leading, busy }: FloatingControlsProps) {
+  // Under "auto", a touch screen keeps only fit: pinch replaces zoom in and zoom out.
+  const coarsePointer = useSyncExternalStore(subscribeCoarsePointer, isCoarsePointer, () => false);
   return (
     <div className="gtv-wheel-floating-controls">
       {busy && <BusyIndicator />}
@@ -27,7 +43,8 @@ export function FloatingControls({ panZoom, onFit, zoomControls, leading, busy }
           onFit={onFit}
           canZoomIn={panZoom.canZoomIn}
           canZoomOut={panZoom.canZoomOut}
-          className={zoomControls === "auto" ? "gtv-zoom-controls gtv-zoom-controls--auto" : "gtv-zoom-controls"}
+          fitOnly={zoomControls === "auto" && coarsePointer}
+          className="gtv-zoom-controls"
         />
       )}
     </div>

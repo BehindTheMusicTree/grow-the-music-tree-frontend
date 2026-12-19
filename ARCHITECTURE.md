@@ -232,9 +232,10 @@ pnpm workspace with two members:
   card share one bottom-right row (`.gtv-wheel-floating-controls`); in containers narrower than
   768px they stack in a column, since the breadcrumb takes the bottom-left. There is no
   orientation prop. `GenreTreeProps.showZoomControls` (`"auto"`
-  default | `"always"` | `"never"`) shows the zoom buttons everywhere, nowhere, or only off touch
-  screens (`gtv-zoom-controls--auto`, hidden under `@media (pointer: coarse)`, where pinch replaces
-  them); the `floatingControlsLeading` slot is unaffected.
+  default | `"always"` | `"never"`) shows the zoom buttons everywhere, nowhere, or, under `"auto"`,
+  all of them off touch screens and only fit-to-frame on them (`@media (pointer: coarse)`, read in
+  `FloatingControls.tsx`; `ZoomControls` `fitOnly`, since pinch replaces zoom in and zoom out); the
+  `floatingControlsLeading` slot is unaffected.
 
 The pop/core wheel paints dot and root labels in a sibling SVG in viewport coordinates.
 The collision solver and fit envelopes share stage coordinates. At each settled zoom the

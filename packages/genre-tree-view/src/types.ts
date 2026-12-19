@@ -177,8 +177,8 @@ export interface GenreTreeProps {
    * trackpad pinch) zooms; a plain wheel and one-finger vertical touch scroll the page instead,
    * for trees embedded in a scrolling list. Ignored when `interactive` is false. */
   wheelZoom?: WheelZoomMode;
-  /** "auto" (the default) hides the zoom in / zoom out / fit buttons on touch screens
-   * (`pointer: coarse`), where pinch and pan replace them; "always" and "never" force them. The
+  /** "auto" (the default) keeps only the fit button on touch screens (`pointer: coarse`), where
+   * pinch and pan replace zoom in and zoom out; "always" and "never" force the buttons. The
    * `floatingControlsLeading` content stays visible either way. */
   showZoomControls?: ZoomControlsVisibility;
   /** Host content rendered in the floating controls box, beside the zoom buttons ("horizontal")

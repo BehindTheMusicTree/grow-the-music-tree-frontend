@@ -1,12 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { GenreTree } from "../GenreTree";
 import { getGenreTreeColorByTmtId, tintSurface } from "../constants";
 import type { GenreTreeNode } from "../types";
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
+
+function mockPointer({ coarse }: { coarse: boolean }) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: coarse && query === "(pointer: coarse)",
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
 
 const TREE: GenreTreeNode[] = [
   { id: "root", parentId: null, name: "Root", itemCount: 5, tmtId: "tmtg_zs7ty43dt0" },
@@ -65,16 +75,35 @@ describe("GenreTree", () => {
     expect(container.querySelector(".gtv-wheel-floating-controls--horizontal")).toBeNull();
   });
 
-  it("renders the zoom buttons per showZoomControls, hiding them on touch screens only under auto", () => {
-    const zoomControls = (showZoomControls?: "auto" | "always" | "never") =>
-      render(<GenreTree nodes={TREE} showZoomControls={showZoomControls} />).container.querySelector(
-        ".gtv-zoom-controls",
-      );
-    expect(zoomControls()?.classList.contains("gtv-zoom-controls--auto")).toBe(true);
-    cleanup();
-    expect(zoomControls("always")?.classList.contains("gtv-zoom-controls--auto")).toBe(false);
-    cleanup();
-    expect(zoomControls("never")).toBeNull();
+  it("shows only fit on a touch screen under auto, and every zoom button elsewhere", () => {
+    const buttons = (showZoomControls: "auto" | "always" | "never", coarse: boolean) => {
+      mockPointer({ coarse });
+      const { container } = render(<GenreTree nodes={TREE} showZoomControls={showZoomControls} />);
+      const names = Array.from(container.querySelectorAll(".gtv-zoom-controls button"), (b) => b.getAttribute("aria-label"));
+      cleanup();
+      return names;
+    };
+    expect(buttons("auto", false)).toEqual(["Zoom in", "Zoom out", "Fit to frame"]);
+    expect(buttons("auto", true)).toEqual(["Fit to frame"]);
+    expect(buttons("always", true)).toEqual(["Zoom in", "Zoom out", "Fit to frame"]);
+    expect(buttons("never", true)).toEqual([]);
+  });
+
+  it("adds the zoom buttons back when the pointer stops being coarse", () => {
+    let coarse = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", () => ({
+      get matches() {
+        return coarse;
+      },
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    }));
+    const { container } = render(<GenreTree nodes={TREE} showZoomControls="auto" />);
+    expect(container.querySelectorAll(".gtv-zoom-controls button")).toHaveLength(1);
+    coarse = false;
+    act(() => listeners.forEach((listener) => listener()));
+    expect(container.querySelectorAll(".gtv-zoom-controls button")).toHaveLength(3);
   });
 
   it("uses the deterministic root-seeded color when rootColor is not provided", () => {
