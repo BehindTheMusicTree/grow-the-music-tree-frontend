@@ -22,9 +22,11 @@ export interface UseRemoteSearchOptions<TSchema extends z.ZodTypeAny> {
   text: string;
   /** Extra gate besides the minimum length, e.g. playback readiness. */
   enabled?: boolean;
+  /** True when the `enabled` gate cannot open (e.g. the playback context failed); reported as an error, not a wait. */
+  gateFailed?: boolean;
   /**
-   * Previous results stay visible while the next query loads, but only while this scope is unchanged. Pass what
-   * makes old results wrong for the new query (e.g. the playback key); omit it to always keep them.
+   * Everything other than the query text that changes the results (filters, tree, playback key). Previous results
+   * stay visible while the next query loads only while this scope is unchanged.
    */
   scope?: string;
   /** Replaces the plain fetch, e.g. `usePlaybackFetch`'s `fetchBound` for country-dependent endpoints. */
@@ -34,7 +36,10 @@ export interface UseRemoteSearchOptions<TSchema extends z.ZodTypeAny> {
 export interface UseRemoteSearchResult<T> {
   results: T[];
   isError: boolean;
-  /** True once the debounced query has caught up with the typed one and its fetch has finished. */
+  /**
+   * True once the debounced query has caught up with the typed one and its fetch has finished. Empty `results`
+   * while settled is the only "no results" state; while pending, `results` may be the previous same-scope query.
+   */
   settled: boolean;
   /** True from the first typed character past the minimum until results arrive or the search fails; covers the debounce. */
   pending: boolean;
@@ -43,7 +48,9 @@ export interface UseRemoteSearchResult<T> {
 /** Debounced typeahead against a search endpoint; the shared core of the artist, song and genre searches. */
 export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
   getBackendBaseUrl: () => string,
-  { queryKey, endpoint, params, schema, context, text, enabled: extraEnabled = true, scope = "", fetch: fetchOverride }: UseRemoteSearchOptions<TSchema>,
+  {
+    queryKey, endpoint, params, schema, context, text, enabled: extraEnabled = true, gateFailed = false, scope = "", fetch: fetchOverride,
+  }: UseRemoteSearchOptions<TSchema>,
 ): UseRemoteSearchResult<z.infer<TSchema>[number]> {
   const { fetch: plainFetch } = useFetchWrapper(getBackendBaseUrl);
   const fetch = fetchOverride ?? plainFetch;
@@ -70,8 +77,8 @@ export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
   }, [data, isPlaceholderData, scope]);
 
   const settled = enabled && !isFetching && query === trimmed;
-  const failed = enabled && isError;
   const long = trimmed.length >= SEARCH_QUERY_MIN_LENGTH;
+  const failed = (enabled && isError) || (long && !extraEnabled && gateFailed);
 
   return {
     results: long ? ((data ?? []) as z.infer<TSchema>[number][]) : [],

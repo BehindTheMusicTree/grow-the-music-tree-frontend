@@ -100,7 +100,7 @@ Flag in review: `console.log` or debug code left in; deep relative imports where
 
 ## Further docs
 
-- `docs/DEPLOYMENT.md`, `docs/frontend-auth.md`, `docs/DATA_ATTRIBUTES.md`, `docs/SEMANTIC_HTML.md`
+- `docs/DEPLOYMENT.md`, `docs/frontend-auth.md`, `docs/DATA_ATTRIBUTES.md`, `docs/SEMANTIC_HTML.md`, `docs/loading-states.md`
 - Ecosystem and ownership: consult the project documentation and the relevant package sources.
 
 ## Scoped project rules

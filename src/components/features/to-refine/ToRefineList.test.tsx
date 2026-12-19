@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ReactNode } from "react";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
-import { QueryClient, QueryClientProvider, useMutation, useQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import ToRefineList from "./ToRefineList";
 
 const SONG = { uuid: "00000000-0000-4000-8000-0000000000a1", title: "Song A", genre: { name: "Pop" } };
@@ -35,8 +35,8 @@ vi.mock("@components/features/curation/GenrePicker", () => ({
 vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useFetchWrapper: () => ({ fetch: fetchMock }),
-  usePlaybackQuery: ({ queryKey, queryFn, schema }: { queryKey: unknown[]; queryFn: (fetch: unknown) => Promise<unknown>; schema: { parse: (v: unknown) => unknown } }) =>
-    useQuery({ queryKey, queryFn: async () => schema.parse(await queryFn(fetchMock)) }),
+  usePlaybackQuery: ({ queryKey, queryFn, schema, placeholderData }: { queryKey: unknown[]; queryFn: (fetch: unknown) => Promise<unknown>; schema: { parse: (v: unknown) => unknown }; placeholderData?: typeof keepPreviousData }) =>
+    useQuery({ queryKey, queryFn: async () => schema.parse(await queryFn(fetchMock)), placeholderData }),
   useValidatedMutation: (options: {
     outputSchema: { parse: (value: unknown) => unknown };
     mutationFn: (input: unknown) => Promise<unknown>;
@@ -55,7 +55,7 @@ const listPage = () => ({
 });
 
 function renderList() {
-  const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
@@ -119,5 +119,65 @@ describe("ToRefineList", () => {
     await screen.findByText("Song A");
 
     expect(pickerSpy).toHaveBeenCalledWith(expect.objectContaining({ warnUmbrellas: true }));
+  });
+
+  describe("paging", () => {
+    type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
+    let requests: Map<number, Pending>;
+
+    const pageOf = (n: number, title: string) => ({
+      overallTotal: 2,
+      next: null,
+      previous: null,
+      results: [{ uuid: `00000000-0000-4000-8000-00000000000${n}`, title, genre: null }],
+      page: n,
+      pageSize: 1,
+      totalPages: 2,
+    });
+
+    beforeEach(() => {
+      requests = new Map();
+      fetchMock.mockImplementation((_path: string, _auth: boolean, _x: boolean, _options: unknown, params: { page: number }) =>
+        new Promise((resolve, reject) => requests.set(params.page, { resolve, reject })),
+      );
+    });
+
+    it("keeps page one visible and busy while page two loads, then replaces it", async () => {
+      renderList();
+      await waitFor(() => expect(requests.has(1)).toBe(true));
+      requests.get(1)?.resolve(pageOf(1, "Page one song"));
+      requests.delete(1);
+      expect(await screen.findByText("Page one song")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "2" }));
+      await waitFor(() => expect(requests.has(2)).toBe(true));
+      expect(screen.getByText("Page one song")).toBeInTheDocument();
+      expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true");
+      expect(screen.queryByText("Rien à affiner")).not.toBeInTheDocument();
+
+      requests.get(2)?.resolve(pageOf(2, "Page two song"));
+      expect(await screen.findByText("Page two song")).toBeInTheDocument();
+      expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "false");
+    });
+
+    it("shows an error with a retry when a page fails, and recovers on retry", async () => {
+      renderList();
+      await waitFor(() => expect(requests.has(1)).toBe(true));
+      requests.get(1)?.resolve(pageOf(1, "Page one song"));
+      requests.delete(1);
+      await screen.findByText("Page one song");
+
+      fireEvent.click(screen.getByRole("button", { name: "2" }));
+      await waitFor(() => expect(requests.has(2)).toBe(true));
+      requests.get(2)?.reject(new Error("boom"));
+      requests.delete(2);
+      expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger les chansons.");
+
+      fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+      await waitFor(() => expect(requests.has(2)).toBe(true));
+      requests.get(2)?.resolve(pageOf(2, "Page two song"));
+      expect(await screen.findByText("Page two song")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 });
