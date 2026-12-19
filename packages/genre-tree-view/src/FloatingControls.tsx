@@ -32,8 +32,9 @@ function isCoarsePointer() {
 export function FloatingControls({ panZoom, onFit, zoomControls, leading, busy }: FloatingControlsProps) {
   // Under "auto", a touch screen keeps only fit: pinch replaces zoom in and zoom out.
   const coarsePointer = useSyncExternalStore(subscribeCoarsePointer, isCoarsePointer, () => false);
+  const fitOnly = zoomControls === "auto" && coarsePointer;
   return (
-    <div className="gtv-wheel-floating-controls">
+    <div className={fitOnly ? "gtv-wheel-floating-controls gtv-wheel-floating-controls--fit-only" : "gtv-wheel-floating-controls"}>
       {busy && <BusyIndicator />}
       {leading && <div className="gtv-floating-controls-leading">{leading}</div>}
       {zoomControls !== "never" && (
@@ -43,7 +44,7 @@ export function FloatingControls({ panZoom, onFit, zoomControls, leading, busy }
           onFit={onFit}
           canZoomIn={panZoom.canZoomIn}
           canZoomOut={panZoom.canZoomOut}
-          fitOnly={zoomControls === "auto" && coarsePointer}
+          fitOnly={fitOnly}
           className="gtv-zoom-controls"
         />
       )}

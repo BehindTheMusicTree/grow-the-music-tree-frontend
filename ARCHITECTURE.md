@@ -230,7 +230,7 @@ pnpm workspace with two members:
   vertically-drifting pinch as page scroll (cooperative gestures, like Google Maps).
 - **Floating controls layout**: the busy indicator, the `floatingControlsLeading` slot and the zoom
   card share one bottom-right row (`.gtv-wheel-floating-controls`); in containers narrower than
-  768px they stack in a column, since the breadcrumb takes the bottom-left. There is no
+  768px they stack in a column, since the breadcrumb takes the bottom-left. The exception is touch under `"auto"` (only fit-to-frame shows): it stays in the row beside the leading content, which must then stay under about 92px wide (about 64px while busy) to clear the breadcrumb's 176px reserve. There is no
   orientation prop. `GenreTreeProps.showZoomControls` (`"auto"`
   default | `"always"` | `"never"`) shows the zoom buttons everywhere, nowhere, or, under `"auto"`,
   all of them off touch screens and only fit-to-frame on them (`@media (pointer: coarse)`, read in

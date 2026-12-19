@@ -323,9 +323,10 @@ nav.gtv-wheel-breadcrumb {
   }
 }
 
-/* The breadcrumb reserves a fixed strip beside the controls, so a narrow box stacks them. */
+/* The breadcrumb reserves a fixed strip beside the controls, so a narrow box stacks them. A lone
+   fit button stays on the toggles' row: it is narrow enough to fit the strip. */
 @container (max-width: 767px) {
-  .gtv-wheel-floating-controls {
+  .gtv-wheel-floating-controls:not(.gtv-wheel-floating-controls--fit-only) {
     flex-direction: column;
   }
 }
