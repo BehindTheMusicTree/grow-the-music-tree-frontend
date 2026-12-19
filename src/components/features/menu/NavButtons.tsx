@@ -44,20 +44,15 @@ function MapMark({ active, nightMode }: { active: boolean; nightMode: boolean })
   );
 }
 
-function AboutButton() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const isOpen = searchParams.has(ABOUT_PARAM);
-  const closedParams = new URLSearchParams(searchParams.toString());
-  closedParams.delete(ABOUT_PARAM);
-  const closedQuery = closedParams.toString();
-  const closedHref = closedQuery ? `${pathname}?${closedQuery}` : pathname;
-  const openQuery = closedQuery ? `${closedQuery}&${ABOUT_PARAM}` : ABOUT_PARAM;
-  const openHref = ABOUT_PAGE_PATHS.includes(pathname) ? `${pathname}?${openQuery}` : ABOUT_HREF;
+function aboutOpenHref(pathname: string, query: string): string {
+  if (!ABOUT_PAGE_PATHS.includes(pathname)) return ABOUT_HREF;
+  return `${pathname}?${query ? `${query}&` : ""}${ABOUT_PARAM}`;
+}
 
+function AboutLink({ href, isOpen }: { href: string; isOpen: boolean }) {
   return (
     <Link
-      href={isOpen ? closedHref : openHref}
+      href={href}
       prefetch={false}
       className={cn(navItemClassName, "desktop-layout:h-[calc(var(--layout-header-h)*0.8)] desktop-layout:w-[calc(var(--layout-header-h)*0.8)] desktop-layout:aria-pressed:bg-white desktop-layout:aria-pressed:text-black desktop-layout:aria-pressed:hover:text-black")}
       aria-label="About"
@@ -68,6 +63,25 @@ function AboutButton() {
       <span className="desktop-layout:hidden">About</span>
     </Link>
   );
+}
+
+function AboutButton() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const isOpen = searchParams.has(ABOUT_PARAM);
+  const closedParams = new URLSearchParams(searchParams.toString());
+  closedParams.delete(ABOUT_PARAM);
+  const closedQuery = closedParams.toString();
+  const closedHref = closedQuery ? `${pathname}?${closedQuery}` : pathname;
+  const openHref = aboutOpenHref(pathname, closedQuery);
+
+  return <AboutLink href={isOpen ? closedHref : openHref} isOpen={isOpen} />;
+}
+
+// Before the URL is readable, the open state is unknown, so About renders closed like the other tabs.
+function AboutButtonFallback() {
+  const pathname = usePathname();
+  return <AboutLink href={aboutOpenHref(pathname, "")} isOpen={false} />;
 }
 
 function ViewLink({ target, isCurrent, label, children }: { target: "/" | typeof REGION_MAP_HREF; isCurrent: boolean; label: string; children: ReactNode }) {
@@ -138,7 +152,7 @@ function Navigation({ aboutOpen = false }: { aboutOpen?: boolean }) {
           <span className="desktop-layout:hidden">Map</span>
         </SwitchLink>
       )}
-      <Suspense fallback={null}>
+      <Suspense fallback={<AboutButtonFallback />}>
         <AboutButton />
       </Suspense>
     </nav>

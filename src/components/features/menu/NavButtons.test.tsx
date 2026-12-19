@@ -5,11 +5,16 @@ import { NightModeProvider } from "@contexts/NightModeProvider";
 
 let searchParams = new URLSearchParams();
 let pathname = "/";
+let suspendSearchParams = false;
+const pendingSearchParams = new Promise<never>(() => {});
 
 vi.mock("./UserMenu", () => ({ UserMenu: () => null }));
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
-  useSearchParams: () => searchParams,
+  useSearchParams: () => {
+    if (suspendSearchParams) throw pendingSearchParams;
+    return searchParams;
+  },
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api", getAudiometaUrl: () => "" }));
@@ -27,6 +32,7 @@ describe("NavButtons", () => {
     cleanup();
     searchParams = new URLSearchParams();
     pathname = "/";
+    suspendSearchParams = false;
   });
 
   it("lists Tree, Map and About in order with mobile labels", () => {
@@ -167,6 +173,23 @@ describe("NavButtons", () => {
     expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("data-active", "true");
     expect(screen.getByRole("link", { name: "GrowTheMusicTree home" })).toHaveAttribute("data-active", "false");
     expect(screen.getByRole("link", { name: "Region map" })).toHaveAttribute("data-active", "false");
+  });
+
+  it("renders Tree, Map and About before the search params are known", () => {
+    suspendSearchParams = true;
+    renderHeader();
+
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(["GrowTheMusicTree home", "Region map", "About"]);
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/?about");
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("data-active", "false");
+  });
+
+  it("points the About fallback at the map panel on the map before the search params are known", () => {
+    suspendSearchParams = true;
+    pathname = "/map";
+    renderHeader();
+
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/map?about");
   });
 
   it("keeps the active map tab selected when night mode is off or on", () => {
