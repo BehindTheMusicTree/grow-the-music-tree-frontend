@@ -180,7 +180,8 @@ for (const [width, height] of [[844, 390], [932, 430]]) {
       expect(box.x).toBe(0);
       expect(box.width).toBeCloseTo(width / 2, 0);
       if (position === "full") {
-        expect(box.y).toBeLessThanOrEqual(1);
+        // The position flips at release while the height still animates.
+        await expect.poll(async () => (await panel.boundingBox())!.y).toBeLessThanOrEqual(1);
         await expect(search).toBeHidden();
         expect(await search.evaluate((el) => {
           (el as HTMLElement).focus();

@@ -137,6 +137,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Browser journeys (Playwright) serve the current Grow API payloads again: since app-kit 44 the app rejected the frozen stubs, which failed 23 of 28 journeys.
 
+- Browser journeys no longer fail at random on the first-load skeletons and the landscape sheet drag: they wait for the hydrated placeholder and the end of the sheet animation before measuring.
+
 - "Set as root" sends `PUT genres/{uuid}/` with `parent: null`, since grow-api 17.0.0 removed `POST genres/{uuid}/set-root/` (`growApi.minVersion` 17.0.0) (#598).
 
 - Keep genre modification history visible when Grow API adds a new action.
