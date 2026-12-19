@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import NavButtons from "./NavButtons";
 import { NightModeProvider } from "@contexts/NightModeProvider";
 
@@ -182,6 +183,17 @@ describe("NavButtons", () => {
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("aria-label"))).toEqual(["GrowTheMusicTree home", "Region map", "About"]);
     expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/?about");
     expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("data-active", "false");
+  });
+
+  it("keeps About in the server-rendered markup, the HTML a first load shows", () => {
+    suspendSearchParams = true;
+    const html = renderToStaticMarkup(
+      <NightModeProvider>
+        <NavButtons />
+      </NightModeProvider>,
+    );
+
+    expect(html).toContain('aria-label="About"');
   });
 
   it("points the About fallback at the map panel on the map before the search params are known", () => {
