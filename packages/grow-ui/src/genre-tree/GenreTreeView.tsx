@@ -91,7 +91,7 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
    */
   selectedGenreUuid?: string | null;
   /** Called on every user-driven selection change (tree click, search pick, search clear). */
-  onSelectedGenreUuidChange?: (genreUuid: GenreUuid | null) => void;
+  onSelectedGenreUuidChange?: (genreUuid: GenreUuid | null, method?: "push" | "replace") => void;
   /** Mount-only seed for the pan/zoom (pop-core view), replacing the initial fit. */
   defaultViewport?: GenreTreeViewport;
   /** Restore silently after layout; use a new revision for each navigation. Supply focus, selection,
@@ -126,11 +126,11 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   floatingControlsLeading?: ReactNode;
   /**
    * Adds a control that collapses the root with this Wikidata identifier (e.g. World, Q205049) to its
-   * maximum radius without its descendants. The host gets each manual toggle; the tree stays uncontrolled.
+   * maximum radius without its descendants. The host gets each manual toggle; the wheel folds and unfolds it itself.
    */
   worldSubtree?: {
     rootWikidataId: string;
-    onToggle?: (expanded: boolean, affected: { selection: boolean; focus: boolean }) => void;
+    onToggle?: () => void;
     /** Initial state at mount only; the host restores its remembered choice through this. */
     defaultExpanded?: boolean;
     /** Called on every change of the effective state, including openings by a World target. */
@@ -286,11 +286,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     refetch,
     isFetching: isTreeFetching,
     nodes,
-    displayNodes,
-    maxRadiusRootId,
     worldRootId,
     hasWorldSubtree,
     worldSubtreeExpanded,
+    setWorldSubtreeExpanded,
     toggleWorldSubtree,
     countsByGenreId,
     focusUuids,
@@ -311,7 +310,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     criteriaOverviewSchema,
     artistUuid,
     worldSubtreeRootWikidataId: worldSubtree?.rootWikidataId,
-    focusGenreUuid: focus.focusGenreUuid,
     onWorldSubtreeToggle: worldSubtree?.onToggle,
     defaultWorldSubtreeExpanded: worldSubtree?.defaultExpanded,
     onWorldSubtreeExpandedChange: worldSubtree?.onExpandedChange,
@@ -467,7 +465,12 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
 
   const { showPopup, hidePopup } = usePopup();
   const reopenPanel = () => { setUncontrolledCollapsed(false); onCollapsedChange?.(false); };
-  const handleSelectedNodeChange = (node: { id: string } | null) => {
+  const handleSelectedNodeChange = (node: { id: string } | null, details?: { reason: "collapse" }) => {
+    // Folding the World root clears a selection inside it in place: the panel keeps its state.
+    if (details?.reason === "collapse") {
+      selectGenre(null, "replace");
+      return;
+    }
     reopenPanel();
     if (node !== null && songUuid !== null) changeSong(null);
     selectNode(node);
@@ -478,10 +481,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     selectGenre(toGenreUuid(node.uuid));
   };
 
-  // Mirrors genre-tree-view's isZoomableNode over the drawn nodes: a collapsed World has no zoomable children.
+  // Mirrors genre-tree-view's isZoomableNode over the nodes.
   const selectedUuid = selectedNode?.uuid;
   const selectedChildren = selectedUuid
-    ? displayNodes.filter((node) => node.displayParentId === selectedUuid)
+    ? nodes.filter((node) => node.displayParentId === selectedUuid)
     : [];
   const canZoomIn =
     focus.onFocusGenreChange !== undefined &&
@@ -762,8 +765,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
               <GenreTreeWheelHandoff skeleton={<GenreTreeWheelSkeleton />} onRevealedChange={setIsWheelRevealed}>
                 <GenrePlaylistTreeWheelRadialPopCore
                   scope={scope}
-                  nodes={displayNodes}
-                  maxRadiusRootId={maxRadiusRootId}
+                  nodes={nodes}
+                  collapsibleRootId={worldRootId ?? undefined}
+                  collapsibleRootCollapsed={!worldSubtreeExpanded}
+                  onCollapsibleRootCollapsedChange={(collapsed) => setWorldSubtreeExpanded(!collapsed)}
                   bottomRootId={worldRootId ?? undefined}
                   countsByGenreId={countsByGenreId}
                   focusUuids={focusUuids}

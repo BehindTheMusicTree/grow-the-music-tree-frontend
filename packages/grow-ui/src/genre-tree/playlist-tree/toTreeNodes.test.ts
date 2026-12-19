@@ -45,15 +45,8 @@ describe("toTreeNodes", () => {
     expect(toTreeNodes(nodes, counts, "songs", new Set([ROCK])).map((node) => node.muted)).toEqual([false, true]);
   });
 
-  it("forces the maximum radius only on the given root", () => {
-    const [root, child] = toTreeNodes([genre({ uuid: ROCK }), genre({ uuid: PUNK })], counts, "songs", undefined, ROCK);
-
-    expect(root.forceMaxRootRadius).toBe(true);
-    expect(child).not.toHaveProperty("forceMaxRootRadius");
-  });
-
-  it("keeps the real item count of the forced root", () => {
-    const [root] = toTreeNodes([genre({ uuid: ROCK })], counts, "songs", undefined, ROCK);
+  it("keeps the real item count of a root that is folded", () => {
+    const [root] = toTreeNodes([genre({ uuid: ROCK })], counts, "songs");
 
     expect(root.itemCount).toBe(3);
   });

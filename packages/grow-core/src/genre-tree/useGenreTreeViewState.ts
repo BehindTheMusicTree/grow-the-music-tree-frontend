@@ -9,7 +9,6 @@ import { usePrefetchGenreOverview } from "./useGenre";
 import { useVisibleGenres } from "./useVisibleGenres";
 import type { GenreSelectionCount, GenreSelectionEdge, GenreSelectionNode } from "./useGenreSelection";
 import { hasMainstreamPopRoot } from "./lib/genre-playlist-helpers";
-import { projectWorldSubtree } from "./worldSubtree";
 
 const HOVER_PREFETCH_DELAY_MS = 100;
 
@@ -23,18 +22,12 @@ export interface UseGenreTreeViewStateOptions<O extends CriteriaOverview = Crite
    * genre (malformed or missing); the detail panel shows it as not found.
    */
   selectedGenreUuid?: string | null;
-  onSelectedGenreUuidChange?: (genreUuid: GenreUuid | null) => void;
+  onSelectedGenreUuidChange?: (genreUuid: GenreUuid | null, method?: "push" | "replace") => void;
   criteriaOverviewSchema?: z.ZodType<O, unknown>;
-  /** Wikidata identifier of the root that can be collapsed to its maximum radius (e.g. World, Q205049). */
+  /** Wikidata identifier of the root that folds to its maximum radius (e.g. World, Q205049). */
   worldSubtreeRootWikidataId?: string;
-  /** Zoom focus of the wheel (`focusGenreUuid` of `GenreTreeView`); zooming into World or below opens the subtree. */
-  focusGenreUuid?: string | null;
-  /**
-   * Called on each manual toggle. `selection` is true when collapsing hides the selected node; `focus` is true
-   * when collapsing leaves the zoom on World or below it. The host must reset both: while a World descendant stays
-   * selected or zoomed, the subtree does not reopen for a new target.
-   */
-  onWorldSubtreeToggle?: (expanded: boolean, affected: { selection: boolean; focus: boolean }) => void;
+  /** Called on each manual toggle, after the state changed. */
+  onWorldSubtreeToggle?: () => void;
   /** Initial World subtree state on mount only; a later change does not reset it. */
   defaultWorldSubtreeExpanded?: boolean;
   /** Reports every change of the effective state, manual or automatic, so the host can restore it later. */
@@ -50,14 +43,12 @@ export interface UseGenreTreeViewStateResult {
   isFetching: boolean;
   /** Visible genres: unaccepted roots and their subtrees are hidden. */
   nodes: GenreSelectionNode[];
-  /** Nodes the tree draws: `nodes` minus the world subtree's descendants while it is collapsed. */
-  displayNodes: GenreSelectionNode[];
-  /** The collapsed root drawn at maximum radius; null when absent or expanded. */
-  maxRadiusRootId: string | null;
-  /** UUID of the World root, collapsed or expanded; null when absent. */
+  /** UUID of the World root, folded or unfolded; null when absent. */
   worldRootId: string | null;
   hasWorldSubtree: boolean;
   worldSubtreeExpanded: boolean;
+  /** Mirrors the folding GTV decides (a target inside World unfolds it, see `onCollapsibleRootCollapsedChange`). */
+  setWorldSubtreeExpanded: (expanded: boolean) => void;
   toggleWorldSubtree: () => void;
   edges: GenreSelectionEdge[];
   /** Grouped counts by genre UUID; a missing entry means those counts have not loaded (`null` is genreless). */
@@ -66,7 +57,7 @@ export interface UseGenreTreeViewStateResult {
   focusUuids: ReadonlySet<string> | undefined;
   selectedGenreUuid: string | null;
   selectedNode: GenreSelectionNode | undefined;
-  selectGenre: (genreUuid: GenreUuid | null) => void;
+  selectGenre: (genreUuid: GenreUuid | null, method?: "push" | "replace") => void;
   selectNode: (node: { id: string } | null) => void;
   clearSelection: () => void;
   /** False when the tree has no root named "Mainstream Pop"; the tree then cannot be rendered. */
@@ -85,7 +76,6 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   onSelectedGenreUuidChange,
   criteriaOverviewSchema,
   worldSubtreeRootWikidataId,
-  focusGenreUuid,
   onWorldSubtreeToggle,
   defaultWorldSubtreeExpanded = false,
   onWorldSubtreeExpandedChange,
@@ -96,9 +86,11 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   const isSelectionControlled = controlledSelectedGenreUuid !== undefined;
   const selectedGenreUuid: string | null = isSelectionControlled ? controlledSelectedGenreUuid : internalSelectedGenreUuid;
   const selectGenre = useCallback(
-    (genreUuid: GenreUuid | null) => {
+    (genreUuid: GenreUuid | null, method?: "push" | "replace") => {
       if (!isSelectionControlled) setInternalSelectedGenreUuid(genreUuid);
-      onSelectedGenreUuidChange?.(genreUuid);
+      // Omitted when unset, so hosts that only read the uuid see the call they always got.
+      if (method) onSelectedGenreUuidChange?.(genreUuid, method);
+      else onSelectedGenreUuidChange?.(genreUuid);
     },
     [isSelectionControlled, onSelectedGenreUuidChange],
   );
@@ -114,30 +106,15 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   const visibleUuids = useMemo(() => new Set(nodes.map((node) => node.uuid)), [nodes]);
 
   const [worldSubtreeExpanded, setWorldSubtreeExpanded] = useState(defaultWorldSubtreeExpanded);
-  const worldProjection = useMemo(
-    () => projectWorldSubtree(nodes, worldSubtreeRootWikidataId, worldSubtreeExpanded),
-    [nodes, worldSubtreeRootWikidataId, worldSubtreeExpanded],
-  );
-  const selectedIsWorldDescendant = selectedGenreUuid !== null && worldProjection.descendantUuids.has(selectedGenreUuid);
-  // Selecting World alone hides nothing, so only World itself as a zoom target and its descendants open the subtree.
-  const focusInWorldSubtree =
-    focusGenreUuid != null && (focusGenreUuid === worldProjection.rootUuid || worldProjection.descendantUuids.has(focusGenreUuid));
-  const worldTargetActive = selectedIsWorldDescendant || focusInWorldSubtree;
-  // Adjusting state during render (not in an effect) opens the subtree in the same render as the target.
-  // Only the rising edge opens it, so a target left in place by the host does not reopen a collapsed subtree.
-  const [wasWorldTargetActive, setWasWorldTargetActive] = useState(false);
-  if (worldTargetActive !== wasWorldTargetActive) {
-    setWasWorldTargetActive(worldTargetActive);
-    if (worldTargetActive) setWorldSubtreeExpanded(true);
-  }
+  const worldRootId = useMemo(() => {
+    if (worldSubtreeRootWikidataId === undefined) return null;
+    const root = nodes.find((node) => node.displayParentId === null && node.wikidataId === worldSubtreeRootWikidataId);
+    return root?.uuid ?? null;
+  }, [nodes, worldSubtreeRootWikidataId]);
   const toggleWorldSubtree = useCallback(() => {
-    const expanded = !worldSubtreeExpanded;
-    setWorldSubtreeExpanded(expanded);
-    onWorldSubtreeToggle?.(expanded, {
-      selection: !expanded && selectedIsWorldDescendant,
-      focus: !expanded && focusInWorldSubtree,
-    });
-  }, [worldSubtreeExpanded, selectedIsWorldDescendant, focusInWorldSubtree, onWorldSubtreeToggle]);
+    setWorldSubtreeExpanded(!worldSubtreeExpanded);
+    onWorldSubtreeToggle?.();
+  }, [worldSubtreeExpanded, onWorldSubtreeToggle]);
   useEffect(() => {
     onWorldSubtreeExpandedChange?.(worldSubtreeExpanded);
   }, [worldSubtreeExpanded, onWorldSubtreeExpandedChange]);
@@ -184,11 +161,10 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
     refetch: () => void refetch(),
     isFetching,
     nodes,
-    displayNodes: worldProjection.displayNodes,
-    maxRadiusRootId: worldProjection.maxRadiusRootId,
-    worldRootId: worldProjection.rootUuid,
-    hasWorldSubtree: worldProjection.rootUuid !== null,
+    worldRootId,
+    hasWorldSubtree: worldRootId !== null,
     worldSubtreeExpanded,
+    setWorldSubtreeExpanded,
     toggleWorldSubtree,
     edges,
     countsByGenreId,

@@ -14,8 +14,6 @@ export function toTreeNodes(
   sizeMetric: GenreTreeSizeMetric,
   /** The open artist's footprint: every node outside it is muted. Omit it to mute nothing. */
   focusUuids?: ReadonlySet<string>,
-  /** The collapsed root drawn at maximum radius, with its real item count. */
-  maxRadiusRootId?: string | null,
 ): GenreTreeNode[] {
   return nodes.map((node) => ({
     id: node.uuid,
@@ -28,6 +26,5 @@ export function toTreeNodes(
     umbrella: node.isUmbrella,
     scene: node.scene ? SceneSchema.parse(node.scene) : undefined,
     muted: focusUuids ? !focusUuids.has(node.uuid) : undefined,
-    ...(node.uuid === maxRadiusRootId ? { forceMaxRootRadius: true } : {}),
   }));
 }

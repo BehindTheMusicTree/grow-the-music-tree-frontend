@@ -78,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Grow actions show pending feedback on their own control instead of the page-wide overlay, and a second activation is ignored while a write is in flight. Only tree-restructuring writes (create, rename, reparent, alias, set root, exclude, delete) and the full-list or full-text writes (essential songs, genre summary) keep the blocking overlay. Move and Unlink popups cannot be closed while their write is pending. Depends on `@behindthemusictree/ui` `0.34.0` (`Button` `pending`).
+- Genre tree: the World subtree fold is the collapsible root of `@behindthemusictree/genre-tree-view` `14.0.0`. Collapsing it clears a selected or zoomed descendant in place, without a history entry.
 - Genre tree on touch screens: the zoom card keeps only Fit (pinch zooms), and a double-tap zooms around the tapped point; depends on `@behindthemusictree/genre-tree-view` `13.4.0` (genre-tree-view#567, #569) and `@behindthemusictree/ui` `0.32.0`.
 - Workspace packages renamed: `@behindthemusictree/app-kit` is now `@behindthemusictree/grow-core` (headless) and `@behindthemusictree/app-kit-ui` is now `@behindthemusictree/grow-ui` (styled). Both stay private; no runtime behaviour change. Perf artifacts record `growCore` / `growUi` keys (#779).
 - Genre tree: depends on `@behindthemusictree/genre-tree-view` `13.0.0` (app-kit-ui in the workspace), which keeps only the Pop/Core view; the outline, wheel and stacked views are removed from the package (BehindTheMusicTree/genre-tree-view#531).
@@ -121,6 +122,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sentry: API contract mismatches (a 400 from a query, a 400 from a mutation without field errors, a response that fails its schema) are reported with their paths and codes, not their values; form validation errors are not reported (#815).
 - Genre tree: going from the region map back to the tree keeps the World subtree choice, the zoomed genre and the viewport.
 - CI: the image build logs in to Docker Hub before pulling the Buildx builder and the node base image, so staging and prod deploys no longer fail on Docker Hub's anonymous pull rate limit (#817).
 - Sentry: unexpected backend failures (5xx, and `BAC5000` without a response) from queries and mutations are now reported, with their route model and status only; handled errors are not reported.
@@ -135,6 +137,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The region map frames nested zones by their member regions and recognizes countries reached through a subzone.
 
 - Browser journeys (Playwright) serve the current Grow API payloads again: since app-kit 44 the app rejected the frozen stubs, which failed 23 of 28 journeys.
+
+- Browser journeys no longer fail at random on the first-load skeletons and the landscape sheet drag: they wait for the hydrated placeholder and the end of the sheet animation before measuring.
 
 - "Set as root" sends `PUT genres/{uuid}/` with `parent: null`, since grow-api 17.0.0 removed `POST genres/{uuid}/set-root/` (`growApi.minVersion` 17.0.0) (#598).
 

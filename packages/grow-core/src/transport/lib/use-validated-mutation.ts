@@ -12,6 +12,7 @@
  */
 import { useMutation, UseMutationOptions } from "@tanstack/react-query";
 import { useState } from "react";
+import { fieldErrorsBodySchema } from "./field-errors";
 import { z } from "zod";
 
 type FieldError = {
@@ -57,22 +58,13 @@ export function useValidatedMutation<TData, TError = Error, TVariables = unknown
         if (!parsedOutput.success) {
           console.error("Output validation failed:", parsedOutput.error);
           setFormErrors([{ field: "form", message: "Invalid response from server" }]);
-          throw new Error("Invalid response from server");
+          throw parsedOutput.error;
         }
         return parsedOutput.data;
       } catch (error) {
         if (error instanceof Error && "json" in error) {
           try {
-            const errorResponse = z
-              .object({
-                details: z.object({
-                  fieldErrors: z.record(
-                    z.string(),
-                    z.array(z.object({ message: z.string(), code: z.string().optional() })),
-                  ),
-                }),
-              })
-              .parse((error as unknown as { json: unknown }).json);
+            const errorResponse = fieldErrorsBodySchema.parse((error as unknown as { json: unknown }).json);
 
             setFormErrors(
               Object.entries(errorResponse.details.fieldErrors || {}).flatMap(([field, errors]) =>

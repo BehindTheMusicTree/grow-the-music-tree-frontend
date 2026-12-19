@@ -137,14 +137,14 @@ vi.mock("@behindthemusictree/grow-ui/genre-tree", async (importOriginal) => {
       <span data-testid="default-viewport">{JSON.stringify(props.defaultViewport ?? null)}</span>
       <button onClick={() => props.onViewportChange?.({ x: 10.04, y: -20, zoom: 0.5 })}>Pan</button>
       <span data-testid="world-root">{props.worldSubtree?.rootWikidataId ?? "none"}</span>
-      <button onClick={() => props.worldSubtree?.onToggle?.(true, { selection: false, focus: false })}>Show World subtree</button>
+      <button onClick={() => props.worldSubtree?.onToggle?.()}>Show World subtree</button>
       <button
-        onClick={() =>
-          props.worldSubtree?.onToggle?.(false, {
-            selection: props.selectedGenreUuid === WORLD_DESCENDANT,
-            focus: props.focusGenreUuid === WORLD || props.focusGenreUuid === WORLD_DESCENDANT,
-          })
-        }
+        onClick={() => {
+          // The wheel clears what a fold takes away through the same callbacks as its own folds.
+          if (props.selectedGenreUuid === WORLD_DESCENDANT) props.onSelectedGenreUuidChange?.(null, "replace");
+          if (props.focusGenreUuid === WORLD || props.focusGenreUuid === WORLD_DESCENDANT) props.onFocusGenreChange?.(null, "collapse");
+          props.worldSubtree?.onToggle?.();
+        }}
       >
         Hide World subtree
       </button>
