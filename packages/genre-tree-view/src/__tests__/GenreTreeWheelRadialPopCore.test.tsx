@@ -848,6 +848,40 @@ describe("GenreTreeWheelRadialPopCore", () => {
     rectSpy.mockRestore();
   });
 
+  it("fit-to-frame also fits the placed pop labels when the origin reports a screen matrix", () => {
+    // jsdom has no getScreenCTM, so the label-aware fit only runs when the test stubs it. The labels
+    // can only enlarge the fitted content, so the label-aware scale never exceeds the plain one.
+    const measureFitScale = (screenMatrix: DOMMatrix | undefined) => {
+      const proto = SVGElement.prototype;
+      if (screenMatrix) Object.defineProperty(proto, "getScreenCTM", { configurable: true, value: () => screenMatrix });
+      try {
+        const { container, unmount } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} />);
+        const wheelContainer = container.querySelector(".gtv-wheel-container") as HTMLElement;
+        const circle = container.querySelector(".gtv-wheel-circle") as HTMLElement;
+        const transformDiv = (container.querySelector(".gtv-wheel-stage") as HTMLElement).parentElement as HTMLElement;
+        const popGroup = container.querySelector(".gtv-wheel-pop-layer > g");
+        const rectSpy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+          if (this === wheelContainer) return makeRect(0, 0, 800, 600);
+          if (this === circle) return makeRect(300, 200, 200, 200);
+          if (this === popGroup) return makeRect(0, 0, 2000, 2000);
+          return makeRect(0, 0, 0, 0);
+        });
+        fireEvent.click(container.querySelector('[aria-label="Fit to frame"]') as HTMLButtonElement);
+        const match = transformDiv.style.transform.match(/scale\(([^)]+)\)/)!;
+        rectSpy.mockRestore();
+        unmount();
+        return Number(match[1]);
+      } finally {
+        Reflect.deleteProperty(proto, "getScreenCTM");
+      }
+    };
+
+    const plainScale = measureFitScale(undefined);
+    const labelScale = measureFitScale({ e: 400, f: 300 } as DOMMatrix);
+    expect(labelScale).toBeGreaterThan(0);
+    expect(labelScale).toBeLessThanOrEqual(plainScale);
+  });
+
   it("reads a bounded number of rects across rerenders and zooms, whatever the node count", () => {
     // The fit measures the wheel circle and the pop group, not every node: rect reads must not grow with the tree.
     const bulk = Array.from({ length: 50 }, (_, i) => ({ id: `bulk-${i}`, parentId: "pop", name: `Bulk ${i}`, itemCount: 1 }));

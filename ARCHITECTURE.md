@@ -264,7 +264,9 @@ links and the wheel circle. The pop/core wheel also includes labels placed at th
 proposed fit scale, since their on-screen size does not shrink with the wheel. Each fit
 starts from the same natural bounds so it is independent of prior pan or zoom. Cartesian renderers
 continue measuring their fixed cards and labels. The pop/core wheel measures its wheel circle and one
-content group (not each node), and refits only when that group, the wheel size or the frame changes.
+content group (not each node), and refits only when that group, the wheel size or the frame changes. Within one
+fit, the label owners are read once and each candidate scale only re-runs the zoom-dependent placement
+(`createRadialLabelBoundsMeasurer`); that reader is dropped when the fit ends.
 
 ## Public surface
 

@@ -13,6 +13,7 @@ import {
   getRadialPointOnCircle,
   hasSceneBoundary,
   hideCollidingLabels,
+  createRadialLabelBoundsMeasurer,
   nodeLabelPlacementItem,
   measureWedge,
   MIN_DOT_GAP,
@@ -1628,5 +1629,58 @@ describe("scene boundary anchoring", () => {
     measureWedge(d3, anchored, () => 1000, undefined, true);
     expect(plain.x).toBeCloseTo((plain.children![0].x! + plain.children![2].x!) / 2, 9);
     expect(anchored.x).not.toBeCloseTo(plain.x!, 6);
+  });
+});
+
+describe("createRadialLabelBoundsMeasurer", () => {
+  // Pins the union of the chosen candidate boxes (in origin units) on main before the input split.
+  it("returns the union of placed labels at each zoom and nothing for an empty origin", () => {
+    const siblings: GenreTreeNode[] = [
+      { id: "reggae", parentId: null, name: "Reggae", itemCount: 1 },
+      ...Array.from({ length: 17 }, (_, i) => ({
+        id: `sub-${i}`,
+        parentId: "reggae",
+        name: `Reggae Subgenre Number ${i}`,
+        itemCount: i + 1,
+        muted: i === 3,
+      })),
+    ];
+    const range = getItemCountRange(siblings);
+    const svg = createSvg();
+    renderPopSubtree(d3, svg, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range);
+    renderRootLabels(svg, [{ id: "reggae", name: "Reggae", x: 0, y: 0, radius: 20, itemCount: 1 }], range);
+    const origin = svg.node()!;
+    const expected = [
+      { x0: -1321.9741901592308, y0: -735.6, x1: 1700.5019874828304, y1: 37.5 },
+      { x0: -546.9563712620745, y0: -719.1, x1: 710.5019874828304, y1: 15 },
+      { x0: -288.61709829635566, y0: -713.6, x1: 380.5019874828304, y1: 7.5 },
+      { x0: -116.39091631920977, y0: -709.9333333333334, x1: 160.50198748283037, y1: 2.5 },
+    ];
+    const measure = createRadialLabelBoundsMeasurer(d3, origin, range);
+    [0.2, 0.5, 1, 3].forEach((scale, i) => {
+      const bounds = measure(scale);
+      expect(bounds!.x0).toBeCloseTo(expected[i].x0, 6);
+      expect(bounds!.y0).toBeCloseTo(expected[i].y0, 6);
+      expect(bounds!.x1).toBeCloseTo(expected[i].x1, 6);
+      expect(bounds!.y1).toBeCloseTo(expected[i].y1, 6);
+    });
+    expect(createRadialLabelBoundsMeasurer(d3, createSvg().node()!, range)(1)).toBeUndefined();
+  });
+
+  it("reads the label owners once for all scales of a fit", () => {
+    const siblings: GenreTreeNode[] = [
+      { id: "reggae", parentId: null, name: "Reggae", itemCount: 1 },
+      { id: "dub", parentId: "reggae", name: "Dub", itemCount: 2 },
+    ];
+    const range = getItemCountRange(siblings);
+    const svg = createSvg();
+    renderPopSubtree(d3, svg, computePopRadialLayout(d3, buildPopHierarchy(d3, siblings), 0, 1000, 6), "#123456", null, [], noopCallbacks, range);
+    const origin = svg.node()!;
+    const query = vi.spyOn(origin, "querySelectorAll");
+    const measure = createRadialLabelBoundsMeasurer(d3, origin, range);
+    const readsForCreate = query.mock.calls.length;
+    expect(readsForCreate).toBeGreaterThan(0);
+    [0.2, 0.5, 1, 3].forEach((scale) => measure(scale));
+    expect(query.mock.calls.length).toBe(readsForCreate);
   });
 });

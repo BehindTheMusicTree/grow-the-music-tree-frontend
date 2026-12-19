@@ -26,7 +26,7 @@ import {
   computePopRadialLayout,
   coreRadiusOfDepth,
   getRadialPointOnCircle,
-  measureRadialLabelBounds,
+  createRadialLabelBoundsMeasurer,
   renderRootLabels,
   measureWedge,
   popRadiusOfDepth,
@@ -300,30 +300,36 @@ export function WheelRadialPopCoreCore({
   );
 
   const popSvgRef = useRef<SVGSVGElement>(null);
-  const fitLabelCache = useRef(new WeakMap<SVGGElement, Map<string, ReturnType<typeof measureRadialLabelBounds>>>());
-  const fitLabels = useCallback((scale: number, view: PanZoomView, viewport: DOMRect) => {
+  type LabelBoundsAtScale = ReturnType<ReturnType<typeof createRadialLabelBoundsMeasurer>>;
+  const fitLabelCache = useRef(new WeakMap<SVGGElement, Map<string, LabelBoundsAtScale>>());
+  const createFitLabels = useCallback((view: PanZoomView, viewport: DOMRect) => {
     const origin = popSvgRef.current?.querySelector<SVGGElement>(":scope > g");
     const matrix = origin?.getScreenCTM?.();
     if (!origin || !matrix) return undefined;
-    // The origin is replaced whenever the label layout changes. Round away subpixel DOM
-    // measurement noise so a settled pan can reuse the previous fit's candidate placements.
-    let byScale = fitLabelCache.current.get(origin);
-    if (!byScale) {
-      byScale = new Map();
-      fitLabelCache.current.set(origin, byScale);
-    }
-    const key = scale.toPrecision(6);
-    if (!byScale.has(key)) {
-      if (byScale.size >= 32) byScale.clear();
-      byScale.set(key, measureRadialLabelBounds(d3, origin, wheelItemCountRange, scale));
-    }
-    const bounds = byScale.get(key);
-    if (!bounds) return undefined;
-    const x = (matrix.e - viewport.left - view.x) / view.k;
-    const y = (matrix.f - viewport.top - view.y) / view.k;
-    return { x0: x + bounds.x0, y0: y + bounds.y0, x1: x + bounds.x1, y1: y + bounds.y1 };
+    // The owners are read once per fit solve, and only if a scale misses the cache below.
+    let measure: ((scale: number) => LabelBoundsAtScale) | undefined;
+    return (scale: number) => {
+      // The origin is replaced whenever the label layout changes. Round away subpixel DOM
+      // measurement noise so a settled pan can reuse the previous fit's candidate placements.
+      let byScale = fitLabelCache.current.get(origin);
+      if (!byScale) {
+        byScale = new Map();
+        fitLabelCache.current.set(origin, byScale);
+      }
+      const key = scale.toPrecision(6);
+      if (!byScale.has(key)) {
+        if (byScale.size >= 32) byScale.clear();
+        measure ??= createRadialLabelBoundsMeasurer(d3, origin, wheelItemCountRange);
+        byScale.set(key, measure(scale));
+      }
+      const bounds = byScale.get(key);
+      if (!bounds) return undefined;
+      const x = (matrix.e - viewport.left - view.x) / view.k;
+      const y = (matrix.f - viewport.top - view.y) / view.k;
+      return { x0: x + bounds.x0, y0: y + bounds.y0, x1: x + bounds.x1, y1: y + bounds.y1 };
+    };
   }, [wheelItemCountRange]);
-  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, onViewportChange, fitLabels, frameKey: viewportFrame });
+  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, onViewportChange, createFitLabels, frameKey: viewportFrame });
   // Shared across every mounted sector (ring roots' pop/core branches, and the center subtree) —
   // exactly one hook instance for the whole component instance, so only one panel is ever open at
   // a time regardless of which sector's node was clicked.

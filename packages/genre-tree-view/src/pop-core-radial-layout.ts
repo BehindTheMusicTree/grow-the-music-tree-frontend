@@ -937,24 +937,45 @@ function offset(box: Box, x: number, y: number): Box {
   return { x0: box.x0 + x, x1: box.x1 + x, y0: box.y0 + y, y1: box.y1 + y };
 }
 
-function layoutRadialLabels<E extends SVGElement>(
+/** DOM reads and ranks that do not depend on the zoom scale. A fit solves many scales against the
+ * same owners, so these are read once per container (see createRadialLabelBoundsMeasurer). */
+interface RadialLabelInputs {
+  nodes: { element: SVGGElement; datum: D3Node; rank: number }[];
+  roots: { element: SVGGElement; datum: RootLabelDatum }[];
+}
+
+function collectRadialLabelInputs<E extends SVGElement>(
   d3Lib: typeof import("d3"),
   container: d3.Selection<E, unknown, null, undefined>,
   itemCountRange: ItemCountRange,
+): RadialLabelInputs {
+  const nodes = container.selectAll<SVGGElement, D3Node>("g.node").nodes().map((element) => {
+    const datum = d3Lib.select<SVGGElement, D3Node>(element).datum();
+    return {
+      element,
+      datum,
+      rank: calculateLabelRank(datum.data.itemCount, itemCountRange, Number(element.dataset.gtvDepth)),
+    };
+  });
+  const roots = container.selectAll<SVGGElement, RootLabelDatum>("g.gtv-root-label, g.gtv-root-label-anchor")
+    .nodes()
+    .map((element) => ({ element, datum: d3Lib.select<SVGGElement, RootLabelDatum>(element).datum() }));
+  return { nodes, roots };
+}
+
+function layoutRadialLabels(
+  inputs: RadialLabelInputs,
+  itemCountRange: ItemCountRange,
   zoomScale: number,
 ) {
-  const nodes = container.selectAll<SVGGElement, D3Node>("g.node");
   const geometryById = new Map(
-    nodes
-      .data()
-      .map((d) => [
-        d.data.id,
-        getDotLabelGeometry(d.x!, d.data.name, d.data.itemCount, itemCountRange, zoomScale),
-      ]),
+    inputs.nodes.map(({ datum: d }) => [
+      d.data.id,
+      getDotLabelGeometry(d.x!, d.data.name, d.data.itemCount, itemCountRange, zoomScale),
+    ]),
   );
-  const roots = container.selectAll<SVGGElement, RootLabelDatum>("g.gtv-root-label, g.gtv-root-label-anchor");
   const rootGeometryById = new Map(
-    roots.data().map((d) => {
+    inputs.roots.map(({ datum: d }) => {
       const fontSize = calculateRootLabelFontSize(
         calculateLabelFontSizeAtZoom(d.itemCount, itemCountRange, zoomScale),
         zoomScale,
@@ -963,7 +984,7 @@ function layoutRadialLabels<E extends SVGElement>(
     }),
   );
   const items = [
-    ...roots.data().map((d) => ({
+    ...inputs.roots.map(({ datum: d }) => ({
       id: `root:${d.id}`,
       labels: rootGeometryById.get(d.id)!.candidates.map((candidate) => offset(candidate.box, d.x, d.y)),
       dot: { x0: d.x - d.radius, x1: d.x + d.radius, y0: d.y - d.radius, y1: d.y + d.radius },
@@ -971,10 +992,8 @@ function layoutRadialLabels<E extends SVGElement>(
       priority: d.alwaysShown ? Infinity : 1 + calculateLabelRank(d.itemCount, itemCountRange, 1),
       forced: d.alwaysShown,
     })),
-    ...nodes.nodes().map((element) => {
-      const d = d3Lib.select<SVGGElement, D3Node>(element).datum();
+    ...inputs.nodes.map(({ datum: d, rank }) => {
       const { candidates, dot } = geometryById.get(d.data.id)!;
-      const rank = calculateLabelRank(d.data.itemCount, itemCountRange, Number(element.dataset.gtvDepth));
       return nodeLabelPlacementItem({
         id: d.data.id,
         // An unranked node still keeps its dot as an obstacle for every other label.
@@ -1000,29 +1019,34 @@ function layoutRadialLabels<E extends SVGElement>(
     labels: item.labels.map(toScreen),
     dot: item.dot && toScreen(item.dot),
   })));
-  return { nodes, roots, geometryById, rootGeometryById, items, placement };
+  return { geometryById, rootGeometryById, items, placement };
 }
 
-export function measureRadialLabelBounds(
+/** Returns the union of the placed label boxes under `origin` at a given zoom scale (see
+ * computeFitFrame). The owners are read once here, so the returned function is only valid while
+ * `origin`'s label layout is unchanged; the caller drops it when a fit completes. */
+export function createRadialLabelBoundsMeasurer(
   d3Lib: typeof import("d3"),
   origin: SVGGElement,
   itemCountRange: ItemCountRange,
-  zoomScale: number,
-): Box | undefined {
-  const { items, placement } = layoutRadialLabels(d3Lib, d3Lib.select(origin), itemCountRange, zoomScale);
-  let bounds: Box | undefined;
-  for (const item of items) {
-    const candidate = placement.get(item.id) ?? -1;
-    if (candidate < 0) continue;
-    const box = item.labels[candidate];
-    bounds = bounds ? {
-      x0: Math.min(bounds.x0, box.x0),
-      y0: Math.min(bounds.y0, box.y0),
-      x1: Math.max(bounds.x1, box.x1),
-      y1: Math.max(bounds.y1, box.y1),
-    } : box;
-  }
-  return bounds;
+): (zoomScale: number) => Box | undefined {
+  const inputs = collectRadialLabelInputs(d3Lib, d3Lib.select(origin), itemCountRange);
+  return (zoomScale) => {
+    const { items, placement } = layoutRadialLabels(inputs, itemCountRange, zoomScale);
+    let bounds: Box | undefined;
+    for (const item of items) {
+      const candidate = placement.get(item.id) ?? -1;
+      if (candidate < 0) continue;
+      const box = item.labels[candidate];
+      bounds = bounds ? {
+        x0: Math.min(bounds.x0, box.x0),
+        y0: Math.min(bounds.y0, box.y0),
+        x1: Math.max(bounds.x1, box.x1),
+        y1: Math.max(bounds.y1, box.y1),
+      } : box;
+    }
+    return bounds;
+  };
 }
 
 /** Places every dot label under `container` (across all rendered subtrees, so labels of
@@ -1044,18 +1068,18 @@ export function hideCollidingLabels<E extends SVGElement>(
         .classed("gtv-node-label--hidden", hidden);
     },
 ): void {
-  const { nodes, roots, geometryById, rootGeometryById, placement } =
-    layoutRadialLabels(d3Lib, container, itemCountRange, zoomScale);
-  roots.each(function (d) {
+  const inputs = collectRadialLabelInputs(d3Lib, container, itemCountRange);
+  const { geometryById, rootGeometryById, placement } = layoutRadialLabels(inputs, itemCountRange, zoomScale);
+  for (const { element, datum: d } of inputs.roots) {
     const { candidates, fontSize } = rootGeometryById.get(d.id)!;
     const index = placement.get(`root:${d.id}`)!;
     const candidate = candidates[Math.max(index, 0)];
-    paint(this, candidate.x, candidate.y, candidate.anchor, fontSize, index < 0 && !d.alwaysShown, offset(candidate.box, d.x, d.y));
-  });
-  nodes.each(function (d) {
+    paint(element, candidate.x, candidate.y, candidate.anchor, fontSize, index < 0 && !d.alwaysShown, offset(candidate.box, d.x, d.y));
+  }
+  for (const { element, datum: d } of inputs.nodes) {
     const { candidates, fontSize } = geometryById.get(d.data.id)!;
     const index = placement.get(d.data.id) ?? -1;
     const candidate = candidates[Math.max(index, 0)];
-    paint(this, candidate.x, candidate.y, candidate.anchor, fontSize, index < 0, offset(candidate.box, d.x!, d.y!));
-  });
+    paint(element, candidate.x, candidate.y, candidate.anchor, fontSize, index < 0, offset(candidate.box, d.x!, d.y!));
+  }
 }
