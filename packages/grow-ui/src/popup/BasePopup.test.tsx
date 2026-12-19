@@ -124,7 +124,7 @@ describe("BasePopup", () => {
     const onOk = vi.fn();
     const onCancel = vi.fn();
     render(
-      <BasePopup title="Title" showOkButton okButtonPending onOk={onOk} onCancel={onCancel}>
+      <BasePopup title="Title" showOkButton showCancelButton okButtonPending onOk={onOk} onCancel={onCancel}>
         content
       </BasePopup>,
     );
