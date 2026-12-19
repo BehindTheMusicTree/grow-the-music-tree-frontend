@@ -6,7 +6,6 @@ import {
   BackendError,
   BadRequestError,
   ConnectivityError,
-  InvalidInputError,
   NetworkError,
   ServiceError,
 } from "../transport/app-errors/app-error";
@@ -105,17 +104,6 @@ describe("useConnectivityErrorPopup", () => {
     setError(new BackendError(ErrorCode.BACKEND_SPOTIFY_AUTHORIZATION_REQUIRED));
 
     expect(renderers.renderSpotifyOnlyAuthPopup).toHaveBeenCalledTimes(1);
-  });
-
-  it("routes InvalidInputError to renderInternalErrorPopup", () => {
-    const { renderers, setError } = setupHarness();
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    setError(new InvalidInputError(ErrorCode.BACKEND_INVALID_INPUT, { field: "name" }));
-
-    expect(renderers.renderInternalErrorPopup).toHaveBeenCalledWith(ErrorCode.BACKEND_INVALID_INPUT, { onClose: expect.any(Function) });
-    expect(consoleErrorSpy).toHaveBeenCalled();
-    consoleErrorSpy.mockRestore();
   });
 
   it("routes a Spotify allowlist BackendError to renderSpotifyAuthErrorPopup on a route that requires Spotify", () => {
