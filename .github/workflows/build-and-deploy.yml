@@ -2,7 +2,7 @@
 # to GHCR, keeping Docker builds off the CPU-bound VPS. NEXT_PUBLIC_* vars are inlined at build time,
 # so develop and main each build their own image (`staging` / `prod` tag), which Coolify deploys.
 # Requires org-level vars CONTACT_EMAIL, TILES_BASE_URL, AUDIOMETA_FRONT_SUBDOMAIN, COOLIFY_API_SUBDOMAIN, DOMAIN_NAME,
-# DEPLOY_SSH_HOST, APP_ORIGIN_IP and org-level secrets COOLIFY_API_TOKEN.
+# DEPLOY_SSH_HOST, APP_ORIGIN_IP and org-level secrets COOLIFY_API_TOKEN, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN.
 name: Build and deploy
 
 on:
@@ -35,6 +35,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v5.0.1
+
+      # Authenticated pulls: the Buildx builder image and the node base image come from Docker Hub, which rate-limits anonymous pulls from shared runners.
+      - name: Log in to Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
