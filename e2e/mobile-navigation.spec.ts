@@ -216,6 +216,7 @@ test("a full map sheet restores search and zoom controls at desktop width", asyn
   await expect(controls).toBeVisible();
   const panel = page.locator("[data-detail-panel]");
   const expectControlsAboveSheet = async () => {
+    await expect(controls).toBeInViewport({ ratio: 1 });
     await expect.poll(async () => {
       const controlsBox = (await controls.boundingBox())!;
       const panelBox = (await panel.boundingBox())!;
@@ -233,6 +234,7 @@ test("a full map sheet restores search and zoom controls at desktop width", asyn
   await expect(panel).toHaveAttribute("data-collapsed", "false");
   await expect(grabber).toBeHidden();
   await expect(controls).toBeVisible();
+  await controls.getByRole("button", { name: "Fit to frame" }).click({ trial: true });
   const search = page.getByRole("combobox");
   await expect(search).toHaveValue(names.punk);
   await search.click();
