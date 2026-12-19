@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { confirmationMode, parseArgs } from "./android-replay-confirm.mjs";
 import { CHECKS, VALIDATED, outcomeOf, parseEnvelope, validatedModels } from "./android-replay-evidence.mjs";
+import { CONTROL_FIXTURE_PATH, LEGACY_FIXTURE_PATH, assertLegacyFixtureMatches, isLegacyBaseline, replayEnv } from "./android-replay-fixture.mjs";
 
 const REPO = "BehindTheMusicTree/genre-tree-view";
 const SENSITIVE = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|[^/]*\.config\.[cm]?[jt]s)$|^scripts\/|^browser\/|^patches\/|^\.pnpmfile\.[cm]?js$|^\.github\//;
@@ -103,8 +104,7 @@ function replay(dist, sha, check, { qualifying = false } = {}) {
   try {
     const evidence = join(results, "evidence.json");
     const measuredAt = new Date().toISOString();
-    const env = { ...process.env, ANDROID_REPLAY_DIST: dist, ANDROID_REPLAY_EVIDENCE: evidence };
-    if (qualifying) env.ANDROID_REPLAY_QUALIFY = "1";
+    const env = replayEnv(process.env, { check, sha, dist, evidence, qualifying });
     const test = spawnSync("pnpm", ["test:android:physical", CHECKS[check].spec], { env, stdio: "inherit" });
     if (!existsSync(evidence)) return null;
     const measurement = JSON.parse(readFileSync(evidence, "utf8"));
@@ -120,6 +120,12 @@ async function qualify(model, checks) {
     const { commit, issue, runs } = VALIDATED.baselines[check];
     const { name } = CHECKS[check];
     if (spawnSync("git", ["merge-base", "--is-ancestor", commit, "origin/main"]).status !== 0) fail(`baseline ${commit} is not on main`);
+    if (isLegacyBaseline(check, commit)) {
+      // The legacy baseline must serve the same control data as main, or its measurement would not be comparable.
+      const legacy = git("rev-parse", `${commit}:${LEGACY_FIXTURE_PATH}`);
+      const control = git("rev-parse", `origin/main:${CONTROL_FIXTURE_PATH}`);
+      assertLegacyFixtureMatches(commit, legacy, control);
+    }
     console.log(`\nQualifying ${model} for ${name}: ${runs} replays of ${commit.slice(0, 12)}, where #${issue} is known to show it.`);
     const values = await withBuild(commit, async (dist) => {
       const found = [];

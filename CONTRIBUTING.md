@@ -162,7 +162,7 @@ browser suites do not run these tests.
 reproduce that check's baseline (`baselines`). A phone is validated for a check once
 its replays of that baseline all show the failure: a phone that never fails there
 would pass every PR and prove nothing. A phone validated for one check is not
-validated for the other. With a phone that is not listed for a check, `pnpm android:pr`
+validated for the other. Two historical baselines, `067dc249` (missing tiles) and `ac3cb0f` (pinch jank), predate the `fixture=control` marker (#530): qualifying on them skips that one DOM check only, and only when the baseline serves the same fixture blob as `main` (`scripts/android-replay-fixture.mjs`); qualification stops before any replay otherwise. With a phone that is not listed for a check, `pnpm android:pr`
 offers to run that qualification; `pnpm android:pr --qualify [--only <check>]` runs it
 directly. On success it prints the `checks` entry to add in a PR, with its output in
 the description. A pass on the baseline, or a recording that does not replay on that

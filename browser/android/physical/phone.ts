@@ -10,6 +10,7 @@ import { viewportSelector } from "../../gesture-geometry";
 import validated from "./validated-devices.json";
 import { acquireTunnels } from "../../../scripts/android-replay-tunnels.mjs";
 import { createPhaseTimer } from "../../../scripts/android-replay-phases.mjs";
+import { legacyFixtureRequested } from "../../../scripts/android-replay-fixture.mjs";
 
 /** A touch capture recorded on a phone by scripts/android-record-pinch.mjs. */
 export interface TouchCapture {
@@ -83,6 +84,7 @@ export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, 
       const validatedForCheck = validated.devices.some((device) => device.model === model && Object.keys(device.checks).includes(check));
       expect(validatedForCheck, `${model} is not validated for ${check}; run pnpm android:pr --qualify`).toBe(true);
     }
+    const legacyFixture = legacyFixtureRequested(process.env);
     const url = new URL("http://127.0.0.1:4174/");
     url.searchParams.set("view", capture.view);
     url.searchParams.set("fixture", "control");
@@ -106,7 +108,8 @@ export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, 
             await cdp.send("Emulation.setDeviceMetricsOverride", capture.viewport);
             const viewport = page.locator(viewportSelector);
             await viewport.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-            await expect(page.locator('[data-pop-core-fixture="control"][data-source-rows="1739"]')).toBeAttached();
+            // Historical baselines have no fixture marker (see scripts/android-replay-fixture.mjs).
+            await expect(legacyFixture ? viewport : page.locator('[data-pop-core-fixture="control"][data-source-rows="1739"]')).toBeAttached();
             return { cdp, viewport };
           }, { timeoutMs: SETUP_MS });
           const phase = <T,>(name: string, fn: () => Promise<T>, timeoutMs: number) => timer.run(name, fn, { timeoutMs });
