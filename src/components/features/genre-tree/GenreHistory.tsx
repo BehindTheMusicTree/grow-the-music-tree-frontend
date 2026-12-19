@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelSection } from "@behindthemusictree/ui";
+import { PanelSection, Skeleton } from "@behindthemusictree/ui";
 import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-core/transport";
 import { GenreHistorySchema, type GenreHistoryEntry } from "@schemas/api/genre-history";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -45,7 +45,7 @@ export default function GenreHistory({ genreUuid }: { genreUuid: string }) {
     <PanelSection title="Modifications">
       <div aria-busy={isPending}>
         {isPending ? (
-          <div className="h-4 w-3/4 animate-pulse rounded bg-gray-200" />
+          <Skeleton className="h-4 w-3/4" />
         ) : isError ? (
           <p className="text-red-600">Could not load modifications.</p>
         ) : entries.length === 0 ? (

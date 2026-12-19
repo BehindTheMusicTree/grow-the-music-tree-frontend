@@ -15,6 +15,7 @@ import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
 import { useIsAdmin } from "@hooks/useIsAdmin";
 import { useEntityDocumentTitle } from "@hooks/useEntityDocumentTitle";
 import AboutContent from "@components/features/about/AboutContent";
+import { ViewSkeleton } from "@components/ui/ViewSkeleton";
 import GenreHistory from "@components/features/genre-tree/GenreHistory";
 import { renderArtistLink } from "@components/features/artist/renderArtistLink";
 import { renderPlaceLink } from "@components/features/artist/renderPlaceLink";
@@ -31,15 +32,15 @@ import { useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
 
 const RegionMapCanvas = dynamic(() => import("./RegionMapCanvas"), {
   ssr: false,
-  loading: () => <div className="h-full w-full animate-pulse rounded-lg bg-gray-200 max-md:rounded-none" />,
+  loading: () => <RegionMapSkeleton />,
 });
 
-const Skeleton = () => <div className="h-full w-full animate-pulse rounded-lg bg-gray-200 max-md:rounded-none" aria-busy />;
+const RegionMapSkeleton = () => <ViewSkeleton label="Loading region map" className="rounded-lg max-md:rounded-none" />;
 
 export default function RegionMapView() {
   const { data: index, isPending, isError } = useRegionMapIndex();
 
-  if (isPending) return <Skeleton />;
+  if (isPending) return <RegionMapSkeleton />;
   if (isError) return <p className="text-red-600">Could not load the region map.</p>;
   if (index === null) return null;
   return <LoadedRegionMap sourceIndex={index} />;
@@ -193,7 +194,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   );
   const trail = selected ? ancestry(selected, regions) : [];
 
-  if (home.current === null) return <Skeleton />;
+  if (home.current === null) return <RegionMapSkeleton />;
 
   return (
     <div className="h-full">
