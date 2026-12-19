@@ -2,8 +2,7 @@
 
 `@behindthemusictree/genre-tree-view` is a reusable, presentational React and D3
 hierarchy visualization library. Consumers own data fetching, mutations and
-popups; the library exposes callback props for those actions. `app-kit-ui`
-consumes it for Grow and Hear.
+popups; the library exposes callback props for those actions. Grow consumes it.
 
 The pnpm workspace contains the published library in `packages/genre-tree-view`
 and a Vite playground in `apps/playground`. The playground's
