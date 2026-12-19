@@ -99,7 +99,7 @@ describe("useValidatedMutation", () => {
     const capturedMutationFn = useMutationMock.mock.calls[0][0].mutationFn;
 
     await act(async () => {
-      await expect(capturedMutationFn({ name: "Alice" })).rejects.toThrow("Invalid response from server");
+      await expect(capturedMutationFn({ name: "Alice" })).rejects.toThrow(z.ZodError);
     });
     rerender();
 

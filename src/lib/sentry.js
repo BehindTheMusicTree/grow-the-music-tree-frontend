@@ -3,11 +3,30 @@ import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { publicEnv } from "@lib/env";
 import { setBackendFailureReporter } from "@behindthemusictree/grow-core/transport";
 
+// Array indices are folded so one bad item in a list is one group, not one per index.
+const normalizedIssueKeys = (issues) =>
+  [...new Set(issues.map((issue) => `${issue.path.replace(/(^|\.)\d+(?=\.|$)/g, "$1*")}:${issue.code}`))]
+    .sort()
+    .join(",");
+
 const reportBackendFailure = (failure) => {
-  Sentry.captureException(new Error(`Unexpected backend failure: ${failure.code}`), {
-    fingerprint: ["backend-failure", failure.code, failure.route ?? "", String(failure.status ?? "")],
+  const message =
+    failure.kind === "contract"
+      ? `API contract mismatch: ${failure.code ?? "response schema"}`
+      : `Unexpected backend failure: ${failure.code}`;
+  Sentry.captureException(new Error(message), {
+    fingerprint: [
+      "backend-failure",
+      failure.kind,
+      failure.code ?? "",
+      failure.route ?? "",
+      String(failure.status ?? ""),
+      failure.issues ? normalizedIssueKeys(failure.issues) : "",
+    ],
+    extra: failure.issues ? { issues: failure.issues } : undefined,
     tags: {
-      backend_error_code: failure.code,
+      backend_failure_kind: failure.kind,
+      backend_error_code: failure.code ?? "none",
       backend_route: failure.route ?? "none",
       backend_status: String(failure.status ?? "none"),
     },

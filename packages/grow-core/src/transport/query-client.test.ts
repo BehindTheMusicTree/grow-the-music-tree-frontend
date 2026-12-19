@@ -38,7 +38,7 @@ describe("createQueryClient failure reporting", () => {
     await client.fetchQuery({ queryKey: ["tree"], queryFn: failingWith(backendError500()), retry: false }).catch(() => undefined);
 
     expect(report).toHaveBeenCalledTimes(1);
-    expect(report).toHaveBeenCalledWith({ code: ErrorCode.BACKEND_INTERNAL_ERROR, route: "genres/tree/", status: 500 });
+    expect(report).toHaveBeenCalledWith({ kind: "server", code: ErrorCode.BACKEND_INTERNAL_ERROR, route: "genres/tree/", status: 500 });
   });
 
   it("reports one unexpected backend failure per failed mutation", async () => {
@@ -63,7 +63,7 @@ describe("createQueryClient failure reporting", () => {
 
     await client.fetchQuery({ queryKey: ["no-response"], queryFn: failingWith(error), retry: false }).catch(() => undefined);
 
-    expect(report).toHaveBeenCalledWith({ code: ErrorCode.BACKEND_INTERNAL_ERROR });
+    expect(report).toHaveBeenCalledWith({ kind: "server", code: ErrorCode.BACKEND_INTERNAL_ERROR });
   });
 
   it("does not report handled client errors", async () => {

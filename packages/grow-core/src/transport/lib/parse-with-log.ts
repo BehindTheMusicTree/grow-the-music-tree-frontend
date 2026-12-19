@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recordBackendFailureContext } from "../backend-failure";
 
 export function parseWithLog<T>(schema: z.ZodType<T, unknown>, data: unknown, context?: string): T {
   const result = schema.safeParse(data);
@@ -8,6 +9,7 @@ export function parseWithLog<T>(schema: z.ZodType<T, unknown>, data: unknown, co
       throw new Error(`${prefix} received null response before schema validation`);
     }
     console.error(`${prefix} schema validation failed`, z.flattenError(result.error));
+    if (context) recordBackendFailureContext(result.error, { route: context });
     throw result.error;
   }
   return result.data;
