@@ -26,6 +26,7 @@ export interface BasePopupProps {
   showCancelButton?: boolean;
   okButtonText?: string;
   okButtonDisabled?: boolean;
+  okButtonPending?: boolean;
   cancelButtonText?: string;
   onOk?: () => void;
   onCancel?: () => void;
@@ -79,6 +80,7 @@ export function BasePopup(props: BasePopupProps) {
     cancelButtonText = "Cancel",
     onOk,
     okButtonDisabled = false,
+    okButtonPending = false,
     onCancel,
     buttonAlignment = "center",
     topOffset = 0,
@@ -147,7 +149,7 @@ export function BasePopup(props: BasePopupProps) {
             </Button>
           )}
           {showOkButton && (
-            <Button onClick={onOk || onClose || (() => {})} disabled={okButtonDisabled}>
+            <Button onClick={onOk || onClose || (() => {})} disabled={okButtonDisabled} pending={okButtonPending}>
               {okButtonText}
             </Button>
           )}

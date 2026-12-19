@@ -77,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Grow actions show pending feedback on their own control instead of the page-wide overlay, and a second activation is ignored while a write is in flight. Only tree-restructuring writes (create, rename, reparent, alias, set root, exclude, delete) and the full-list or full-text writes (essential songs, genre summary) keep the blocking overlay. Move and Unlink popups cannot be closed while their write is pending. Depends on `@behindthemusictree/ui` `0.34.0` (`Button` `pending`).
 - Genre tree: the World subtree fold is the collapsible root of `@behindthemusictree/genre-tree-view` `14.0.0`. Collapsing it clears a selected or zoomed descendant in place, without a history entry.
 - Genre tree on touch screens: the zoom card keeps only Fit (pinch zooms), and a double-tap zooms around the tapped point; depends on `@behindthemusictree/genre-tree-view` `13.4.0` (genre-tree-view#567, #569) and `@behindthemusictree/ui` `0.32.0`.
 - Workspace packages renamed: `@behindthemusictree/app-kit` is now `@behindthemusictree/grow-core` (headless) and `@behindthemusictree/app-kit-ui` is now `@behindthemusictree/grow-ui` (styled). Both stay private; no runtime behaviour change. Perf artifacts record `growCore` / `growUi` keys (#779).
@@ -109,6 +110,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Unused `FormPopup` and `SyncButton` (no callers).
 - **Genre tree**: the outline view is gone; the tree always renders pop-core. `ViewModeToggle`, `GenreTreeViewModeProvider` and the view mode URL handling (dropping `view` and `zoom` on a mode change) are deleted (#702).
 - The region detail panel on the map no longer shows the « Focus » button (the tree view keeps it). `RegionDetailPanel` stops passing `onZoomIn` to `GenreDetailPanel`.
 - Removed the `PR Description Workflow` section of `CONTRIBUTING.md` and the matching `AGENTS.md` rule: the shared `create-pr` skill is the only source for pull request descriptions.

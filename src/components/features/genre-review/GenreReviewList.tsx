@@ -24,10 +24,13 @@ function initialName(genre: ConflictingGenre): string {
 function GenreConflictGroupCard({ group }: { group: GenreNameConflictGroup }) {
   const router = useRouter();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
-  const [names, setNames] = useState(() => Object.fromEntries(group.genres.map((genre) => [genre.uuid, initialName(genre)])));
+  const [names, setNames] = useState(() =>
+    Object.fromEntries(group.genres.map((genre) => [genre.uuid, initialName(genre)])),
+  );
   const { mutate, formErrors, isPending } = useValidatedMutation({
     inputSchema: ValidateGroupInputSchema,
     outputSchema: z.null(),
+    meta: { blocking: false },
     mutationFn: (data) =>
       fetch("genres/name-conflicts/validate/", true, false, { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => router.refresh(),
@@ -82,7 +85,7 @@ function GenreConflictGroupCard({ group }: { group: GenreNameConflictGroup }) {
         </p>
       ))}
       <div>
-        <Button onClick={validate} disabled={isPending}>
+        <Button onClick={validate} pending={isPending}>
           Validate
         </Button>
       </div>

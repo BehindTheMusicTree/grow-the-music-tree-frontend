@@ -98,6 +98,7 @@ function EntryActions({
   const remove = useValidatedMutation({
     inputSchema: z.null(),
     outputSchema: z.null(),
+    meta: { blocking: false },
     mutationFn: () => fetch(`curation/${list.name}/entries/${entry.uuid}/`, true, false, { method: "DELETE" }),
     onSuccess: () => router.refresh(),
   });
@@ -119,7 +120,7 @@ function EntryActions({
         <Button
           variant="secondary"
           onClick={() => window.confirm(`Supprimer ${name} ?`) && remove.mutate(null)}
-          disabled={remove.isPending}
+          pending={remove.isPending}
           aria-label={`Supprimer ${name}`}
         >
           Supprimer

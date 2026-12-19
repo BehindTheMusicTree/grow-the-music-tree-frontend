@@ -8,6 +8,7 @@ export default function EssentialSongsEditor({ overview }: { overview: CriteriaO
   const tracks = overview.essentialSongs ?? [];
 
   const move = (from: number, to: number) => {
+    if (isPending) return;
     if (to < 0 || to >= tracks.length) return;
     const next = [...tracks];
     next.splice(to, 0, next.splice(from, 1)[0]);
@@ -17,7 +18,7 @@ export default function EssentialSongsEditor({ overview }: { overview: CriteriaO
   if (tracks.length === 0) return <p className="text-body text-gray-500">No essential songs yet. Use ☆ on a song.</p>;
 
   return (
-    <ol className="flex flex-col gap-1">
+    <ol className="flex flex-col gap-1" aria-busy={isPending}>
       {tracks.map((track, index) => (
         <li
           key={track.uuid}

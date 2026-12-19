@@ -48,7 +48,8 @@ function AliasPopup({ genre, onClose, onAliased }: PopupProps & Pick<DangerZoneP
       showOkButton
       showCancelButton
       okButtonText="Merge"
-      okButtonDisabled={!target || !preview.data || isPending}
+      okButtonDisabled={!target || !preview.data}
+      okButtonPending={isPending}
       onOk={() => {
         if (!target) return;
         mutate(
@@ -73,9 +74,9 @@ function AliasPopup({ genre, onClose, onAliased }: PopupProps & Pick<DangerZoneP
         />
         {preview.data && (
           <p>
-            Moves {preview.data.songs} song{preview.data.songs === 1 ? "" : "s"},{" "}
-            {preview.data.essentialSongs} essential song{preview.data.essentialSongs === 1 ? "" : "s"} and{" "}
-            {preview.data.children} child genre{preview.data.children === 1 ? "" : "s"} to {target?.name}.
+            Moves {preview.data.songs} song{preview.data.songs === 1 ? "" : "s"}, {preview.data.essentialSongs}{" "}
+            essential song{preview.data.essentialSongs === 1 ? "" : "s"} and {preview.data.children} child genre
+            {preview.data.children === 1 ? "" : "s"} to {target?.name}.
           </p>
         )}
       </div>
@@ -95,14 +96,13 @@ function SetRootPopup({ genre, parent, onClose }: PopupProps & { parent: { name:
       showOkButton
       showCancelButton
       okButtonText="Set as root"
-      okButtonDisabled={isPending}
+      okButtonPending={isPending}
       onOk={() => mutate({ uuid: genre.uuid, name: genre.name }, { onSuccess: onClose })}
       onCancel={onClose}
       onClose={onClose}
     >
       <p className="max-w-md">
-        {genre.name} and its descendants will no longer be under {parent.name}. It stays a root on every
-        import.
+        {genre.name} and its descendants will no longer be under {parent.name}. It stays a root on every import.
       </p>
     </BasePopup>
   );
@@ -121,7 +121,7 @@ function ExcludePopup({ genre, onClose, onRemoved }: PopupProps & Pick<DangerZon
       showOkButton
       showCancelButton
       okButtonText="Exclude"
-      okButtonDisabled={isPending}
+      okButtonPending={isPending}
       onOk={() => {
         mutate(
           { uuid: genre.uuid, category },
@@ -138,10 +138,7 @@ function ExcludePopup({ genre, onClose, onRemoved }: PopupProps & Pick<DangerZon
     >
       <label className="flex flex-col gap-1 text-body font-medium">
         Category
-        <Select
-          value={category}
-          onChange={(event) => setCategory(event.target.value as ExcludeCategory)}
-        >
+        <Select value={category} onChange={(event) => setCategory(event.target.value as ExcludeCategory)}>
           {(Object.entries(EXCLUDE_CATEGORIES) as [ExcludeCategory, string][]).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -165,7 +162,7 @@ function DeletePopup({ genre, onClose, onRemoved }: PopupProps & Pick<DangerZone
       showOkButton
       showCancelButton
       okButtonText="Delete"
-      okButtonDisabled={isPending}
+      okButtonPending={isPending}
       onOk={() =>
         mutate(
           { uuid: genre.uuid },
@@ -206,7 +203,9 @@ export default function GenreDangerZone({ genre, parent, onAliased, onRemoved }:
                   icon={icon(Merge)}
                   label="Alias"
                   aria-label="Alias of…"
-                  onClick={() => openDialog((close) => <AliasPopup genre={genre} onClose={close} onAliased={onAliased} />)}
+                  onClick={() =>
+                    openDialog((close) => <AliasPopup genre={genre} onClose={close} onAliased={onAliased} />)
+                  }
                 />
               )}
               {parent && (
@@ -221,12 +220,16 @@ export default function GenreDangerZone({ genre, parent, onAliased, onRemoved }:
                 icon={icon(Ban)}
                 label="Exclude"
                 aria-label="Exclude…"
-                onClick={() => openDialog((close) => <ExcludePopup genre={genre} onClose={close} onRemoved={onRemoved} />)}
+                onClick={() =>
+                  openDialog((close) => <ExcludePopup genre={genre} onClose={close} onRemoved={onRemoved} />)
+                }
               />
               <ActionButton
                 icon={icon(Trash2)}
                 label="Delete"
-                onClick={() => openDialog((close) => <DeletePopup genre={genre} onClose={close} onRemoved={onRemoved} />)}
+                onClick={() =>
+                  openDialog((close) => <DeletePopup genre={genre} onClose={close} onRemoved={onRemoved} />)
+                }
               />
             </>
           ),

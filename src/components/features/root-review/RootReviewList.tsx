@@ -17,6 +17,7 @@ function UnacceptedRootRow({ root }: { root: UnacceptedRoot }) {
   const { mutate, formErrors, isPending } = useValidatedMutation({
     inputSchema: AcceptRootsInputSchema,
     outputSchema: z.null(),
+    meta: { blocking: false },
     mutationFn: (data) =>
       fetch("genres/unaccepted-roots/accept/", true, false, { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => router.refresh(),
@@ -41,7 +42,7 @@ function UnacceptedRootRow({ root }: { root: UnacceptedRoot }) {
             Règles de curation
           </Link>
         )}
-        <Button onClick={() => mutate({ genres: [{ uuid: root.uuid }] })} disabled={isPending}>
+        <Button onClick={() => mutate({ genres: [{ uuid: root.uuid }] })} pending={isPending}>
           Accept as root
         </Button>
       </div>

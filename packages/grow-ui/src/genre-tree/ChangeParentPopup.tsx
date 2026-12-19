@@ -67,9 +67,7 @@ export default function ChangeParentPopup({
 
   return (
     <BasePopup title={`Change parent of ${node.name}`} onClose={onClose} showCancelButton fitContent>
-      <p className="mb-3 text-body text-[var(--color-text-muted)]">
-        Current parent: {parent?.name ?? "none"}
-      </p>
+      <p className="mb-3 text-body text-[var(--color-text-muted)]">Current parent: {parent?.name ?? "none"}</p>
       {parent &&
         (confirmingRoot ? (
           <div className="mb-3 text-sm">
@@ -77,7 +75,7 @@ export default function ChangeParentPopup({
               {node.name} and its descendants will no longer be under {parent.name}.
             </p>
             <PopupButtons alignment="left">
-              <Button disabled={isPending} onClick={() => handleMove(null)}>
+              <Button pending={isPending} onClick={() => handleMove(null)}>
                 Confirm
               </Button>
               <Button variant="secondary" disabled={isPending} onClick={() => setConfirmingRoot(false)}>
@@ -93,11 +91,7 @@ export default function ChangeParentPopup({
           </div>
         ))}
       <div aria-busy={isPending} className={isPending ? "pointer-events-none opacity-60" : undefined}>
-        <GenreSearch
-          nodes={candidates}
-          onSelect={handleSelect}
-          placeholder="Search a new parent…"
-        />
+        <GenreSearch nodes={candidates} onSelect={handleSelect} placeholder="Search a new parent…" />
       </div>
       {formErrors.length > 0 && (
         <p role="alert" className="mt-3 text-body text-[var(--color-red-500)]">
