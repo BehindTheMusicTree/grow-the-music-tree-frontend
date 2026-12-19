@@ -71,7 +71,7 @@ function GenreConflictGroupCard({ group }: { group: GenreNameConflictGroup }) {
             .filter((error) => error.field === genre.uuid)
             .map((error, index) => (
               <p key={index} className="text-red-500">
-                {error.message}
+                {error.code === "name_duplicate" ? "Ce nom est déjà utilisé." : error.message}
               </p>
             ))}
         </div>

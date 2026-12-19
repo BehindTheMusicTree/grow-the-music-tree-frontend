@@ -5,10 +5,10 @@
  *   `formErrors` and throws so the mutation is not sent.
  * - Validates the API response with `outputSchema`; on failure sets `formErrors` and throws.
  * - If the API returns an error with a `.json` body shaped like
- *   `{ details: { fieldErrors: Record<string, { message: string }[]> } }`, those are mapped
+ *   `{ details: { fieldErrors: Record<string, { message: string; code?: string }[]> } }`, those are mapped
  *   into `formErrors` for display.
  *
- * @returns The same object as `useMutation` plus `formErrors: { field: string; message: string }[]`.
+ * @returns The same object as `useMutation` plus `formErrors: { field: string; message: string; code?: string }[]`.
  */
 import { useMutation, UseMutationOptions } from "@tanstack/react-query";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import { z } from "zod";
 type FieldError = {
   field: string;
   message: string;
+  code?: string;
 };
 
 type ValidatedMutationOptions<TData, TError, TVariables, TContext> = Omit<
@@ -65,7 +66,10 @@ export function useValidatedMutation<TData, TError = Error, TVariables = unknown
             const errorResponse = z
               .object({
                 details: z.object({
-                  fieldErrors: z.record(z.string(), z.array(z.object({ message: z.string() }))),
+                  fieldErrors: z.record(
+                    z.string(),
+                    z.array(z.object({ message: z.string(), code: z.string().optional() })),
+                  ),
                 }),
               })
               .parse((error as unknown as { json: unknown }).json);
@@ -75,6 +79,7 @@ export function useValidatedMutation<TData, TError = Error, TVariables = unknown
                 errors.map((err) => ({
                   field,
                   message: err.message,
+                  ...(err.code === undefined ? {} : { code: err.code }),
                 })),
               ),
             );

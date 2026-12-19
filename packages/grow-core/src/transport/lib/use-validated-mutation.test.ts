@@ -123,6 +123,66 @@ describe("useValidatedMutation", () => {
     expect(result.current.formErrors).toEqual([{ field: "name", message: "Name is taken" }]);
   });
 
+  it("keeps the backend error code of a field error", async () => {
+    const backendError = Object.assign(new Error("bad request"), {
+      json: {
+        details: {
+          fieldErrors: {
+            "22222222-2222-4222-8222-222222222222": [
+              { code: "name_duplicate", message: 'The name "Pub rock" is already used' },
+            ],
+          },
+        },
+      },
+    });
+    const mutationFn = vi.fn().mockRejectedValue(backendError);
+    const { result, rerender } = renderHook(() => useValidatedMutation({ inputSchema, outputSchema, mutationFn }));
+    const capturedMutationFn = useMutationMock.mock.calls[0][0].mutationFn;
+
+    await act(async () => {
+      await expect(capturedMutationFn({ name: "Alice" })).rejects.toBe(backendError);
+    });
+    rerender();
+
+    expect(result.current.formErrors).toEqual([
+      {
+        field: "22222222-2222-4222-8222-222222222222",
+        code: "name_duplicate",
+        message: 'The name "Pub rock" is already used',
+      },
+    ]);
+  });
+
+  it("keeps the backend error code of a field error", async () => {
+    const backendError = Object.assign(new Error("bad request"), {
+      json: {
+        details: {
+          fieldErrors: {
+            "22222222-2222-4222-8222-222222222222": [
+              { code: "name_duplicate", message: 'The name "Pub rock" is already used' },
+            ],
+          },
+        },
+      },
+    });
+    const mutationFn = vi.fn().mockRejectedValue(backendError);
+    const { result, rerender } = renderHook(() => useValidatedMutation({ inputSchema, outputSchema, mutationFn }));
+    const capturedMutationFn = useMutationMock.mock.calls[0][0].mutationFn;
+
+    await act(async () => {
+      await expect(capturedMutationFn({ name: "Alice" })).rejects.toBe(backendError);
+    });
+    rerender();
+
+    expect(result.current.formErrors).toEqual([
+      {
+        field: "22222222-2222-4222-8222-222222222222",
+        code: "name_duplicate",
+        message: 'The name "Pub rock" is already used',
+      },
+    ]);
+  });
+
   it("sets a generic form error when the thrown error's json payload doesn't match the expected shape", async () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const backendError = Object.assign(new Error("bad request"), { json: { unexpected: true } });
