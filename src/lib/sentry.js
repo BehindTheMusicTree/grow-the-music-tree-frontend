@@ -30,6 +30,8 @@ export function initSentry() {
 
     Sentry.init({
       dsn: publicEnv.NEXT_PUBLIC_SENTRY_DSN,
+      environment: publicEnv.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
+      release: publicEnv.NEXT_PUBLIC_SENTRY_RELEASE,
       integrations,
       tracesSampleRate,
       tracePropagationTargets: ["localhost", getGrowBackendBaseUrl()],

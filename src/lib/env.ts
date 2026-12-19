@@ -9,6 +9,8 @@ const PublicEnvSchema = z.object({
   NEXT_PUBLIC_APP_VERSION: z.string().min(1).optional(),
   NEXT_PUBLIC_SENTRY_IS_ACTIVE: z.enum(["true", "false"]).optional(),
   NEXT_PUBLIC_SENTRY_DSN: z.string().url().optional(),
+  NEXT_PUBLIC_SENTRY_ENVIRONMENT: z.enum(["staging", "production"]).optional(),
+  NEXT_PUBLIC_SENTRY_RELEASE: z.string().min(1).optional(),
   NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: sampleRate(0.1),
   NEXT_PUBLIC_SENTRY_REPLAY_SESSION_SAMPLE_RATE: sampleRate(0.1),
   NEXT_PUBLIC_SENTRY_REPLAY_ON_ERROR_SAMPLE_RATE: sampleRate(1.0),
@@ -21,6 +23,12 @@ const PublicEnvSchema = z.object({
 }).refine((env) => env.NEXT_PUBLIC_SENTRY_IS_ACTIVE !== "true" || Boolean(env.NEXT_PUBLIC_SENTRY_DSN), {
   message: "NEXT_PUBLIC_SENTRY_DSN is required when NEXT_PUBLIC_SENTRY_IS_ACTIVE is true",
   path: ["NEXT_PUBLIC_SENTRY_DSN"],
+}).refine((env) => env.NEXT_PUBLIC_SENTRY_IS_ACTIVE !== "true" || Boolean(env.NEXT_PUBLIC_SENTRY_ENVIRONMENT), {
+  message: "NEXT_PUBLIC_SENTRY_ENVIRONMENT is required when NEXT_PUBLIC_SENTRY_IS_ACTIVE is true",
+  path: ["NEXT_PUBLIC_SENTRY_ENVIRONMENT"],
+}).refine((env) => env.NEXT_PUBLIC_SENTRY_IS_ACTIVE !== "true" || Boolean(env.NEXT_PUBLIC_SENTRY_RELEASE), {
+  message: "NEXT_PUBLIC_SENTRY_RELEASE is required when NEXT_PUBLIC_SENTRY_IS_ACTIVE is true",
+  path: ["NEXT_PUBLIC_SENTRY_RELEASE"],
 }).refine((env) => Boolean(env.NEXT_PUBLIC_UMAMI_WEBSITE_ID) === Boolean(env.NEXT_PUBLIC_UMAMI_ORIGIN), {
   message: "NEXT_PUBLIC_UMAMI_WEBSITE_ID and NEXT_PUBLIC_UMAMI_ORIGIN must be set together",
   path: ["NEXT_PUBLIC_UMAMI_WEBSITE_ID"],
@@ -35,6 +43,8 @@ const parsed = PublicEnvSchema.safeParse({
   NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION || undefined,
   NEXT_PUBLIC_SENTRY_IS_ACTIVE: process.env.NEXT_PUBLIC_SENTRY_IS_ACTIVE || undefined,
   NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN || undefined,
+  NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || undefined,
+  NEXT_PUBLIC_SENTRY_RELEASE: process.env.NEXT_PUBLIC_SENTRY_RELEASE || undefined,
   NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE || undefined,
   NEXT_PUBLIC_SENTRY_REPLAY_SESSION_SAMPLE_RATE: process.env.NEXT_PUBLIC_SENTRY_REPLAY_SESSION_SAMPLE_RATE || undefined,
   NEXT_PUBLIC_SENTRY_REPLAY_ON_ERROR_SAMPLE_RATE: process.env.NEXT_PUBLIC_SENTRY_REPLAY_ON_ERROR_SAMPLE_RATE || undefined,
