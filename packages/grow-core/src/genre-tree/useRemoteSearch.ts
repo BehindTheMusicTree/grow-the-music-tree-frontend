@@ -70,6 +70,8 @@ export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
     schema,
     context,
     enabled,
+    // Each keystroke re-issues the search, so a failed one fails at once instead of waiting out a retry.
+    retry: false,
     placeholderData: (previous) => (dataScope.current === scope ? keepPreviousData(previous) : undefined),
   });
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePlaybackQuery } from "../transport/lib/use-playback-query";
-import { resourceRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
+import { readRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
 import { ReferenceSongSchema } from "./schemas/reference-song";
 import type { SongDetailed } from "./schemas/song/detailed";
 import { toSongUuid } from "./schemas/ids";
@@ -23,7 +23,7 @@ export function useSong(uuid: string | null, getBackendBaseUrl: () => string): U
       fetchBound(libraryEndpoints.reference.songs.detail(id as string), true, false, { signal }),
     schema: ReferenceSongSchema,
     enabled: isUuid,
-    retry: resourceRetry,
+    retry: readRetry,
     context: "useSong",
   });
 

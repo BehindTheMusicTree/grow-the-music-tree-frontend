@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { AUTH_DETAIL_ERROR_CODES, ErrorCode } from "./app-error-codes";
 import { ErrorMessages } from "./app-error-messages";
 
@@ -95,6 +96,8 @@ export const isNotFoundError = (error: unknown): error is BackendError =>
 export const isRetryableError = (error: unknown): boolean => {
   if (error instanceof AuthRequired || error instanceof ClientError || error instanceof BadRequestError) return false;
   if (isNotFoundError(error)) return false;
+  // A response that breaks its schema is a contract break: the same response would fail again.
+  if (error instanceof ZodError) return false;
   if (error instanceof BackendError && AUTH_DETAIL_ERROR_CODES.includes(error.code)) return false;
   if (
     error instanceof BackendError &&

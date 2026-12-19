@@ -4,7 +4,7 @@ import { keepPreviousData } from "@tanstack/react-query";
 
 import { useFetchWrapper } from "../transport/useFetchWrapper";
 import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
-import { resourceRetry } from "../transport/lib/resource-result";
+import { readRetry } from "../transport/lib/resource-result";
 import { ReferenceArtistGenreCountsSchema } from "./schemas/reference-artist";
 import { toArtistUuid } from "./schemas/ids";
 import { artistEndpoints, artistQueryKeys } from "./api/artists";
@@ -19,7 +19,7 @@ export function useArtistGenreCounts(artistUuid: string | null, getBackendBaseUr
     schema: ReferenceArtistGenreCountsSchema,
     enabled: id !== null,
     placeholderData: keepPreviousData,
-    retry: resourceRetry,
+    retry: readRetry,
     context: "useArtistGenreCounts",
   });
 }
