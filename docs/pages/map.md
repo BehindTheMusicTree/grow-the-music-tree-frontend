@@ -52,6 +52,10 @@ Written by `useGenreTreeUrlState` and `GenreTreePage`.
 
 A malformed `view` is dropped with replace.
 
+## First load of About URLs
+
+On a direct load of `/?about` or `/map?about`, the first HTML shows all three tabs with Tree or Map selected, and About unselected. The prerendered shell knows the path but not the query string. Once hydration reads the URL, About alone becomes selected. This temporary mismatch is accepted to keep `/` and `/map` prerendered: reading the query on the server would render both routes per request, including visits without `about`, and could raise time to first byte and origin load.
+
 ## Tab title
 
 `useEntityDocumentTitle` titles the tab after the open song (`Title — Artists`) or artist, re-applies it if Next's
