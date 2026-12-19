@@ -4,7 +4,7 @@ import GenreReviewList from "./GenreReviewList";
 import type { ConflictingGenre } from "@schemas/api/genre-name-conflicts";
 
 const mutateMock = vi.fn();
-const formErrorsMock = vi.fn((): { field: string; message: string }[] => []);
+const formErrorsMock = vi.fn((): { field: string; message: string; code?: string }[] => []);
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
@@ -130,5 +130,16 @@ describe("GenreReviewList", () => {
     const flaggedRow = screen.getByLabelText("Name of Pub rock (Q16250593)").closest("div")!.parentElement!;
     expect(flaggedRow).toHaveTextContent("Name already taken");
     expect(screen.getByText("Each genre can only appear once")).toBeInTheDocument();
+  });
+
+  it("shows the French message for a duplicate name under the genre it is keyed to", () => {
+    formErrorsMock.mockReturnValue([
+      { field: flagged.uuid, code: "name_duplicate", message: 'The name "Pub rock" is already used' },
+    ]);
+    render(<GenreReviewList groups={groups} />);
+
+    const flaggedRow = screen.getByLabelText("Name of Pub rock (Q16250593)").closest("div")!.parentElement!;
+    expect(flaggedRow).toHaveTextContent("Ce nom est déjà utilisé.");
+    expect(screen.queryByText('The name "Pub rock" is already used')).not.toBeInTheDocument();
   });
 });
