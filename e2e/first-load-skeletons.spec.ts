@@ -34,8 +34,8 @@ test("the genealogy keeps its area while the snapshot loads, then shows the char
 
   const placeholder = busy(page, "Loading genealogy");
   await expect(placeholder).toHaveAttribute("aria-busy", "true");
-  const box = await placeholder.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThan(200);
+  // Hydration swaps the prerendered placeholder for an identical one, which can detach the node being measured.
+  await expect.poll(async () => (await placeholder.boundingBox())?.height ?? 0).toBeGreaterThan(200);
 
   release();
   await expect(placeholder).toHaveCount(0);
@@ -47,8 +47,7 @@ test("the region map keeps its area while the index loads, then shows the map", 
 
   const placeholder = busy(page, "Loading region map");
   await expect(placeholder).toHaveAttribute("aria-busy", "true");
-  const box = await placeholder.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThan(200);
+  await expect.poll(async () => (await placeholder.boundingBox())?.height ?? 0).toBeGreaterThan(200);
 
   release();
   await expect(placeholder).toHaveCount(0);
