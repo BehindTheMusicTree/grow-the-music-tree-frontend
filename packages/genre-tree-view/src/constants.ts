@@ -590,8 +590,8 @@ export const TAP_MOVE_TOLERANCE_PX = 4;
 export const DOUBLE_TAP_MAX_TAP_MS = 250;
 // Largest distance (px) between the two taps of a background double-tap zoom.
 export const DOUBLE_TAP_MAX_DISTANCE_PX = 24;
-// Zoom multiplier applied around the second tap of a background double-tap.
-export const DOUBLE_TAP_ZOOM_FACTOR = 2;
+// Zoom multiplier applied around the second tap of a double-tap (background, dot, label or chip).
+export const DOUBLE_TAP_ZOOM_FACTOR = 1.5;
 // Minimum content (px) usePanZoom's pan clamp always keeps on-screen along each axis — dragging
 // or wheel-panning can bring the tree to this close to sliding fully out of the viewport, but no
 // closer, so the user can never lose it entirely and have no visible edge to drag back from.

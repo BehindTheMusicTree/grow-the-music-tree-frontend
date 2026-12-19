@@ -127,7 +127,8 @@ pnpm workspace with two members:
     rule for which nodes may be that focus (any node with children and at most one pop child).
     `GenreTreeWheelRadialPopCoreBase.tsx` offers "Zoom in" on every zoomable node's info panel (which stays open on the zoomed node),
     the same zoom on a node or chip double-click — or double-tap, which `defer-click.ts` detects itself as a second
-    click on the same target within `DOUBLE_CLICK_DELAY_MS`, since touch browsers don't reliably fire `dblclick` — and,
+    click on the same target within `DOUBLE_CLICK_DELAY_MS`, since touch browsers don't reliably fire `dblclick`; pop-core
+    shares one deferred click across chips, dots and labels, so a click on one node cancels another node's pending click, and,
     while focused, the `@behindthemusictree/ui` `Breadcrumb` (placed by `.gtv-wheel-breadcrumb`): one top-centre trail
     (bottom-left in narrow containers) of a Home crumb, every zoomable ancestor view (the middle collapses behind "…" past
     three) and the current view, which opens its info panel. A selection outside the current frame refocuses on its top-level root (the whole tree
@@ -193,10 +194,13 @@ pnpm workspace with two members:
   mouse background drags start on the first movement; touch background drags start after 4 CSS pixels. Toolbar and floating controls remain actionable.
   Recognized gestures suppress their pointer activation while preserving keyboard activation and
   the next independent tap. Content-start pinch resumes one-finger pan in `always` mode.
-  A lone touch on background that stays within `TAP_MOVE_TOLERANCE_PX` is a tap; two such taps
+  A lone touch that stays within `TAP_MOVE_TOLERANCE_PX` is a tap, on background or on a node. Two such taps
   within `DOUBLE_CLICK_DELAY_MS` and `DOUBLE_TAP_MAX_DISTANCE_PX` zoom in by `DOUBLE_TAP_ZOOM_FACTOR`
-  around the second release (touch browsers don't reliably fire `dblclick`). Nodes and chips keep their
-  own double-tap (`defer-click.ts`); any other input cancels a pending tap.
+  around the second release, whatever they landed on (touch browsers don't reliably fire `dblclick`); the
+  pair activates no node: the first tap's pending click is cancelled when the second touch starts
+  (`cancelPendingActivation`), and the second click is suppressed. Two taps on the same node are that
+  node's own double-tap (`defer-click.ts`) and neither zoom nor pair. Renderers that select on a first
+  node tap still select at once; a second tap on another node within the window also pairs, zooming and swallowing its click. Any other input cancels a pending tap.
   `usePanZoom` captures moving drag/pinch pointers on the viewport,
   transferring implicit touch capture away from nodes only when a gesture moves. Taps retain
   their normal targets. A single viewport-sized sibling shield blocks tree hover during gestures

@@ -104,6 +104,8 @@ describe("GenreTreeWheelRadialPopCore", () => {
     const centerNode = container.querySelector(".gtv-wheel-center-node") as HTMLElement;
     expect(centerNode.querySelector(".gtv-wheel-chip")).toBeTruthy();
     expect(centerNode.querySelector(".gtv-wheel-chip")?.getAttribute("aria-label")).toBe("Mainstream Pop");
+    // The double-tap pairing keys a tap by this attribute, so the chip must match the center's label and dot.
+    expect(centerNode.querySelector(".gtv-wheel-chip")?.getAttribute("data-gtv-node-id")).toBe("pop");
     expect(chipFor(container, "Rock").closest(".gtv-wheel-center-node")).toBeNull();
   });
 

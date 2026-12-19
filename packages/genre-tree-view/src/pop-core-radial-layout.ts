@@ -1,7 +1,7 @@
 import { dotLabelCandidates, placeLabels, type Box, type DotLabelCandidate, type LabelPlacementItem } from "@behindthemusictree/ui";
 import * as d3 from "d3";
 
-import { createDeferredClick } from "./defer-click";
+import { createDeferredClick, type DeferredClick } from "./defer-click";
 import { svgLabelHalo } from "./label-halo-style";
 import { recordRadialLabel } from "./radial-label";
 import { GenreTreeAction, GenreTreeNode, GenreTreePlayState } from "./types";
@@ -568,6 +568,8 @@ export interface RenderPopSubtreeCallbacks {
   onNodeClick?: (node: GenreTreeNode, event: MouseEvent, element: Element) => void;
   onNodeDoubleClick?: (node: GenreTreeNode) => void;
   onNodeHover?: (node: GenreTreeNode) => void;
+  /** Shared by the caller across every subtree so a tap on one node cancels another's pending click. */
+  deferredClick?: DeferredClick;
   additionalActions?: (node: GenreTreeNode) => GenreTreeAction[];
   playingNodeId?: string | null;
   playState?: GenreTreePlayState;
@@ -902,12 +904,14 @@ export function renderPopSubtree(
     // on the card body itself (the reparent-target overlay doesn't stopPropagation, but its click
     // only exists while reparentingNodeId is set, which the guard below already suppresses).
     // See tree-renderer.ts's identical handler.
-    const deferredClick = createDeferredClick();
+    const deferredClick = callbacks.deferredClick ?? createDeferredClick();
     group.on("click", (event: MouseEvent) => {
       if (reparentingNodeId) return;
+      // Keyed by node so a click on another node never runs this node's double-click.
       deferredClick.schedule(
         () => onNodeClick?.(d.data, event, this),
         () => onNodeDoubleClick?.(d.data),
+        d.data.id,
       );
     });
 

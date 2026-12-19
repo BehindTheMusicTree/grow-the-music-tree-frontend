@@ -115,7 +115,7 @@ async function hoverableHiddenDot(page: Page) {
   });
 }
 
-test("a double-tap on background zooms in around the tap, and a single tap still selects", async ({ page, context, isMobile }) => {
+test("a double-tap on background zooms in around the tap", async ({ page, context, isMobile }) => {
   test.skip(!isMobile, "CDP touch gesture");
   const cdp = await context.newCDPSession(page);
   const point = await background(page);
@@ -130,17 +130,52 @@ test("a double-tap on background zooms in around the tap, and a single tap still
   await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(before.k);
   await page.waitForTimeout(700);
   const after = await matrix(page);
+  expect(after.k / before.k).toBeCloseTo(1.5, 1);
   // The content point under the second tap stays under it: its viewport-local coordinates map to the same spot.
   const localX = point.x - viewport.x;
   const localY = point.y - viewport.y;
   expect(after.x + ((localX - before.x) / before.k) * after.k).toBeCloseTo(localX, 0);
   expect(after.y + ((localY - before.y) / before.k) * after.k).toBeCloseTo(localY, 0);
-  await expect.poll(() => dragTarget(page, ".gtv-wheel-chip")).not.toBeNull();
-  const chip = await dragTarget(page, ".gtv-wheel-chip");
-  if (!chip) throw new Error("No visible chip to tap");
-  await touch(cdp, "touchStart", [{ ...chip, id: 3 }]);
-  await touch(cdp, "touchEnd", []);
-  await expect.poll(() => new URL(page.url()).searchParams.get("genre")).not.toBeNull();
+});
+
+// A dot whose centre hits its own node, and a background point close enough to pair with it.
+async function dotWithNearbyBackground(page: Page) {
+  return page.locator(".gtv-node-dot").evaluateAll((dots) => {
+    const blocked = "g.node, .gtv-wheel-chip, .gtv-root-label, button";
+    for (const dot of dots) {
+      const owner = dot.closest<SVGGElement>("g.node");
+      if (!owner?.id.startsWith("group-")) continue;
+      const { x, y, width, height } = dot.getBoundingClientRect();
+      const center = { x: x + width / 2, y: y + height / 2 };
+      if (!owner.contains(document.elementFromPoint(center.x, center.y))) continue;
+      for (const [dx, dy] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) {
+        const point = { x: center.x + dx, y: center.y + dy };
+        const hit = document.elementFromPoint(point.x, point.y);
+        if (hit && !hit.closest(blocked)) return { dot: center, backgroundPoint: point };
+      }
+    }
+    throw new Error("No dot with a background point within reach");
+  });
+}
+
+test("a double-tap that touches a dot zooms without selecting it, in either order", async ({ page, context, isMobile }) => {
+  test.skip(!isMobile, "CDP touch gesture");
+  const cdp = await context.newCDPSession(page);
+  for (const dotFirst of [true, false]) {
+    const { dot, backgroundPoint } = await dotWithNearbyBackground(page);
+    const [first, second] = dotFirst ? [dot, backgroundPoint] : [backgroundPoint, dot];
+    const before = await matrix(page);
+    await touch(cdp, "touchStart", [{ ...first, id: 1 }]);
+    await touch(cdp, "touchEnd", []);
+    await page.waitForTimeout(100);
+    await touch(cdp, "touchStart", [{ ...second, id: 2 }]);
+    await touch(cdp, "touchEnd", []);
+    await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(before.k);
+    // Outwait the 250 ms deferred click a lone tap on the dot would have run.
+    await page.waitForTimeout(700);
+    expect(new URL(page.url()).searchParams.get("genre")).toBeNull();
+    await expect(page.locator(".gtv-info-panel")).toHaveCount(0);
+  }
 });
 
 test("hovering a dot mounts its collision-hidden label until the pointer leaves", async ({ page, isMobile }) => {
@@ -393,4 +428,15 @@ test("pen drag captures the pointer and commits without selecting a node", async
   await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: point.x + 35, y: point.y + 20, button: "left", buttons: 0, clickCount: 1, pointerType: "pen" });
   await expect(page.locator(".gtv-gesture-shield")).toBeHidden();
   expect(new URL(page.url()).searchParams.get("genre")).toBeNull();
+});
+
+test("a single tap on a chip selects its node", async ({ page, context, isMobile }) => {
+  test.skip(!isMobile, "CDP touch gesture");
+  const cdp = await context.newCDPSession(page);
+  await expect.poll(() => dragTarget(page, ".gtv-wheel-chip")).not.toBeNull();
+  const chip = await dragTarget(page, ".gtv-wheel-chip");
+  if (!chip) throw new Error("No visible chip to tap");
+  await touch(cdp, "touchStart", [{ ...chip, id: 3 }]);
+  await touch(cdp, "touchEnd", []);
+  await expect.poll(() => new URL(page.url()).searchParams.get("genre")).not.toBeNull();
 });

@@ -34,3 +34,5 @@ export function createDeferredClick() {
   };
   return { schedule, cancel, doubleClick };
 }
+
+export type DeferredClick = ReturnType<typeof createDeferredClick>;

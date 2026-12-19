@@ -1567,12 +1567,19 @@ describe("usePanZoom background double-tap zoom", () => {
     viewport.getBoundingClientRect = () => ({ left: 0, top: 0, width: 500, height: 400 }) as DOMRect;
     const chip = document.createElement("button");
     chip.className = "gtv-wheel-chip";
-    viewport.append(chip);
+    chip.id = "group-a";
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const node = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    node.setAttribute("class", "node");
+    node.id = "group-b";
+    svg.append(node);
+    viewport.append(chip, svg);
     document.body.append(viewport);
     const stage = document.createElement("div");
     let now = 0;
     const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
-    const { result, unmount } = renderHook(() => usePanZoom({ current: viewport }, wheelZoom, { current: stage }));
+    const cancelPendingActivation = vi.fn();
+    const { result, unmount } = renderHook(() => usePanZoom({ current: viewport }, wheelZoom, { current: stage }, { cancelPendingActivation }));
     const down = (pointerId: number, x: number, y: number, target: Element = viewport, pointerType = "touch") =>
       act(() => { result.current.handlePointerDown({ pointerId, pointerType, button: 0, clientX: x, clientY: y, target, preventDefault: () => {} } as unknown as React.PointerEvent); });
     const move = (pointerId: number, x: number, y: number) =>
@@ -1589,7 +1596,7 @@ describe("usePanZoom background double-tap zoom", () => {
       viewport.remove();
       clock.mockRestore();
     };
-    return { viewport, chip, down, move, up, elapse, view, cleanup };
+    return { viewport, chip, node, cancelPendingActivation, down, move, up, elapse, view, cleanup };
   }
 
   it.each(["always", "modifier"] as const)("%s mode: two quick touch taps on background zoom in around the second tap", async (wheelZoom) => {
@@ -1599,8 +1606,8 @@ describe("usePanZoom background double-tap zoom", () => {
     t.elapse(100);
     t.down(2, 204, 152);
     t.up(2, 204, 152);
-    // The content point under the second release stays under it: 204 - 204 * 2, 152 - 152 * 2.
-    expect(await t.view()).toEqual({ panX: -204, panY: -152, zoomScale: 2 });
+    // The content point under the second release stays under it: 204 - 204 * 1.5, 152 - 152 * 1.5.
+    expect(await t.view()).toEqual({ panX: -102, panY: -76, zoomScale: 1.5 });
     t.cleanup();
   });
 
@@ -1629,7 +1636,7 @@ describe("usePanZoom background double-tap zoom", () => {
     t.down(2, 200, 150);
     t.move(2, 203, 151);
     t.up(2, 203, 151);
-    expect(await t.view()).toEqual({ panX: -203, panY: -151, zoomScale: 2 });
+    expect(await t.view()).toEqual({ panX: -101.5, panY: -75.5, zoomScale: 1.5 });
     t.down(3, 200, 150);
     t.up(3, 200, 150);
     t.elapse(100);
@@ -1675,12 +1682,12 @@ describe("usePanZoom background double-tap zoom", () => {
     t.cleanup();
   });
 
-  it("a node tap, another finger or a cancelled touch in between cancels a pending tap", async () => {
+  it("a mouse click, another finger or a cancelled touch in between cancels a pending tap", async () => {
     const t = setup();
     t.down(1, 200, 150);
     t.up(1, 200, 150);
     t.elapse(100);
-    t.down(2, 200, 150, t.chip);
+    t.down(2, 200, 150, t.viewport, "mouse");
     t.up(2, 200, 150);
     t.elapse(100);
     t.down(3, 200, 150);
@@ -1696,6 +1703,64 @@ describe("usePanZoom background double-tap zoom", () => {
     t.elapse(100);
     t.down(7, 200, 150);
     t.up(7, 200, 150);
+    expect(await t.view()).toEqual({ panX: 0, panY: 0, zoomScale: 1 });
+    t.cleanup();
+  });
+
+  it("a background tap then a chip tap zooms around the chip, cancels the pending click once and swallows the chip click", async () => {
+    const t = setup();
+    t.down(1, 200, 150);
+    t.up(1, 200, 150);
+    t.elapse(100);
+    t.down(2, 204, 152, t.chip);
+    expect(t.cancelPendingActivation).toHaveBeenCalledTimes(1);
+    t.up(2, 204, 152);
+    const chipClick = vi.fn();
+    t.chip.addEventListener("click", chipClick);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 });
+    t.chip.dispatchEvent(click);
+    expect(chipClick).not.toHaveBeenCalled();
+    expect(click.defaultPrevented).toBe(true);
+    expect(await t.view()).toEqual({ panX: -102, panY: -76, zoomScale: 1.5 });
+    t.cleanup();
+  });
+
+  it("a chip tap then a background tap zooms and cancels the pending click once", async () => {
+    const t = setup();
+    t.down(1, 200, 150, t.chip);
+    t.up(1, 200, 150);
+    t.elapse(100);
+    t.down(2, 200, 150);
+    expect(t.cancelPendingActivation).toHaveBeenCalledTimes(1);
+    t.up(2, 200, 150);
+    expect(await t.view()).toEqual({ panX: -100, panY: -75, zoomScale: 1.5 });
+    t.cleanup();
+  });
+
+  it("a chip tap then another node's tap zooms and cancels the pending click once", async () => {
+    const t = setup();
+    t.down(1, 200, 150, t.chip);
+    t.up(1, 200, 150);
+    t.elapse(100);
+    t.down(2, 200, 150, t.node);
+    expect(t.cancelPendingActivation).toHaveBeenCalledTimes(1);
+    t.up(2, 200, 150);
+    expect(await t.view()).toEqual({ panX: -100, panY: -75, zoomScale: 1.5 });
+    t.cleanup();
+  });
+
+  it("two taps on the same chip do not zoom, cancel nothing and keep the chip click", async () => {
+    const t = setup();
+    const chipClick = vi.fn();
+    t.chip.addEventListener("click", chipClick);
+    t.down(1, 200, 150, t.chip);
+    t.up(1, 200, 150);
+    t.elapse(100);
+    t.down(2, 200, 150, t.chip);
+    t.up(2, 200, 150);
+    expect(t.cancelPendingActivation).not.toHaveBeenCalled();
+    t.chip.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    expect(chipClick).toHaveBeenCalledTimes(1);
     expect(await t.view()).toEqual({ panX: 0, panY: 0, zoomScale: 1 });
     t.cleanup();
   });

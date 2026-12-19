@@ -1,3 +1,4 @@
+import { createDeferredClick } from "../defer-click";
 import { mountRadialScreenLabels } from "../radial-screen-labels";
 import type { PanZoomView, PanZoomViewListener } from "../use-pan-zoom";
 import { placeLabels } from "@behindthemusictree/ui";
@@ -696,6 +697,76 @@ describe("renderPopSubtree onNodeClick", () => {
   });
 });
 
+describe("renderPopSubtree shared deferred click", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const nodes: GenreTreeNode[] = [
+    { id: "pop-rock", parentId: null, name: "Pop Rock", itemCount: 1 },
+    { id: "pop-pop", parentId: "pop-rock", name: "Pop Pop", itemCount: 1 },
+  ];
+
+  function render() {
+    const onNodeClick = vi.fn();
+    const onNodeDoubleClick = vi.fn();
+    const hierarchy = buildPopHierarchy(d3, nodes);
+    const laidOut = computePopRadialLayout(d3, hierarchy, 0, 1000);
+    const svg = createSvg();
+    const deferredClick = createDeferredClick();
+    renderPopSubtree(
+      d3,
+      svg,
+      laidOut,
+      "#123456",
+      null,
+      [],
+      { ...noopCallbacks, deferredClick, onNodeClick, onNodeDoubleClick },
+      getItemCountRange(nodes),
+    );
+    const dot = (id: string) => svg.select<SVGGElement>("#group-" + id).node()!;
+    return { deferredClick, dot, onNodeClick, onNodeDoubleClick };
+  }
+
+  it("runs only the second dot's click when another dot is tapped within the double-click window", () => {
+    const { dot, onNodeClick, onNodeDoubleClick } = render();
+
+    dot("pop-rock").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    dot("pop-pop").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    vi.advanceTimersByTime(DOUBLE_CLICK_DELAY_MS);
+
+    expect(onNodeClick).toHaveBeenCalledTimes(1);
+    expect(onNodeClick.mock.calls[0][0]).toEqual(expect.objectContaining({ id: "pop-pop" }));
+    expect(onNodeDoubleClick).not.toHaveBeenCalled();
+  });
+
+  it("runs the double-click once for two quick clicks on the same dot", () => {
+    const { dot, onNodeClick, onNodeDoubleClick } = render();
+
+    dot("pop-rock").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    dot("pop-rock").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    vi.advanceTimersByTime(DOUBLE_CLICK_DELAY_MS);
+
+    expect(onNodeDoubleClick).toHaveBeenCalledTimes(1);
+    expect(onNodeDoubleClick.mock.calls[0][0]).toEqual(expect.objectContaining({ id: "pop-rock" }));
+    expect(onNodeClick).not.toHaveBeenCalled();
+  });
+
+  it("runs nothing when the shared deferred click is cancelled before its timer", () => {
+    const { deferredClick, dot, onNodeClick } = render();
+
+    dot("pop-rock").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    deferredClick.cancel();
+    vi.advanceTimersByTime(DOUBLE_CLICK_DELAY_MS);
+
+    expect(onNodeClick).not.toHaveBeenCalled();
+  });
+});
+
 describe("renderPopSubtree selection highlight", () => {
   const nodes: GenreTreeNode[] = [
     { id: "pop-rock", parentId: null, name: "Pop Rock", itemCount: 1 },
@@ -936,7 +1007,7 @@ describe("renderPopSubtree dot + label nodes", () => {
     expect(origin.selectAll("text").empty()).toBe(true);
     // Only visible labels hold a mirror group; a dot whose label is collision-hidden costs no DOM until hovered.
     const placed = labelPlacements(origin, range, 0.02);
-    expect(Array.from(overlay.querySelectorAll<SVGGElement>("[data-gtv-node-id]"), (group) => group.dataset.gtvNodeId)).toEqual(
+    expect(Array.from(overlay.querySelectorAll<SVGGElement>("g.node[data-gtv-node-id]"), (group) => group.dataset.gtvNodeId)).toEqual(
       origin.selectAll<SVGGElement, unknown>("g.node").nodes().map((group) => group.id.slice("group-".length)).filter((id) => !placed.get(id)!.hidden),
     );
     const texts = overlay.querySelectorAll("text");

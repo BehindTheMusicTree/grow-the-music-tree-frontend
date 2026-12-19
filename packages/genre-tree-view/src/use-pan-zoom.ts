@@ -58,6 +58,8 @@ export interface UsePanZoomOptions {
   /** Called once per fit solve; the returned function gives the label bounds at a candidate scale. */
   createFitLabels?: (view: PanZoomView, viewport: DOMRect) => ((scale: number) => Box | undefined) | undefined;
   onViewportChange?: (viewport: GenreTreeViewport) => void;
+  /** Called once when a double-tap pairs, so a node activation still pending from the first tap never fires. */
+  cancelPendingActivation?: () => void;
 }
 
 export interface PanZoomView {
@@ -216,6 +218,10 @@ export function usePanZoom(
   useEffect(() => {
     onViewportChangeRef.current = options.onViewportChange;
   }, [options.onViewportChange]);
+  const cancelPendingActivationRef = useRef(options.cancelPendingActivation);
+  useEffect(() => {
+    cancelPendingActivationRef.current = options.cancelPendingActivation;
+  }, [options.cancelPendingActivation]);
 
   const viewListenersRef = useRef<Set<PanZoomViewListener>>(new Set());
   const notifyView = useCallback((settled: boolean) => {
@@ -934,8 +940,9 @@ export function usePanZoom(
   // A lone touch that starts on background (not a node, chip or control) is a tap candidate. Its
   // tap is "paired" when it follows a completed tap closely enough; a paired tap zooms in around its
   // release. An unpaired completed tap waits for a second one; any other input clears it.
-  const tapCandidateRef = useRef<{ pointerId: number; x: number; y: number; time: number; paired: boolean } | null>(null);
-  const completedTapRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  // `nodeKey` identifies the node under a tap (null on background), so two taps on one node don't pair.
+  const tapCandidateRef = useRef<{ pointerId: number; x: number; y: number; time: number; paired: boolean; nodeKey: unknown } | null>(null);
+  const completedTapRef = useRef<{ x: number; y: number; time: number; nodeKey: unknown } | null>(null);
 
   const capturePointers = useCallback(() => {
     const viewport = viewportRef.current;
@@ -1068,9 +1075,11 @@ export function usePanZoom(
       completedTapRef.current = null;
     } else if (tap.paired) {
       completedTapRef.current = null;
+      // Swallows the second tap's click, which would otherwise activate the node it landed on.
+      suppressActivationRef.current = true;
       zoomAtPoint((current) => clampZoomScale(current * DOUBLE_TAP_ZOOM_FACTOR, minScaleRef.current), event.clientX, event.clientY);
     } else {
-      completedTapRef.current = { x: event.clientX, y: event.clientY, time: performance.now() };
+      completedTapRef.current = { x: event.clientX, y: event.clientY, time: performance.now(), nodeKey: tap.nodeKey };
     }
   }, [stableLostCapture, stablePointerMove, stablePointerUp, commitView, zoomAtPoint]);
   useEffect(() => {
@@ -1086,7 +1095,10 @@ export function usePanZoom(
     // would never be recognized as a pinch at all.
     const target = event.target as Element;
     const isInteractive = target.closest('.gtv-toolbar, .gtv-wheel-floating-controls, .gtv-zoom-controls, input, select, textarea, a, [contenteditable="true"], button:not(.gtv-wheel-chip)') !== null;
-    const isNode = target.closest("g.node, .gtv-wheel-chip, .gtv-root-label") !== null;
+    const nodeEl = target.closest("g.node, .gtv-wheel-chip, .gtv-root-label");
+    const isNode = nodeEl !== null;
+    // Root labels carry data-gtv-node-id; dots and chips carry id="group-<nodeId>".
+    const nodeKey: unknown = nodeEl === null ? null : (nodeEl.getAttribute("data-gtv-node-id") ?? (nodeEl.id.startsWith("group-") ? nodeEl.id.slice("group-".length) : nodeEl));
     // In "modifier" mode one finger scrolls the page, so a touch pointer must neither pan (which
     // nudges the tree until the browser fires pointercancel) nor preventDefault the scroll.
     const isPageScrollTouch = wheelZoom === "modifier" && event.pointerType === "touch";
@@ -1100,12 +1112,20 @@ export function usePanZoom(
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     lastPointRef.current = { x: event.clientX, y: event.clientY };
 
-    if (wasEmpty && event.pointerType === "touch" && !isInteractive && !isNode) {
+    if (wasEmpty && event.pointerType === "touch" && !isInteractive) {
       const now = performance.now();
       const previous = completedTapRef.current;
       // The gap is measured from the first tap's release, as defer-click.ts does for node clicks.
-      const paired = previous !== null && now - previous.time <= DOUBLE_CLICK_DELAY_MS && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= DOUBLE_TAP_MAX_DISTANCE_PX;
-      tapCandidateRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, time: now, paired };
+      const near = previous !== null && now - previous.time <= DOUBLE_CLICK_DELAY_MS && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= DOUBLE_TAP_MAX_DISTANCE_PX;
+      // Two taps on one node are that node's own double-tap (defer-click): they neither zoom nor pair.
+      if (previous !== null && near && nodeKey !== null && previous.nodeKey === nodeKey) {
+        tapCandidateRef.current = null;
+        completedTapRef.current = null;
+      } else {
+        // Cancels the first tap's pending node click before it fires, while the second tap is still down.
+        if (near) cancelPendingActivationRef.current?.();
+        tapCandidateRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, time: now, paired: near, nodeKey };
+      }
     } else {
       tapCandidateRef.current = null;
       completedTapRef.current = null;
