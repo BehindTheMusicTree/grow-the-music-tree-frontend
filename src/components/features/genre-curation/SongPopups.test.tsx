@@ -27,7 +27,7 @@ vi.mock("@components/features/curation/GenrePicker", () => ({
 describe("MoveSongsPopup", () => {
   afterEach(cleanup);
 
-  it("marks Move as busy and ignores a click while the write is pending, leaving Cancel enabled", () => {
+  it("marks Move as busy, ignores a click, and hides Cancel and ignores close while the write is pending", () => {
     write.isPending = true;
     const onClose = vi.fn();
     render(<MoveSongsPopup songs={["s1"]} onClose={onClose} />);
@@ -37,8 +37,10 @@ describe("MoveSongsPopup", () => {
     fireEvent.click(move);
     expect(mutateMock).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close popup" })).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
     write.isPending = false;
   });
 

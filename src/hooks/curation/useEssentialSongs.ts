@@ -23,6 +23,5 @@ export function useEssentialSongs() {
     undo: ({ uuid, tracks, previous }) => ({ uuid, tracks: previous, previous: tracks }),
     message: () => "Essential songs updated",
     pendingLabel: () => "Saving essential songs…",
-    blocking: false,
   });
 }
