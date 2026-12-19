@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [13.4.3](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.4.2...v13.4.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **genre-tree-view:** keep fit-to-frame beside the size toggle on touch ([#580](https://github.com/BehindTheMusicTree/genre-tree-view/issues/580)) ([a53ccb8](https://github.com/BehindTheMusicTree/genre-tree-view/commit/a53ccb86cde54461dab2477a6577fa38a0afc632))
+
 ## [13.4.2](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v13.4.1...v13.4.2) (2026-12-19)
 
 
