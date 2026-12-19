@@ -59,7 +59,33 @@ describe("useGenreRemoteSearch", () => {
     });
 
     const { queryKey, enabled } = useQueryWithParseMock.mock.calls.at(-1)?.[0];
-    expect(queryKey).toEqual(["genreSearch", { q: "bossa", limit: 8 }]);
+    expect(queryKey).toEqual(["genreSearch", { q: "", limit: 8 }]);
     expect(enabled).toBe(false);
+  });
+
+  it("does not report a disabled search as pending", () => {
+    const { result } = renderHook(() => useGenreRemoteSearch(getBackendBaseUrl, "bossa", { enabled: false }));
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+
+    expect(result.current.pending).toBe(false);
+  });
+
+  it("keeps previous results only within the same tree", () => {
+    const { rerender } = renderHook(
+      ({ treeName }: { treeName: "global" | "regional" }) => useGenreRemoteSearch(getBackendBaseUrl, "bossa", { treeName }),
+      { initialProps: { treeName: "global" } },
+    );
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    const placeholder = () => useQueryWithParseMock.mock.calls.at(-1)?.[0].placeholderData("previous");
+    expect(placeholder()).toBe("previous");
+
+    // The new tree's query is still loading, so its placeholder must not adopt the new scope.
+    useQueryWithParseMock.mockReturnValue({ data: [], isFetching: true, isError: false, isPlaceholderData: true });
+    rerender({ treeName: "regional" });
+    expect(placeholder()).toBeUndefined();
   });
 });

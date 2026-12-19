@@ -36,7 +36,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
   const [ordering, setOrdering] = useState<Ordering>("title");
   const { playNewTrackListFromArtist } = useTrackList<SongDetailed>();
   const { playerTrackObject } = usePlayer();
-  const { data, isPending, isError } = usePlaybackQuery({
+  const { data, isPending, isError, isPlaceholderData, refetch } = usePlaybackQuery({
     getBackendBaseUrl,
     queryKey: ["referenceSongs", "artist", artist.uuid, ordering, page],
     queryFn: (fetchBound) =>
@@ -71,7 +71,12 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
       {isPending ? (
         <Skeleton className="h-14" aria-busy="true" />
       ) : isError ? (
-        <p className="text-red-600">Could not load songs.</p>
+        <p role="alert" className="text-red-600">
+          Could not load songs.{" "}
+          <button type="button" className="underline" onClick={() => void refetch()}>
+            Retry
+          </button>
+        </p>
       ) : data.results.length === 0 ? (
         <p className="text-[var(--color-text-muted)]">No songs yet.</p>
       ) : (
@@ -94,12 +99,15 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
               ))}
             </div>
           </div>
-          <ul className="overflow-hidden mb-2 bg-zinc-950 rounded-lg">
+          <ul
+            aria-busy={isPlaceholderData}
+            className="overflow-hidden mb-2 bg-zinc-950 rounded-lg transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
+          >
             {data.results.map((song, index) => (
               <li key={song.uuid} onClickCapture={(event) => handleRowClickCapture(event, song)}>
                 <TrackItem
                   track={song}
-                  position={(page - 1) * data.pageSize + index + 1}
+                  position={(data.page - 1) * data.pageSize + index + 1}
                   renderArtistLink={renderArtistLink}
                   renderSongLink={renderSongLink}
                 />

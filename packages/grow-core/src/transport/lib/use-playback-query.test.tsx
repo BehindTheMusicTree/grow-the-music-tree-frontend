@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, keepPreviousData } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { z } from "zod";
 
@@ -56,6 +56,53 @@ describe("usePlaybackQuery", () => {
     playbackState.key = "AL:2";
     rerender();
     await waitFor(() => expect(playbackState.fetchBound).toHaveBeenCalledTimes(2));
+  });
+
+  it("keeps previous data for the same playback key while a new query loads", async () => {
+    let resolveSecond: (value: unknown) => void = () => {};
+    playbackState.fetchBound
+      .mockResolvedValueOnce({ ok: true })
+      .mockReturnValueOnce(new Promise((resolve) => { resolveSecond = resolve; }));
+    const { result, rerender } = renderHook(
+      ({ id }: { id: string }) => usePlaybackQuery({
+        getBackendBaseUrl: () => "https://api.example.com",
+        queryKey: ["thing", id],
+        queryFn: (fetchBound) => fetchBound(`thing/${id}`),
+        schema: z.object({ ok: z.boolean() }),
+        placeholderData: keepPreviousData,
+      }),
+      { wrapper, initialProps: { id: "a" } },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    rerender({ id: "b" });
+    expect(result.current.isPlaceholderData).toBe(true);
+    expect(result.current.data).toEqual({ ok: true });
+    resolveSecond({ ok: false });
+    await waitFor(() => expect(result.current.data).toEqual({ ok: false }));
+  });
+
+  it("drops previous data once the playback key changes", async () => {
+    let resolveSecond: (value: unknown) => void = () => {};
+    playbackState.fetchBound
+      .mockResolvedValueOnce({ ok: true })
+      .mockReturnValueOnce(new Promise((resolve) => { resolveSecond = resolve; }));
+    const { result, rerender } = renderHook(
+      () => usePlaybackQuery({
+        getBackendBaseUrl: () => "https://api.example.com",
+        queryKey: ["thing"],
+        queryFn: (fetchBound) => fetchBound("thing/"),
+        schema: z.object({ ok: z.boolean() }),
+        placeholderData: keepPreviousData,
+      }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    playbackState.key = "AL:2";
+    rerender();
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.isPending).toBe(true);
+    resolveSecond({ ok: false });
+    await waitFor(() => expect(result.current.data).toEqual({ ok: false }));
   });
 
   it("retries once, with no delay, after a stale-context abort", async () => {

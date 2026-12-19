@@ -52,7 +52,7 @@ function ToRefineRow({ song }: { song: ToRefineSong }) {
 
 export default function ToRefineList() {
   const [page, setPage] = useState(1);
-  const { data, isPending, isError } = usePlaybackQuery({
+  const { data, isPending, isError, isPlaceholderData, refetch } = usePlaybackQuery({
     queryKey: ["toRefineSongs", page],
     getBackendBaseUrl: getGrowBackendBaseUrl,
     queryFn: (fetch) => fetch("library/songs/", true, false, undefined, { genreIsUmbrella: true, page }),
@@ -62,12 +62,24 @@ export default function ToRefineList() {
   });
 
   if (isPending) return <Skeleton className="h-14" aria-busy="true" />;
-  if (isError) return <p className="text-red-600">Impossible de charger les chansons.</p>;
+  if (isError) {
+    return (
+      <p role="alert" className="text-red-600">
+        Impossible de charger les chansons.{" "}
+        <button type="button" className="underline" onClick={() => void refetch()}>
+          Réessayer
+        </button>
+      </p>
+    );
+  }
   if (data.results.length === 0) return <p>Rien à affiner</p>;
 
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-3">
+      <ul
+        aria-busy={isPlaceholderData}
+        className="flex flex-col gap-3 transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
+      >
         {data.results.map((song) => (
           <ToRefineRow key={song.uuid} song={song} />
         ))}

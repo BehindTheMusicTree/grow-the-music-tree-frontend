@@ -18,6 +18,9 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 import { useSongSearch } from "./useSongSearch";
+
+const playbackState = vi.hoisted(() => ({ ready: true, key: null as string | null, error: null as string | null }));
+vi.mock("../transport/PlaybackContext", () => ({ usePlaybackContext: () => playbackState }));
 import { zV1LibrarySongsSearchListResponse } from "@behindthemusictree/grow-api";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
@@ -102,6 +105,34 @@ describe("useSongSearch", () => {
     rerender({ text: "t" });
 
     expect(result.current.songs).toEqual([]);
+  });
+
+  it("drops previous results when the genre filter changes, and keeps them otherwise", () => {
+    useQueryWithParseMock.mockReturnValue({ data: [swift], isFetching: false, isError: false, isPlaceholderData: false });
+    const { rerender } = renderHook(
+      ({ genre }: { genre: "any" | "without" }) => useSongSearch(getBackendBaseUrl, "taylor", { genre }),
+      { initialProps: { genre: "any" } },
+    );
+    const placeholder = () => useQueryWithParseMock.mock.calls.at(-1)?.[0].placeholderData("previous");
+    expect(placeholder()).toBe("previous");
+
+    useQueryWithParseMock.mockReturnValue({ data: undefined, isFetching: true, isError: false, isPlaceholderData: true });
+    rerender({ genre: "without" });
+    expect(placeholder()).toBeUndefined();
+  });
+
+  it("reports a failed playback context as an error instead of waiting", () => {
+    playbackState.ready = false;
+    playbackState.error = "Unable to check playback location";
+    try {
+      const { result } = renderHook(() => useSongSearch(getBackendBaseUrl, "taylor"));
+
+      expect(result.current.isError).toBe(true);
+      expect(result.current.pending).toBe(false);
+    } finally {
+      playbackState.ready = true;
+      playbackState.error = null;
+    }
   });
 
   it("reports errors and is not settled while fetching", () => {

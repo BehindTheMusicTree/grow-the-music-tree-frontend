@@ -37,7 +37,8 @@ export function useSongSearch(
     context: "useSongSearch",
     text,
     enabled: playback.ready,
-    scope: playback.key ?? "",
+    gateFailed: playback.error !== null,
+    scope: JSON.stringify([playback.key, genre ?? null, playable ?? null, limit]),
   });
   return { songs: results, isError, settled, pending };
 }

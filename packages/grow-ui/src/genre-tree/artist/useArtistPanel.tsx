@@ -93,6 +93,7 @@ export function useArtistPanel({
             <ArtistMembers title="Member of" memberships={artist.memberOf} renderArtistLink={renderArtistLink} />
             {artist.tracksCount > 0 && (
               <ArtistSongs
+                key={artist.uuid}
                 artist={{ uuid: artist.uuid, name: artist.name }}
                 getBackendBaseUrl={getBackendBaseUrl}
                 renderArtistLink={renderArtistLink}

@@ -27,14 +27,15 @@ export function useGenreRemoteSearch(
   { treeName, limit = DEFAULT_RESULT_LIMIT, enabled }: UseGenreRemoteSearchOptions = {},
 ): UseGenreRemoteSearchResult {
   const params = (q: string) => ({ q, limit, ...(treeName && { treeName }) });
+  // A caller switching the search off must not leave the group loading, so no text means no wait.
   const { results, isError, settled, pending } = useRemoteSearch(getBackendBaseUrl, {
     queryKey: (q) => genreSearchQueryKeys.search(params(q)),
     endpoint: genreEndpoints.search(),
     params,
     schema: zV1GenresSearchListResponse,
     context: "useGenreRemoteSearch",
-    text,
-    enabled,
+    text: enabled === false ? "" : text,
+    scope: JSON.stringify([treeName ?? null, limit]),
   });
   return { genres: results, isError, settled, pending };
 }

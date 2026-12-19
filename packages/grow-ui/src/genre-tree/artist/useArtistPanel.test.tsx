@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
+import { useState } from "react";
 import { useArtistPanel } from "./useArtistPanel";
 
 type ArtistResult = { status: string; artist?: unknown };
@@ -14,9 +15,16 @@ vi.mock("../../../../grow-core/src/player/PlayerContext", async (importOriginal)
   ...(await importOriginal<Record<string, unknown>>()),
   usePlayer: () => ({ isPlaying: false, setIsPlaying: vi.fn() }),
 }));
-vi.mock("./ArtistSongs", () => ({ default: () => <p>Songs list</p> }));
+const { songsMounts } = vi.hoisted(() => ({ songsMounts: [] as string[] }));
+vi.mock("./ArtistSongs", () => ({
+  default: ({ artist }: { artist: { uuid: string } }) => {
+    useState(() => songsMounts.push(artist.uuid));
+    return <p>Songs list</p>;
+  },
+}));
 
 const UUID = "11111111-1111-1111-1111-111111111111";
+const OTHER_UUID = "33333333-3333-3333-3333-333333333333";
 const artist = {
   uuid: UUID,
   name: "Band",
@@ -130,5 +138,15 @@ describe("useArtistPanel", () => {
     render(<Harness uuid={UUID} />);
 
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("remounts the songs list when the panel switches to another artist", () => {
+    const other = { ...artist, uuid: OTHER_UUID, name: "Other" };
+    useArtistMock.mockImplementation((uuid) => ({ status: "success", artist: uuid === OTHER_UUID ? other : artist }));
+    songsMounts.length = 0;
+    const { rerender } = render(<Harness uuid={UUID} />);
+    rerender(<Harness uuid={OTHER_UUID} />);
+
+    expect(songsMounts).toEqual([UUID, OTHER_UUID]);
   });
 });
