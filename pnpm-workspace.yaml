@@ -3,7 +3,7 @@ packages:
 
 catalog:
   "@behindthemusictree/brand": 12.17.0
-  "@behindthemusictree/genre-tree-view": "13.4.0"
+  "@behindthemusictree/genre-tree-view": "13.4.3"
   "@behindthemusictree/ui": 0.32.0
 
 overrides:
