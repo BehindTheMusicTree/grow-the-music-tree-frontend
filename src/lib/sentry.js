@@ -3,6 +3,12 @@ import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { publicEnv } from "@lib/env";
 import { setBackendFailureReporter } from "@behindthemusictree/grow-core/transport";
 
+// Array indices are folded so one bad item in a list is one group, not one per index.
+const normalizedIssueKeys = (issues) =>
+  [...new Set(issues.map((issue) => `${issue.path.replace(/(^|\.)\d+(?=\.|$)/g, "$1*")}:${issue.code}`))]
+    .sort()
+    .join(",");
+
 const reportBackendFailure = (failure) => {
   const message =
     failure.kind === "contract"
@@ -15,7 +21,7 @@ const reportBackendFailure = (failure) => {
       failure.code ?? "",
       failure.route ?? "",
       String(failure.status ?? ""),
-      failure.issues?.map((issue) => `${issue.path}:${issue.code}`).join(",") ?? "",
+      failure.issues ? normalizedIssueKeys(failure.issues) : "",
     ],
     extra: failure.issues ? { issues: failure.issues } : undefined,
     tags: {
