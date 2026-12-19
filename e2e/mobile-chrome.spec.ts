@@ -87,7 +87,10 @@ for (const hasTouch of [false, true]) {
       await expect(control).toBeVisible();
       await expect(navigation).toBeVisible();
       if (hasTouch) {
-        await expect(page.getByRole("group", { name: "Zoom controls" })).toBeHidden();
+        const zoom = page.getByRole("group", { name: "Zoom controls" });
+        await expect(zoom.getByRole("button", { name: "Zoom in", exact: true })).toHaveCount(0);
+        await expect(zoom.getByRole("button", { name: "Zoom out", exact: true })).toHaveCount(0);
+        await expect(zoom.getByRole("button", { name: "Fit to frame", exact: true })).toBeVisible();
       } else {
         const floating = await control.evaluate(
           (el) => el.closest(".gtv-wheel-floating-controls") !== null && el.closest(".actions-container") === null,

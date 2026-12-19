@@ -76,6 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Genre tree on touch screens: the zoom card keeps only Fit (pinch zooms), and a double-tap zooms around the tapped point; depends on `@behindthemusictree/genre-tree-view` `13.4.0` (genre-tree-view#567, #569) and `@behindthemusictree/ui` `0.32.0`.
 - Workspace packages renamed: `@behindthemusictree/app-kit` is now `@behindthemusictree/grow-core` (headless) and `@behindthemusictree/app-kit-ui` is now `@behindthemusictree/grow-ui` (styled). Both stay private; no runtime behaviour change. Perf artifacts record `growCore` / `growUi` keys (#779).
 - Genre tree: depends on `@behindthemusictree/genre-tree-view` `13.0.0` (app-kit-ui in the workspace), which keeps only the Pop/Core view; the outline, wheel and stacked views are removed from the package (BehindTheMusicTree/genre-tree-view#531).
 - Genre tree: the World subtree toggle uses the same floating card as the size metric toggle, instead of a bare icon.
