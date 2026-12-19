@@ -21,7 +21,8 @@ const ID_SEGMENT = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 // Keeps only the path shape of a backend URL: query strings and identifiers are dropped.
 export const toRouteModel = (url: string, backendBaseUrl: string): string | undefined => {
-  const base = backendBaseUrl.replace(/\/+$/, "");
+  let base = backendBaseUrl;
+  while (base.endsWith("/")) base = base.slice(0, -1);
   if (!base || !url.startsWith(`${base}/`)) return undefined;
   const path = url.slice(base.length + 1).split(/[?#]/)[0];
   return path
