@@ -1,7 +1,8 @@
 "use client";
 
-import { UserMenu } from "./UserMenu";
+import { useAccountHost } from "./AccountHost";
 
 export function SearchAccountAction() {
-  return <div data-search-account><UserMenu compact /></div>;
+  const { setSearchSlot } = useAccountHost();
+  return <div data-search-account ref={setSearchSlot} />;
 }

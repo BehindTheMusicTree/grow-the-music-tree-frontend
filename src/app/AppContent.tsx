@@ -5,7 +5,7 @@ import { usePopup, useConnectivityErrorPopup } from "@behindthemusictree/grow-co
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { cn } from "@lib/utils";
 import { PHONE_LANDSCAPE_QUERY, useMediaQuery } from "@hooks/useMediaQuery";
-import { UserMenu } from "@components/features/menu/UserMenu";
+import { AccountHost, DefaultAccountSlot } from "@components/features/menu/AccountHost";
 
 import InternalErrorPopup from "@components/ui/popup/child/InternalErrorPopup";
 
@@ -44,6 +44,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
     <PlayerPanelProvider>
     <NightModeProvider>
     <TreeViewStateProvider>
+      <AccountHost>
       <div className="h-screen [--mobile-nav-h:4rem] md:[--mobile-nav-h:0rem] phone-landscape:![--mobile-nav-h:4rem] phone-landscape:[--detail-panel-obscured-edge:left]">
         <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h)+var(--mobile-player-h,0px))] top-0 flex">
           <div
@@ -56,9 +57,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
             )}
           >
             <NavButtons />
-            <div className="absolute top-[max(0.25rem,env(safe-area-inset-top))] right-1 z-50 group-has-[[data-search-account]]:max-md:hidden">
-              <UserMenu />
-            </div>
+            <DefaultAccountSlot className="absolute top-[max(0.25rem,env(safe-area-inset-top))] right-1 z-50" />
             <div className="flex min-h-0 w-full flex-grow">
               <div className="flex min-h-0 w-full flex-grow flex-col">{children}</div>
             </div>
@@ -74,6 +73,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
         </Suspense>
         {activePopup}
       </div>
+      </AccountHost>
     </TreeViewStateProvider>
     </NightModeProvider>
     </PlayerPanelProvider>

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Providers from "@app/providers";
+import { AccountHost } from "@components/features/menu/AccountHost";
 import regionMapFixture from "@schemas/api/region-map.current.fixture.json";
 import GenreTreePageContent from "./GenreTreePage";
 import { TreeViewStateProvider } from "@contexts/TreeViewStateProvider";
@@ -103,7 +104,9 @@ function respond(url: URL): Response {
 function renderGenreTreePage() {
   return render(
     <Providers>
-      <GenreTreePage />
+      <AccountHost>
+        <GenreTreePage />
+      </AccountHost>
     </Providers>,
   );
 }
@@ -175,7 +178,9 @@ describe("GenreTreePage selection paths", () => {
     setSearch(`genre=${DANCE_POP_UUID}`);
     rerender(
       <Providers>
-        <GenreTreePage />
+        <AccountHost>
+          <GenreTreePage />
+        </AccountHost>
       </Providers>,
     );
 

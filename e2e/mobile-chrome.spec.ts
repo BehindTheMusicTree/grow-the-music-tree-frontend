@@ -112,6 +112,35 @@ for (const hasTouch of [false, true]) {
   });
 }
 
+test("/: account menu stays open when the tree finishes loading after the panel opens", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: {
+    user: { name: "Test Admin", email: "admin@example.com" }, expires: "2099-01-01T00:00:00.000Z",
+  } }));
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/grow-proxy\/genres\/tree\/?(\?.*)?$/, async (route) => {
+    await released;
+    await route.fallback();
+  });
+  try {
+    await page.goto(`/?genre=${ids.punk}`);
+    await expect(page.getByRole("button", { name: "Close", exact: true }).filter({ visible: true }).first()).toBeVisible();
+    const account = page.getByRole("button", { name: "Account", exact: true }).filter({ visible: true });
+    await account.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    release();
+    await expect(page.getByRole("combobox")).toBeVisible();
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  } finally {
+    release();
+  }
+});
+
 for (const path of ["/", "/map"]) {
   for (const width of [390, 640]) {
     test.describe(`${path} touch sheet at ${width}px`, () => {
