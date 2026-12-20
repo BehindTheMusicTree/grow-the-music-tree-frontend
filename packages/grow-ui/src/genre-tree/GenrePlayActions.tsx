@@ -62,7 +62,7 @@ type GenrePlayActionsProps = {
 /** Play buttons for a genre, each with the number of playable songs it covers; an empty one stays visible but disabled. */
 export default function GenrePlayActions({ genre, detail, isOverview, playback }: GenrePlayActionsProps) {
   const { isPlaying, setIsPlaying } = usePlayer();
-  // Below md the song count is left out of the play buttons; their title still explains a disabled one.
+  // Below md the count is shown only to assistive tech, so the visual change does not drop the song count from the name.
   const sheetViewport = useSheetViewport();
   const options = playOptions(detail, isOverview);
   return (
@@ -78,6 +78,7 @@ export default function GenrePlayActions({ genre, detail, isOverview, playback }
             icon={playing ? <Pause aria-hidden="true" className="w-5 h-5" /> : <PlayIcon kind={option.icon} />}
             label={playing ? "Pause" : option.label}
             caption={sheetViewport ? undefined : String(option.count)}
+            aria-label={sheetViewport ? `${playing ? "Pause" : option.label} ${option.count}` : undefined}
             compact
             disabled={option.count === 0}
             title={option.count === 0 ? "No playable songs" : undefined}

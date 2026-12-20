@@ -66,6 +66,7 @@ describe("GenrePlayActions", () => {
       render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={makePlayback()} />);
 
       expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Genre", "Global", "Regional", "All"]);
+      expect(screen.getByRole("button", { name: "Global 6" })).toBeEnabled();
     } finally {
       window.matchMedia = original;
     }
