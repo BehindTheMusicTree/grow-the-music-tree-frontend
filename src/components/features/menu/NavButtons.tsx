@@ -6,7 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Info } from "lucide-react";
 import { useNightMode } from "@contexts/NightModeProvider";
-import { useTreeViewState } from "@contexts/TreeViewStateProvider";
+import { useViewState } from "@contexts/ViewStateProvider";
 import logo from "@behindthemusictree/brand/marks/grow-the-music-tree/grow-the-music-tree-mark-circled.png";
 import mapMark from "@behindthemusictree/brand/favicons/the-music-map/icon-192.png";
 import { APP_NAME } from "@lib/constants/app";
@@ -88,11 +88,14 @@ function AboutButtonFallback() {
 function ViewLink({ target, isCurrent, label, children }: { target: "/" | typeof REGION_MAP_HREF; isCurrent: boolean; label: string; children: ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { framing } = useTreeViewState();
+  const { framing, mapSnapshot } = useViewState();
   const carriesGenre = pathname === "/" || pathname === REGION_MAP_HREF;
-  // Only the way back from the map restores the tree's camera and zoom; the Tree tab on the tree keeps its URL.
+  // Only the way back from the map restores the tree's camera and zoom, and only the way to the map restores its camera;
+  // the same-page tabs keep their URL.
   const restoresFraming = pathname === REGION_MAP_HREF && target === "/";
-  const href = carriesGenre ? viewSwitchHref(target, searchParams, restoresFraming ? framing : undefined) : target;
+  const restoresMapCamera = pathname === "/" && target === REGION_MAP_HREF;
+  const remembered = restoresFraming ? { tree: framing } : restoresMapCamera ? { map: mapSnapshot } : undefined;
+  const href = carriesGenre ? viewSwitchHref(target, searchParams, remembered) : target;
 
   return (
     <Link href={href} prefetch={false} className={navItemClassName} aria-label={label} aria-current={isCurrent ? "page" : undefined} data-active={isCurrent && !searchParams.has(ABOUT_PARAM)}>

@@ -28,7 +28,8 @@ import RegionDetailPanel from "./RegionDetailPanel";
 import RegionMapSearch from "./RegionMapSearch";
 import type { FocusRequest } from "./RegionMapCanvas";
 import { ancestry, homeCenter } from "./regionMapLayers";
-import { useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
+import { serializeCamera, useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
+import { useViewState } from "@contexts/ViewStateProvider";
 
 const RegionMapCanvas = dynamic(() => import("./RegionMapCanvas"), {
   ssr: false,
@@ -152,6 +153,15 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   }, [playerExpanded, state.about, closeAbout, setPlayerExpanded]);
   // The panel shows the genre over an artist or song, so the tab names what is displayed.
   useEntityDocumentTitle(state.genre === null ? state.artist : null, state.genre === null ? state.song : null);
+  // Remembers the camera with the selection it was settled on, so the Tree → Map link can restore it. Comparing the
+  // serialized camera keeps a new Camera object per render from re-running this effect.
+  const { rememberMapSnapshot } = useViewState();
+  const cameraAt = state.at === null ? null : serializeCamera(state.at);
+  useEffect(() => {
+    rememberMapSnapshot(
+      cameraAt === null ? null : { at: cameraAt, genre: state.genre, artist: state.artist, song: state.song },
+    );
+  }, [cameraAt, state.genre, state.artist, state.song, rememberMapSnapshot]);
   const getShareUrl = useCallback(
     (target: GenreTreeShareTarget) => {
       const params = new URLSearchParams();

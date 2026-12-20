@@ -1,9 +1,8 @@
 import { useCallback } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { updateUrlQuery, type UrlQueryMethod } from "@lib/urlQuery";
-import { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, REGION_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
+import { ABOUT_PARAM, ARTIST_PARAM, AT_PARAM, GENRE_PARAM, REGION_PARAM, SONG_PARAM, readQueryParam } from "@lib/entityParams";
 
-export const AT_PARAM = "at";
 export { GENRE_PARAM, REGION_PARAM };
 
 export type Camera = { lng: number; lat: number; zoom: number };
