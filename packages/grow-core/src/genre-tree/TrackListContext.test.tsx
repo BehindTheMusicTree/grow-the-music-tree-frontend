@@ -170,6 +170,18 @@ describe("TrackListContext", () => {
       expect(showTrackListSidebarMock).toHaveBeenCalled();
       expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t1");
     });
+
+    it("rejects an invalid scope before replacing the list or loading the track", () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      const current = result.current.trackList;
+      loadTrackForPlayerMock.mockClear();
+
+      expect(() => act(() => {
+        result.current.playNewTrackListFromTrackUuid(makeTrack("t2", "Song Two"), "invalid" as never);
+      })).toThrow(/reference scope/);
+      expect(result.current.trackList).toBe(current);
+      expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
+    });
   });
 
   it("rejects with TracksFailureAlreadyReportedError when the request resolved to null after a global error", async () => {

@@ -377,6 +377,7 @@ export function TrackListProvider<T extends TrackBase>({
 
   const playNewTrackListFromTrackUuid = useCallback(
     (track: T, scope: GenreScope) => {
+      assertReferenceScope(scope);
       latestPlayRequestRef.current++;
       startingPlaybackRef.current = false;
       loadedContextRef.current = playback.snapshot().key;

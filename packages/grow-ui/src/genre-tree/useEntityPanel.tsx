@@ -1,7 +1,7 @@
 "use client";
 
 import type { RenderArtistLink, RenderPlaceLink, RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
-import type { GenreScope } from "@behindthemusictree/grow-core/genre-tree";
+import { assertReferenceScope, type GenreScope } from "@behindthemusictree/grow-core/genre-tree";
 import { useArtistPanel } from "./artist/useArtistPanel";
 import { useSongPanel, type SongGenreNavigation } from "./song/useSongPanel";
 import type { GetGenreTreeShareUrl } from "./share";
@@ -40,6 +40,7 @@ export function useEntityPanel({
   artist,
   ...navigation
 }: EntityPanelOptions): OverlayPanel | undefined {
+  assertReferenceScope(scope);
   const songPanel = useSongPanel({
     ...song,
     scope,
