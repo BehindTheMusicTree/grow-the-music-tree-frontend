@@ -55,6 +55,7 @@ To reproduce a Coolify build locally:
 DOCKER_BUILDKIT=1 docker build \
   --build-arg NEXT_PUBLIC_CONTACT_EMAIL=you@example.com \
   --build-arg NEXT_PUBLIC_TILES_BASE_URL=https://tiles.themusictree.org \
+  --build-arg NEXT_PUBLIC_GROW_SITE_ORIGIN=https://grow-staging.themusictree.org \
   --build-arg NEXT_PUBLIC_AUDIOMETA_URL=https://audiometa-staging.themusictree.org \
   --build-arg NEXT_PUBLIC_SENTRY_IS_ACTIVE=false \
   -t grow-the-music-tree-frontend .
