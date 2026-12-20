@@ -47,12 +47,10 @@ two modes concurrently in the same worktree. Profiling adds overhead. Record the
 command actually used, rather than selecting a mode only in the capture config.
 
 Grow uses standalone output. Following the installed Next.js `output` guide,
-copy static assets before running its server:
+`scripts/serve-standalone.mjs` copies the static assets (replacing earlier copies) and starts the server:
 
 ```bash
-cp -R public .next/standalone/
-cp -R .next/static .next/standalone/.next/
-env HOSTNAME=localhost PORT=3007 node .next/standalone/server.js
+env HOSTNAME=localhost PORT=3007 node scripts/serve-standalone.mjs
 ```
 
 Use a different available port for the other revision. Keep API configuration
