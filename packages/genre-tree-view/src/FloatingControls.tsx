@@ -34,7 +34,7 @@ export function FloatingControls({ panZoom, onFit, zoomControls, leading, busy }
   const coarsePointer = useSyncExternalStore(subscribeCoarsePointer, isCoarsePointer, () => false);
   const fitOnly = zoomControls === "auto" && coarsePointer;
   return (
-    <div className={fitOnly ? "gtv-wheel-floating-controls gtv-wheel-floating-controls--fit-only" : "gtv-wheel-floating-controls"}>
+    <div className="gtv-wheel-floating-controls">
       {busy && <BusyIndicator />}
       {leading && <div className="gtv-floating-controls-leading">{leading}</div>}
       {zoomControls !== "never" && (

@@ -130,7 +130,7 @@ pnpm workspace with two members:
     click on the same target within `DOUBLE_CLICK_DELAY_MS`, since touch browsers don't reliably fire `dblclick`; pop-core
     shares one deferred click across chips, dots and labels, so a click on one node cancels another node's pending click, and,
     while focused, the `@behindthemusictree/ui` `Breadcrumb` (placed by `.gtv-wheel-breadcrumb`): one top-centre trail
-    (bottom-left in narrow containers) of a Home crumb, every zoomable ancestor view (the middle collapses behind "…" past
+    (its top is `--gtv-breadcrumb-top`, default `0.75rem`, for hosts that float controls over the top edge) of a Home crumb, every zoomable ancestor view (the middle collapses behind "…" past
     three) and the current view, which opens its info panel. A selection outside the current frame refocuses on its top-level root (the whole tree
     for Mainstream Pop's lineage or a root itself).
   - `pop-core-split.ts` — `splitRootGroupBySide` partitions one root group's nodes into its core
@@ -233,9 +233,8 @@ pnpm workspace with two members:
   `preventDefault`s whenever two or more fingers are down, so the browser can't claim a
   vertically-drifting pinch as page scroll (cooperative gestures, like Google Maps).
 - **Floating controls layout**: the busy indicator, the `floatingControlsLeading` slot and the zoom
-  card share one bottom-right row (`.gtv-wheel-floating-controls`); in containers narrower than
-  768px they stack in a column, since the breadcrumb takes the bottom-left. The exception is touch under `"auto"` (only fit-to-frame shows): it stays in the row beside the leading content, which must then stay under about 92px wide (about 64px while busy) to clear the breadcrumb's 176px reserve. There is no
-  orientation prop. `GenreTreeProps.showZoomControls` (`"auto"`
+  card share one bottom-right row (`.gtv-wheel-floating-controls`) at every container width; the breadcrumb
+  sits top-centre, so nothing reserves room beside the row. There is no orientation prop. `GenreTreeProps.showZoomControls` (`"auto"`
   default | `"always"` | `"never"`) shows the zoom buttons everywhere, nowhere, or, under `"auto"`,
   all of them off touch screens and only fit-to-frame on them (`@media (pointer: coarse)`, read in
   `FloatingControls.tsx`; `ZoomControls` `fitOnly`, since pinch replaces zoom in and zoom out); the

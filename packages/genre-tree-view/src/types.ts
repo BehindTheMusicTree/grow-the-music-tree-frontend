@@ -187,9 +187,7 @@ export interface GenreTreeProps {
    * `floatingControlsLeading` content stays visible either way. */
   showZoomControls?: ZoomControlsVisibility;
   /** Host content rendered in the floating controls box, beside the zoom buttons ("horizontal")
-   * or above them ("vertical"); stacked above them in narrow containers, except on touch under
-   * `showZoomControls` "auto", where the row stays and the content should be under about 92px wide
-   * (about 64px while busy) to clear the breadcrumb reserve. */
+   * or above them ("vertical"). */
   floatingControlsLeading?: ReactNode;
   /** Shows a small spinner beside the zoom buttons (after a short delay, so fast operations don't
    * flash) and marks the tree `aria-busy`. Use it while the host is updating the tree in place. */

@@ -288,47 +288,17 @@ text.gtv-node-label {
   gap: 0.5rem;
 }
 
-/* Placement only: the card itself is `Breadcrumb` from @behindthemusictree/ui. Top-centre: the
-   top corners belong to the host (search + panel on the left, app chrome on the right), and the
-   trail sits right above the wheel it describes. `nav.` outranks the card's own `max-w-full`. */
+/* Placement only: the card itself is `Breadcrumb` from @behindthemusictree/ui. Top-centre at every
+   container width: the trail sits right above the wheel it describes. A host that floats its own
+   controls over the top edge (search, actions) sets `--gtv-breadcrumb-top` on an ancestor to move
+   it below them. `nav.` outranks the card's own `max-w-full`. */
 nav.gtv-wheel-breadcrumb {
   position: absolute;
-  top: 0.75rem;
+  top: var(--gtv-breadcrumb-top, 0.75rem);
   left: 50%;
   z-index: 10;
   transform: translateX(-50%);
   max-width: calc(100% - 24px);
-}
-
-/* Narrow hosts float their own controls over the top edge, so the trail moves to the bottom-left,
-   clear of the bottom-right zoom controls and within thumb reach. */
-@container (max-width: 767px) {
-  nav.gtv-wheel-breadcrumb {
-    top: auto;
-    bottom: 0.75rem;
-    left: 0.75rem;
-    transform: none;
-    max-width: calc(100% - 152px);
-  }
-}
-
-/* The reserve above is 12px left inset + 140px: the zoom card is ~108px wide (3 x 32px buttons,
-   2px gaps, 3px padding, 1px border) plus the 12px right inset. With `showZoomControls="always"`
-   on a touch screen the buttons grow to the 44px touch target (~144px card), so widen the strip. */
-@container (max-width: 767px) {
-  @media (pointer: coarse) {
-    nav.gtv-wheel-breadcrumb {
-      max-width: calc(100% - 176px);
-    }
-  }
-}
-
-/* The breadcrumb reserves a fixed strip beside the controls, so a narrow box stacks them. A lone
-   fit button stays on the toggles' row: it is narrow enough to fit the strip. */
-@container (max-width: 767px) {
-  .gtv-wheel-floating-controls:not(.gtv-wheel-floating-controls--fit-only) {
-    flex-direction: column;
-  }
 }
 
 .gtv-info-panel-children-list {
