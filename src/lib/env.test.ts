@@ -31,6 +31,20 @@ describe("env", () => {
     await expect(import("@lib/env")).rejects.toThrow(/NEXT_PUBLIC_TILES_BASE_URL/);
   });
 
+  it("requires NEXT_PUBLIC_GROW_SITE_ORIGIN and keeps only its origin", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GROW_SITE_ORIGIN", "https://grow-staging.example.org/");
+    const { publicEnv } = await import("@lib/env");
+    expect(publicEnv.NEXT_PUBLIC_GROW_SITE_ORIGIN).toBe("https://grow-staging.example.org");
+
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_GROW_SITE_ORIGIN", "");
+    await expect(import("@lib/env")).rejects.toThrow(/NEXT_PUBLIC_GROW_SITE_ORIGIN/);
+
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_GROW_SITE_ORIGIN", "https://grow.example.org/some/path");
+    await expect(import("@lib/env")).rejects.toThrow(/NEXT_PUBLIC_GROW_SITE_ORIGIN/);
+  });
+
   it("requires NEXT_PUBLIC_SENTRY_DSN only when Sentry is active", async () => {
     vi.stubEnv("NEXT_PUBLIC_SENTRY_IS_ACTIVE", "true");
     vi.stubEnv("NEXT_PUBLIC_SENTRY_ENVIRONMENT", "staging");

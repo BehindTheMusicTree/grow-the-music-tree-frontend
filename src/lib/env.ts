@@ -5,6 +5,15 @@ const sampleRate = (fallback: number) => z.coerce.number().min(0).max(1).default
 const PublicEnvSchema = z.object({
   NEXT_PUBLIC_CONTACT_EMAIL: z.string().email(),
   NEXT_PUBLIC_AUDIOMETA_URL: z.string().url().optional(),
+  NEXT_PUBLIC_GROW_SITE_ORIGIN: z
+    .string()
+    .url()
+    .refine((value) => {
+      if (!URL.canParse(value)) return false;
+      const url = new URL(value);
+      return url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password;
+    }, "must be an origin without path, query, fragment or credentials")
+    .transform((value) => new URL(value).origin),
   NEXT_PUBLIC_TILES_BASE_URL: z.string().url().transform((value) => value.replace(/\/+$/, "")),
   NEXT_PUBLIC_APP_VERSION: z.string().min(1).optional(),
   NEXT_PUBLIC_SENTRY_IS_ACTIVE: z.enum(["true", "false"]).optional(),
@@ -39,6 +48,7 @@ const PublicEnvSchema = z.object({
 const parsed = PublicEnvSchema.safeParse({
   NEXT_PUBLIC_CONTACT_EMAIL: process.env.NEXT_PUBLIC_CONTACT_EMAIL,
   NEXT_PUBLIC_AUDIOMETA_URL: process.env.NEXT_PUBLIC_AUDIOMETA_URL || undefined,
+  NEXT_PUBLIC_GROW_SITE_ORIGIN: process.env.NEXT_PUBLIC_GROW_SITE_ORIGIN,
   NEXT_PUBLIC_TILES_BASE_URL: process.env.NEXT_PUBLIC_TILES_BASE_URL,
   NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION || undefined,
   NEXT_PUBLIC_SENTRY_IS_ACTIVE: process.env.NEXT_PUBLIC_SENTRY_IS_ACTIVE || undefined,

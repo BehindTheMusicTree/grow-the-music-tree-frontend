@@ -2,7 +2,7 @@ packages:
   - "packages/*"
 
 catalog:
-  "@behindthemusictree/brand": 12.17.0
+  "@behindthemusictree/brand": 12.18.0
   "@behindthemusictree/genre-tree-view": "14.0.1"
   "@behindthemusictree/ui": 0.34.1
 
