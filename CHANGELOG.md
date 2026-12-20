@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Shared links preview the Grow logo as a crop-safe 1200×630 card, with absolute URLs from `NEXT_PUBLIC_GROW_SITE_ORIGIN` (#840).
 - On phones, drag a tree or map detail panel between title-only, peek, and full height without clearing the selection. Reopening starts at peek (#798).
 - Sentry: events carry their environment (`staging` on `develop`, `production` on `main`) and the build commit as release, both required while Sentry is active (#737).
 - Home screen: Grow is added with its full-colour mark on black (Apple touch icon and web manifest, `home-*.png` from `/brand` `12.17.0`, #788).

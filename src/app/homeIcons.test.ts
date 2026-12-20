@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import manifest from "./manifest";
+import ogImage from "@behindthemusictree/brand/banners/grow-the-music-tree/grow-the-music-tree-banner-og.png";
 import { metadata } from "./layout";
 import { HOME_ICON_180_URL, HOME_ICON_192_URL, HOME_ICON_512_URL } from "@constants/home-screen-icons";
+
+const ogImageUrl = typeof ogImage === "string" ? ogImage : ogImage.src;
 
 vi.mock("next/font/google", () => ({
   Inter: () => ({ className: "inter" }),
@@ -21,6 +24,13 @@ describe("home-screen icons", () => {
         { type: "image/svg+xml" },
       ],
     });
+  });
+
+  it("advertises the Grow social card at its absolute URL for link previews", () => {
+    expect(String(metadata.metadataBase)).toBe("https://grow-staging.example.org/");
+    const image = { url: ogImageUrl, width: 1200, height: 630, alt: "GrowTheMusicTree logo" };
+    expect(metadata.openGraph).toMatchObject({ siteName: "GrowTheMusicTree", images: [{ ...image, type: "image/png" }] });
+    expect(metadata.twitter).toMatchObject({ card: "summary_large_image", images: [{ url: image.url, alt: image.alt }] });
   });
 
   it("declares the home-screen PNGs in a web manifest", () => {
