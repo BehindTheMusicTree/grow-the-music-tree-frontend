@@ -54,5 +54,8 @@ export default uploadSourceMaps
       release: { name: requiredForUpload("NEXT_PUBLIC_SENTRY_RELEASE") },
       sourcemaps: { deleteSourcemapsAfterUpload: true },
       telemetry: false,
+      errorHandler: (error) => {
+        throw error;
+      },
     })
   : nextConfig;
