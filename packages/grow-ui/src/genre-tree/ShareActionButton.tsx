@@ -22,6 +22,7 @@ export default function ShareActionButton({ target, url }: ShareActionButtonProp
     <ActionButton
       icon={<Share2 aria-hidden="true" className="w-5 h-5" />}
       label="Share"
+      compact
       aria-label={`Share ${target.name}`}
       title={`Share ${target.name}`}
       onClick={openSharePopup}
