@@ -1,7 +1,14 @@
 import path from "path";
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs";
 import { version } from "./package.json";
 import { publicEnv } from "./src/lib/env";
+
+function requiredForUpload(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required when SENTRY_UPLOAD=true`);
+  return value;
+}
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -9,7 +16,6 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   reactStrictMode: false,
   transpilePackages: ["@behindthemusictree/grow-core", "@behindthemusictree/grow-ui"],
-  productionBrowserSourceMaps: true,
   agentRules: false,
   async rewrites() {
     const origin = publicEnv.NEXT_PUBLIC_UMAMI_ORIGIN;
@@ -36,4 +42,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Source maps exist only for the Sentry upload build: they are uploaded privately, then deleted
+// from the output, so the browser never receives them. Other builds emit none.
+const uploadSourceMaps = process.env.SENTRY_UPLOAD === "true";
+
+export default uploadSourceMaps
+  ? withSentryConfig(nextConfig, {
+      org: requiredForUpload("SENTRY_ORG"),
+      project: requiredForUpload("SENTRY_PROJECT"),
+      authToken: requiredForUpload("SENTRY_AUTH_TOKEN"),
+      release: { name: requiredForUpload("NEXT_PUBLIC_SENTRY_RELEASE") },
+      sourcemaps: { deleteSourcemapsAfterUpload: true },
+      telemetry: false,
+    })
+  : nextConfig;
