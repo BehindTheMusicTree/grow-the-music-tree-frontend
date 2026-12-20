@@ -9,13 +9,13 @@
 // trusted versions; only the playground under test is built from the candidate, in a temporary detached worktree
 // without token variables in its environment. Building runs the PR's install scripts and build config on this
 // machine: review the diff first, and never run an unreviewed contribution here. `--confirm` replaces the typed
-// confirmation only for your own same-repository PR (android-replay-confirm.mjs).
+// confirmation only for your own same-repository PR or a verified Dependabot dependency bump (android-replay-confirm.mjs).
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { confirmationMode, parseArgs } from "./android-replay-confirm.mjs";
+import { confirmationMode, DEPENDABOT_AUTHOR, parseArgs } from "./android-replay-confirm.mjs";
 import { CHECKS, VALIDATED, outcomeOf, parseEnvelope, validatedModels } from "./android-replay-evidence.mjs";
 import { CONTROL_FIXTURE_PATH, LEGACY_FIXTURE_PATH, assertLegacyFixtureMatches, isLegacyBaseline, replayEnv } from "./android-replay-fixture.mjs";
 
@@ -150,9 +150,21 @@ async function qualify(model, checks) {
 }
 
 function prCommits(pr) {
-  const jq = ".[] | {sha, author: .author.login, committer: .committer.login}";
+  const jq = ".[] | {sha, author: .author.login, committer: .committer.login, verified: .commit.verification.verified}";
   const lines = run("gh", ["api", "--paginate", `repos/${REPO}/pulls/${pr}/commits?per_page=100`, "--jq", jq]);
   return lines ? lines.split("\n").map((line) => JSON.parse(line)) : [];
+}
+
+// The PR's diff against its merge base, read only to be checked by confirmationMode for a Dependabot PR.
+function dependabotBump(base, sha) {
+  const fields = git("diff", "-z", "--no-renames", "--name-status", base, sha).split("\0").filter(Boolean);
+  const changes = [];
+  for (let i = 0; i < fields.length; i += 2) changes.push([fields[i], fields[i + 1]]);
+  const manifests = new Map();
+  for (const [status, path] of changes) {
+    if (status === "M" && path?.endsWith("package.json")) manifests.set(path, { base: git("show", `${base}:${path}`), head: git("show", `${sha}:${path}`) });
+  }
+  return { changes, manifests };
 }
 
 async function replayPr(pr, publish, confirm, checks) {
@@ -165,6 +177,7 @@ async function replayPr(pr, publish, confirm, checks) {
   console.log(`${view.url} @ ${sha}\n${git("diff", "--stat", `origin/main...${sha}`)}`);
   const sensitive = git("diff", "-z", "--no-renames", "--name-only", `origin/main...${sha}`).split("\0").filter((f) => SENSITIVE.test(f));
   if (sensitive.length) console.log(`\nRuns on this machine when installed or built, review closely:\n  ${sensitive.join("\n  ")}`);
+  const dependabot = confirm !== undefined && view.author?.login === DEPENDABOT_AUTHOR;
   const mode = confirmationMode({
     confirm,
     sha,
@@ -172,9 +185,11 @@ async function replayPr(pr, publish, confirm, checks) {
     author: view.author?.login,
     viewer: run("gh", ["api", "user", "--jq", ".login"]),
     commits: confirm === undefined ? undefined : prCommits(pr),
+    bump: dependabot ? dependabotBump(git("merge-base", "origin/main", sha), sha) : undefined,
     interactive: Boolean(process.stdin.isTTY),
   });
   if (mode === "confirmed") console.log(`\nConfirmed by --confirm for ${sha.slice(0, 12)}.`);
+  else if (mode === "dependabot") console.log(`\nConfirmed by --confirm for ${sha.slice(0, 12)} (verified Dependabot dependency bump).`);
   else if ((await ask(`\nType ${sha.slice(0, 12)} to confirm you reviewed this diff and allow it to build here: `)) !== sha.slice(0, 12)) fail("not confirmed");
 
   const results = await withBuild(sha, async (dist) => {

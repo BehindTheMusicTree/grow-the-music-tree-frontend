@@ -25,12 +25,12 @@ and the validated-phone list
 waits for the required `Android / missing tiles` and `Android / pinch jank` checks: a
 replay on a phone validated for each check, connected to the operator's machine
 (`CONTRIBUTING.md` § Physical Android replays). You may replay a PR of this repository whose
-author is you (the `gh api user` login) and that is not from a fork, after its final review, and again after each new head commit: first run
+author is you (the `gh api user` login) and that is not from a fork, or a Dependabot PR of this repository that is not from a fork and that `pnpm android:pr` confirms as a verified dependency bump, after its final review, and again after each new head commit: first run
 `pnpm android:pr --check-device`; if it fails, tell the user that no validated
 phone is connected (with its message) and do not prepare the replay. Otherwise,
 from a dedicated worktree detached at `origin/main` with dependencies installed,
 run `pnpm android:pr <PR> --confirm <first 12 characters of the head SHA>`.
-Never replay another author's PR or a fork, never dispatch `android-replay-publish.yml`
+Never replay any other PR or a fork, never dispatch `android-replay-publish.yml`
 and never write that check yourself. If no validated phone is connected or the
 replay is invalid, follow `CONTRIBUTING.md` § Physical Android replays (Retries): retry only
 an invalid replay that measured nothing, once its cause is fixed, and at most once more. Otherwise

@@ -191,7 +191,7 @@ that exact commit, for each check, on a phone validated for that check. A replay
 fails its check turns it red: missing tiles for `Android / missing tiles`, a blocked
 commit for `Android / pinch jank`. An invalid replay (no phone, setup error, incomplete
 trace, no render passes or frame reports, no zoom-out, phone not validated) publishes
-nothing for that check. An agent may replay only its own PR, under the conditions in
+nothing for that check. An agent may replay only its own PR or a Dependabot dependency bump, under the conditions in
 `AGENTS.md`; otherwise it says in the PR description and in its report that the PR
 waits for a replay.
 
@@ -218,7 +218,7 @@ asks you to type the head commit after review. `--confirm <SHA>` (at least its f
 12 characters) replaces the prompt, for a shell without a terminal or an agent replaying
 its own PR, but only for a branch of this repository whose PR and commits (author
 and committer) all belong to the GitHub account running the replay (GitHub's own
-`web-flow` committer, used by "Update branch", is accepted). Any other PR
+`web-flow` committer, used by "Update branch", is accepted). A Dependabot PR of this repository is covered too, when every commit is verified and by `dependabot[bot]` (committed by it or by `web-flow`) and its diff only changes the registry version ranges of existing dependencies in root or workspace `package.json` files and `pnpm-lock.yaml`; any other diff needs the typed confirmation. The lockfile is not inspected beyond `pnpm install --frozen-lockfile`: the check relies on the verified Dependabot commits. Any other PR
 needs the typed confirmation, and without a terminal the command stops. GitHub links
 unsigned commits to accounts by email, so this check stops mistakes, not forgery. It builds that commit once in a
 temporary worktree without token variables, runs the trusted `main` specs against
