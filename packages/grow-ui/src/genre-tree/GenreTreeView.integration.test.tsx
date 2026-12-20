@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from "vitest";
 import { Profiler, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SessionProvider } from "@behindthemusictree/grow-core/auth";
 import { ConnectivityErrorProvider } from "@behindthemusictree/grow-core/transport";
 import type { CriteriaOverview } from "@behindthemusictree/grow-core/genre-tree";
 import { TrackNounProvider } from "@behindthemusictree/grow-core/track-noun";
-import { screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
+import { screen, fireEvent, cleanup, waitFor, act, within } from "@testing-library/react";
+import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import { render as renderWithDefaults } from "../test-utils";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 import { GenreTreeView } from "./GenreTreeView";
@@ -401,6 +402,55 @@ describe("GenreTreeView with the real renderer", () => {
     expect(view.container.querySelector("[data-panel-cover]")).toBeNull();
     expect(screen.queryByRole("link", { name: "Mainstream Pop photographer" })).not.toBeInTheDocument();
     expect(overviewRequests()).toBe(2);
+  });
+
+  describe("genre header actions", () => {
+    let matchMediaSpy: MockInstance<typeof window.matchMedia>;
+
+    function renderRock(sheetViewport: boolean) {
+      matchMediaSpy = vi.spyOn(window, "matchMedia").mockImplementation(
+        (query: string) =>
+          ({ matches: sheetViewport && query === SHEET_VIEWPORT_QUERY, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
+      );
+      const tree = fetchMock.getMockImplementation() as (input: string) => Promise<Response>;
+      fetchMock.mockImplementation((input: string) => {
+        const url = new URL(input);
+        return url.pathname === "/genres/selection-counts/"
+          ? Promise.resolve(Response.json({ genreId: url.searchParams.get("genre"), catalogueCount: 3, playableCount: 3 }))
+          : tree(input);
+      });
+      render(<GenreTreeView {...coverProps} getShareUrl={() => "https://example.test/genre/rock"}
+        selectedGenreUuid={makeGenreUuid("rock-criteria")} onSelectedGenreUuidChange={vi.fn()} />);
+    }
+
+    afterEach(() => {
+      matchMediaSpy?.mockRestore();
+    });
+
+    it("mobile: Play genre only and Share sit in the title row before Close, not in the action band", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const playGenreOnly = await within(header).findByRole("button", { name: "Play genre only" });
+      const share = within(header).getByRole("button", { name: "Share Rock" });
+      const close = within(header).getByRole("button", { name: "Close" });
+      expect(playGenreOnly.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(share.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+      const band = screen.getByRole("button", { name: /^Global/ }).closest(".genre-action-band") as HTMLElement;
+      expect(within(band).queryByRole("button", { name: "Share Rock" })).not.toBeInTheDocument();
+      expect(within(band).queryByRole("button", { name: "Play genre only" })).not.toBeInTheDocument();
+      expect(within(band).queryByRole("button", { name: /^Genre/ })).not.toBeInTheDocument();
+      expect(within(band).getByRole("button", { name: /^Global/ })).toBeInTheDocument();
+    });
+
+    it("desktop: Genre and Share stay in the action band, not the title row", async () => {
+      renderRock(false);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const band = (await screen.findByRole("button", { name: /^Genre/ })).closest(".genre-action-band") as HTMLElement;
+      expect(within(band).getByRole("button", { name: "Share Rock" })).toBeInTheDocument();
+      expect(within(header).queryByRole("button", { name: "Share Rock" })).not.toBeInTheDocument();
+      expect(within(header).queryByRole("button", { name: "Play genre only" })).not.toBeInTheDocument();
+    });
   });
 
 });
