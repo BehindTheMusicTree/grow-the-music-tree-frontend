@@ -560,6 +560,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     // Every panel's name lives in the search field, and the search field closes it; null leaves the field empty.
     searchName: string | null;
     headerAccent?: { background: string; color: string };
+    headerActions?: ReactNode;
   };
   let activePanel: ActivePanel | null = null;
   if (otherPanel) {
@@ -583,6 +584,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       onClose: clearSelection,
       searchName: genreContent.name,
       headerAccent: genreContent.headerAccent,
+      headerActions: genreContent.headerActions,
     };
   }
   const isPanelShown = activePanel !== null && (selectedGenreUuid !== null || isTreeReady);
@@ -817,7 +819,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             cover={activePanel?.cover}
             titleInSearch={!isLoading && !isError}
             headerAccent={activePanel?.headerAccent}
-            headerActions={expandButton}
+            headerActions={activePanel?.headerActions ? <>{activePanel.headerActions}{expandButton}</> : expandButton}
             onClose={activePanel?.onClose ?? noop}
             collapsed={isCollapsed || !isPanelShown}
             expanded={activePanel?.expanded}
