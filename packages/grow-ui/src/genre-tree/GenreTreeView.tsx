@@ -281,7 +281,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   };
   const {
     isLoading,
-    isArtistCountsPending,
+    isCountsPending,
     isError,
     refetch,
     nodes,
@@ -634,7 +634,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
         >
           {filterArtist.name}
         </button>
-        {isArtistCountsPending && (
+        {isCountsPending && (
           <span role="status" className="inline-flex items-center pr-2">
             <RingLoader size={14} />
             <span className="sr-only">Loading genres for {filterArtist.name}</span>
@@ -796,7 +796,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                         {hasWorldSubtree && (
                           <WorldSubtreeToggle expanded={worldSubtreeExpanded} onToggle={toggleWorldSubtree} />
                         )}
-                        {canSizeByViews && <SizeMetricToggle value={sizeMetric} pending={deferredSizeMetric !== sizeMetric} onChange={changeSizeMetric} />}
+                        {canSizeByViews && <SizeMetricToggle value={sizeMetric} pending={deferredSizeMetric !== sizeMetric || isCountsPending} onChange={changeSizeMetric} />}
                       </div>
                     ) : undefined
                   }

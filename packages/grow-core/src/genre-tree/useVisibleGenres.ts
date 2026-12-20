@@ -32,7 +32,8 @@ const emptyTree: Pick<GrowResponseSelectionTree, "nodes" | "edges"> = { nodes: [
 
 /**
  * `isLoading` stays true until the first counts arrive, since nodes are sized from them; later
- * refetches keep the tree shown. `isArtistCountsPending` is set while an artist's counts load.
+ * refetches keep the tree shown. `isCountsPending` is set while the counts of the current selection load,
+ * including after the artist filter is cleared, when nodes are sized from counts that are not loaded yet.
  * Counts that cannot load because the playback context failed surface as an error, not as a
  * permanent loading state. `refetch` options and its promise apply to the tree only.
  */
@@ -56,7 +57,7 @@ export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGe
   return {
     nodes, edges, revision, countsByGenreId, focusUuids,
     isLoading: tree.isPending || (!countsSeen && !countsFailed && !counts.data),
-    isArtistCountsPending: artist !== null && !counts.data && !countsFailed,
+    isCountsPending: !counts.data && !countsFailed,
     // Without counts the tree is unfiltered (artist) or sized as zero (global), so failed counts surface as an error too.
     isError: (tree.isError && !tree.data) || countsFailed,
     isFetching: tree.isFetching || counts.isFetching,

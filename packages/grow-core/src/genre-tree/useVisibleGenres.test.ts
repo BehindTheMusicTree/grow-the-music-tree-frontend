@@ -103,17 +103,21 @@ it("keeps the tree shown while counts are refetched for a new revision", () => {
   expect(result.current.isFetching).toBe(true);
 });
 
-it("reports artist counts pending while they load for a new artist", () => {
+it("reports counts pending while they load after the artist changes or is cleared", () => {
   vi.mocked(useGenreSelectionTree).mockReturnValue(loadedTree as never);
   vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ data: { results: [] } }) as never);
   const { result, rerender } = renderHook(({ artist }) => useVisibleGenres({ ...options, artistUuid: artist }), {
     initialProps: { artist: null as string | null },
   });
-  expect(result.current.isArtistCountsPending).toBe(false);
+  expect(result.current.isCountsPending).toBe(false);
 
   vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isPending: true }) as never);
   rerender({ artist: artistUuid });
-  expect(result.current.isArtistCountsPending).toBe(true);
+  expect(result.current.isCountsPending).toBe(true);
+  expect(result.current.isLoading).toBe(false);
+
+  rerender({ artist: null });
+  expect(result.current.isCountsPending).toBe(true);
   expect(result.current.isLoading).toBe(false);
 });
 
