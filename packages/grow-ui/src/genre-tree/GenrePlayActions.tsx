@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import { ActionButton } from "@behindthemusictree/ui";
+import { ActionButton, useSheetViewport } from "@behindthemusictree/ui";
 import {
   genreMusicCount,
   genreMusicSelectionKey,
@@ -62,6 +62,8 @@ type GenrePlayActionsProps = {
 /** Play buttons for a genre, each with the number of playable songs it covers; an empty one stays visible but disabled. */
 export default function GenrePlayActions({ genre, detail, isOverview, playback }: GenrePlayActionsProps) {
   const { isPlaying, setIsPlaying } = usePlayer();
+  // Below md the song count is left out of the play buttons; their title still explains a disabled one.
+  const sheetViewport = useSheetViewport();
   const options = playOptions(detail, isOverview);
   return (
     <>
@@ -75,7 +77,8 @@ export default function GenrePlayActions({ genre, detail, isOverview, playback }
             key={option.key}
             icon={playing ? <Pause aria-hidden="true" className="w-5 h-5" /> : <PlayIcon kind={option.icon} />}
             label={playing ? "Pause" : option.label}
-            caption={String(option.count)}
+            caption={sheetViewport ? undefined : String(option.count)}
+            compact
             disabled={option.count === 0}
             title={option.count === 0 ? "No playable songs" : undefined}
             onClick={() => {

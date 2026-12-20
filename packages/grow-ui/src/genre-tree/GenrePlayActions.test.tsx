@@ -54,6 +54,23 @@ describe("GenrePlayActions", () => {
     expect(screen.getByRole("button", { name: /All/ })).toBeEnabled();
   });
 
+  it("leaves the song count out of the play buttons below md", () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={makePlayback()} />);
+
+      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Genre", "Global", "Regional", "All"]);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it("offers only All for a regional overview", () => {
     render(<GenrePlayActions genre={regionalGenre} detail={regionalDetail} isOverview={true} playback={makePlayback()} />);
 
