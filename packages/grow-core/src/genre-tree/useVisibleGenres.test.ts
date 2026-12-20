@@ -3,6 +3,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { useGenreSelectionTree, useGroupedGenreSelectionCounts } from "./useGenreSelection";
 import { getArtistGenreFocus, useVisibleGenres } from "./useVisibleGenres";
 
+const playbackOverride = vi.hoisted(() => ({ current: null as null | { ready: boolean; error: string | null; refresh: (force?: boolean) => Promise<null> } }));
+vi.mock("../transport/PlaybackContext", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  const usePlaybackContext = actual.usePlaybackContext as () => object;
+  return { ...actual, usePlaybackContext: () => ({ ...usePlaybackContext(), ...playbackOverride.current }) };
+});
+
 vi.mock("./useGenreSelection", () => ({
   useGenreSelectionTree: vi.fn(),
   useGroupedGenreSelectionCounts: vi.fn(),
@@ -15,7 +22,10 @@ const query = (state: object) => ({ data: undefined, isError: false, isFetching:
 beforeEach(() => {
   vi.mocked(useGenreSelectionTree).mockReset();
   vi.mocked(useGroupedGenreSelectionCounts).mockReset();
+  playbackOverride.current = null;
 });
+
+const loadedTree = query({ data: { nodes: [], edges: [], revision: "r1" } });
 
 it("reports loading while the tree is pending", () => {
   vi.mocked(useGenreSelectionTree).mockReturnValue(query({ isPending: true }) as never);
@@ -69,4 +79,53 @@ it("retains every ancestor of an artist's genres across multiple parents", () =>
     { parentId: "root", childId: "primary" },
     { parentId: "root", childId: "secondary" },
   ])).toEqual(new Set(["child", "primary", "secondary", "root"]));
+});
+
+it("stays loading until global counts arrive after the tree", () => {
+  vi.mocked(useGenreSelectionTree).mockReturnValue(loadedTree as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isPending: true }) as never);
+  const { result, rerender } = renderHook(() => useVisibleGenres(options));
+  expect(result.current.isLoading).toBe(true);
+
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ data: { results: [] } }) as never);
+  rerender();
+  expect(result.current.isLoading).toBe(false);
+});
+
+it("keeps the tree shown while counts are refetched for a new revision", () => {
+  vi.mocked(useGenreSelectionTree).mockReturnValue(loadedTree as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ data: { results: [] } }) as never);
+  const { result, rerender } = renderHook(() => useVisibleGenres(options));
+
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isFetching: true }) as never);
+  rerender();
+  expect(result.current.isLoading).toBe(false);
+  expect(result.current.isFetching).toBe(true);
+});
+
+it("reports artist counts pending while they load for a new artist", () => {
+  vi.mocked(useGenreSelectionTree).mockReturnValue(loadedTree as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ data: { results: [] } }) as never);
+  const { result, rerender } = renderHook(({ artist }) => useVisibleGenres({ ...options, artistUuid: artist }), {
+    initialProps: { artist: null as string | null },
+  });
+  expect(result.current.isArtistCountsPending).toBe(false);
+
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isPending: true }) as never);
+  rerender({ artist: artistUuid });
+  expect(result.current.isArtistCountsPending).toBe(true);
+  expect(result.current.isLoading).toBe(false);
+});
+
+it("reports an error instead of loading when the playback context fails before counts load", () => {
+  const refresh = vi.fn(() => Promise.resolve(null));
+  playbackOverride.current = { ready: false, error: "offline", refresh };
+  vi.mocked(useGenreSelectionTree).mockReturnValue(loadedTree as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isPending: true }) as never);
+
+  const { result } = renderHook(() => useVisibleGenres(options));
+  expect(result.current.isError).toBe(true);
+  expect(result.current.isLoading).toBe(false);
+  result.current.refetch();
+  expect(refresh).toHaveBeenCalledWith(true);
 });

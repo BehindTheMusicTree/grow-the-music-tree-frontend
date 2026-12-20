@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, type ReactNode } from "react";
 import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from "vitest";
 import { screen, fireEvent, act, cleanup, waitFor, within } from "@testing-library/react";
 import { render } from "../test-utils";
@@ -6,6 +6,7 @@ import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing"
 import { assertReferenceScope, type GenreUuid } from "@behindthemusictree/grow-core/genre-tree";
 import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import ChangeParentPopup from "./ChangeParentPopup";
+import { SizeMetricToggle } from "./SizeMetricToggle";
 
 const nodeStyleResolver = () => ({ fill: "#336699", textColor: "#ffffff" });
 
@@ -210,11 +211,12 @@ function genreRef(genre: GenreFixture) {
 }
 
 // The tree's `data` for the visible-genres hook: nodes, edges and counts projected from the genre fixtures.
-function toVisibleGenres({ data, isPending = false, isError = false, isFetching = false, refetch = () => undefined }: {
+function toVisibleGenres({ data, isPending = false, isError = false, isFetching = false, isArtistCountsPending = false, refetch = () => undefined }: {
   data?: GenreFixture[];
   isPending?: boolean;
   isError?: boolean;
   isFetching?: boolean;
+  isArtistCountsPending?: boolean;
   refetch?: () => unknown;
 }) {
   const genres = data ?? [];
@@ -231,7 +233,7 @@ function toVisibleGenres({ data, isPending = false, isError = false, isFetching 
   }));
   const edges = genres.flatMap((genre) => (genre.parent === null ? [] : [{ parentId: genre.parent, childId: genre.uuid }]));
   const countsByGenreId = new Map(genres.map((genre) => [genre.uuid, { genreId: genre.uuid, catalogueCount: genre.tracksCount, playableCount: genre.tracksCount }]));
-  return { nodes, edges, revision: "revision", countsByGenreId, focusUuids: undefined, isLoading: isPending, isError, isFetching, refetch };
+  return { nodes, edges, revision: "revision", countsByGenreId, focusUuids: undefined, isLoading: isPending, isError, isFetching, isArtistCountsPending, refetch };
 }
 
 // The tree renders only with a "Mainstream Pop" root (see GenreTreeView's no-root alert).
@@ -541,6 +543,26 @@ describe("GenreTreeView", () => {
       expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("views");
     });
 
+    function sizeMetricToggleProps(leading: ReactNode) {
+      if (!isValidElement<{ children?: ReactNode }>(leading)) return [];
+      return Children.toArray(leading.props.children).flatMap((child) =>
+        isValidElement<{ pending?: boolean }>(child) && child.type === SizeMetricToggle ? [child.props] : [],
+      );
+    }
+
+    it("marks the toggle pending while the wheel catches up with the new size metric", () => {
+      useVisibleGenresMock.mockReturnValue({ data: [popRoot, makeGenre()], isPending: false });
+      renderView({});
+      renderLeading();
+      fireEvent.click(screen.getByRole("button", { name: "Size by views" }));
+
+      const pendingStates = treeWheelRadialPopCorePropsMock.mock.calls.flatMap(([props]) =>
+        sizeMetricToggleProps(props.floatingControlsLeading).map((toggle) => toggle.pending),
+      );
+      expect(pendingStates).toContain(true);
+      expect(pendingStates.at(-1)).toBe(false);
+    });
+
     it("follows a controlled sizeMetric and reports changes without switching itself", () => {
       useVisibleGenresMock.mockReturnValue({ data: [popRoot, makeGenre()], isPending: false });
       const onSizeMetricChange = vi.fn();
@@ -563,40 +585,40 @@ describe("GenreTreeView", () => {
     });
   });
 
-  describe("busy indicator", () => {
+  describe("loading feedback", () => {
+    const ARTIST_UUID = "3f0d7b1e-8a3c-4d57-9a53-2b7f4f9c0a11";
     const lastWheelProps = () => treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
 
-    it("is off once the tree is loaded and idle", () => {
+    it("never passes a busy flag to the wheel", () => {
       useVisibleGenresMock.mockReturnValue({ data: [popRoot, makeGenre()], isPending: false, isFetching: false });
       renderView({});
 
-      expect(lastWheelProps().busy).toBe(false);
+      expect(lastWheelProps()).not.toHaveProperty("busy");
     });
 
-    it("is off after the size metric toggle settles", () => {
-      useVisibleGenresMock.mockReturnValue({ data: [popRoot, makeGenre()], isPending: false, isFetching: false });
-      renderView({});
-      render(<>{lastWheelProps().floatingControlsLeading}</>);
-      fireEvent.click(screen.getByRole("button", { name: "Size by views" }));
-
-      expect(lastWheelProps().busy).toBe(false);
-    });
-
-    it("keeps the tree mounted and turns busy on while the tree refetches", () => {
+    it("keeps the tree mounted without a status ring while it refetches", () => {
       useVisibleGenresMock.mockReturnValue({ data: [popRoot, makeGenre()], isPending: false, isFetching: true });
       renderView({});
 
       expect(screen.getByTestId("tree-wheel-radial-pop-core")).toBeInTheDocument();
-      expect(lastWheelProps().busy).toBe(true);
+      expect(lastWheelProps()).not.toHaveProperty("busy");
+      expect(screen.queryByText(/^(Loading|Updating)/)).toBeNull();
     });
 
-    it("keeps the tree mounted and turns busy on while an artist's counts load", () => {
-      useVisibleGenresMock.mockReturnValue({ data: [popRoot, makeGenre()], isPending: false, isFetching: true });
-      renderView({ artistUuid: "3f0d7b1e-8a3c-4d57-9a53-2b7f4f9c0a11" });
+    it("shows the artist chip as loading while the artist's counts load", () => {
+      useArtistMock.mockReturnValue({
+        status: "success",
+        artist: {
+          uuid: ARTIST_UUID, name: "Artist Name", musicbrainzArtistId: "22222222-2222-2222-2222-222222222222", type: "group", country: "GB",
+          beginYear: 1994, endYear: null, ended: false, links: [], members: [], memberOf: [], albums: [], tracksCount: 0, image: null,
+        },
+      });
+      useVisibleGenresMock.mockReturnValue({ data: [popRoot, makeGenre()], isPending: false, isFetching: true, isArtistCountsPending: true });
+      renderView({ artistUuid: ARTIST_UUID });
 
       expect(screen.getByTestId("tree-wheel-radial-pop-core")).toBeInTheDocument();
       expect(lastWheelProps().nodes).toHaveLength(2);
-      expect(lastWheelProps().busy).toBe(true);
+      expect(screen.getAllByText("Loading genres for Artist Name")[0]).toBeInTheDocument();
     });
   });
 

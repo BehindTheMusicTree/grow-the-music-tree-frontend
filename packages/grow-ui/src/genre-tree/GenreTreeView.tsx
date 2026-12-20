@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
-import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { DetailPanelSearchLayout, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, IconTextButton, IconButton, Button, RingLoader, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 import { usePhoneLandscape } from "./usePhoneLandscape";
 
 import {
@@ -33,7 +32,7 @@ import {
   type SongSearchResult,
 } from "@behindthemusictree/grow-core/genre-tree";
 import { CriteriaOverview } from "@behindthemusictree/grow-core/genre-tree";
-import { useGenreTreeViewState, useArtist, useUpdateGenre, genreUpdateMutationKey } from "@behindthemusictree/grow-core/genre-tree";
+import { useGenreTreeViewState, useArtist, useUpdateGenre } from "@behindthemusictree/grow-core/genre-tree";
 import { usePopup } from "@behindthemusictree/grow-core/popup";
 import type { GenreDetailSlots } from "./GenreDetailExtras";
 import type { GenreSelectionTracksSlots } from "./GenreSelectionTracks";
@@ -282,9 +281,9 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   };
   const {
     isLoading,
+    isArtistCountsPending,
     isError,
     refetch,
-    isFetching: isTreeFetching,
     nodes,
     worldRootId,
     hasWorldSubtree,
@@ -315,9 +314,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     onWorldSubtreeExpandedChange: worldSubtree?.onExpandedChange,
   });
 
-  const isGenreUpdating = useIsMutating({ mutationKey: genreUpdateMutationKey }) > 0;
-  const { mutate: updateGenre } = useUpdateGenre(scope, getBackendBaseUrl);
-  const busy = deferredSizeMetric !== sizeMetric || isTreeFetching || isGenreUpdating;
+  const { mutate: updateGenre, isPending: isTogglingSide } = useUpdateGenre(scope, getBackendBaseUrl);
   // The artist detail can load after the filtered counts, so use the UUID as the filter state.
   const isArtistFiltered = artistUuid !== null;
   const canSizeByViews = !isArtistFiltered;
@@ -535,6 +532,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       onToggleSide: canToggleSide && criteria
         ? () => updateGenre({ uuid: criteria.uuid, data: { side: side === "pop" ? "core" : "pop" } })
         : undefined,
+      toggleSidePending: isTogglingSide,
       toggleSideDisabledReason: popSibling
         ? `${popSibling.name} is already the pop side of ${parentNode?.name}`
         : undefined,
@@ -623,7 +621,9 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   const renderArtistFilter = () => {
     if (isLoading || !filterArtist) return null;
     return (
-      <span className="inline-flex items-center overflow-hidden rounded-full bg-[var(--color-neutral-100)] text-body">
+      <span
+        className="inline-flex items-center overflow-hidden rounded-full bg-[var(--color-neutral-100)] text-body"
+      >
         <button
           type="button"
           className="py-1 pl-3 pr-2 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] hover:underline"
@@ -634,6 +634,12 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
         >
           {filterArtist.name}
         </button>
+        {isArtistCountsPending && (
+          <span role="status" className="inline-flex items-center pr-2">
+            <RingLoader size={14} />
+            <span className="sr-only">Loading genres for {filterArtist.name}</span>
+          </span>
+        )}
         <button
           type="button"
           className="py-1 pl-1 pr-3 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] hover:text-[var(--color-text)]"
@@ -783,7 +789,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                   readOnly={readOnly}
                   allowWheelRotation={allowWheelRotation}
                   sizeMetric={isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric}
-                  busy={busy}
                   floatingControlsLeading={
                     floatingControlsLeading || canSizeByViews || hasWorldSubtree ? (
                       <div className="flex items-center gap-2">
@@ -791,7 +796,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                         {hasWorldSubtree && (
                           <WorldSubtreeToggle expanded={worldSubtreeExpanded} onToggle={toggleWorldSubtree} />
                         )}
-                        {canSizeByViews && <SizeMetricToggle value={sizeMetric} onChange={changeSizeMetric} />}
+                        {canSizeByViews && <SizeMetricToggle value={sizeMetric} pending={deferredSizeMetric !== sizeMetric} onChange={changeSizeMetric} />}
                       </div>
                     ) : undefined
                   }

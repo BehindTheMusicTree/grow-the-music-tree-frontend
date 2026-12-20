@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ArrowLeftRight, MoveUpRight, Pencil, Plus, ZoomIn } from "lucide-react";
-import { ActionBand, ActionButton, PanelBleed } from "@behindthemusictree/ui";
+import { ActionBand, ActionButton, PanelBleed, RingLoader } from "@behindthemusictree/ui";
 import type {
   GenreTreeAction,
   GenreTreeNode,
@@ -27,6 +27,8 @@ export type GenreActionBandProps = {
   onToggleSide?: () => void;
   /** When set, disables the side toggle and explains why in its tooltip. */
   toggleSideDisabledReason?: string;
+  /** When true, the side toggle shows a spinner and is disabled while its PUT is in flight. */
+  toggleSidePending?: boolean;
   additionalActions?: (node: GenreTreeNode) => GenreTreeAction[];
   shareTarget?: GenreTreeShareTarget;
   shareUrl?: string;
@@ -51,6 +53,7 @@ export default function GenreActionBand({
   side,
   onToggleSide,
   toggleSideDisabledReason,
+  toggleSidePending = false,
   additionalActions,
   shareTarget,
   shareUrl,
@@ -78,9 +81,9 @@ export default function GenreActionBand({
     adminItems.push({
       key: "toggle-side",
       label: side === "pop" ? "Make core" : "Make pop",
-      icon: <ArrowLeftRight aria-hidden="true" className="w-5 h-5" />,
+      icon: toggleSidePending ? <RingLoader size={20} /> : <ArrowLeftRight aria-hidden="true" className="w-5 h-5" />,
       onClick: onToggleSide,
-      disabled: !!toggleSideDisabledReason,
+      disabled: !!toggleSideDisabledReason || toggleSidePending,
       title: toggleSideDisabledReason,
     });
   }
@@ -100,11 +103,16 @@ export default function GenreActionBand({
 
   if (!playActions && items.length === 0 && adminItems.length === 0 && !(shareTarget && shareUrl)) return null;
 
+  // The status sits outside the buttons so the side toggle keeps its "Make pop" / "Make core" name.
+  const toggleStatus = toggleSidePending ? (
+    <span key="toggle-side-status" role="status" className="sr-only">Updating side…</span>
+  ) : null;
+
   return (
     <PanelBleed>
     <ActionBand
       className="genre-action-band"
-      section={{ title: "Admin", label: "Admin actions", children: renderItems(adminItems) }}
+      section={{ title: "Admin", label: "Admin actions", children: [...renderItems(adminItems), toggleStatus] }}
     >
       {playActions}
       {renderItems(items)}
