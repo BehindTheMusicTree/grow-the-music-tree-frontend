@@ -64,7 +64,15 @@ for (const mobile of [false, true]) {
       // A full mobile sheet covers the search row; it is checked again once the sheet is reduced.
       const searchBefore = mobile ? null : await search.boundingBox();
       if (mobile) {
-        await expect(search).toBeHidden();
+        await expect(search).toBeVisible();
+        // Visible is not enough: the sheet must be the element hit at the search centre.
+        await expect.poll(async () => {
+          const box = await search.boundingBox();
+          return page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest("[data-detail-panel]")), {
+            x: box!.x + box!.width / 2,
+            y: box!.y + box!.height / 2,
+          });
+        }).toBe(true);
       } else {
         expect(searchBefore).not.toBeNull();
         // From md the cover starts behind the search.
