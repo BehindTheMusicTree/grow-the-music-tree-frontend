@@ -9,9 +9,15 @@ The URL is the source of truth for both views. Two rules:
   camera or viewport report cannot land on the other view.
 
 Tree view-state params (`view`, `zoom`) and the World subtree choice stay out of Map URLs. They are remembered in app
-state (`TreeViewStateProvider`), and the Tree link from the map (`viewSwitchHref`, `/` target only) restores them.
-The Map keeps no copy: a Tree URL that is opened directly, or a Map reached without a Tree visit, starts from the
-default framing.
+state (`ViewStateProvider`), and the Tree link from the map (`viewSwitchHref`, `/` target only) restores them.
+A Tree URL that is opened directly, or a Map reached without a Tree visit, starts from the default framing.
+
+The Map camera (`at`) is also kept out of the Tree URL, and stays on Map URLs. The Map remembers its last settled camera in
+app state (`ViewStateProvider`), with the `genre`, `artist` and `song` it was taken with. The Map link from the Tree
+(`viewSwitchHref`, `/map` target only) restores that camera only when the Tree carries the same entities; any other
+selection gets the Map's normal framing. Why it stays in app state: `at` on a Tree URL would break the Tree's rule above and
+the e2e invariant, and the entity-only share button should not include a view. A copied address bar of a Map URL keeps
+`at`, so a copied link opens at that camera. Like the Tree's memory, it is not persisted across reloads or tabs.
 
 `?artist=&genre=` is a valid state; hand-edited URLs may carry several entities. The in-app setters below clear the
 entities they outrank, and each view shows one panel.

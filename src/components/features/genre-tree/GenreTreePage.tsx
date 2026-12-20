@@ -45,7 +45,7 @@ import {
   useGenreTreeUrlState,
 } from "@hooks/useGenreTreeUrlState";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
-import { useTreeViewState } from "@contexts/TreeViewStateProvider";
+import { useViewState } from "@contexts/ViewStateProvider";
 import AboutContent from "@components/features/about/AboutContent";
 import GenreHistory from "@components/features/genre-tree/GenreHistory";
 import { renderArtistLink } from "@components/features/artist/renderArtistLink";
@@ -292,7 +292,7 @@ function GenreTreePageContent() {
     onViewportChange,
     onWorldSubtreeToggle,
   } = useGenreTreeUrlState();
-  const { worldSubtreeExpanded, setWorldSubtreeExpanded, rememberFraming } = useTreeViewState();
+  const { worldSubtreeExpanded, setWorldSubtreeExpanded, rememberFraming } = useViewState();
 
   // Only the Tree URL writes this memory: Map reads it on the link back, so a cleared param must clear it here too.
   useEffect(() => {

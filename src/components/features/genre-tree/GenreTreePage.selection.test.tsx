@@ -4,13 +4,13 @@ import Providers from "@app/providers";
 import { AccountHost } from "@components/features/menu/AccountHost";
 import regionMapFixture from "@schemas/api/region-map.current.fixture.json";
 import GenreTreePageContent from "./GenreTreePage";
-import { TreeViewStateProvider } from "@contexts/TreeViewStateProvider";
+import { ViewStateProvider } from "@contexts/ViewStateProvider";
 
 function GenreTreePage() {
   return (
-    <TreeViewStateProvider>
+    <ViewStateProvider>
       <GenreTreePageContent />
-    </TreeViewStateProvider>
+    </ViewStateProvider>
   );
 }
 

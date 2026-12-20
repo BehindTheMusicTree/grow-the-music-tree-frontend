@@ -6,6 +6,7 @@ import current from "@schemas/api/region-map.current.fixture.json";
 import fixture from "@schemas/api/region-map.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
 import RegionMapView from "./RegionMapView";
+import { ViewStateProvider, useViewState } from "@contexts/ViewStateProvider";
 
 const index = RegionMapIndexSchema.parse(fixture);
 let data: typeof index | null = index;
@@ -33,6 +34,11 @@ const setSearch = (query: string) => {
 };
 // URL writes are batched into a microtask, so history assertions run after it.
 const flushNavigation = () => act(async () => {});
+
+function SnapshotProbe() {
+  const { mapSnapshot } = useViewState();
+  return <output aria-label="Map snapshot">{JSON.stringify(mapSnapshot)}</output>;
+}
 
 vi.mock("@behindthemusictree/grow-core/transport", () => ({
   usePlaybackContext: () => playback,
@@ -174,7 +180,7 @@ describe("RegionMapView", () => {
       ],
     });
     setSearch(`region=${former.id}&artist=artist-1`);
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     await flushNavigation();
 
     expect(screen.queryByRole("button", { name: `click ${former.id}` })).not.toBeInTheDocument();
@@ -188,18 +194,18 @@ describe("RegionMapView", () => {
 
   it("shows the genre history (Modifications) to admins only", () => {
     setSearch(`genre=${makeGenreUuid("regional")}`);
-    const { unmount } = render(<RegionMapView />);
+    const { unmount } = render(<RegionMapView />, { wrapper: ViewStateProvider });
     expect(screen.queryByText("Genre history")).toBeNull();
     unmount();
 
     useIsAdminMock.mockReturnValue(true);
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     expect(screen.getByText("Genre history")).toBeInTheDocument();
   });
 
   it("opens an explicit genre without a region and preserves the camera on close", async () => {
     setSearch(`genre=${makeGenreUuid("regional")}&at=2,46,5`);
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     expect(screen.getByRole("region", { name: "Genre detail" })).toHaveTextContent(makeGenreUuid("regional"));
     expect(screen.queryByRole("region", { name: /Panel/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close genre" }));
@@ -210,7 +216,7 @@ describe("RegionMapView", () => {
 
   it("hands a malformed genre to the panel as is, with no separate unavailable overlay", () => {
     setSearch("genre=not-a-uuid");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(screen.getByRole("region", { name: "Genre detail" })).toHaveTextContent("not-a-uuid");
     expect(screen.queryByText("Genre unavailable")).toBeNull();
@@ -218,14 +224,14 @@ describe("RegionMapView", () => {
 
   it("treats an empty ?genre= as no selection", () => {
     setSearch("genre=");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(screen.queryByRole("region", { name: "Genre detail" })).toBeNull();
   });
 
   it("unselects both the genre and its region when the genre panel closes", async () => {
     setSearch(`genre=${makeGenreUuid("regional")}&region=Q142`);
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     fireEvent.click(screen.getByRole("button", { name: "Close genre" }));
     await flushNavigation();
     const params = url(pushState.mock.calls.at(-1)!).searchParams;
@@ -235,7 +241,7 @@ describe("RegionMapView", () => {
 
   it("opens About over the map without leaving it", () => {
     setSearch("about");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(screen.getByText("The map of the world's music.")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/map");
@@ -243,7 +249,7 @@ describe("RegionMapView", () => {
 
   it("closes About with its button, keeping the camera", async () => {
     setSearch("about&at=2.5,46,5");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     fireEvent.click(screen.getByRole("button", { name: "TheMusicTree" }));
     await flushNavigation();
 
@@ -255,7 +261,7 @@ describe("RegionMapView", () => {
   it("opening About collapses an expanded tracklist", () => {
     playerExpanded = true;
     setSearch("about");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(setPlayerExpanded).toHaveBeenCalledWith(false);
     playerExpanded = false;
@@ -263,7 +269,7 @@ describe("RegionMapView", () => {
 
   it("expanding the tracklist closes About", async () => {
     setSearch("about");
-    const { rerender } = render(<RegionMapView />);
+    const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
     playerExpanded = true;
     rerender(<RegionMapView />);
     await flushNavigation();
@@ -275,7 +281,7 @@ describe("RegionMapView", () => {
 
   it("picking a region on the map closes About", async () => {
     setSearch("about");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     fireEvent.click(screen.getByRole("button", { name: "click Q12130" }));
     await flushNavigation();
 
@@ -286,7 +292,7 @@ describe("RegionMapView", () => {
 
   it("drops a selection carried in with About, keeping About open", async () => {
     setSearch("about&region=Q12130&genre=" + makeGenreUuid("regional"));
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     await flushNavigation();
 
     const params = url(replaceState.mock.calls.at(-1)!).searchParams;
@@ -298,7 +304,7 @@ describe("RegionMapView", () => {
 
   it("does not frame a genre carried in with About", async () => {
     setSearch("about&genre=" + makeGenreUuid("relative"));
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     await flushNavigation();
 
     expect(lastProps.focus).toBeNull();
@@ -306,7 +312,7 @@ describe("RegionMapView", () => {
 
   it("reopens a collapsed panel when the same genre is picked again", () => {
     setSearch(`genre=${makeGenreUuid("regional")}&region=Q142`);
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     fireEvent.click(screen.getByRole("button", { name: "Hide panel" }));
     expect(screen.getByRole("region", { name: "Genre detail" })).toHaveAttribute("data-collapsed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Pick regional genre" }));
@@ -315,7 +321,7 @@ describe("RegionMapView", () => {
 
   it("keeps map context during family navigation", async () => {
     setSearch(`genre=${makeGenreUuid("regional")}&region=Q142&at=2,46,5`);
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     fireEvent.click(screen.getByRole("button", { name: "Relative" }));
     await flushNavigation();
     const params = url(pushState.mock.calls.at(-1)! ).searchParams;
@@ -336,7 +342,7 @@ describe("RegionMapView", () => {
     it("centres the opening globe on the visitor's country", () => {
       data = frenchIndex();
       playback = { country: "FR", ready: true, error: null };
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
 
       expect(lastProps.homeCenter).toEqual([2, 46.5]);
     });
@@ -344,7 +350,7 @@ describe("RegionMapView", () => {
     it("waits for the playback context before opening, then does not move the globe again", () => {
       data = frenchIndex();
       playback = { country: null, ready: false, error: null };
-      const { rerender } = render(<RegionMapView />);
+      const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
       expect(screen.getByRole("region", { name: "Loading region map" })).toBeInTheDocument();
       expect(chartMounts).toBe(0);
 
@@ -360,7 +366,7 @@ describe("RegionMapView", () => {
     it("opens on the world when the playback context fails", () => {
       data = frenchIndex();
       playback = { country: null, ready: false, error: new Error("down") };
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
 
       expect(lastProps.homeCenter).toBeNull();
     });
@@ -369,12 +375,12 @@ describe("RegionMapView", () => {
       data = frenchIndex();
       playback = { country: "FR", ready: false, error: null };
       setSearch("at=2,46,5");
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       expect(lastProps.homeCenter).toBeNull();
       cleanup();
 
       setSearch("region=Q142");
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       expect(lastProps.homeCenter).toBeNull();
     });
   });
@@ -382,7 +388,7 @@ describe("RegionMapView", () => {
   it("shows one named busy region while the index loads, then the map", () => {
     data = index;
     indexPending = true;
-    const { rerender } = render(<RegionMapView />);
+    const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
     expect(screen.getByRole("region", { name: "Loading region map" })).toHaveAttribute("aria-busy", "true");
 
     indexPending = false;
@@ -393,7 +399,7 @@ describe("RegionMapView", () => {
   it("shows the same busy region while the canvas loads, then the map", () => {
     data = index;
     chartLoading = true;
-    const { rerender } = render(<RegionMapView />);
+    const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
     expect(screen.getByRole("region", { name: "Loading region map" })).toHaveAttribute("aria-busy", "true");
 
     chartLoading = false;
@@ -404,7 +410,7 @@ describe("RegionMapView", () => {
 
   it("renders nothing before the region map is computed", () => {
     data = null;
-    const { container } = render(<RegionMapView />);
+    const { container } = render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(container.childElementCount).toBe(0);
   });
@@ -425,7 +431,7 @@ describe("RegionMapView", () => {
       }],
     });
     setSearch("region=JO");
-    const { unmount } = render(<RegionMapView />);
+    const { unmount } = render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(screen.getByRole("region", { name: "Panel Joseon" })).toBeInTheDocument();
     expect(lastProps.focus).toBeNull();
@@ -436,14 +442,14 @@ describe("RegionMapView", () => {
     unmount();
 
     setSearch("");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     fireEvent.click(screen.getByRole("button", { name: "Pick Joseon" }));
     await flushNavigation();
     expect(url(pushState.mock.calls[0]).searchParams.get("region")).toBe("JO");
   });
 
   it("selects a region on click without drilling into it", async () => {
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     fireEvent.click(screen.getByText("click Q142"));
 
@@ -452,7 +458,7 @@ describe("RegionMapView", () => {
   });
 
   it("frames a region selected through the URL, such as browser back", () => {
-    const { rerender } = render(<RegionMapView />);
+    const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
     const before = lastProps.focus;
 
     setSearch("region=Q142");
@@ -463,7 +469,7 @@ describe("RegionMapView", () => {
 
   it("frames the region a newly selected genre is listed under", () => {
     setSearch("region=Q12130&genre=" + makeGenreUuid("regional"));
-    const { rerender } = render(<RegionMapView />);
+    const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
     const before = lastProps.focus;
 
     setSearch("region=Q12130&genre=" + makeGenreUuid("relative"));
@@ -474,7 +480,7 @@ describe("RegionMapView", () => {
 
   it("frames a region again when it is reselected after the selection was cleared", () => {
     setSearch("region=Q142");
-    const { rerender } = render(<RegionMapView />);
+    const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     setSearch("");
     rerender(<RegionMapView />);
@@ -487,7 +493,7 @@ describe("RegionMapView", () => {
 
   it("keeps the framing when the selected region already lists the genre", () => {
     setSearch("region=Q142&genre=" + makeGenreUuid("regional"));
-    const { rerender } = render(<RegionMapView />);
+    const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
     const before = lastProps.focus;
 
     setSearch("region=Q142&genre=" + makeGenreUuid("relative"));
@@ -498,7 +504,7 @@ describe("RegionMapView", () => {
 
   it("frames the region of a genre carried in by the URL on opening", () => {
     setSearch("genre=" + makeGenreUuid("relative"));
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(lastProps.focus).toEqual({ ids: ["Q142"], seq: 1 });
   });
@@ -511,7 +517,7 @@ describe("RegionMapView", () => {
       ),
     });
     setSearch("genre=" + makeGenreUuid("relative"));
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect([...lastProps.highlightIds].sort()).toEqual(["Q142", "Q183"]);
     expect([...(lastProps.focus?.ids ?? [])].sort()).toEqual(["Q142", "Q183"]);
@@ -519,7 +525,7 @@ describe("RegionMapView", () => {
 
   it("frames the genre again when it is picked while already open", () => {
     setSearch("genre=" + makeGenreUuid("relative"));
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     const before = lastProps.focus;
 
     fireEvent.click(screen.getByRole("button", { name: "Pick relative genre" }));
@@ -528,42 +534,42 @@ describe("RegionMapView", () => {
   });
 
   it("outlines nothing without a selected genre", () => {
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(lastProps.highlightIds).toEqual([]);
   });
 
   it("keeps a shared camera instead of framing the genre on opening", () => {
     setSearch("at=2,46,5&genre=" + makeGenreUuid("relative"));
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(lastProps.focus).toBeNull();
   });
 
   it("says so when the open genre has no region on the map", () => {
     setSearch("genre=" + makeGenreUuid("regional"));
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(screen.getByRole("status")).toHaveTextContent("This genre has no region on the map.");
   });
 
   it("leaves the breadcrumb alone when a region is open beside a genre without region", () => {
     setSearch("region=Q142&genre=" + makeGenreUuid("regional"));
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("stays silent when the open genre is listed under a region", () => {
     setSearch("genre=" + makeGenreUuid("relative"));
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("zooms to the selected region from its panel without touching the URL selection", async () => {
     setSearch("region=Q142");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     const before = lastProps.focus;
 
     fireEvent.click(screen.getByRole("button", { name: "Zoom to" }));
@@ -575,19 +581,44 @@ describe("RegionMapView", () => {
 
   it("opens on the URL camera, else on the selected region", () => {
     setSearch("at=2,46,5&region=Q142");
-    const { unmount } = render(<RegionMapView />);
+    const { unmount } = render(<RegionMapView />, { wrapper: ViewStateProvider });
     expect(lastProps.initialCamera).toEqual({ lng: 2, lat: 46, zoom: 5 });
     expect(lastProps.focus).toBeNull();
     unmount();
 
     setSearch("region=Q142");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     expect(lastProps.initialCamera).toBeNull();
     expect(lastProps.focus).toEqual({ ids: ["Q142"], seq: 0 });
   });
 
+  it("remembers the settled camera with the selection it was taken with, and forgets it without a camera", () => {
+    setSearch("genre=g1&at=2,46,5");
+    const { unmount } = render(
+      <>
+        <RegionMapView />
+        <SnapshotProbe />
+      </>,
+      { wrapper: ViewStateProvider },
+    );
+    expect(screen.getByRole("status", { name: "Map snapshot" })).toHaveTextContent(
+      JSON.stringify({ at: "2,46,5", genre: "g1", artist: null, song: null }),
+    );
+    unmount();
+
+    setSearch("genre=g1");
+    render(
+      <>
+        <RegionMapView />
+        <SnapshotProbe />
+      </>,
+      { wrapper: ViewStateProvider },
+    );
+    expect(screen.getByRole("status", { name: "Map snapshot" })).toHaveTextContent(/^null$/);
+  });
+
   it("writes the camera with replace, adding no history entry", async () => {
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     act(() => lastProps.onCameraChange({ lng: 2, lat: 46, zoom: 5 }));
 
@@ -598,7 +629,7 @@ describe("RegionMapView", () => {
 
   it("traces the selection's ancestry in the breadcrumb and flies along it", async () => {
     setSearch("region=Q12130");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
     const breadcrumb = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
     expect(breadcrumb.getByRole("button", { name: "Brittany" }).getAttribute("aria-current")).toBe("page");
 
@@ -615,7 +646,7 @@ describe("RegionMapView", () => {
 
   it("drops an unknown region with replace", async () => {
     setSearch("region=nope");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     await flushNavigation();
     expect(url(replaceState.mock.calls.at(-1)!).searchParams.get("region")).toBeNull();
@@ -623,13 +654,13 @@ describe("RegionMapView", () => {
 
   it("fills the selected zone", () => {
     setSearch("region=Q236626");
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(lastProps.zoneId).toBe("Q236626");
   });
 
   it("keeps one map mounted as the selection changes", async () => {
-    render(<RegionMapView />);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     fireEvent.click(screen.getByText("click Q142"));
     await flushNavigation();
@@ -643,7 +674,7 @@ describe("RegionMapView", () => {
   describe("artist and song panels", () => {
     it("opens an artist from the URL and keeps the camera when it closes", async () => {
       setSearch("artist=artist-1&at=2,46,5");
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       expect(screen.getByRole("region", { name: "Entity detail" })).toHaveTextContent("artist-1");
       fireEvent.click(screen.getByRole("button", { name: "Close artist" }));
       await flushNavigation();
@@ -654,29 +685,29 @@ describe("RegionMapView", () => {
 
     it("titles the tab after the displayed panel, not a hidden artist", () => {
       setSearch(`genre=${makeGenreUuid("regional")}&artist=artist-1`);
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       expect(titledEntities).toHaveBeenLastCalledWith(null, null);
       cleanup();
       setSearch("artist=artist-1");
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       expect(titledEntities).toHaveBeenLastCalledWith("artist-1", null);
     });
 
     it("lets a genre outrank a song and a song outrank a region", () => {
       setSearch(`genre=${makeGenreUuid("regional")}&song=song-1&region=Q12130`);
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       expect(screen.getByRole("region", { name: "Genre detail" })).toBeInTheDocument();
       expect(screen.queryByRole("region", { name: "Entity detail" })).not.toBeInTheDocument();
       cleanup();
       setSearch("song=song-1&region=Q12130");
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       expect(screen.getByRole("region", { name: "Entity detail" })).toHaveTextContent("song-1");
       expect(screen.queryByRole("region", { name: /Panel/ })).not.toBeInTheDocument();
     });
 
     it("opens a picked song and replaces the genre and artist", async () => {
       setSearch(`genre=${makeGenreUuid("regional")}&artist=artist-1`);
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       fireEvent.click(screen.getByRole("button", { name: "Pick song" }));
       await flushNavigation();
       const params = url(pushState.mock.calls.at(-1)!).searchParams;
@@ -687,7 +718,7 @@ describe("RegionMapView", () => {
 
     it("opens a song's genre in the genre panel and drops the song", async () => {
       setSearch("song=song-1");
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       fireEvent.click(screen.getByRole("button", { name: "Open song genre" }));
       await flushNavigation();
       const params = url(pushState.mock.calls.at(-1)!).searchParams;
@@ -697,7 +728,7 @@ describe("RegionMapView", () => {
 
     it("clears an artist when a region is picked", async () => {
       setSearch("artist=artist-1");
-      render(<RegionMapView />);
+      render(<RegionMapView />, { wrapper: ViewStateProvider });
       fireEvent.click(screen.getByRole("button", { name: "click Q12130" }));
       await flushNavigation();
       const params = url(pushState.mock.calls.at(-1)!).searchParams;

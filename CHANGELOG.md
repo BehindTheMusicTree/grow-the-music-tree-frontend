@@ -124,6 +124,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Region map: the camera returns with the Region map link after a Tree visit, for the same genre, artist or song, and a copied Map link opens at its `at` camera (#822).
 - Phones: dragging the genre tree's detail sheet up covers the search field instead of hiding it, and the search keeps its query and focus (#836).
 - `/admin` renders again for signed-out visitors (HTTP 500 since `@behindthemusictree/ui` 0.34.0): depend on `@behindthemusictree/ui` `0.34.2`, which attaches a click handler only while a button is pending (#843).
 - Sentry: API contract mismatches (a 400 from a query, a 400 from a mutation without field errors, a response that fails its schema) are reported with their paths and codes, not their values; form validation errors are not reported (#815).

@@ -1,6 +1,6 @@
 import { REGION_MAP_HREF } from "@lib/constants/routes";
-import { ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, VIEW_PARAM, ZOOM_PARAM, readQueryParam } from "@lib/entityParams";
-import type { TreeFraming } from "@contexts/TreeViewStateProvider";
+import { ARTIST_PARAM, AT_PARAM, GENRE_PARAM, SONG_PARAM, VIEW_PARAM, ZOOM_PARAM, readQueryParam } from "@lib/entityParams";
+import type { MapSnapshot, TreeFraming } from "@contexts/ViewStateProvider";
 
 /** Both visualizations identify genre entities independently of their playlists. */
 export const treeGenreHref = (genreUuid: string | null) =>
@@ -13,6 +13,11 @@ export const mapRegionHref = (regionId: string, genreUuid: string | null = null)
   return `${REGION_MAP_HREF}?${params.toString()}`;
 };
 
+const sameEntities = (snapshot: MapSnapshot, carried: URLSearchParams) =>
+  snapshot.genre === carried.get(GENRE_PARAM) &&
+  snapshot.artist === carried.get(ARTIST_PARAM) &&
+  snapshot.song === carried.get(SONG_PARAM);
+
 /**
  * Switching between the tree and the map keeps the open genre, artist and song; every other parameter belongs to one view.
  * The tree's camera and zoom come only from `framing` (the tree's remembered state), never from the map's query: the map
@@ -21,17 +26,21 @@ export const mapRegionHref = (regionId: string, genreUuid: string | null = null)
 export const viewSwitchHref = (
   target: "/" | typeof REGION_MAP_HREF,
   searchParams: URLSearchParams,
-  framing?: TreeFraming,
+  remembered?: { tree?: TreeFraming; map?: MapSnapshot | null },
 ) => {
   const carried = new URLSearchParams();
   for (const key of [GENRE_PARAM, ARTIST_PARAM, SONG_PARAM]) {
     const value = readQueryParam(searchParams, key);
     if (value) carried.set(key, value);
   }
-  if (target === "/" && framing) {
+  const framing = target === "/" ? remembered?.tree : undefined;
+  if (framing) {
     if (framing.zoom) carried.set(ZOOM_PARAM, framing.zoom);
     if (framing.view) carried.set(VIEW_PARAM, framing.view);
   }
+  // The camera returns only to the selection it was settled with; any other selection gets the map's normal framing.
+  const snapshot = target === REGION_MAP_HREF ? remembered?.map : undefined;
+  if (snapshot && sameEntities(snapshot, carried)) carried.set(AT_PARAM, snapshot.at);
   const query = carried.toString();
   return query ? `${target}?${query}` : target;
 };
