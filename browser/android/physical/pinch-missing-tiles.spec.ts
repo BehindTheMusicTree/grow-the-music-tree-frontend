@@ -1,15 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, test } from "@playwright/test";
-import { POST_TRACE_MS, replay, withPhoneTab } from "./phone";
+import { POST_TRACE_MS, replay, traceStream, withPhoneTab } from "./phone";
 import { pinch } from "./recorded-pinch";
-
-interface TraceEvent {
-  name: string;
-  pid: number;
-  ts: number;
-  args?: { "missing tiles"?: number };
-}
 
 test("a recorded Android zoom-out paints without missing tiles", async () => {
   const info = test.info();
@@ -25,32 +18,25 @@ test("a recorded Android zoom-out paints without missing tiles", async () => {
       return settled;
     }, 15_000);
 
-    const events: TraceEvent[] = [];
-    cdp.on("Tracing.dataCollected", ({ value }: { value: TraceEvent[] }) => {
-      for (const event of value) {
-        if (event.name === "LayerTreeHostImpl::CalculateRenderPasses" || event.name.startsWith("replay:")) events.push(event);
-      }
-    });
-    const complete = new Promise<{ dataLossOccurred: boolean }>((resolve) => cdp.once("Tracing.tracingComplete", resolve));
     let elapsed = 0;
-    // Every CDP call of the capture sits inside the phase: a stalled connection then fails by name, and cleanup never awaits it.
-    const dataLossOccurred = await phase("trace", async () => {
-      await cdp.send("Tracing.start", { categories: "-*,benchmark,blink.user_timing", transferMode: "ReportEvents" });
-      try {
+    const { dataLossOccurred, events } = await phase("trace", () => traceStream(
+      cdp,
+      ["benchmark", "blink.user_timing"],
+      (event) => event.name === "LayerTreeHostImpl::CalculateRenderPasses" || event.name.startsWith("replay:"),
+      async () => {
         await page.evaluate(() => performance.mark("replay:start"));
         elapsed = await replay(cdp, pinch, { x: before.left - pinch.wheel.left, y: before.top - pinch.wheel.top });
         await page.evaluate(() => performance.mark("replay:end"));
-      } finally {
-        await cdp.send("Tracing.end");
-      }
-      return (await complete).dataLossOccurred;
-    }, remainingMs());
+      },
+    ), remainingMs());
     const after = await phase("after", () => state(), POST_TRACE_MS);
     const start = events.find((event) => event.name === "replay:start");
     const end = events.find((event) => event.name === "replay:end");
     if (!start || !end || start.pid !== end.pid || start.ts >= end.ts) throw new Error("Missing or inconsistent renderer trace markers");
-    const passes = events.filter((event) => event.pid === start.pid && event.ts >= start.ts && event.ts <= end.ts && Number.isFinite(event.args?.["missing tiles"]));
-    const missing = passes.map((event) => event.args!["missing tiles"]!);
+    const missing = events
+      .filter((event) => event.pid === start.pid && event.ts >= start.ts && event.ts <= end.ts)
+      .map((event) => event.args?.["missing tiles"])
+      .filter((count): count is number => typeof count === "number" && Number.isFinite(count));
     const total = missing.reduce((sum, count) => sum + count, 0);
     const peak = Math.max(0, ...missing);
     await info.attach("pinch-tile-counts", {
