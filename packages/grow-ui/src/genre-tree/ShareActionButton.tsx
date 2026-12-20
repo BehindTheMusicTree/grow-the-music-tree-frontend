@@ -1,3 +1,5 @@
+"use client";
+
 import { Share2 } from "lucide-react";
 import { ActionButton, IconButton } from "@behindthemusictree/ui";
 import { usePopup } from "@behindthemusictree/grow-core/popup";
