@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Shared links preview the Grow logo as a crop-safe 1200×630 card, with absolute URLs from `NEXT_PUBLIC_GROW_SITE_ORIGIN` (#840).
 - On phones, drag a tree or map detail panel between title-only, peek, and full height without clearing the selection. Reopening starts at peek (#798).
 - Sentry: events carry their environment (`staging` on `develop`, `production` on `main`) and the build commit as release, both required while Sentry is active (#737).
 - Home screen: Grow is added with its full-colour mark on black (Apple touch icon and web manifest, `home-*.png` from `/brand` `12.17.0`, #788).
@@ -123,6 +124,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `/admin` renders again for signed-out visitors (HTTP 500 since `@behindthemusictree/ui` 0.34.0): depend on `@behindthemusictree/ui` `0.34.2`, which attaches a click handler only while a button is pending (#843).
 - Sentry: API contract mismatches (a 400 from a query, a 400 from a mutation without field errors, a response that fails its schema) are reported with their paths and codes, not their values; form validation errors are not reported (#815).
 - Genre tree: going from the region map back to the tree keeps the World subtree choice, the zoomed genre and the viewport.
 - CI: the image build logs in to Docker Hub before pulling the Buildx builder and the node base image, so staging and prod deploys no longer fail on Docker Hub's anonymous pull rate limit (#817).
