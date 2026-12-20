@@ -443,6 +443,35 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   const obscuredInset = useObscuredInset(panelRef);
   const hostPanel = { obscuredInset, onNodeStyleResolverChange: handleNodeStyleResolverChange };
 
+  // Below md the zoom breadcrumb sits just under the floating search, not in the tree's bottom-left corner.
+  const searchRef = useRef<HTMLDivElement>(null);
+  const treeContainerRef = useRef<HTMLDivElement>(null);
+  const treeRendered = !isLoading && !isError && canShowPopCore;
+  useEffect(() => {
+    const search = searchRef.current;
+    const tree = treeContainerRef.current;
+    if (!search || !tree || !treeRendered) return;
+    const mobile = window.matchMedia("(max-width: 767px)");
+    const measure = () => {
+      if (!mobile.matches) {
+        tree.style.removeProperty("--gtv-breadcrumb-top");
+        return;
+      }
+      const offset = Math.round(search.getBoundingClientRect().bottom - tree.getBoundingClientRect().top);
+      tree.style.setProperty("--gtv-breadcrumb-top", `calc(${offset}px + var(--layout-gutter))`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(search);
+    observer.observe(tree);
+    mobile.addEventListener("change", measure);
+    return () => {
+      observer.disconnect();
+      mobile.removeEventListener("change", measure);
+      tree.style.removeProperty("--gtv-breadcrumb-top");
+    };
+  }, [treeRendered]);
+
   const nodeMetric: GenreTreeSizeMetric = isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric;
   const treeNodes = useMemo(
     () => toTreeNodes(nodes, countsByGenreId, nodeMetric, focusUuids),
@@ -720,6 +749,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
         .join(" ")}
     >
       <div
+        ref={searchRef}
         data-panel-search
         className={`actions-container absolute z-30 flex items-center gap-2 ${
           placement === "regions"
@@ -761,7 +791,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             // The info panel's top edge aligns with the tree's; the search bar floats `--layout-panel-inset` below it,
             // and the header inset extends the header's fill behind the bar, Google Maps style.
             // The panel's own Zoom in button is hidden: the search bar carries it.
-            <div className="tree-container search-overlay relative flex-1 w-full min-h-0 ">
+            <div ref={treeContainerRef} className="tree-container search-overlay relative flex-1 w-full min-h-0 ">
               <GenreTreeWheelHandoff skeleton={<GenreTreeWheelSkeleton />} onRevealedChange={setIsWheelRevealed}>
                 <GenrePlaylistTreeWheelRadialPopCore
                   scope={scope}
