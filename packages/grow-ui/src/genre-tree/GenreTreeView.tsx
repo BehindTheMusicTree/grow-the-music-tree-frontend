@@ -714,13 +714,15 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       className={[
         "genre-tree-view relative flex flex-col h-full",
         placement === "regions" && REGIONS_CLASS,
+        // The actions row comes earlier in the DOM at z-30; the sheet needs z-30 too so it paints over the row while it moves.
+        !phoneLandscape && "max-md:[&_[data-detail-panel][data-sheet-position]]:z-30",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
       <div
-        data-panel-search
+        data-panel-search={phoneLandscape ? "" : undefined}
         className={`actions-container absolute z-30 flex items-center gap-2 ${
           placement === "regions"
             ? [
