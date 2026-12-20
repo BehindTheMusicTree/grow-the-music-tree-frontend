@@ -133,12 +133,6 @@ jobs:
           NEXT_PUBLIC_GROW_SITE_ORIGIN: https://grow-staging.example.test
         run: pnpm run build
 
-      - name: Assemble standalone server
-        run: |
-          cp -r public .next/standalone/public
-          mkdir -p .next/standalone/.next
-          cp -r .next/static .next/standalone/.next/static
-
       - name: Run browser journeys
         run: pnpm run test:e2e
 

@@ -14,7 +14,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "node .next/standalone/server.js",
+    command: "node scripts/serve-standalone.mjs",
     url: `http://localhost:${port}`,
     env: {
       PORT: String(port),
@@ -25,6 +25,6 @@ export default defineConfig({
       GROW_API_ORIGIN: "http://127.0.0.1:9",
     },
     timeout: 30_000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 });
