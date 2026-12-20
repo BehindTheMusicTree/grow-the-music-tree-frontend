@@ -52,6 +52,17 @@ describe("AccountHost", () => {
     expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
   });
 
+  it("keeps keyboard focus on the trigger when the container moves to the search slot", () => {
+    narrow = true;
+    const { rerender } = render(<Harness showSearch={false} />);
+    const trigger = screen.getByRole("button", { name: "Account" });
+    trigger.focus();
+
+    rerender(<Harness showSearch />);
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Account" }));
+  });
+
   it("keeps the account trigger in the corner on a wide viewport while search is mounted", () => {
     const { rerender } = render(<Harness showSearch={false} />);
     rerender(<Harness showSearch />);
