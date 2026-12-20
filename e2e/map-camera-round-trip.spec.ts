@@ -108,3 +108,18 @@ test("a Tree genre change leaves the Map link without the old camera", async ({ 
   await expect.poll(() => param(page, "at")).not.toBe("2,46,3");
   await expectUrlInvariants(page);
 });
+
+test("an unchanged genre keeps the Map camera across a Tree visit", async ({ page }) => {
+  await page.goto(`/map?genre=${ids.punk}&at=2,46,3`);
+  await expectState(page, { title: APP_TITLE, panel: names.punk });
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+
+  await toTree(page);
+  const href = await page.getByRole("link", { name: "Region map" }).getAttribute("href");
+  expect(new URL(href!, page.url()).searchParams.get("at")).toBe("2,46,3");
+
+  await toMap(page);
+  expect(await settledCamera(page)).toBe("2,46,3");
+  expect(param(page, "genre")).toBe(ids.punk);
+  await expectUrlInvariants(page);
+});
