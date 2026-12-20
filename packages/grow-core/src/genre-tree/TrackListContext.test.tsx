@@ -118,7 +118,7 @@ function deferred<T>() {
 
 const genrePlaylist = { uuid: makeGenrePlaylistUuid("p1"), name: "My Playlist" };
 
-async function playGenre(result: RenderedTrackList, page: ReturnType<typeof makePage>, scope: "me" | "reference" = "me") {
+async function playGenre(result: RenderedTrackList, page: ReturnType<typeof makePage>, scope: "reference" = "reference") {
   fetchMock.mockResolvedValueOnce(page);
   await act(async () => {
     await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, scope);
@@ -162,7 +162,7 @@ describe("TrackListContext", () => {
       const track = makeTrack("t1", "Song One");
 
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(track, "me");
+        result.current.playNewTrackListFromTrackUuid(track, "reference");
       });
 
       expect(result.current.selectedTrack).toEqual(track);
@@ -170,13 +170,25 @@ describe("TrackListContext", () => {
       expect(showTrackListSidebarMock).toHaveBeenCalled();
       expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t1");
     });
+
+    it("rejects an invalid scope before replacing the list or loading the track", () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      const current = result.current.trackList;
+      loadTrackForPlayerMock.mockClear();
+
+      expect(() => act(() => {
+        result.current.playNewTrackListFromTrackUuid(makeTrack("t2", "Song Two"), "invalid" as never);
+      })).toThrow(/reference scope/);
+      expect(result.current.trackList).toBe(current);
+      expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
+    });
   });
 
   it("rejects with TracksFailureAlreadyReportedError when the request resolved to null after a global error", async () => {
     const { result } = renderHook(() => useTrackList(), { wrapper });
     fetchMock.mockResolvedValueOnce(null);
     await act(async () => {
-      await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me")).rejects.toBeInstanceOf(TracksFailureAlreadyReportedError);
+      await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference")).rejects.toBeInstanceOf(TracksFailureAlreadyReportedError);
     });
   });
 
@@ -184,7 +196,7 @@ describe("TrackListContext", () => {
     const { result } = renderHook(() => useTrackList(), { wrapper });
     fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_UNAUTHORIZED));
     await act(async () => {
-      await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me")).rejects.toBeInstanceOf(TracksFailureAlreadyReportedError);
+      await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference")).rejects.toBeInstanceOf(TracksFailureAlreadyReportedError);
     });
   });
 
@@ -192,7 +204,7 @@ describe("TrackListContext", () => {
     const { result } = renderHook(() => useTrackList(), { wrapper });
     fetchMock.mockResolvedValueOnce(null);
     await act(async () => {
-      const error = await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { startSongUuid: "s1" }).catch((e: unknown) => e);
+      const error = await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference", { startSongUuid: "s1" }).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(Error);
       expect(error).not.toBeInstanceOf(TracksFailureAlreadyReportedError);
     });
@@ -205,7 +217,7 @@ describe("TrackListContext", () => {
     let resolve!: (page: ReturnType<typeof makePage>) => void;
     fetchMock.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
     let request!: Promise<void>;
-    act(() => { request = result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me"); });
+    act(() => { request = result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference"); });
     playback.key = "AL:2";
     rerender();
     expect(result.current.trackList).toBeNull();
@@ -227,7 +239,7 @@ describe("TrackListContext", () => {
     rerender();
     await waitFor(() => expect(result.current.selectedTrack?.title).toBe("Refreshed"));
     expect(result.current.trackList?.tracks.map((track) => track.uuid)).toEqual(["t1", "t2"]);
-    expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, true, {}, {
+    expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, false, {}, {
       page: 1, pageSize: 100, from: "t1",
     }, false, true);
   });
@@ -241,13 +253,13 @@ describe("TrackListContext", () => {
     playback.key = "AL:2";
     rerender();
     await waitFor(() => expect(result.current.selectedTrack?.uuid).toBe("t2"));
-    expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, true, {}, { page: 1, pageSize: 100 }, false, false);
+    expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, false, {}, { page: 1, pageSize: 100 }, false, false);
   });
 
   it("keeps a single audio track listed across country changes", async () => {
     playback.key = "FR:1";
     const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
-    act(() => result.current.playNewTrackListFromTrackUuid(makeTrack("audio", "Audio"), "me"));
+    act(() => result.current.playNewTrackListFromTrackUuid(makeTrack("audio", "Audio"), "reference"));
     playback.key = "AL:2";
     rerender();
     await waitFor(() => expect(result.current.selectedTrack?.uuid).toBe("audio"));
@@ -306,7 +318,7 @@ describe("TrackListContext", () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       const page = deferred<ReturnType<typeof makePage>>();
       fetchMock.mockResolvedValueOnce(makePage(makeTracks(1), { next: true, total: 2 })).mockReturnValueOnce(page.promise);
-      await act(async () => { await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me"); });
+      await act(async () => { await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference"); });
       const handler = setOnTrackEndMock.mock.lastCall?.[0] as (event: { trackId: string }) => void;
       act(() => handler({ trackId: "t0" }));
       await act(async () => { page.resolve(makePage([makeTrack("t1", "Next")], { page: 2, total: 2 })); await page.promise; });
@@ -564,12 +576,13 @@ describe("TrackListContext", () => {
       warnSpy.mockRestore();
     });
 
-    it("rejects the me scope without fetching", async () => {
+    it("rejects an invalid scope without fetching", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
 
       await act(async () => {
         await expect(
-          result.current.playNewTrackListFromArtist(artist, "me", { ordering: "title" }),
+          // @ts-expect-error invalid scope is not a genre scope
+          result.current.playNewTrackListFromArtist(artist, "invalid", { ordering: "title" }),
         ).rejects.toThrow("Artist track lists only support the reference scope");
       });
       expect(fetchMock).not.toHaveBeenCalled();
@@ -616,17 +629,17 @@ describe("TrackListContext", () => {
       }, false, false);
     });
 
-    it("rejects personal scope before fetching and leaves the current list in place", async () => {
+    it("rejects an invalid scope before fetching and leaves the current list in place", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       const genre = { uuid: makeGenreUuid("g1"), name: "Jazz" };
       fetchMock.mockResolvedValueOnce(makeArtistPage(makeTracks(1)));
       await act(async () => { await result.current.playNewTrackListFromGenreCatalogue(genre, "reference"); });
       const current = result.current.trackList;
       fetchMock.mockClear();
-      // @ts-expect-error personal scope is not a genre scope
-      await expect(result.current.playNewTrackListFromGenreCatalogue(genre, "me")).rejects.toThrow("reference scope");
-      // @ts-expect-error personal scope is not a genre scope
-      await expect(result.current.playNewTrackListFromGenreSelection({ genre: genre.uuid }, "me", { label: "Jazz" })).rejects.toThrow("reference scope");
+      // @ts-expect-error invalid scope is not a genre scope
+      await expect(result.current.playNewTrackListFromGenreCatalogue(genre, "invalid")).rejects.toThrow("reference scope");
+      // @ts-expect-error invalid scope is not a genre scope
+      await expect(result.current.playNewTrackListFromGenreSelection({ genre: genre.uuid }, "invalid", { label: "Jazz" })).rejects.toThrow("reference scope");
       expect(fetchMock).not.toHaveBeenCalled();
       expect(result.current.trackList).toBe(current);
     });
@@ -719,10 +732,13 @@ describe("TrackListContext", () => {
       expect(result.current.trackList?.origin).toMatchObject({ selection, artistUuid: "a1", from: "b0" });
     });
 
-    it("rejects selection parameters in personal scope", async () => {
+    it("rejects selection parameters with an invalid scope", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await act(async () => {
-        await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { selection: { coverage: "genreOnly" } })).rejects.toThrow("reference scope");
+        await expect(
+          // @ts-expect-error invalid scope is not a genre scope
+          result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "invalid", { selection: { coverage: "genreOnly" } }),
+        ).rejects.toThrow("reference scope");
       });
       expect(fetchMock).not.toHaveBeenCalled();
     });
@@ -745,9 +761,9 @@ describe("TrackListContext", () => {
     it("fetches the me-scoped endpoint with auth and has no next page on the last page", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
 
-      await playGenre(result, makePage(makeTracks(1)), "me");
+      await playGenre(result, makePage(makeTracks(1)), "reference");
 
-      expect(fetchMock).toHaveBeenCalledWith(`me/genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, true, {}, { page: 1, pageSize: 100 }, false, false);
+      expect(fetchMock).toHaveBeenCalledWith(`genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, { page: 1, pageSize: 100 }, false, false);
       expect(result.current.trackList?.nextPage).toBeNull();
     });
 
@@ -759,10 +775,10 @@ describe("TrackListContext", () => {
         .mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2, total: 250 }));
 
       await act(async () => {
-        await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { startSongUuid: "b0" });
+        await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference", { startSongUuid: "b0" });
       });
 
-      expect(fetchMock).toHaveBeenNthCalledWith(1, `me/genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, true, {}, {
+      expect(fetchMock).toHaveBeenNthCalledWith(1, `genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, {
         page: 1,
         pageSize: 100,
         from: "b0",
@@ -771,7 +787,7 @@ describe("TrackListContext", () => {
       expect(loadTrackForPlayerMock).toHaveBeenCalledWith("b0");
       // The start track is near the end of the loaded page, so auto-load fetches page 2 with the same `from`.
       expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(fetchMock).toHaveBeenLastCalledWith(`me/genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, true, {}, {
+      expect(fetchMock).toHaveBeenLastCalledWith(`genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, {
         page: 2,
         pageSize: 100,
         from: "b0",
@@ -785,7 +801,7 @@ describe("TrackListContext", () => {
 
       await expect(
         act(async () => {
-          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { startSongUuid: "b0" });
+          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference", { startSongUuid: "b0" });
         }),
       ).rejects.toThrow("did not start at track b0");
 
@@ -801,7 +817,7 @@ describe("TrackListContext", () => {
 
       await expect(
         act(async () => {
-          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { startSongUuid: "b0" });
+          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference", { startSongUuid: "b0" });
         }),
       ).rejects.toBe(notFound);
 
@@ -828,7 +844,7 @@ describe("TrackListContext", () => {
       fetchMock.mockReturnValueOnce(slow.promise);
       let first!: Promise<void>;
       act(() => {
-        first = result.current.playNewTrackListFromGenrePlaylist({ uuid: makeGenrePlaylistUuid("old"), name: "Old" }, "me");
+        first = result.current.playNewTrackListFromGenrePlaylist({ uuid: makeGenrePlaylistUuid("old"), name: "Old" }, "reference");
       });
 
       await playGenre(result, makePage(makeTracks(1, "new")));
@@ -848,12 +864,12 @@ describe("TrackListContext", () => {
       fetchMock.mockReturnValueOnce(slow.promise);
       let genrePlay!: Promise<void>;
       act(() => {
-        genrePlay = result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me");
+        genrePlay = result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference");
       });
 
       const single = makeTrack("x", "X");
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(single, "me");
+        result.current.playNewTrackListFromTrackUuid(single, "reference");
       });
       await act(async () => {
         slow.resolve(makePage(makeTracks(1)));
@@ -870,7 +886,7 @@ describe("TrackListContext", () => {
       fetchMock.mockReturnValueOnce(slow.promise);
       let first!: Promise<void>;
       act(() => {
-        first = result.current.playNewTrackListFromGenrePlaylist({ uuid: makeGenrePlaylistUuid("old"), name: "Old" }, "me");
+        first = result.current.playNewTrackListFromGenrePlaylist({ uuid: makeGenrePlaylistUuid("old"), name: "Old" }, "reference");
       });
 
       await playGenre(result, makePage(makeTracks(1, "new")));
@@ -888,7 +904,7 @@ describe("TrackListContext", () => {
       fetchMock.mockResolvedValueOnce({ results: "nope" });
 
       await act(async () => {
-        await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me")).rejects.toBeDefined();
+        await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference")).rejects.toBeDefined();
       });
 
       expect(result.current.trackList).toBeNull();
@@ -910,7 +926,7 @@ describe("TrackListContext", () => {
     it("does nothing when there is no next page", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(makeTrack("a", "A"), "me");
+        result.current.playNewTrackListFromTrackUuid(makeTrack("a", "A"), "reference");
       });
 
       await act(async () => {
@@ -931,7 +947,7 @@ describe("TrackListContext", () => {
         await result.current.loadMore();
       });
 
-      expect(fetchMock).toHaveBeenLastCalledWith(`me/genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, true, {}, { page: 2, pageSize: 100 }, false, false);
+      expect(fetchMock).toHaveBeenLastCalledWith(`genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, { page: 2, pageSize: 100 }, false, false);
       expect(result.current.trackList?.tracks.map((track) => track.uuid)).toEqual([
         ...firstPage.map((track) => track.uuid),
         "u0",
@@ -992,7 +1008,7 @@ describe("TrackListContext", () => {
 
       const other = makeTrack("x", "X");
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(other, "me");
+        result.current.playNewTrackListFromTrackUuid(other, "reference");
       });
       await act(async () => {
         pending.resolve(makePage(makeTracks(1, "u"), { page: 2 }));
@@ -1052,7 +1068,7 @@ describe("TrackListContext", () => {
       fetchMock.mockResolvedValueOnce(makePage(makeTracks(5), { next: true })).mockRejectedValueOnce(error);
 
       await act(async () => {
-        await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me");
+        await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference");
       });
 
       await vi.waitFor(() =>
@@ -1082,7 +1098,7 @@ describe("TrackListContext", () => {
       const track = makeTrack("a", "Track A");
 
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(track, "me");
+        result.current.playNewTrackListFromTrackUuid(track, "reference");
       });
       act(() => {
         result.current.toTrackAtPosition(5);
@@ -1096,7 +1112,7 @@ describe("TrackListContext", () => {
       const track = makeTrack("a", "Track A");
 
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(track, "me");
+        result.current.playNewTrackListFromTrackUuid(track, "reference");
       });
       act(() => {
         result.current.toTrackAtPosition(-1);
@@ -1202,15 +1218,14 @@ describe("TrackListContext", () => {
       expect(fetchMock).toHaveBeenCalledWith("tracks/?page=2", true, false, {}, { page: 2, pageSize: 25 });
     });
 
-    it("gates the me scope on a restored session with an access token", () => {
-      renderHook(() => useListTracks("me", getBackendBaseUrl, schema, listEndpoint, listQueryKey));
+    it("enables the reference scope without a session", () => {
+      useSessionMock.mockReturnValue({ session: null, sessionRestored: false });
+      renderHook(() => useListTracks("reference", getBackendBaseUrl, schema, listEndpoint, listQueryKey));
       expect(useQueryWithParseMock.mock.calls[0][0].enabled).toBe(true);
     });
 
-    it("disables the me scope until the session is restored", () => {
-      useSessionMock.mockReturnValue({ session: null, sessionRestored: false });
-      renderHook(() => useListTracks("me", getBackendBaseUrl, schema, listEndpoint, listQueryKey));
-
+    it("disables a null scope", () => {
+      renderHook(() => useListTracks(null, getBackendBaseUrl, schema, listEndpoint, listQueryKey));
       expect(useQueryWithParseMock.mock.calls[0][0].enabled).toBe(false);
     });
   });

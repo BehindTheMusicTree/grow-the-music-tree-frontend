@@ -15,7 +15,6 @@ import { usePlaybackContext } from "../transport/PlaybackContext";
 import { usePlaybackFetch } from "../transport/usePlaybackFetch";
 import { usePlaybackQuery } from "../transport/lib/use-playback-query";
 import { AppError, isNotFoundError } from "../transport/app-errors/app-error";
-import { useSession } from "../auth/SessionContext";
 import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { parseWithLog } from "../transport/lib/parse-with-log";
 import { TrackBase } from "./schemas/track/base";
@@ -34,7 +33,6 @@ import {
   ArtistSongsOrdering,
 } from "./models/TrackListOrigin";
 import { TrackListOriginType } from "./models/TrackListOriginType";
-import { Scope } from "../transport/lib/scope";
 import { usePlayer } from "../player/PlayerContext";
 import type { PlayerTrackEndEvent } from "../player/PlayerContext";
 import { useTrackListSidebarVisibility } from "./TrackListSidebarVisibilityContext";
@@ -92,7 +90,7 @@ export class TracksFailureAlreadyReportedError extends Error {
 }
 
 export function useListTracks<T>(
-  scope: Scope | null,
+  scope: GenreScope | null,
   getBackendBaseUrl: () => string,
   schema: z.ZodType<T, unknown>,
   listEndpoint: (page: number) => string,
@@ -100,18 +98,18 @@ export function useListTracks<T>(
   page = 1,
   pageSize: number | string = 50,
 ) {
-  const { session, sessionRestored } = useSession();
+  if (scope != null) assertReferenceScope(scope);
 
   return usePlaybackQuery({
     getBackendBaseUrl,
     queryKey: listQueryKey(page),
     queryFn: async (fetchBound) => {
       if (scope == null) return null;
-      return fetchBound(listEndpoint(page), true, scope === "me", {}, { page, pageSize });
+      return fetchBound(listEndpoint(page), true, false, {}, { page, pageSize });
     },
     schema: PaginatedResponseSchema(schema),
     context: "useListTracks",
-    enabled: scope != null && (scope === "reference" || (sessionRestored && !!session?.accessToken)),
+    enabled: scope != null,
   });
 }
 
@@ -137,7 +135,7 @@ interface TrackListContextType<T extends TrackBase> {
   playNextTrack: () => void;
   playPreviousTrack: () => void;
   toTrackAtPosition: (position: number) => void;
-  playNewTrackListFromTrackUuid: (track: T, scope: Scope) => void;
+  playNewTrackListFromTrackUuid: (track: T, scope: GenreScope) => void;
   /**
    * Fetches the playlist's first tracks page and plays its first track. Rejects on fetch/parse failure.
    * With `startSongUuid`, the list starts at that track (`?from=`), so earlier tracks aren't
@@ -145,7 +143,7 @@ interface TrackListContextType<T extends TrackBase> {
    */
   playNewTrackListFromGenrePlaylist: (
     genrePlaylist: CriteriaPlaylistMinimum,
-    scope: Scope,
+    scope: GenreScope,
     options?: PlayGenrePlaylistOptions,
   ) => Promise<void>;
   /**
@@ -156,7 +154,7 @@ interface TrackListContextType<T extends TrackBase> {
    */
   playNewTrackListFromArtist: (
     artist: ArtistTrackListOriginInput,
-    scope: Scope,
+    scope: GenreScope,
     options: PlayArtistOptions,
   ) => Promise<void>;
   /** Plays the selected genre's catalogue, independently of playlist membership. */
@@ -183,7 +181,7 @@ interface TrackListContextType<T extends TrackBase> {
   /** One page of a genre playlist's tracks, parsed with the provider's track schema; `from` starts the list at that track. */
   fetchGenrePlaylistTracksPage: (
     uuid: GenrePlaylistUuid,
-    scope: Scope,
+    scope: GenreScope,
     page: number,
     from?: string,
     selection?: GenreMusicSelection,
@@ -267,13 +265,13 @@ export function TrackListProvider<T extends TrackBase>({
   );
 
   const fetchTracksPage = useCallback(
-    async (uuid: GenrePlaylistUuid, scope: Scope, page: number, from?: string, selection?: GenreMusicSelection, artistUuid?: string): Promise<GenrePlaylistTracksPage<T>> => {
-      const endpoint = genrePlaylistEndpoints[scope].tracks(uuid);
-      if (scope === "me" && (selection || artistUuid)) throw new Error("Genre selections require reference scope");
+    async (uuid: GenrePlaylistUuid, scope: GenreScope, page: number, from?: string, selection?: GenreMusicSelection, artistUuid?: string): Promise<GenrePlaylistTracksPage<T>> => {
+      assertReferenceScope(scope);
+      const endpoint = genrePlaylistEndpoints.reference.tracks(uuid);
       const params = { page, pageSize: TRACKS_PAGE_SIZE, ...(from && { from }), ...genreMusicQueryParams(selection), ...(artistUuid && { artist: artistUuid }) };
       let response: unknown;
       try {
-        response = await (page === 1 ? fetchLatest : fetchBound)(endpoint, true, scope === "me", {}, params, false, !!from);
+        response = await (page === 1 ? fetchLatest : fetchBound)(endpoint, true, false, {}, params, false, !!from);
       } catch (error) {
         // fetch-wrapper already reported a failed first-page read to the user; callers must not raise a second popup.
         if (error instanceof AppError && !from) throw new TracksFailureAlreadyReportedError();
@@ -378,7 +376,8 @@ export function TrackListProvider<T extends TrackBase>({
   );
 
   const playNewTrackListFromTrackUuid = useCallback(
-    (track: T, scope: Scope) => {
+    (track: T, scope: GenreScope) => {
+      assertReferenceScope(scope);
       latestPlayRequestRef.current++;
       startingPlaybackRef.current = false;
       loadedContextRef.current = playback.snapshot().key;
@@ -396,7 +395,7 @@ export function TrackListProvider<T extends TrackBase>({
   );
 
   const playNewTrackListFromGenrePlaylist = useCallback(
-    async (genrePlaylist: CriteriaPlaylistMinimum, scope: Scope, options?: PlayGenrePlaylistOptions) => {
+    async (genrePlaylist: CriteriaPlaylistMinimum, scope: GenreScope, options?: PlayGenrePlaylistOptions) => {
       clearDelayedTrackLoad();
       const request = ++latestPlayRequestRef.current;
       startingPlaybackRef.current = true;
@@ -546,7 +545,7 @@ export function TrackListProvider<T extends TrackBase>({
   );
 
   const playNewTrackListFromArtist = useCallback(
-    async (artist: ArtistTrackListOriginInput, scope: Scope, options: PlayArtistOptions) => {
+    async (artist: ArtistTrackListOriginInput, scope: GenreScope, options: PlayArtistOptions) => {
       if (scope !== "reference") throw new Error("Artist track lists only support the reference scope");
       if (options.selection && !options.genreUuid) throw new Error("A genre selection requires a genre");
       return playCatalogue(new TrackListOriginFromArtist(artist, scope, options.ordering, options.startSongUuid, options.genreUuid, options.selection));

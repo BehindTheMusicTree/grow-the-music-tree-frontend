@@ -30,18 +30,18 @@ it("requests the reference genre tree without a session", () => {
   expect(fetch).toHaveBeenCalledWith("genres/tree/", true, false, context);
 });
 
-it("refuses a forced personal scope before any request, even with a session", () => {
+it("refuses an invalid scope before any request, even with a session", () => {
   session.sessionRestored = true;
   treeQuery.mockClear();
   playbackQuery.mockClear();
   fetch.mockClear();
-  const personal = { ...options, scope: "me" as const };
+  const invalid = { ...options, scope: "invalid" as const };
   // @ts-expect-error genre selection only exists on the reference scope
-  expect(() => renderHook(() => useGenreSelectionTree(personal))).toThrow(/reference scope/);
+  expect(() => renderHook(() => useGenreSelectionTree(invalid))).toThrow(/reference scope/);
   // @ts-expect-error genre selection only exists on the reference scope
-  expect(() => renderHook(() => useGenreSelectionCounts(personal, null))).toThrow(/reference scope/);
+  expect(() => renderHook(() => useGenreSelectionCounts(invalid, null))).toThrow(/reference scope/);
   // @ts-expect-error genre selection only exists on the reference scope
-  expect(() => renderHook(() => useGroupedGenreSelectionCounts(personal, artist, "r1"))).toThrow(/reference scope/);
+  expect(() => renderHook(() => useGroupedGenreSelectionCounts(invalid, artist, "r1"))).toThrow(/reference scope/);
   expect(treeQuery).not.toHaveBeenCalled();
   expect(playbackQuery).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();

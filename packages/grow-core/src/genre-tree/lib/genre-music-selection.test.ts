@@ -31,7 +31,7 @@ describe("genre music selections", () => {
     }
   });
 
-  it("uses explicit membership when present and preserves personal playlist totals", () => {
+  it("uses explicit membership when present and preserves per-playlist totals", () => {
     expect(genrePlaylistTrackCount({ tracksCount: 99, ...global })).toBe(5);
     expect(genrePlaylistTrackCount({ tracksCount: 99 })).toBe(99);
     expect(() => genrePlaylistTrackCount({ tracksCount: 99, genreOnlyTracksCount: 2 })).toThrow("Incomplete");

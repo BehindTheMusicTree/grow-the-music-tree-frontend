@@ -267,7 +267,7 @@ describe("useFetchWrapper", () => {
 
     it("still raises the global connectivity error for a 404 on a write", () => {
       const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-      result.current.fetch("me/genres/", true, true, { method: "PUT" });
+      result.current.fetch("genres/", true, true, { method: "PUT" });
       const handleError = rawFetchMock.mock.calls[0][6] as (error: Error) => void;
       const error = new BackendError(ErrorCode.BACKEND_NOT_FOUND);
 

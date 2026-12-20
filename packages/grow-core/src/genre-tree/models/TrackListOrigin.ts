@@ -8,7 +8,6 @@ import type { GenreSelection, GenreSelectionMode, GenreSelectionOrdering } from 
 import { TrackBase } from "../schemas/track/base";
 import { CriteriaPlaylistMinimum } from "../schemas/criteria-playlist/minimum";
 import type { GenreUuid } from "../schemas/ids";
-import { Scope } from "../../transport/lib/scope";
 import type { GenreScope } from "../lib/reference-scope";
 import { TrackListOriginType } from "./TrackListOriginType";
 
@@ -17,12 +16,12 @@ export default class TrackListOrigin {
     public type: TrackListOriginType,
     public label: string,
     public uuid: string,
-    public scope: Scope,
+    public scope: GenreScope,
   ) {}
 }
 
 export class TrackListOriginFromTrack<T extends TrackBase = TrackBase> extends TrackListOrigin {
-  constructor(public track: T, scope: Scope) {
+  constructor(public track: T, scope: GenreScope) {
     super(
       TrackListOriginType.TRACK,
       `${track.title} by ${track.artists ? track.artists.map((artist) => artist.name).join(", ") : ""}`,
@@ -36,7 +35,7 @@ export class TrackListOriginFromCriteriaPlaylist extends TrackListOrigin {
   /** `from`: the track the list starts at (server-side `?from=`), kept so later pages use it too. */
   constructor(
     public criteriaPlaylist: CriteriaPlaylistMinimum,
-    scope: Scope,
+    scope: GenreScope,
     public from?: string,
     public selection?: GenreMusicSelection,
     public artistUuid?: string,
@@ -53,7 +52,7 @@ export class TrackListOriginFromArtist extends TrackListOrigin {
   /** `ordering`/`from`: kept so later pages use the same order and start track. */
   constructor(
     public artist: ArtistTrackListOriginInput,
-    scope: Scope,
+    scope: GenreScope,
     public ordering: ArtistSongsOrdering,
     public from?: string,
     /** Narrows the artist's songs to this genre's subtree. */
@@ -66,7 +65,6 @@ export class TrackListOriginFromArtist extends TrackListOrigin {
 
 /** A genre's songs as a selection (genre UUID or `genreless`, coverage, subgenres); the cursor pages it. */
 export class TrackListOriginFromGenreSelection extends TrackListOrigin {
-  declare public scope: GenreScope;
   constructor(
     public selection: GenreSelection,
     scope: GenreScope,
@@ -81,7 +79,6 @@ export class TrackListOriginFromGenreSelection extends TrackListOrigin {
 }
 
 export class TrackListOriginFromGenreCatalogue extends TrackListOrigin {
-  declare public scope: GenreScope;
   constructor(
     public genre: { uuid: GenreUuid; name: string },
     scope: GenreScope,
