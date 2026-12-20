@@ -123,6 +123,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Genre tree: the floating busy ring is gone; loading feedback now shows on the control that causes it (size toggle, Make pop/core, artist chip), and the tree stays on screen while it loads or refetches.
 - Sentry: API contract mismatches (a 400 from a query, a 400 from a mutation without field errors, a response that fails its schema) are reported with their paths and codes, not their values; form validation errors are not reported (#815).
 - Genre tree: going from the region map back to the tree keeps the World subtree choice, the zoomed genre and the viewport.
 - CI: the image build logs in to Docker Hub before pulling the Buildx builder and the node base image, so staging and prod deploys no longer fail on Docker Hub's anonymous pull rate limit (#817).
