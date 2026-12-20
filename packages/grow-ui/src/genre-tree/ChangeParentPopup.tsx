@@ -10,7 +10,7 @@ import {
   toGenreUuid,
   useUpdateGenre,
 } from "@behindthemusictree/grow-core/genre-tree";
-import type { Scope } from "@behindthemusictree/grow-core/transport";
+import type { GenreScope } from "@behindthemusictree/grow-core/genre-tree";
 import { Button } from "@behindthemusictree/ui";
 import BasePopup from "../popup/BasePopup";
 import { PopupButtons } from "../popup/PopupButtons";
@@ -21,7 +21,7 @@ export type ParentChange = { genre: GenreUuid; from: GenreUuid | null; to: Genre
 type ChangeParentPopupProps = {
   node: GenreSelectionNode;
   nodes: GenreSelectionNode[];
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   onClose: () => void;
   onParentChanged?: (change: ParentChange) => void;

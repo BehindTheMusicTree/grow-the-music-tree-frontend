@@ -1,17 +1,14 @@
 import type { GenreUuid } from "../../schemas/ids";
 
-const makeGenreEndpoints = (prefix: string) => ({
-  list: () => `${prefix}genres/`,
-  detail: (id: GenreUuid) => `${prefix}genres/${id}/`,
-  overview: (id: GenreUuid) => `${prefix}genres/${id}/overview/`,
-  create: () => `${prefix}genres/`,
-  update: (id: GenreUuid) => `${prefix}genres/${id}/`,
-  delete: (id: GenreUuid) => `${prefix}genres/${id}/`,
-});
-
 export const genreEndpoints = {
-  me: makeGenreEndpoints("me/"),
-  reference: makeGenreEndpoints(""),
+  reference: {
+    list: () => "genres/",
+    detail: (id: GenreUuid) => `genres/${id}/`,
+    overview: (id: GenreUuid) => `genres/${id}/overview/`,
+    create: () => "genres/",
+    update: (id: GenreUuid) => `genres/${id}/`,
+    delete: (id: GenreUuid) => `genres/${id}/`,
+  },
   tree: () => "genres/tree/",
   selectionCounts: () => "genres/selection-counts/",
   groupedSelectionCounts: () => "genres/selection-counts/grouped/",

@@ -3,13 +3,13 @@
 import { useState, type ComponentProps } from "react";
 import { DetailPanel } from "@behindthemusictree/ui";
 import type { RenderArtistLink, RenderPlaceLink, RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
-import type { Scope } from "@behindthemusictree/grow-core/transport";
+import type { GenreScope } from "@behindthemusictree/grow-core/genre-tree";
 import { useEntityPanel } from "./useEntityPanel";
 import type { SongGenreNavigation } from "./song/useSongPanel";
 import type { GetGenreTreeShareUrl } from "./share";
 
 export type EntityDetailPanelProps = {
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   getArtistBackendBaseUrl?: () => string;
   getShareUrl?: GetGenreTreeShareUrl;

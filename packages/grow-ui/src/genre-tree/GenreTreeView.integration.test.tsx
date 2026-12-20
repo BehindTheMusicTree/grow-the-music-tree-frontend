@@ -222,9 +222,9 @@ describe("GenreTreeView with the real renderer", () => {
   });
   afterEach(() => { cleanup(); queryClient.clear(); localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-  it("refuses a forced personal scope before any request, even with a session", () => {
-    // @ts-expect-error GenreTreeView is reference-only: the personal scope is a type error
-    expect(() => render(<GenreTreeView {...coverProps} scope="me" selectedGenreUuid={null} />)).toThrow("Genre data requires the reference scope");
+  it("refuses an invalid scope before any request, even with a session", () => {
+    // @ts-expect-error GenreTreeView is reference-only: any other scope is a type error
+    expect(() => render(<GenreTreeView {...coverProps} scope="invalid" selectedGenreUuid={null} />)).toThrow("Genre data requires the reference scope");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -303,7 +303,7 @@ describe("GenreTreeView with the real renderer", () => {
     await waitFor(() => expect(playNewTrackListFromGenreSelectionMock).toHaveBeenCalledWith(
       selection, "reference", { label: "Shared", startSongUuid: "b0" },
     ));
-    // Queue and list read the same selection: no playlist, personal or artist route is requested.
+    // Queue and list read the same selection: no playlist or artist route is requested.
     expect(fetchMock.mock.calls.every(([input]) => !/playlist|\/me\//.test(String(input)))).toBe(true);
   });
 

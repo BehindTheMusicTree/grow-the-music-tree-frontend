@@ -15,13 +15,13 @@ import {
   type RenderArtistLink,
   type SongDetailed,
 } from "@behindthemusictree/grow-core/genre-tree";
-import type { Scope } from "@behindthemusictree/grow-core/transport";
+import type { GenreScope } from "@behindthemusictree/grow-core/genre-tree";
 import ShareActionButton from "../ShareActionButton";
 import type { GenreTreeShareTarget } from "../share";
 
 export type SongPanelContentProps = {
   song: SongDetailed;
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   shareUrl?: string;
   renderArtistLink: RenderArtistLink;

@@ -2,7 +2,7 @@
 
 import { ReactNode, useCallback } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient, useFetchWrapper, usePlaybackFetch, ConnectivityErrorProvider, Scope, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
+import { queryClient, useFetchWrapper, usePlaybackFetch, ConnectivityErrorProvider, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
 import { SessionProvider } from "@behindthemusictree/grow-core/auth";
 import { SessionProvider as AuthSessionProvider } from "next-auth/react";
 import { TrackNounProvider } from "@behindthemusictree/grow-core/track-noun";
@@ -13,6 +13,7 @@ import {
   TrackListProvider,
   libraryEndpoints,
   SongDetailedSchema,
+  type GenreScope,
 } from "@behindthemusictree/grow-core/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { toPlayerTrack } from "@lib/player-track";
@@ -22,7 +23,7 @@ interface ProvidersProps {
 }
 
 // grow only plays tracks from the reference (community) tree.
-const PLAYER_SCOPE = "reference" satisfies Scope;
+const PLAYER_SCOPE = "reference" satisfies GenreScope;
 
 function useLoadTrack(getBackendBaseUrl: () => string): (trackId: string) => Promise<PlayerTrack> {
   const { fetchLatest } = usePlaybackFetch(getBackendBaseUrl);

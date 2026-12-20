@@ -59,7 +59,7 @@ function renderPanel(props: Entities = {}, treeNavigation?: Pick<TreeNavigation,
   const onSelectGenre = vi.fn();
   render(
     <EntityDetailPanel
-      scope="me"
+      scope="reference"
       getBackendBaseUrl={() => "/api"}
       songUuid={null}
       artistUuid={null}
