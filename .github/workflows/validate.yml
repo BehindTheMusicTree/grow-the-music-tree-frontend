@@ -130,6 +130,7 @@ jobs:
         env:
           NEXT_PUBLIC_CONTACT_EMAIL: e2e@example.com
           NEXT_PUBLIC_TILES_BASE_URL: https://tiles.example.test
+          NEXT_PUBLIC_GROW_SITE_ORIGIN: https://grow-staging.example.test
         run: pnpm run build
 
       - name: Assemble standalone server
