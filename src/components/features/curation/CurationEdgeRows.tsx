@@ -74,6 +74,7 @@ function EdgeActions({
   const remove = useValidatedMutation({
     inputSchema: z.null(),
     outputSchema: z.null(),
+    meta: { blocking: false },
     mutationFn: () => fetch(`curation/edges/${edge.uuid}/`, true, false, { method: "DELETE" }),
     onSuccess: () => router.refresh(),
   });
@@ -95,7 +96,7 @@ function EdgeActions({
         <Button
           variant="secondary"
           onClick={() => window.confirm(`Supprimer ${name} ?`) && remove.mutate(null)}
-          disabled={remove.isPending}
+          pending={remove.isPending}
           aria-label={`Supprimer ${name}`}
         >
           Supprimer

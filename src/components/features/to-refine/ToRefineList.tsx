@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { z } from "zod";
 import { keepPreviousData } from "@tanstack/react-query";
-import { Pagination, Skeleton } from "@behindthemusictree/ui";
+import { Button, Pagination, Skeleton } from "@behindthemusictree/ui";
 import { PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
 import GenrePicker from "@components/features/curation/GenrePicker";
 import { useAssignSongGenre } from "@hooks/curation/useAssignSongGenre";
@@ -38,14 +38,15 @@ function ToRefineRow({ song }: { song: ToRefineSong }) {
           onChange={(_itemId, name, uuid) => setTarget(uuid && name ? { uuid, name } : null)}
         />
       </div>
-      <button
+      <Button
         type="button"
-        className="rounded border bg-white px-3 py-2 text-body hover:bg-gray-100 disabled:opacity-50"
-        disabled={!target || isPending}
+        className="rounded border bg-white px-3 py-2 text-body hover:bg-gray-100"
+        disabled={!target}
+        pending={isPending}
         onClick={() => target && mutate({ songs: [song.uuid], genre: target.uuid })}
       >
         Affiner
-      </button>
+      </Button>
     </li>
   );
 }

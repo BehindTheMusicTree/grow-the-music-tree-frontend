@@ -35,13 +35,25 @@ vi.mock("@components/features/curation/GenrePicker", () => ({
 vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useFetchWrapper: () => ({ fetch: fetchMock }),
-  usePlaybackQuery: ({ queryKey, queryFn, schema, placeholderData }: { queryKey: unknown[]; queryFn: (fetch: unknown) => Promise<unknown>; schema: { parse: (v: unknown) => unknown }; placeholderData?: typeof keepPreviousData }) =>
-    useQuery({ queryKey, queryFn: async () => schema.parse(await queryFn(fetchMock)), placeholderData }),
+  usePlaybackQuery: ({
+    queryKey,
+    queryFn,
+    schema,
+    placeholderData,
+  }: {
+    queryKey: unknown[];
+    queryFn: (fetch: unknown) => Promise<unknown>;
+    schema: { parse: (v: unknown) => unknown };
+    placeholderData?: typeof keepPreviousData;
+  }) => useQuery({ queryKey, queryFn: async () => schema.parse(await queryFn(fetchMock)), placeholderData }),
   useValidatedMutation: (options: {
     outputSchema: { parse: (value: unknown) => unknown };
     mutationFn: (input: unknown) => Promise<unknown>;
   }) =>
-    useMutation({ ...options, mutationFn: async (input: unknown) => options.outputSchema.parse(await options.mutationFn(input)) }),
+    useMutation({
+      ...options,
+      mutationFn: async (input: unknown) => options.outputSchema.parse(await options.mutationFn(input)),
+    }),
 }));
 
 const listPage = () => ({
@@ -71,7 +83,11 @@ describe("ToRefineList", () => {
       if (path === "library/songs/assign-genre/") {
         const body = JSON.parse(options?.body ?? "{}") as { songs: string[]; genre: string | null };
         if (body.genre === UMBRELLA_TARGET) {
-          return { undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef", previous: [{ uuid: SONG.uuid, genre: null, undoable: false }], warning: "umbrella" };
+          return {
+            undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef",
+            previous: [{ uuid: SONG.uuid, genre: null, undoable: false }],
+            warning: "umbrella",
+          };
         }
         songsOnServer = songsOnServer.filter((song) => !body.songs.includes(song.uuid));
         return { undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef", previous: [], warning: null };
@@ -83,6 +99,54 @@ describe("ToRefineList", () => {
     toastWarning.mockClear();
   });
   afterEach(cleanup);
+
+  it("shows Affiner as pending and sends no second request while the write is in flight", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const defaultImpl = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((path, auth, x, options) =>
+      path === "library/songs/assign-genre/"
+        ? gate.then(() => ({ undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef", previous: [], warning: null }))
+        : defaultImpl(path, auth, x, options),
+    );
+    renderList();
+    await screen.findByText("Song A");
+    fireEvent.click(screen.getByRole("button", { name: "Sous-genre de Song A" }));
+    const affiner = screen.getByRole("button", { name: "Affiner" });
+
+    fireEvent.click(affiner);
+    await waitFor(() => expect(affiner).toHaveAttribute("aria-busy", "true"));
+    fireEvent.click(affiner);
+    expect(fetchMock.mock.calls.filter(([path]) => path === "library/songs/assign-genre/")).toHaveLength(1);
+
+    release();
+    await waitFor(() => expect(affiner).not.toHaveAttribute("aria-busy", "true"));
+  });
+
+  it("re-enables Affiner after a failed write so the song can be retried", async () => {
+    const defaultImpl = fetchMock.getMockImplementation()!;
+    let assignCalls = 0;
+    fetchMock.mockImplementation(async (path, auth, x, options) => {
+      if (path === "library/songs/assign-genre/" && assignCalls++ === 0) throw new Error("boom");
+      return defaultImpl(path, auth, x, options);
+    });
+    renderList();
+    await screen.findByText("Song A");
+    fireEvent.click(screen.getByRole("button", { name: "Sous-genre de Song A" }));
+    const affiner = screen.getByRole("button", { name: "Affiner" });
+
+    fireEvent.click(affiner);
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(affiner).not.toHaveAttribute("aria-busy", "true");
+    expect(affiner).toBeEnabled();
+
+    fireEvent.click(affiner);
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([path]) => path === "library/songs/assign-genre/")).toHaveLength(2),
+    );
+  });
 
   it("keeps an umbrella-assigned song in the list, refetches it, and warns without blocking", async () => {
     renderList();
@@ -105,7 +169,11 @@ describe("ToRefineList", () => {
     renderList();
     await screen.findByText("Song A");
     fireEvent.click(screen.getByRole("button", { name: "Sous-genre de Song A" }));
-    fetchMock.mockImplementationOnce(async () => ({ undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef", previous: [], warning: null }));
+    fetchMock.mockImplementationOnce(async () => ({
+      undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef",
+      previous: [],
+      warning: null,
+    }));
     songsOnServer = [];
     fireEvent.click(screen.getByRole("button", { name: "Affiner" }));
 
@@ -137,8 +205,9 @@ describe("ToRefineList", () => {
 
     beforeEach(() => {
       requests = new Map();
-      fetchMock.mockImplementation((_path: string, _auth: boolean, _x: boolean, _options: unknown, params: { page: number }) =>
-        new Promise((resolve, reject) => requests.set(params.page, { resolve, reject })),
+      fetchMock.mockImplementation(
+        (_path: string, _auth: boolean, _x: boolean, _options: unknown, params: { page: number }) =>
+          new Promise((resolve, reject) => requests.set(params.page, { resolve, reject })),
       );
     });
 

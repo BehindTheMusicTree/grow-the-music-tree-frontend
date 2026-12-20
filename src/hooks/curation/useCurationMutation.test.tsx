@@ -9,7 +9,9 @@ const fetchMock = vi.fn();
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
 
-vi.mock("sonner", () => ({ toast: { success: (...args: unknown[]) => toastSuccess(...args), error: (...args: unknown[]) => toastError(...args) } }));
+vi.mock("sonner", () => ({
+  toast: { success: (...args: unknown[]) => toastSuccess(...args), error: (...args: unknown[]) => toastError(...args) },
+}));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
 vi.mock("@behindthemusictree/grow-core/transport", () => ({
   useFetchWrapper: () => ({ fetch: fetchMock }),
@@ -19,7 +21,7 @@ vi.mock("@behindthemusictree/grow-core/transport", () => ({
 const KEY = ["referenceSongs", "/api", "genre", "g1"];
 const Schema = z.object({ value: z.string() });
 
-function setup() {
+function setup(options: { blocking?: boolean } = {}) {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   queryClient.setQueryData(KEY, "original");
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -38,6 +40,7 @@ function setup() {
         undo: (_input, output) => ({ value: output.previous }),
         message: (input) => `set ${input.value}`,
         pendingLabel: (input) => `Setting ${input.value}…`,
+        blocking: options.blocking,
       }),
     { wrapper },
   );
@@ -102,11 +105,24 @@ describe("useCurationMutation", () => {
     await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
   });
 
+  it("forwards blocking: false to mutation meta", async () => {
+    fetchMock.mockResolvedValue({ previous: "original" });
+    const { queryClient, hook } = setup({ blocking: false });
+
+    act(() => hook.result.current.mutate({ value: "changed" }));
+
+    const [mutation] = queryClient.getMutationCache().getAll();
+    expect(mutation.meta?.blocking).toBe(false);
+    await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
+  });
+
   it("stays pending until the invalidation refetch finishes", async () => {
     fetchMock.mockResolvedValue({ previous: "original" });
     const { queryClient, hook } = setup();
     let finishRefetch: () => void = () => {};
-    vi.spyOn(queryClient, "invalidateQueries").mockReturnValue(new Promise<void>((resolve) => (finishRefetch = resolve)));
+    vi.spyOn(queryClient, "invalidateQueries").mockReturnValue(
+      new Promise<void>((resolve) => (finishRefetch = resolve)),
+    );
 
     act(() => hook.result.current.mutate({ value: "changed" }));
 

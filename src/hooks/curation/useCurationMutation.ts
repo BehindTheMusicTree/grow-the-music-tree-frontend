@@ -22,11 +22,11 @@ interface CurationMutationConfig<I, O> {
   /** Shown as a warning toast instead of a success; the change still stands and keeps its undo. */
   warning?: (output: O) => boolean;
   pendingLabel: (input: I) => string;
+  /** Tree-restructuring writes keep the blocking overlay; others show pending on their own control. */
+  blocking?: boolean;
 }
 
-export function useCurationMutation<I, O>(
-  config: CurationMutationConfig<I, O>,
-) {
+export function useCurationMutation<I, O>(config: CurationMutationConfig<I, O>) {
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const queryClient = useQueryClient();
 
@@ -34,7 +34,10 @@ export function useCurationMutation<I, O>(
     inputSchema: config.inputSchema,
     outputSchema: config.outputSchema,
     mutationFn: (input: I) => config.request(fetch, input),
-    meta: { pendingLabel: (input: unknown) => config.pendingLabel(input as I) },
+    meta: {
+      blocking: config.blocking,
+      pendingLabel: (input: unknown) => config.pendingLabel(input as I),
+    },
     onMutate: async (input: I) => {
       await queryClient.cancelQueries({ predicate: (query) => isCurationQuery(query.queryKey) });
       const snapshot = queryClient.getQueriesData({ predicate: (query) => isCurationQuery(query.queryKey) });

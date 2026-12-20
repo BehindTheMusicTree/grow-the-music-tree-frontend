@@ -20,11 +20,12 @@ export function MoveSongsPopup({ songs, onClose, onDone }: PopupProps) {
     <BasePopup
       title={`Move ${songs.length} song${songs.length > 1 ? "s" : ""} to…`}
       topOffset={BANNER_HEIGHT}
-      isDismissable
+      isDismissable={!isPending}
       showOkButton
-      showCancelButton
+      showCancelButton={!isPending}
       okButtonText="Move"
-      okButtonDisabled={!target || isPending}
+      okButtonDisabled={!target}
+      okButtonPending={isPending}
       onOk={() => {
         if (!target) return;
         mutate(
@@ -59,11 +60,11 @@ export function UnlinkSongsPopup({ songs, onClose, onDone }: PopupProps) {
       title="Unlink songs"
       type="warning"
       topOffset={BANNER_HEIGHT}
-      isDismissable
+      isDismissable={!isPending}
       showOkButton
-      showCancelButton
+      showCancelButton={!isPending}
       okButtonText="Unlink"
-      okButtonDisabled={isPending}
+      okButtonPending={isPending}
       onOk={() => {
         mutate(
           { songs, genre: null },

@@ -4,7 +4,16 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useValidatedMutation } from "@behindthemusictree/grow-core/transport";
-import { Button, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@behindthemusictree/ui";
+import {
+  Button,
+  Pagination,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@behindthemusictree/ui";
 import { AbsoluteTime, formatDuration } from "@components/features/import-runs/importedOn";
 import { KIND_LABELS, asLatest, isPipelineRunActive, originOf } from "@components/features/pipeline-runs/labels";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -42,6 +51,7 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
   const recovery = useValidatedMutation({
     inputSchema: z.string().uuid(),
     outputSchema: PipelineRunRequestSchema,
+    meta: { blocking: false },
     mutationFn: async (sourceRunUuid) => {
       const response = await fetch(`${getGrowBackendBaseUrl()}/pipeline/runs/`, {
         method: "POST",
@@ -57,9 +67,8 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
     },
     onSuccess: async (updated) => {
       await queryClient.cancelQueries({ queryKey: PIPELINE_RUN_LATEST_QUERY_KEY });
-      queryClient.setQueryData<PipelineRunLatest | null>(
-        PIPELINE_RUN_LATEST_QUERY_KEY,
-        (cached) => asLatest(updated, cached),
+      queryClient.setQueryData<PipelineRunLatest | null>(PIPELINE_RUN_LATEST_QUERY_KEY, (cached) =>
+        asLatest(updated, cached),
       );
     },
     onError: () => {
@@ -110,13 +119,14 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={active || recovery.isPending}
+                        disabled={active || (recovery.isPending && recovery.variables !== run.uuid)}
+                        pending={recovery.isPending && recovery.variables === run.uuid}
                         onClick={() => recovery.mutate(run.uuid)}
                       >
                         Importer les artistes de ce Gold
                       </Button>
-                    ) : run.artistsRecovery?.reason && (
-                      <span>{run.artistsRecovery.reason}</span>
+                    ) : (
+                      run.artistsRecovery?.reason && <span>{run.artistsRecovery.reason}</span>
                     )}
                     {recovery.isError && recovery.variables === run.uuid && (
                       <span role="alert">
@@ -127,7 +137,9 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
                     )}
                   </div>
                 </TableCell>
-                <TableCell>{run.startedOn && run.finishedOn ? formatDuration(run.startedOn, run.finishedOn) : "—"}</TableCell>
+                <TableCell>
+                  {run.startedOn && run.finishedOn ? formatDuration(run.startedOn, run.finishedOn) : "—"}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
