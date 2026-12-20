@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.1.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.0.1...v14.1.0) (2026-12-20)
+
+
+### Features
+
+* keep the zoom breadcrumb top-centre in narrow containers ([#590](https://github.com/BehindTheMusicTree/genre-tree-view/issues/590)) ([ed760f1](https://github.com/BehindTheMusicTree/genre-tree-view/commit/ed760f1fa4c9d5b5d45f63349dd06fa1caa3a675))
+
 ## [14.0.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.0.0...v14.0.1) (2026-12-19)
 
 
