@@ -23,6 +23,12 @@ ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT
 ARG NEXT_PUBLIC_SENTRY_RELEASE
 ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID
 ARG NEXT_PUBLIC_UMAMI_ORIGIN
+
+# Source map upload (next.config.ts). Only the deploy workflow sets SENTRY_UPLOAD=true; the token is a
+# BuildKit secret mounted on the build step alone, so it never enters an ARG, ENV or image layer.
+ARG SENTRY_UPLOAD
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
 ENV NEXT_PUBLIC_CONTACT_EMAIL=$NEXT_PUBLIC_CONTACT_EMAIL \
     NEXT_PUBLIC_AUDIOMETA_URL=$NEXT_PUBLIC_AUDIOMETA_URL \
     NEXT_PUBLIC_TILES_BASE_URL=$NEXT_PUBLIC_TILES_BASE_URL \
@@ -35,7 +41,16 @@ ENV NEXT_PUBLIC_CONTACT_EMAIL=$NEXT_PUBLIC_CONTACT_EMAIL \
     NEXT_PUBLIC_UMAMI_ORIGIN=$NEXT_PUBLIC_UMAMI_ORIGIN
 
 COPY . .
-RUN pnpm build
+# The guard runs on the trees the runner serves: a map left here would be published to visitors.
+RUN --mount=type=secret,id=sentry_auth_token,required=false \
+    set -eu; \
+    if [ "${SENTRY_UPLOAD:-}" = "true" ]; then \
+      test -s /run/secrets/sentry_auth_token || { echo "SENTRY_UPLOAD=true requires the sentry_auth_token secret" >&2; exit 1; }; \
+      SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)" pnpm build; \
+    else \
+      pnpm build; \
+    fi; \
+    node scripts/check-browser-maps.mjs .next/static public
 
 FROM node:26-alpine AS runner
 WORKDIR /app

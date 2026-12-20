@@ -27,6 +27,8 @@ env:
 jobs:
   build:
     name: Build and push image
+    # The Sentry token is only handed to builds of the branches that deploy: a manual dispatch from any other ref must not receive it.
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -63,6 +65,19 @@ jobs:
             type=raw,value=prod,enable=${{ github.ref == 'refs/heads/main' }}
             type=sha,prefix=sha-
 
+      - name: Check Sentry upload configuration
+        env:
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          for name in SENTRY_ORG SENTRY_PROJECT SENTRY_AUTH_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set: the image cannot publish private source maps, so no deploy"
+              exit 1
+            fi
+          done
+
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
@@ -79,6 +94,11 @@ jobs:
             NEXT_PUBLIC_SENTRY_RELEASE=${{ github.sha }}
             NEXT_PUBLIC_UMAMI_WEBSITE_ID=${{ github.ref == 'refs/heads/main' && vars.UMAMI_WEBSITE_ID || '' }}
             NEXT_PUBLIC_UMAMI_ORIGIN=${{ github.ref == 'refs/heads/main' && vars.UMAMI_ORIGIN || '' }}
+            SENTRY_UPLOAD=true
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

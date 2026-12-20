@@ -47,6 +47,19 @@ These are the `NEXT_PUBLIC_*` `ARG`s declared in the [`Dockerfile`](../Dockerfil
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | `UMAMI_WEBSITE_ID` on `main`, empty elsewhere (analytics off) |
 | `NEXT_PUBLIC_UMAMI_ORIGIN`     | `UMAMI_ORIGIN` on `main`, empty elsewhere; both Umami vars must be set together |
 
+## 4a. Private source maps (Sentry)
+
+Browser source maps never reach visitors. Only the deploy build generates them, so Sentry can symbolicate minified frames, and deletes them after upload. Local, PR and other builds generate none and need no credentials.
+
+- **Repository variables** `SENTRY_ORG` and `SENTRY_PROJECT` (slugs of the Grow front Sentry project), required on `develop` and `main`.
+- **Repository secret** `SENTRY_AUTH_TOKEN`: a token limited to uploading artifacts and creating releases for that project. Rotate it in GitHub and Sentry together.
+- `build-and-deploy.yml` fails before building if a value is missing, and the Dockerfile fails if the token secret is empty. Both stop the deploy, so the previous image keeps serving.
+- The build runs `scripts/check-browser-maps.mjs` on `.next/static` and `public`. It fails if a source map file or a directive pointing at a map that is served remains. Its missing-directory failure means the output layout changed, so update the guard along with the Dockerfile.
+
+The release identity is the commit SHA (`NEXT_PUBLIC_SENTRY_RELEASE`), the same value used for the upload.
+
+**Diagnosing a minified error that stays minified:** check that the event's release equals the deployed image's SHA; then check the release's artifacts in Sentry for the frame's bundle; then run `sentry-cli sourcemaps explain <event-id>`, which reports the missing artifact or debug ID. If the build failed, read the `Check Sentry upload configuration` step or the Docker build log, not the runtime.
+
 ## 5. Local build against the Dockerfile
 
 To reproduce a Coolify build locally:
