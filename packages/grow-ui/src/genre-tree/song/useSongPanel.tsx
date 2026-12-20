@@ -7,7 +7,7 @@ import {
   type GenreSelectionNode,
   type RenderArtistLink,
 } from "@behindthemusictree/grow-core/genre-tree";
-import type { Scope } from "@behindthemusictree/grow-core/transport";
+import type { GenreScope } from "@behindthemusictree/grow-core/genre-tree";
 import type { GetGenreTreeShareUrl } from "../share";
 import SongPanelContent from "./SongPanelContent";
 import type { OverlayPanel } from "../overlayPanel";
@@ -28,7 +28,7 @@ export type SongGenreNavigation =
 
 export type SongPanelOptions = {
   uuid: string | null;
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   getShareUrl?: GetGenreTreeShareUrl;
   renderArtistLink: RenderArtistLink;

@@ -15,12 +15,12 @@ import ArtistDiscography from "./ArtistDiscography";
 import ArtistSongs from "./ArtistSongs";
 import ShareActionButton from "../ShareActionButton";
 import type { GetGenreTreeShareUrl } from "../share";
-import type { Scope } from "@behindthemusictree/grow-core/transport";
+import type { GenreScope } from "@behindthemusictree/grow-core/genre-tree";
 import type { OverlayPanel } from "../overlayPanel";
 
 export interface ArtistPanelOptions {
   uuid: string | null;
-  scope?: Scope;
+  scope?: GenreScope;
   getBackendBaseUrl: () => string;
   getShareUrl?: GetGenreTreeShareUrl;
   /** Renders member and song artist names. */

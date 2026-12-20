@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Scope } from "../transport/lib/scope";
+import type { GenreScope } from "./lib/reference-scope";
 import { CriteriaPlaylistSimple } from "./schemas/criteria-playlist/simple";
 import { toArtistUuid } from "./schemas/ids";
 import { useArtistGenreCounts } from "./useArtistGenreCounts";
@@ -9,7 +9,7 @@ import { useListFullGenrePlaylists } from "./useGenrePlaylist";
 import { projectGenrePlaylistsForArtist } from "./lib/project-genre-playlists-for-artist";
 
 export interface UseVisibleGenrePlaylistsOptions {
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   /** When set, the tree carries this artist's counts and `focusUuids` marks their footprint. */
   artistUuid?: string | null;

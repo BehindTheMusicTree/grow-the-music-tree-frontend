@@ -24,7 +24,7 @@ const reference = { coverage: "genreAndSubgenres" as const, subgenres: "global" 
 const artist = { uuid: "a1", name: "Band" };
 
 // The origin shape the hook reads: its type, scope and the selection it was queued with.
-const selectionOrigin = (genre: { uuid: string }, scope: "reference" | "me", selection?: object, artistUuid?: string) => ({
+const selectionOrigin = (genre: { uuid: string }, scope: "reference", selection?: object, artistUuid?: string) => ({
   type: TrackListOriginType.GENRE_SELECTION,
   scope,
   selection: { genre: genre.uuid, selection, ...(artistUuid && { artistUuid }) },
@@ -84,9 +84,9 @@ describe("useGenreSelectionPlayback", () => {
     expect(result.current.playing).toBeNull();
   });
 
-  it("does not treat another scope as the current node", () => {
+  it("does not treat an origin with another scope as the current node", () => {
     const { result, rerender } = renderHook(() => useGenreSelectionPlayback({ scope: "reference" }));
-    setOrigin(selectionOrigin(jazz, "me", reference));
+    setOrigin(selectionOrigin(jazz, "invalid" as never, reference));
     rerender();
     expect(result.current.playing).toBeNull();
   });

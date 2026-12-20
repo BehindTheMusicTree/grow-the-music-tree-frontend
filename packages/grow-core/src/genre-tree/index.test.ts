@@ -17,8 +17,6 @@ describe("genre-tree barrel", () => {
     expect(genreTree.projectGenrePlaylistsForArtist).toBeTypeOf("function");
     expect(genreTree.useListGenres).toBeTypeOf("function");
     expect(genreTree.useFetchGenre).toBeTypeOf("function");
-    expect(genreTree.useListGenrePlaylists).toBeTypeOf("function");
-    expect(genreTree.useFetchGenrePlaylist).toBeTypeOf("function");
   });
 
   it("re-exports playback/track-list plumbing", () => {

@@ -67,7 +67,7 @@ describe("usePlaybackFetch", () => {
       .resolves.toEqual({ results: ["new"] });
   });
 
-  it.each(["library/songs/", "genre-playlists/example/tracks/", "me/genre-playlists/example/tracks/"])("discards a changed-country response from %s", async (endpoint) => {
+  it.each(["library/songs/", "genre-playlists/example/tracks/"])("discards a changed-country response from %s", async (endpoint) => {
     playbackState.key = "FR:1";
     playbackState.country = "FR";
     rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {

@@ -881,12 +881,12 @@ describe("GenreTreeView", () => {
   });
 
 
-  it("refuses a personal scope: GenreTreeView is reference-only", () => {
-    const personal = "me" as const;
-    // @ts-expect-error GenreTreeView is reference-only: the personal scope is a type error
-    const props: GenreTreeViewProps = { scope: personal, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, artistSearch: false };
-    expect(props.scope).toBe("me");
-    expect(() => assertReferenceScope(personal)).toThrow();
+  it("refuses an invalid scope: GenreTreeView is reference-only", () => {
+    const invalid = "invalid" as const;
+    // @ts-expect-error GenreTreeView is reference-only: any other scope is a type error
+    const props: GenreTreeViewProps = { scope: invalid, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, artistSearch: false };
+    expect(props.scope).toBe("invalid");
+    expect(() => assertReferenceScope(invalid)).toThrow(/reference scope/);
   });
 
   it("requires focusGenreUuid and onFocusGenreChange together at the type level", () => {
