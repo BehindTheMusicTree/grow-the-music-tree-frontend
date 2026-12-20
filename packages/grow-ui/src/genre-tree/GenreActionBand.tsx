@@ -95,7 +95,7 @@ export default function GenreActionBand({
   }
   const renderItems = (list: BandItem[]) =>
     list.map((item) => (
-      <ActionButton key={item.key} icon={item.icon} label={item.label} disabled={item.disabled} title={item.title} onClick={item.onClick} />
+      <ActionButton key={item.key} icon={item.icon} label={item.label} disabled={item.disabled} title={item.title} onClick={item.onClick} compact />
     ));
 
   if (!playActions && items.length === 0 && adminItems.length === 0 && !(shareTarget && shareUrl)) return null;
