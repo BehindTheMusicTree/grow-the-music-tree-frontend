@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installApi } from "./support/api";
+import { ids, names } from "./support/fixtures";
 import { APP_TITLE, expectState, expectUrlInvariants } from "./support/invariants";
 
 let unstubbed: string[] = [];
@@ -80,5 +81,30 @@ test("a fresh load of a Map URL with `at` opens at that camera", async ({ page }
     const [lng, lat, zoom] = (param(page, "at") ?? "").split(",").map(Number);
     return { lng: Math.round(lng), lat: Math.round(lat), zoom: Math.round(zoom) };
   }).toEqual({ lng: 2, lat: 46, zoom: 4 });
+  await expectUrlInvariants(page);
+});
+
+test("a Tree genre change leaves the Map link without the old camera", async ({ page }) => {
+  await page.goto(`/map?genre=${ids.punk}&at=2,46,3`);
+  await expectState(page, { title: APP_TITLE, panel: names.punk });
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+
+  await toTree(page);
+  await page.route("**/api/grow-proxy/artists/search/**", (route) => route.fulfill({ json: { results: [] } }));
+  await page.route("**/api/grow-proxy/library/songs/search/**", (route) => route.fulfill({ json: { results: [] } }));
+  const search = page.getByRole("combobox", { name: /Search/ });
+  await search.fill(names.jazz);
+  await page.getByRole("option", { name: names.jazz, exact: true }).click();
+  await expectState(page, { title: APP_TITLE, panel: names.jazz });
+  expect(param(page, "genre")).toBe(ids.jazz);
+
+  const href = await page.getByRole("link", { name: "Region map" }).getAttribute("href");
+  const link = new URL(href!, page.url());
+  expect(link.searchParams.get("genre")).toBe(ids.jazz);
+  expect(link.searchParams.has("at")).toBe(false);
+
+  await toMap(page);
+  await expect(page).toHaveURL((url) => url.searchParams.get("genre") === ids.jazz);
+  await expect.poll(() => param(page, "at")).not.toBe("2,46,3");
   await expectUrlInvariants(page);
 });
