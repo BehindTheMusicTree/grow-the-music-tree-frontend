@@ -451,8 +451,11 @@ describe("GenreTreeView with the real renderer", () => {
       expect(playGenreOnly.parentElement).toBe(share.parentElement);
       expect(playGenreOnly.parentElement).toHaveClass("gap-0");
       for (const button of [playGenreOnly, share]) {
-        expect(button.querySelector("span")).toHaveClass("max-md:h-6", "max-md:w-6");
+        expect(button.querySelector("span")).toHaveClass("max-md:h-[var(--action-button-disk,1.5rem)]", "max-md:w-[var(--action-button-disk,1.5rem)]");
       }
+      const group = within(header).getByRole("button", { name: "Close" }).parentElement!;
+      expect(group.style.getPropertyValue("--action-button-surface")).toMatch(/^color-mix\(in srgb, .+ 88%, white\)$/);
+      expect(group.style.getPropertyValue("--action-button-disk")).toBe("calc(var(--layout-touch-target) - 5px)");
     });
 
     it("desktop: Genre and Share stay in the action band, not the title row", async () => {

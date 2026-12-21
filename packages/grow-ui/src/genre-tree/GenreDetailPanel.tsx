@@ -13,7 +13,7 @@ import {
   type GenreTreeNode,
   type InfoPanelChild,
 } from "@behindthemusictree/genre-tree-view";
-import { DetailPanel, IconButton, Skeleton, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanel, GROUPED_HEADER_BUTTON_CLASS, IconButton, Skeleton, useSheetViewport } from "@behindthemusictree/ui";
 import { Maximize2, Minimize2 } from "lucide-react";
 
 import {
@@ -192,6 +192,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
     title: detail.name,
     headerAccent: { background: view.fill, color: view.textColor },
     headerActions,
+    headerActionGroup: sheetViewport ? { surface: `color-mix(in srgb, ${view.fill} 88%, white)`, foreground: view.textColor, gap: "5px" } : undefined,
     aside: expanded ? ancestors : undefined,
     content: <>
       <GenreInfoPanelBody<O>
@@ -223,10 +224,10 @@ export function GenreDetailPanel<O extends CriteriaOverview>({
     band: { onZoomIn, shareUrl, shareTarget: shareUrl ? shareTarget : undefined },
   });
   return (
-    <GenreOverviewDetailPanel genreUuid={panel.name ? GenreUuidSchema.parse(genreUuid) : null} scope={scope} getBackendBaseUrl={getBackendBaseUrl} criteriaOverviewSchema={extras?.criteriaOverviewSchema} side="left" title={panel.title} headerAccent={panel.headerAccent}
+    <GenreOverviewDetailPanel genreUuid={panel.name ? GenreUuidSchema.parse(genreUuid) : null} scope={scope} getBackendBaseUrl={getBackendBaseUrl} criteriaOverviewSchema={extras?.criteriaOverviewSchema} side="left" title={panel.title} headerAccent={panel.headerAccent} headerActionGroup={panel.headerActionGroup}
       onClose={onClose} collapsed={collapsed} expanded={expanded}
       onExpandedChange={onExpandedChange} edgeTab={edgeTab} aside={panel.aside} titleInSearch={titleInSearch}
-      headerActions={<>{panel.headerActions}{onExpandedChange ? <IconButton aria-label={expanded ? "Shrink panel" : "Extend panel"} onClick={() => onExpandedChange(!expanded)}>
+      headerActions={<>{panel.headerActions}{onExpandedChange ? <IconButton aria-label={expanded ? "Shrink panel" : "Extend panel"} className={panel.headerActionGroup ? GROUPED_HEADER_BUTTON_CLASS : undefined} onClick={() => onExpandedChange(!expanded)}>
         {expanded ? <Minimize2 aria-hidden="true" className="h-4 w-4" /> : <Maximize2 aria-hidden="true" className="h-4 w-4" />}
       </IconButton> : undefined}</>}
     >

@@ -5,7 +5,7 @@ import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { DetailPanelSearchLayout, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, GROUPED_HEADER_BUTTON_CLASS, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 import { usePhoneLandscape } from "./usePhoneLandscape";
 
 import {
@@ -561,6 +561,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     searchName: string | null;
     headerAccent?: { background: string; color: string };
     headerActions?: ReactNode;
+    headerActionGroup?: { surface: string; foreground: string; gap: string };
   };
   let activePanel: ActivePanel | null = null;
   if (otherPanel) {
@@ -585,6 +586,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       searchName: genreContent.name,
       headerAccent: genreContent.headerAccent,
       headerActions: genreContent.headerActions,
+      headerActionGroup: genreContent.headerActionGroup,
     };
   }
   const isPanelShown = activePanel !== null && (selectedGenreUuid !== null || isTreeReady);
@@ -611,6 +613,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     placement === "default" && activePanel?.onExpandedChange ? (
       <IconButton
         aria-label={activePanel.expanded ? "Shrink panel" : "Extend panel"}
+        className={activePanel.headerActionGroup ? GROUPED_HEADER_BUTTON_CLASS : undefined}
         style={activePanel.headerAccent && { color: "inherit" }}
         onClick={() => activePanel.onExpandedChange?.(!activePanel.expanded)}
       >
@@ -818,7 +821,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             title={activePanel?.title ?? ""}
             cover={activePanel?.cover}
             titleInSearch={!isLoading && !isError}
-            headerAccent={activePanel?.headerAccent}
+            headerAccent={activePanel?.headerAccent} headerActionGroup={activePanel?.headerActionGroup}
             headerActions={activePanel?.headerActions ? <>{activePanel.headerActions}{expandButton}</> : expandButton}
             onClose={activePanel?.onClose ?? noop}
             collapsed={isCollapsed || !isPanelShown}
