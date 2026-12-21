@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.2.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.1.1...v14.2.0) (2026-12-21)
+
+
+### Features
+
+* **pop-core:** let hosts place the zoom breadcrumb with renderBreadcrumb ([#605](https://github.com/BehindTheMusicTree/genre-tree-view/issues/605)) ([79da3a7](https://github.com/BehindTheMusicTree/genre-tree-view/commit/79da3a726fdcdeffc8f2f0b2490414298aee6ece))
+
 ## [14.1.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.1.0...v14.1.1) (2026-12-21)
 
 
