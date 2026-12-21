@@ -448,14 +448,26 @@ describe("GenreTreeView with the real renderer", () => {
       const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
       const playGenreOnly = await within(header).findByRole("button", { name: "Play genre only" });
       const share = within(header).getByRole("button", { name: "Share Rock" });
-      expect(playGenreOnly.parentElement).toBe(share.parentElement);
-      expect(playGenreOnly.parentElement).toHaveClass("gap-0");
-      for (const button of [playGenreOnly, share]) {
-        expect(button.querySelector("span")).toHaveClass("max-md:h-[var(--action-button-disk,1.5rem)]", "max-md:w-[var(--action-button-disk,1.5rem)]");
+      const close = within(header).getByRole("button", { name: "Close" });
+      const group = close.parentElement!;
+      expect(group).toHaveAttribute("data-action-circle-group");
+      expect(playGenreOnly.parentElement).toBe(group);
+      expect(share.parentElement).toBe(group);
+      for (const button of [playGenreOnly, share, close]) {
+        expect(button.querySelector("span")).toHaveClass("bg-[var(--action-button-surface,var(--color-surface-muted))]");
+        expect(button).toHaveClass("group");
       }
-      const group = within(header).getByRole("button", { name: "Close" }).parentElement!;
       expect(group.style.getPropertyValue("--action-button-surface")).toMatch(/^color-mix\(in srgb, .+ 88%, white\)$/);
       expect(group.style.getPropertyValue("--action-button-disk")).toBe("calc(var(--layout-touch-target) - 5px)");
+    });
+
+    it("mobile: Extend panel joins the same group as Close, as a circle", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const extend = await within(header).findByRole("button", { name: "Extend panel" });
+      const close = within(header).getByRole("button", { name: "Close" });
+      expect(extend.parentElement).toBe(close.parentElement);
+      expect(extend).toHaveClass("group");
     });
 
     it("desktop: Genre and Share stay in the action band, not the title row", async () => {
@@ -465,6 +477,8 @@ describe("GenreTreeView with the real renderer", () => {
       expect(within(band).getByRole("button", { name: "Share Rock" })).toBeInTheDocument();
       expect(within(header).queryByRole("button", { name: "Share Rock" })).not.toBeInTheDocument();
       expect(within(header).queryByRole("button", { name: "Play genre only" })).not.toBeInTheDocument();
+      const extend = within(header).getByRole("button", { name: "Extend panel" });
+      expect(extend.parentElement).not.toHaveAttribute("data-action-circle-group");
     });
   });
 
