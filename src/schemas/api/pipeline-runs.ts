@@ -28,7 +28,6 @@ export type PipelineRunStage = (typeof STAGES)[number];
 const WIKIDATA_STAGES = [
   "ingesting_geohistory",
   "ingesting_wikidata",
-  "building_wikidata_silver",
   "building_geohistory_silver",
   "resolving_wikidata_silver",
   "anchoring_wikidata_silver",
@@ -42,7 +41,7 @@ const StepTimingSchema = z.object({
 });
 
 const StepTelemetrySchema = z.object({
-  variant: z.enum(["bronze_only", "legacy_silver", "split_silver"]),
+  variant: z.enum(["bronze_only", "split_silver"]),
   foreground: z.array(StepTimingSchema.extend({ stage: z.enum(STAGES) })),
   wikidata: z.array(StepTimingSchema.extend({ stage: z.enum(WIKIDATA_STAGES) })),
   wikidataRetry: z
