@@ -703,6 +703,16 @@ describe("TrackListContext", () => {
       expect(result.current.trackList).toBeNull();
     });
 
+    it("selects and loads the start song, so the track list shows it as current", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      fetchMock.mockResolvedValueOnce(selectionPage(makeTracks(2, "a")));
+      await act(async () => {
+        await result.current.playNewTrackListFromGenreSelection(selection, "reference", { label: "Jazz", startSongUuid: "a0" });
+      });
+      expect(result.current.selectedTrack?.uuid).toBe("a0");
+      expect(loadTrackForPlayerMock).toHaveBeenCalledWith("a0");
+    });
+
     it("rejects a start song the selection does not begin with", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       fetchMock.mockResolvedValueOnce(selectionPage(makeTracks(2, "a")));

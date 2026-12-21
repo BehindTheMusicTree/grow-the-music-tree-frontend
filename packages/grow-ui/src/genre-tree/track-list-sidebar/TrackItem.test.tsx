@@ -29,7 +29,14 @@ vi.mock("../TrackPositionPlayPause", () => ({
 }));
 
 import TrackItem from "./TrackItem";
+import { PlayStates } from "@behindthemusictree/grow-core/player";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
+
+// A touch tap is a pointerdown of type touch followed by its click; returns false when the click's default was prevented.
+function touchTap(element: Element) {
+  fireEvent.pointerDown(element, { pointerType: "touch" });
+  return fireEvent.click(element);
+}
 
 function makeTrack(overrides: Record<string, unknown> = {}) {
   return {
@@ -202,6 +209,76 @@ describe("TrackItem", () => {
     expect(toTrackAtPosition).not.toHaveBeenCalled();
     expect(loadTrackForPlayer).not.toHaveBeenCalled();
     expect(handlePlayPauseAction).not.toHaveBeenCalled();
+  });
+
+  it("loads a track tapped on a touch screen when the list is active", () => {
+    render(<TrackItem track={makeTrack()} position={2} />);
+    touchTap(screen.getByText("My Song"));
+
+    expect(toTrackAtPosition).toHaveBeenCalledWith(2);
+    expect(loadTrackForPlayer).toHaveBeenCalledWith("track-1");
+  });
+
+  it("ignores a mouse click on the title", () => {
+    render(<TrackItem track={makeTrack()} position={2} />);
+    const title = screen.getByText("My Song");
+    fireEvent.pointerDown(title, { pointerType: "mouse" });
+    fireEvent.click(title);
+
+    expect(toTrackAtPosition).not.toHaveBeenCalled();
+    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+  });
+
+  it("plays through onPlay instead of selecting in the active list, on a tap or on the play control", () => {
+    const onPlay = vi.fn();
+    render(<TrackItem track={makeTrack()} position={2} onPlay={onPlay} />);
+    touchTap(screen.getByText("My Song"));
+    fireEvent.click(screen.getByText("play-pause"));
+
+    expect(onPlay).toHaveBeenCalledTimes(2);
+    expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ uuid: "track-1" }));
+    expect(toTrackAtPosition).not.toHaveBeenCalled();
+    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+  });
+
+  it("does not play on a touch tap of an unplayable track", () => {
+    render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} position={3} />);
+    touchTap(screen.getByText("My Song"));
+
+    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+    expect(toTrackAtPosition).not.toHaveBeenCalled();
+  });
+
+  it("keeps artist links navigating on a touch tap", () => {
+    const navigate = vi.fn();
+    render(<TrackItem track={makeTrack()} position={2} renderArtistLink={(artist) => <a href="#" onClick={(e) => { e.preventDefault(); navigate(artist.name); }}>{artist.name}</a>} />);
+    touchTap(screen.getByRole("link", { name: "Artist One" }));
+
+    expect(navigate).toHaveBeenCalledWith("Artist One");
+    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+  });
+
+  it("does not restart the playing track on a touch tap and resumes a paused one", () => {
+    usePlayerMock.mockReturnValue({
+      handlePlayPauseAction,
+      playerTrackObject: { track: { id: "track-1" } },
+      playState: PlayStates.PLAYING,
+      loadTrackForPlayer,
+    });
+    const { unmount } = render(<TrackItem track={makeTrack()} position={2} />);
+    touchTap(screen.getByText("My Song"));
+    expect(handlePlayPauseAction).not.toHaveBeenCalled();
+    unmount();
+
+    usePlayerMock.mockReturnValue({
+      handlePlayPauseAction,
+      playerTrackObject: { track: { id: "track-1" } },
+      playState: PlayStates.PAUSED,
+      loadTrackForPlayer,
+    });
+    render(<TrackItem track={makeTrack()} position={2} />);
+    touchTap(screen.getByText("My Song"));
+    expect(handlePlayPauseAction).toHaveBeenCalledTimes(1);
   });
 
   it("greys out an unplayable track without showing the reason or a play control", () => {

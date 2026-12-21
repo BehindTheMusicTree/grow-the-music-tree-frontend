@@ -65,9 +65,10 @@ describe("TrackPositionPlayPause", () => {
       <TrackPositionPlayPause position={3} uuid="track-1" handlePlayPauseClick={vi.fn()} />,
     );
     const status = container.querySelector(".track-position-play-pause__status");
-    const pauseAction = container.querySelector(".group-hover\\:flex");
+    const pauseAction = container.querySelector('[class*="group-hover:flex"]');
 
-    expect(status).toHaveClass("group-hover:hidden");
+    expect(status).toHaveClass("[@media(hover:hover)]:group-hover:hidden");
+    expect(status).not.toHaveClass("group-hover:hidden");
     expect(status?.querySelector(".track-position-play-pause__bars")).toHaveAttribute("data-playing", "true");
     expect(pauseAction).toBeInTheDocument();
   });
