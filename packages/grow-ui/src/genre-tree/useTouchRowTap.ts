@@ -16,6 +16,10 @@ export function useTouchRowTap(onTap: (() => void) | null) {
     onPointerDown: (event: PointerEvent) => {
       lastPointerWasTouch.current = event.pointerType === "touch";
     },
+    // A cancelled touch (scroll, system gesture) emits no click, so its flag must not leak into the next click.
+    onPointerCancel: () => {
+      lastPointerWasTouch.current = false;
+    },
     onClickCapture: (event: MouseEvent) => {
       const wasTouch = lastPointerWasTouch.current;
       lastPointerWasTouch.current = false;

@@ -64,8 +64,10 @@ export default function TrackItem<T extends TrackBase>({
   };
 
   // A touch tap on a playing track leaves it playing; the play control is the way to pause.
+  const isCurrentTrackActive =
+    isCurrentTrack && (playState === PlayStates.PLAYING || playState === PlayStates.LOADING);
   const rowTapAction = isCurrentTrack
-    ? playState === PlayStates.PLAYING ? null : handlePlayPauseAction
+    ? isCurrentTrackActive ? null : handlePlayPauseAction
     : startTrack;
   const rowTap = useTouchRowTap(isUnplayable ? null : rowTapAction);
 
@@ -73,6 +75,7 @@ export default function TrackItem<T extends TrackBase>({
     <div
       className={`track-item flex h-14 text-[var(--color-text)] ${isUnplayable ? "opacity-50" : "hover:bg-[var(--color-surface-muted)] group"}`}
       onPointerDown={rowTap.onPointerDown}
+      onPointerCancel={rowTap.onPointerCancel}
       onClickCapture={rowTap.onClickCapture}
     >
       {isUnplayable ? (

@@ -35,7 +35,7 @@ const SEPARATOR = "[@container(min-width:40rem)]:hidden";
 
 type PlayableTrackRowProps = {
   isCurrent: boolean;
-  onRowTap: () => void;
+  onRowTap: (() => void) | null;
   leading: ReactNode;
   control: ReactNode;
   text: ReactNode;
@@ -49,6 +49,7 @@ function PlayableTrackRow({ isCurrent, onRowTap, leading, control, text, actions
     <li
       className={`group flex min-h-8 items-center gap-1 rounded px-1 hover:bg-[var(--color-neutral-100)] ${isCurrent ? "font-medium text-[var(--color-primary)]" : ""}`}
       onPointerDown={rowTap.onPointerDown}
+      onPointerCancel={rowTap.onPointerCancel}
       onClickCapture={rowTap.onClickCapture}
     >
       <span data-row-tap-ignore className="contents">{leading}</span>
@@ -203,7 +204,7 @@ export function GenreSelectionTracks({
                     disabled
                     aria-disabled="true"
                     aria-label={label}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full opacity-0 cursor-not-allowed [@media(pointer:coarse)]:hidden"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full opacity-0 cursor-not-allowed [@media(any-hover:none)]:hidden"
                   >
                     <FaPlay size={10} />
                   </button>
@@ -216,7 +217,7 @@ export function GenreSelectionTracks({
               <button
                 type="button"
                 aria-label={`${isPlaying ? "Pause" : "Play"} ${label}`}
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full cursor-pointer group-hover:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:sr-only ${isCurrent && playState !== PlayStates.STOPPED ? "opacity-100" : "opacity-0"}`}
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full cursor-pointer group-hover:opacity-100 focus-visible:opacity-100 [@media(any-hover:none)]:sr-only ${isCurrent && playState !== PlayStates.STOPPED ? "opacity-100" : "opacity-0"}`}
                 onClick={() => (isCurrent ? handlePlayPauseAction() : play(track.uuid))}
               >
                 {isCurrent && playState === PlayStates.LOADING ? (
@@ -228,10 +229,14 @@ export function GenreSelectionTracks({
                 )}
               </button>
             );
-            const onRowTap = () => {
-              if (!isCurrent) play(track.uuid);
-              else if (playState !== PlayStates.PLAYING) handlePlayPauseAction();
-            };
+            // A playing or loading current row has nothing to start: its title link keeps its normal click.
+            const isActive = isCurrent && (playState === PlayStates.PLAYING || playState === PlayStates.LOADING);
+            const onRowTap = isActive
+              ? null
+              : () => {
+                  if (!isCurrent) play(track.uuid);
+                  else handlePlayPauseAction();
+                };
             return (
               <PlayableTrackRow
                 key={track.uuid}

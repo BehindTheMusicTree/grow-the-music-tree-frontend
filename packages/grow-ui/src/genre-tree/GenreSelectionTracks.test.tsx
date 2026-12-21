@@ -304,14 +304,59 @@ describe("GenreSelectionTracks", () => {
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
 
-  it("hides the play column on coarse pointers but keeps its button for screen readers", async () => {
+  it("hides the play column without hover but keeps its button for screen readers", async () => {
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
 
     renderTracks();
     const button = await screen.findByRole("button", { name: "Play Song a0" });
 
-    expect(button).toHaveClass("[@media(pointer:coarse)]:sr-only");
-    expect(button).not.toHaveClass("[@media(pointer:coarse)]:opacity-100");
+    expect(button).toHaveClass("[@media(any-hover:none)]:sr-only");
+    expect(button).not.toHaveClass("[@media(pointer:coarse)]:sr-only");
+  });
+
+  it("does not prevent the title link of the playing track on a touch tap", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+    usePlayerMock.mockReturnValue({ playerTrackObject: { track: { id: "a0" } }, playState: PlayStates.PLAYING, handlePlayPauseAction });
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <GenreSelectionTracks
+          selection={{ genre }}
+          genreName="Jazz"
+          scope="reference"
+          getBackendBaseUrl={() => "https://b"}
+          renderSongLink={(song) => <a href={`/songs/${song.uuid}`}>{song.title}</a>}
+        />
+      </QueryClientProvider>,
+    );
+    const notFollowed = touchTap(await screen.findByRole("link", { name: "Song a0" }));
+
+    expect(notFollowed).toBe(true);
+    expect(handlePlayPauseAction).not.toHaveBeenCalled();
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
+  });
+
+  it("does not keep a cancelled touch from preventing the next title link click", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <GenreSelectionTracks
+          selection={{ genre }}
+          genreName="Jazz"
+          scope="reference"
+          getBackendBaseUrl={() => "https://b"}
+          renderSongLink={(song) => <a href={`/songs/${song.uuid}`}>{song.title}</a>}
+        />
+      </QueryClientProvider>,
+    );
+    const link = await screen.findByRole("link", { name: "Song a0" });
+    fireEvent.pointerDown(link, { pointerType: "touch" });
+    fireEvent.pointerCancel(link);
+    const notFollowed = fireEvent.click(link);
+
+    expect(notFollowed).toBe(true);
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
 
   it("toggles play/pause on the current track instead of restarting the list", async () => {
