@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Breadcrumb, LABEL_CHAR_WIDTH_RATIO, labelHaloColor } from "@behindthemusictree/ui";
 import { LABEL_HALO_STROKE_EM } from "./label-halo-style";
 import * as d3 from "d3";
@@ -117,6 +117,9 @@ export type PopCoreFocusProps =
 
 export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes" | "rootColor" | "orientation"> & {
   nodes: GenreTreeNode[];
+  /** Places the zoom breadcrumb inside a host layout. Receives the ready-made, unpositioned trail and
+   * returns what to render in its place; returning null hides it. Omitted: the default top-centre trail. */
+  renderBreadcrumb?: (breadcrumb: ReactElement) => ReactNode;
   /** Fired whenever the top (just-clicked) root changes — on mount with the default selection,
    * and on every chip click. */
   onRootSelect?: (rootId: string) => void;
@@ -201,6 +204,7 @@ export function WheelRadialPopCoreCore({
   onViewportChange,
   showZoomControls = "auto",
   floatingControlsLeading,
+  renderBreadcrumb,
   busy,
   allowWheelRotation = true,
   bottomRootId,
@@ -1465,6 +1469,28 @@ export function WheelRadialPopCoreCore({
     });
   }, [groups, continuousAngleByRootId, sectorSpanByRootId, index, coreLayoutsByRootId]);
 
+  const zoomBreadcrumb = onFocusChange && focusNodeId !== null ? (className?: string) => (
+    <Breadcrumb
+      className={className}
+      home={{
+        label: "All genres",
+        onSelect: () => {
+          closeNodeInfo();
+          onFocusChange(null, "root");
+        },
+      }}
+      items={[
+        ...index.ancestorsOf(focusNodeId).filter((ancestor) => isZoomableNode(nodes, ancestor.id)),
+        ...(index.byId.has(focusNodeId) ? [index.byId.get(focusNodeId)!] : []),
+      ].map(({ id, name }) => ({ id, label: name }))}
+      onSelect={(id) => {
+        closeNodeInfo();
+        onFocusChange(id, "back");
+      }}
+      onSelectCurrent={reparentingNodeId ? undefined : () => selectNode(focusNodeId)}
+    />
+  ) : undefined;
+
   return (
     <div
       ref={viewportRef}
@@ -1673,27 +1699,7 @@ export function WheelRadialPopCoreCore({
 
       <svg ref={screenLabelsRef} className="gtv-wheel-screen-labels" />
 
-      {onFocusChange && focusNodeId !== null && (
-        <Breadcrumb
-          className="gtv-wheel-breadcrumb"
-          home={{
-            label: "All genres",
-            onSelect: () => {
-              closeNodeInfo();
-              onFocusChange(null, "root");
-            },
-          }}
-          items={[
-            ...index.ancestorsOf(focusNodeId).filter((ancestor) => isZoomableNode(nodes, ancestor.id)),
-            ...(index.byId.has(focusNodeId) ? [index.byId.get(focusNodeId)!] : []),
-          ].map(({ id, name }) => ({ id, label: name }))}
-          onSelect={(id) => {
-            closeNodeInfo();
-            onFocusChange(id, "back");
-          }}
-          onSelectCurrent={reparentingNodeId ? undefined : () => selectNode(focusNodeId)}
-        />
-      )}
+      {zoomBreadcrumb && (renderBreadcrumb ? renderBreadcrumb(zoomBreadcrumb()) : zoomBreadcrumb("gtv-wheel-breadcrumb"))}
 
       <FloatingControls
         panZoom={panZoom}

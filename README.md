@@ -58,6 +58,8 @@ import "@behindthemusictree/genre-tree-view/styles.css";
 - `--gtv-breadcrumb-top` (default `0.75rem`) sets the top offset of the zoom breadcrumb. Set it on
   an ancestor when the host floats its own controls over the top edge, for example
   `style={{ "--gtv-breadcrumb-top": "4rem" } as CSSProperties}` on the container of the tree.
+- `renderBreadcrumb` on the pop-core wheel places the zoom breadcrumb in the host's own layout: it receives the
+  unpositioned trail and returns the node to render (or `null` to hide it).
 
 ### Testing in a DOM emulator
 

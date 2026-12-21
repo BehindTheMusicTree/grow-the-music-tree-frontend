@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPortal } from "react-dom";
 
 // Pass-through spy: counts the label overlay's collision passes without changing them.
 vi.mock("../pop-core-radial-layout", async (importOriginal) => {
@@ -1691,6 +1692,38 @@ describe("GenreTreeWheelRadialPopCore", () => {
 
       rerender(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} focusNodeId={null} onFocusChange={onFocusChange} />);
       expect(queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+    });
+
+    it("renders the breadcrumb through renderBreadcrumb, and not inside the wheel, when a host supplies it", () => {
+      const onFocusChange = vi.fn();
+      const target = document.createElement("div");
+      document.body.appendChild(target);
+      const { container, queryByRole, rerender } = render(
+        <GenreTreeWheelRadialPopCore
+          nodes={NODES_WITH_POP}
+          focusNodeId="a-core"
+          onFocusChange={onFocusChange}
+          renderBreadcrumb={(breadcrumb) => createPortal(breadcrumb, target)}
+        />,
+      );
+      expect(target.querySelector("nav")!.classList.contains("gtv-wheel-breadcrumb")).toBe(false);
+      const crumbs = within(target.querySelector("nav")!);
+      expect(crumbs.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["All genres", "Rock", "Punk"]);
+      fireEvent.click(crumbs.getByRole("button", { name: "Rock" }));
+      expect(onFocusChange).toHaveBeenLastCalledWith("root-a", "back");
+      expect(container.querySelector(".gtv-wheel-breadcrumb")).toBeNull();
+
+      rerender(
+        <GenreTreeWheelRadialPopCore
+          nodes={NODES_WITH_POP}
+          focusNodeId="a-core"
+          onFocusChange={onFocusChange}
+          renderBreadcrumb={() => null}
+        />,
+      );
+      expect(target.querySelector("nav")).toBeNull();
+      expect(queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+      target.remove();
     });
 
     it("selects the focused node from the breadcrumb's current item, even when its pop child is the center", () => {
