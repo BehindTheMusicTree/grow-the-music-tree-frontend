@@ -38,6 +38,18 @@ test("/map: compact sheet header has no vertical padding at 390px", async ({ pag
   await expect(header).toHaveCSS("padding-bottom", "0px");
 });
 
+test("/map: landscape phone sheet keeps the library header padding below md", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 667, height: 375 }, hasTouch: true });
+  const page = await context.newPage();
+  await installApi(page);
+  await page.goto(`/map?genre=${ids.punk}`);
+  const handle = page.getByRole("button", { name: "Resize panel", exact: true });
+  const header = page.locator("[data-detail-panel]", { has: handle }).locator("header");
+  await expect(header).toHaveCSS("padding-top", "4px");
+  await expect(header).toHaveCSS("padding-bottom", "4px");
+  await context.close();
+});
+
 for (const path of ["/", "/map"]) {
   test(`${path}: search fills the width below 640px and contains the account below 768px`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
