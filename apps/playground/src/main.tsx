@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@behindthemusictree/genre-tree-view/styles.css";
 import { App } from "./App";
 import { AncestryExample } from "./AncestryExample";
+import { FamilyExample } from "./FamilyExample";
 import { loadFixture, resolveFixture } from "./playground-fixture";
 
 const root = createRoot(document.getElementById("root")!);
@@ -14,6 +15,8 @@ function showError(error: unknown) {
 
 if (new URLSearchParams(window.location.search).has("ancestry")) {
   root.render(<StrictMode><AncestryExample /></StrictMode>);
+} else if (new URLSearchParams(window.location.search).has("family")) {
+  root.render(<StrictMode><FamilyExample /></StrictMode>);
 } else {
   try {
     const { fixture, legacyReplay } = resolveFixture(window.location.search);

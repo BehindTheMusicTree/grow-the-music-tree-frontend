@@ -183,7 +183,8 @@ export function GenreNodeFamily({
     : undefined;
 
   // The parent's and the selected node's labels wrap out of flow, above and below their dots:
-  // publish each measured height so the mini tree reserves exactly the lines they take.
+  // publish each measured height so the mini tree reserves exactly the lines they take, and the
+  // node label's width so a parentless node keeps it inside the mini tree.
   useLayoutEffect(() => {
     const miniTree = miniTreeRef.current;
     if (!miniTree) return;
@@ -194,6 +195,9 @@ export function GenreNodeFamily({
     const publish = () => {
       for (const { label, property } of labels) {
         miniTree.style.setProperty(property, `${label.getBoundingClientRect().height}px`);
+      }
+      if (nodeLabelRef.current) {
+        miniTree.style.setProperty("--gtv-mini-node-label-width", `${nodeLabelRef.current.getBoundingClientRect().width}px`);
       }
     };
     publish();

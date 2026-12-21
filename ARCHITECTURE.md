@@ -183,7 +183,9 @@ pnpm workspace with two members:
   Other content-only pieces for the host's panel live in `GenreNodePanelContent.tsx`:
   `useGenreNodeRelations(nodes, nodeId, resolver)` (node, parent, children, root-first ancestors, each
   styled), `GenreNodeAncestors`, `GenreNodeFamily` (the mini tree: children sorted by `itemCount`,
-  `GenreTreeNode.isOverview` children last; its optional `renderNodeIcon` draws a host-supplied icon in
+  `GenreTreeNode.isOverview` children last, each child's label beside its dot wrapping only at the column's
+  edge while the parent's and the node's labels wrap at a fixed width above and below theirs; the
+  playground's `/?family` page renders its cases for visual checks; its optional `renderNodeIcon` draws a host-supplied icon in
   place of a chip's dot, at the dot's size with the node's fill as `color`, so a host can inject an
   icon this package cannot import) and `GenreNodeItemCount`, built on
   the ui package's `PanelSection` and `FieldList`, which own the section frame and field rows: `styles.css` only styles the tree and its chips, never a generic section. `NodeToolbar` is exported for the actions row.
