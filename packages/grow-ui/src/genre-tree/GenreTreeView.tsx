@@ -651,6 +651,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   const sheetViewport = useSheetViewport();
   const titleInSearch = !sheetViewport && !phoneLandscape;
   // Sheet viewports host the zoom breadcrumb under the search row, so it moves with the search and stays under the sheet.
+  // Landscape phones keep the breadcrumb in the tree: their search row does not stack above the sheet.
+  const showBreadcrumbSlot = placement === "regions" && sheetViewport && !phoneLandscape && Boolean(focus.focusGenreUuid && focus.onFocusGenreChange);
   const [breadcrumbSlot, setBreadcrumbSlot] = useState<HTMLDivElement | null>(null);
   const actions = (
     <>
@@ -737,7 +739,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
         }`}
       >
         {actions}
-        {placement === "regions" && sheetViewport && <div ref={setBreadcrumbSlot} className="flex w-full justify-center" />}
+        {showBreadcrumbSlot && <div ref={setBreadcrumbSlot} className="flex w-full justify-center" />}
       </div>
       {!isLoading && !isError && filterArtist && (
         <div
