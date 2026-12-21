@@ -3,8 +3,10 @@
 import { ReactNode } from "react";
 
 import { usePlayer } from "@behindthemusictree/grow-core/player";
+import { PlayStates } from "@behindthemusictree/grow-core/player";
 import { useTrackList } from "@behindthemusictree/grow-core/genre-tree";
 import TrackPositionPlayPause from "../TrackPositionPlayPause";
+import { useTouchRowTap } from "../useTouchRowTap";
 import { TrackBase } from "@behindthemusictree/grow-core/genre-tree";
 import { isSong, songUnplayableReason } from "@behindthemusictree/grow-core/genre-tree";
 import { MusicBrainzRecordingLink } from "../MusicBrainzRecordingLink";
@@ -20,6 +22,8 @@ export interface TrackItemProps<T extends TrackBase> {
   renderArtistLink?: RenderArtistLink;
   /** When set, a song title renders through it (e.g. opens the song panel) instead of linking to MusicBrainz. */
   renderSongLink?: RenderSongLink;
+  /** When set, plays a track that is not current through this callback instead of selecting it in the active list. */
+  onPlay?: (track: T) => void;
 }
 
 export default function TrackItem<T extends TrackBase>({
@@ -29,8 +33,9 @@ export default function TrackItem<T extends TrackBase>({
   renderActions,
   renderArtistLink,
   renderSongLink,
+  onPlay,
 }: TrackItemProps<T>) {
-  const { handlePlayPauseAction, playerTrackObject, loadTrackForPlayer } = usePlayer();
+  const { handlePlayPauseAction, playerTrackObject, playState, loadTrackForPlayer } = usePlayer();
   const { trackList, selectedTrack, toTrackAtPosition, runtimeUnplayableTrackIds } = useTrackList<T>();
   const scope = trackList?.origin?.scope ?? null;
   const isCurrentTrack = playerTrackObject?.track.id === track.uuid;
@@ -40,19 +45,35 @@ export default function TrackItem<T extends TrackBase>({
     runtimeUnplayableTrackIds?.has(track.uuid) === true ||
     (isSong(track) && songUnplayableReason(track) !== null);
 
-  const handlePlayPauseClick = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    if (isCurrentTrack) {
-      handlePlayPauseAction();
+  const startTrack = () => {
+    if (onPlay) {
+      onPlay(track);
     } else if (scope != null) {
       toTrackAtPosition(position);
       loadTrackForPlayer(track.uuid);
     }
   };
 
+  const handlePlayPauseClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (isCurrentTrack) {
+      handlePlayPauseAction();
+    } else {
+      startTrack();
+    }
+  };
+
+  // A touch tap on a playing track leaves it playing; the play control is the way to pause.
+  const rowTapAction = isCurrentTrack
+    ? playState === PlayStates.PLAYING ? null : handlePlayPauseAction
+    : startTrack;
+  const rowTap = useTouchRowTap(isUnplayable ? null : rowTapAction);
+
   return (
     <div
       className={`track-item flex h-14 text-[var(--color-text)] ${isUnplayable ? "opacity-50" : "hover:bg-[var(--color-surface-muted)] group"}`}
+      onPointerDown={rowTap.onPointerDown}
+      onClickCapture={rowTap.onClickCapture}
     >
       {isUnplayable ? (
         <div
@@ -72,7 +93,7 @@ export default function TrackItem<T extends TrackBase>({
       )}
       <div className="title-artist-container flex flex-col items-start justify-center min-w-0 flex-1">
         <div className="flex max-w-full items-center gap-2">
-          <div className="title text-lg font-bold text-[var(--color-text)] max-w-full truncate">
+          <div data-row-tap-title className="title text-lg font-bold text-[var(--color-text)] max-w-full truncate">
             {renderSongLink ? (
               renderSongLink(track)
             ) : isSong(track) ? (
@@ -108,7 +129,7 @@ export default function TrackItem<T extends TrackBase>({
         </div>
       )}
       {renderActions && (
-        <div className="edit flex text-base w-6 items-center justify-center mr-2 cursor-pointer">
+        <div data-row-tap-ignore className="edit flex text-base w-6 items-center justify-center mr-2 cursor-pointer">
           {renderActions(track)}
         </div>
       )}

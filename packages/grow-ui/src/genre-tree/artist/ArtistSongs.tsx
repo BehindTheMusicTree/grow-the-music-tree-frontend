@@ -1,13 +1,11 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Pagination, PanelSection, Skeleton } from "@behindthemusictree/ui";
-import { usePlayer } from "@behindthemusictree/grow-core/player";
 import {
   SongDetailedSchema,
   libraryEndpoints,
-  songUnplayableReason,
   useTrackList,
   type RenderArtistLink,
   type RenderSongLink,
@@ -35,7 +33,6 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
   const [page, setPage] = useState(1);
   const [ordering, setOrdering] = useState<Ordering>("title");
   const { playNewTrackListFromArtist } = useTrackList<SongDetailed>();
-  const { playerTrackObject } = usePlayer();
   const { data, isPending, isError, isPlaceholderData, refetch } = usePlaybackQuery({
     getBackendBaseUrl,
     queryKey: ["referenceSongs", "artist", artist.uuid, ordering, page],
@@ -56,15 +53,6 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
       ordering,
       startSongUuid,
     });
-
-  // TrackItem's own play control (`.track-position-play-pause`, a div) plays from whatever list is active; a click on a track that isn't
-  // loaded yet must queue this artist's list instead.
-  const handleRowClickCapture = (event: MouseEvent, song: SongDetailed) => {
-    if (!(event.target instanceof Element) || !event.target.closest(".track-position-play-pause")) return;
-    if (playerTrackObject?.track.id === song.uuid || songUnplayableReason(song) !== null) return;
-    event.stopPropagation();
-    void play(song.uuid);
-  };
 
   return (
     <PanelSection title="Songs">
@@ -104,12 +92,13 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
             className="overflow-hidden mb-2 bg-zinc-950 rounded-lg transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
           >
             {data.results.map((song, index) => (
-              <li key={song.uuid} onClickCapture={(event) => handleRowClickCapture(event, song)}>
+              <li key={song.uuid}>
                 <TrackItem
                   track={song}
                   position={(data.page - 1) * data.pageSize + index + 1}
                   renderArtistLink={renderArtistLink}
                   renderSongLink={renderSongLink}
+                  onPlay={(track) => void play(track.uuid)}
                 />
               </li>
             ))}

@@ -19,6 +19,7 @@ import { isSong, songUnplayableReason, type TrackBase } from "@behindthemusictre
 import { MusicBrainzRecordingLink } from "./MusicBrainzRecordingLink";
 import { ArtistNames, RenderArtistLink, type RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
 import { capitalize, useTrackNoun } from "@behindthemusictree/grow-core/track-noun";
+import { useTouchRowTap } from "./useTouchRowTap";
 
 // Artist lists are read and queued by title; the genre's own lists use the backend's order.
 const ARTIST_ORDERING: GenreSelectionOrdering = "title";
@@ -31,6 +32,32 @@ const TITLE_CELL = "[@container(min-width:40rem)]:flex-[2] [@container(min-width
 const COLUMN_CELL = "[@container(min-width:40rem)]:flex-1 [@container(min-width:40rem)]:truncate";
 const ALBUM_CELL = `hidden [@container(min-width:40rem)]:block ${COLUMN_CELL}`;
 const SEPARATOR = "[@container(min-width:40rem)]:hidden";
+
+type PlayableTrackRowProps = {
+  isCurrent: boolean;
+  onRowTap: () => void;
+  leading: ReactNode;
+  control: ReactNode;
+  text: ReactNode;
+  actions: ReactNode;
+};
+
+// On a touch screen the whole row plays; the play control is hidden there and kept for screen readers.
+function PlayableTrackRow({ isCurrent, onRowTap, leading, control, text, actions }: PlayableTrackRowProps) {
+  const rowTap = useTouchRowTap(onRowTap);
+  return (
+    <li
+      className={`group flex min-h-8 items-center gap-1 rounded px-1 hover:bg-[var(--color-neutral-100)] ${isCurrent ? "font-medium text-[var(--color-primary)]" : ""}`}
+      onPointerDown={rowTap.onPointerDown}
+      onClickCapture={rowTap.onClickCapture}
+    >
+      <span data-row-tap-ignore className="contents">{leading}</span>
+      {control}
+      {text}
+      <span data-row-tap-ignore className="contents">{actions}</span>
+    </li>
+  );
+}
 
 export type GenreSelectionTracksSlots = {
   /** Rendered first in each row, e.g. a selection checkbox. `index` is the row's position in the loaded list. */
@@ -144,7 +171,7 @@ export function GenreSelectionTracks({
             const isPlaying = isCurrent && playState === PlayStates.PLAYING;
             const text = (
               <span className={TEXT_CELL}>
-                <span className={TITLE_CELL}>
+                <span data-row-tap-title className={TITLE_CELL}>
                   {renderSongLink ? (
                     renderSongLink(track)
                   ) : isSong(track) ? (
@@ -176,7 +203,7 @@ export function GenreSelectionTracks({
                     disabled
                     aria-disabled="true"
                     aria-label={label}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full opacity-0 cursor-not-allowed"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full opacity-0 cursor-not-allowed [@media(pointer:coarse)]:hidden"
                   >
                     <FaPlay size={10} />
                   </button>
@@ -185,29 +212,36 @@ export function GenreSelectionTracks({
                 </li>
               );
             }
-            return (
-              <li
-                key={track.uuid}
-                className={`group flex min-h-8 items-center gap-1 rounded px-1 hover:bg-[var(--color-neutral-100)] ${isCurrent ? "font-medium text-[var(--color-primary)]" : ""}`}
+            const control = (
+              <button
+                type="button"
+                aria-label={`${isPlaying ? "Pause" : "Play"} ${label}`}
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full cursor-pointer group-hover:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:sr-only ${isCurrent && playState !== PlayStates.STOPPED ? "opacity-100" : "opacity-0"}`}
+                onClick={() => (isCurrent ? handlePlayPauseAction() : play(track.uuid))}
               >
-                {leading}
-                <button
-                  type="button"
-                  aria-label={`${isPlaying ? "Pause" : "Play"} ${label}`}
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full cursor-pointer group-hover:opacity-100 focus-visible:opacity-100 ${isCurrent && playState !== PlayStates.STOPPED ? "opacity-100" : "opacity-0 [@media(pointer:coarse)]:opacity-100"}`}
-                  onClick={() => (isCurrent ? handlePlayPauseAction() : play(track.uuid))}
-                >
-                  {isCurrent && playState === PlayStates.LOADING ? (
-                    <RingLoader size={10} />
-                  ) : isPlaying ? (
-                    <FaPause size={10} />
-                  ) : (
-                    <FaPlay size={10} />
-                  )}
-                </button>
-                {text}
-                {actions}
-              </li>
+                {isCurrent && playState === PlayStates.LOADING ? (
+                  <RingLoader size={10} />
+                ) : isPlaying ? (
+                  <FaPause size={10} />
+                ) : (
+                  <FaPlay size={10} />
+                )}
+              </button>
+            );
+            const onRowTap = () => {
+              if (!isCurrent) play(track.uuid);
+              else if (playState !== PlayStates.PLAYING) handlePlayPauseAction();
+            };
+            return (
+              <PlayableTrackRow
+                key={track.uuid}
+                isCurrent={isCurrent}
+                onRowTap={onRowTap}
+                leading={leading}
+                control={control}
+                text={text}
+                actions={actions}
+              />
             );
           })}
           {hasNextPage && <li ref={setSentinel} aria-hidden="true" className="h-4" />}
