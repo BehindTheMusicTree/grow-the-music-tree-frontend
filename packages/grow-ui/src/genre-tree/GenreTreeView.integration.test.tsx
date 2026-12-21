@@ -458,7 +458,7 @@ describe("GenreTreeView with the real renderer", () => {
         expect(button).toHaveClass("group");
       }
       expect(group.style.getPropertyValue("--action-button-surface")).toMatch(/^color-mix\(in srgb, .+ 88%, white\)$/);
-      expect(group.style.getPropertyValue("--action-button-disk")).toBe("calc(var(--layout-touch-target) - 5px)");
+      expect(group.style.getPropertyValue("--action-button-disk")).toBe("2rem");
     });
 
     it("mobile: Extend panel joins the same group as Close, as a circle", async () => {

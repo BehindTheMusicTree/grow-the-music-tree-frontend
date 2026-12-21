@@ -192,7 +192,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
     title: detail.name,
     headerAccent: { background: view.fill, color: view.textColor },
     headerActions,
-    headerActionGroup: sheetViewport ? { surface: `color-mix(in srgb, ${view.fill} 88%, white)`, foreground: view.textColor, gap: "5px" } : undefined,
+    headerActionGroup: sheetViewport ? { surface: `color-mix(in srgb, ${view.fill} 88%, white)`, foreground: view.textColor, gap: "15px" } : undefined,
     aside: expanded ? ancestors : undefined,
     content: <>
       <GenreInfoPanelBody<O>
