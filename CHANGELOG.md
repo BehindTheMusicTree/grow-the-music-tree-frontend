@@ -109,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Jobs that run on a runner declare a literal `timeout-minutes`, so a hung job is cancelled within a bound; no job or trigger changes.
 - Depend on `@behindthemusictree/app-kit` and `@behindthemusictree/app-kit-ui` `48.1.0` (from 47.0.1), `@behindthemusictree/grow-api` `0.1.0-next.43` (from next.30) and `@behindthemusictree/ui` `0.29.0` (from 0.28.4), which the app-kit-ui peer requires.
 - The tree's `zoom` link parameter takes genre UUIDs only; links carrying a playlist UUID no longer focus a genre.
+- End-to-end runs start the standalone server through `scripts/serve-standalone.mjs`, which copies its static assets and fails without a build; a server already on port 3100 now fails the run instead of being reused.
 
 ### Removed
 
