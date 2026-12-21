@@ -114,6 +114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - Unused `FormPopup` and `SyncButton` (no callers).
+- Pipeline run telemetry no longer accepts the retired `legacy_silver` variant or the `building_wikidata_silver` stage (#783). The Grow API drops both (its migration clears stored telemetry that carried them); the panel and history schemas follow.
 - **Genre tree**: the outline view is gone; the tree always renders pop-core. `ViewModeToggle`, `GenreTreeViewModeProvider` and the view mode URL handling (dropping `view` and `zoom` on a mode change) are deleted (#702).
 - The region detail panel on the map no longer shows the « Focus » button (the tree view keeps it). `RegionDetailPanel` stops passing `onZoomIn` to `GenreDetailPanel`.
 - Removed the `PR Description Workflow` section of `CONTRIBUTING.md` and the matching `AGENTS.md` rule: the shared `create-pr` skill is the only source for pull request descriptions.

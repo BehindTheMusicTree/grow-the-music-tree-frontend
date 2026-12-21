@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act, within } from "@testing-library/react";
-import { PipelineRunsPageSchema, type ImportProgress, type PipelineRunLatest } from "@schemas/api/pipeline-runs";
+import {
+  PipelineRunLatestSchema,
+  PipelineRunsPageSchema,
+  type ImportProgress,
+  type PipelineRunLatest,
+} from "@schemas/api/pipeline-runs";
 import PipelineRunPanel from "./PipelineRunPanel";
 
 const refreshMock = vi.fn();
@@ -452,6 +457,74 @@ describe("PipelineRunPanel", () => {
       render(<PipelineRunPanel pendingCount={0} initialRequest={latest} />);
 
       expect(progress()).toBeCloseTo(3 / 8);
+    });
+  });
+
+  describe("retired Silver telemetry", () => {
+    const wikidataStep = (stage: string) => ({
+      stage,
+      startedAt: "2026-10-12T10:00:00Z",
+      finishedAt: null,
+      state: "running",
+    });
+    const telemetryRun = (stepTelemetry: unknown) => ({ ...request({ kind: "full" }), stepTelemetry });
+
+    it("rejects the retired legacy_silver variant", () => {
+      const run = telemetryRun({ variant: "legacy_silver", foreground: [], wikidata: [], wikidataRetry: null });
+
+      expect(PipelineRunLatestSchema.safeParse(run).success).toBe(false);
+    });
+
+    it("rejects the retired building_wikidata_silver stage", () => {
+      const run = telemetryRun({
+        variant: "split_silver",
+        foreground: [],
+        wikidata: [wikidataStep("building_wikidata_silver")],
+        wikidataRetry: null,
+      });
+
+      expect(PipelineRunLatestSchema.safeParse(run).success).toBe(false);
+    });
+
+    it("accepts null, omitted, bronze and current split telemetry", () => {
+      const current = telemetryRun({
+        variant: "split_silver",
+        foreground: [],
+        wikidata: [wikidataStep("resolving_wikidata_silver"), wikidataStep("anchoring_wikidata_silver")],
+        wikidataRetry: null,
+      });
+      const runs = [
+        telemetryRun(null),
+        request({ kind: "full" }),
+        telemetryRun({ variant: "bronze_only", foreground: [], wikidata: [], wikidataRetry: null }),
+        current,
+      ];
+
+      for (const run of runs) {
+        expect(PipelineRunLatestSchema.safeParse(run).success).toBe(true);
+      }
+    });
+
+    it("rejects a history page with one retired run and parses a page of migrated runs", () => {
+      const legacy = telemetryRun({ variant: "legacy_silver", foreground: [], wikidata: [], wikidataRetry: null });
+      const migrated = telemetryRun(null);
+
+      expect(PipelineRunsPageSchema.safeParse({ overallTotal: 2, page: 1, totalPages: 1, results: [legacy, migrated] }).success).toBe(false);
+      expect(PipelineRunsPageSchema.safeParse({ overallTotal: 1, page: 1, totalPages: 1, results: [migrated] }).success).toBe(true);
+    });
+
+    it("still lists the base steps of a stopped run whose telemetry was cleared", () => {
+      const page = PipelineRunsPageSchema.parse({
+        overallTotal: 1,
+        page: 1,
+        totalPages: 1,
+        results: [request({ kind: "full", status: "failed", stage: "ingesting_discogs", error: "boom", stepTelemetry: null })],
+      });
+      latest = { ...page.results[0], activeImport: null, typicalStageSeconds: null };
+      render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
+
+      const steps = within(screen.getByRole("list", { name: "Étapes du run" }));
+      expect(steps.getByText("interrompue")).toBeInTheDocument();
     });
   });
 });

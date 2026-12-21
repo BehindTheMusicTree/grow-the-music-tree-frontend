@@ -57,7 +57,6 @@ export type RunStep = { key: PipelineRunStage; label: string; status: RunStepSta
 const WIKIDATA_LABELS: Record<WikidataStage, string> = {
   ingesting_geohistory: "Ingestion Geohistory",
   ingesting_wikidata: "Ingestion Wikidata",
-  building_wikidata_silver: "Construction du Silver Wikidata",
   building_geohistory_silver: "Construction du Silver Geohistory",
   resolving_wikidata_silver: "Résolution Wikidata",
   anchoring_wikidata_silver: "Ancrage Wikidata",
