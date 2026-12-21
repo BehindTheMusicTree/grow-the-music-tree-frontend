@@ -28,6 +28,16 @@ for (const width of [390, 640]) {
   });
 }
 
+test("/map: compact sheet header has no vertical padding at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/map?genre=${ids.punk}`);
+  const handle = page.getByRole("button", { name: "Resize panel", exact: true });
+  const header = page.locator("[data-detail-panel]", { has: handle }).locator("header");
+  await expect(handle).toHaveAttribute("aria-expanded", "false");
+  await expect(header).toHaveCSS("padding-top", "0px");
+  await expect(header).toHaveCSS("padding-bottom", "0px");
+});
+
 for (const path of ["/", "/map"]) {
   test(`${path}: search fills the width below 640px and contains the account below 768px`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
