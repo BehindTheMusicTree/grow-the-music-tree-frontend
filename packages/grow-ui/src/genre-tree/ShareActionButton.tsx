@@ -1,7 +1,7 @@
 "use client";
 
 import { Share2 } from "lucide-react";
-import { ActionButton, IconButton } from "@behindthemusictree/ui";
+import { ActionButton } from "@behindthemusictree/ui";
 import { usePopup } from "@behindthemusictree/grow-core/popup";
 import type { GenreTreeShareTarget } from "./share";
 import SharePopup from "./SharePopup";
@@ -22,9 +22,14 @@ export default function ShareActionButton({ target, url, placement = "band" }: S
 
   if (placement === "header") {
     return (
-      <IconButton aria-label={`Share ${target.name}`} title={`Share ${target.name}`} style={{ color: "inherit" }} onClick={openSharePopup}>
-        <Share2 aria-hidden="true" className="h-4 w-4" />
-      </IconButton>
+      <ActionButton
+        icon={<Share2 aria-hidden="true" className="w-5 h-5" />}
+        label={`Share ${target.name}`}
+        iconOnly
+        compact
+        title={`Share ${target.name}`}
+        onClick={openSharePopup}
+      />
     );
   }
 

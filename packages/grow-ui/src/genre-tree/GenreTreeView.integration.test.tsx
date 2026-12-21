@@ -443,6 +443,18 @@ describe("GenreTreeView with the real renderer", () => {
       expect(within(band).getByRole("button", { name: /^Global/ })).toBeInTheDocument();
     });
 
+    it("mobile: the title-row actions reuse the band's compact circle and sit in one group with no gap", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const playGenreOnly = await within(header).findByRole("button", { name: "Play genre only" });
+      const share = within(header).getByRole("button", { name: "Share Rock" });
+      expect(playGenreOnly.parentElement).toBe(share.parentElement);
+      expect(playGenreOnly.parentElement).toHaveClass("gap-0");
+      for (const button of [playGenreOnly, share]) {
+        expect(button.querySelector("span")).toHaveClass("max-md:h-6", "max-md:w-6");
+      }
+    });
+
     it("desktop: Genre and Share stay in the action band, not the title row", async () => {
       renderRock(false);
       const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;

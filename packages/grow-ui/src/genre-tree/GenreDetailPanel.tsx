@@ -181,10 +181,10 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   const shareTarget = band?.shareTarget?.kind === "genre" ? { ...band.shareTarget, name: detail.name } : band?.shareTarget;
   // Below md the title row carries Share and the genre-only play; the band keeps the rest.
   const headerActions = sheetViewport ? (
-    <>
+    <div className="flex shrink-0 items-center gap-0 empty:hidden">
       {playCounts.counts && <GenrePlayActions genre={{ uuid: detail.uuid as GenreUuid, name: detail.name }} detail={playCounts.counts} isOverview={detail.isOverview} playback={playback} placement="header" />}
       {shareTarget && band?.shareUrl && <ShareActionButton target={shareTarget} url={band.shareUrl} placement="header" />}
-    </>
+    </div>
   ) : undefined;
 
   return {
