@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import { ActionButton, IconButton, useSheetViewport } from "@behindthemusictree/ui";
+import { ActionButton, useSheetViewport } from "@behindthemusictree/ui";
 import {
   genreMusicCount,
   genreMusicSelectionKey,
@@ -87,16 +87,16 @@ export default function GenrePlayActions({ genre, detail, isOverview, playback, 
         };
         if (placement === "header") {
           return (
-            <IconButton
+            <ActionButton
               key={option.key}
-              aria-label={playing ? "Pause genre only" : "Play genre only"}
+              icon={playing ? <Pause aria-hidden="true" className="w-5 h-5" /> : <PlayIcon kind={option.icon} />}
+              label={playing ? "Pause genre only" : "Play genre only"}
+              iconOnly
+              compact
               title={option.count === 0 ? "No playable songs" : `${option.count} songs`}
               disabled={option.count === 0}
-              style={{ color: "inherit" }}
               onClick={onPlay}
-            >
-              {playing ? <Pause aria-hidden="true" className="h-4 w-4" /> : <Play aria-hidden="true" className="h-4 w-4" />}
-            </IconButton>
+            />
           );
         }
         return (
