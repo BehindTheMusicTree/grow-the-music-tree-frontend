@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
@@ -650,7 +651,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
 
   // Below md, or in phone landscape, DetailPanel's header carries the title and Close, so the search field stays empty.
   const phoneLandscape = usePhoneLandscape();
-  const titleInSearch = !useSheetViewport() && !phoneLandscape;
+  const sheetViewport = useSheetViewport();
+  const titleInSearch = !sheetViewport && !phoneLandscape;
+  // Sheet viewports host the zoom breadcrumb under the search row, so it moves with the search and stays under the sheet.
+  const [breadcrumbSlot, setBreadcrumbSlot] = useState<HTMLDivElement | null>(null);
   const actions = (
     <>
       {!isLoading && !isError && (
@@ -736,6 +740,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
         }`}
       >
         {actions}
+        {placement === "regions" && sheetViewport && <div ref={setBreadcrumbSlot} className="flex w-full justify-center" />}
       </div>
       {!isLoading && !isError && filterArtist && (
         <div
@@ -788,6 +793,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                   allowWheelRotation={allowWheelRotation}
                   sizeMetric={isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric}
                   busy={busy}
+                  renderBreadcrumb={breadcrumbSlot ? (breadcrumb) => createPortal(breadcrumb, breadcrumbSlot) : undefined}
                   floatingControlsLeading={
                     floatingControlsLeading || canSizeByViews || hasWorldSubtree ? (
                       <div className="flex items-center gap-2">
