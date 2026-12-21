@@ -443,7 +443,7 @@ describe("GenreTreeView with the real renderer", () => {
       expect(within(band).getByRole("button", { name: /^Global/ })).toBeInTheDocument();
     });
 
-    it("mobile: the title-row actions reuse the band's compact circle and sit in one group with no gap", async () => {
+    it("mobile: the title-row actions reuse the band's compact circle and sit in one group 15px apart", async () => {
       renderRock(true);
       const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
       const playGenreOnly = await within(header).findByRole("button", { name: "Play genre only" });
@@ -459,6 +459,7 @@ describe("GenreTreeView with the real renderer", () => {
       }
       expect(group.style.getPropertyValue("--action-button-surface")).toMatch(/^color-mix\(in srgb, .+ 88%, white\)$/);
       expect(group.style.getPropertyValue("--action-button-disk")).toBe("2rem");
+      expect(group.style.gap).toBe("calc(15px - var(--layout-touch-target) + var(--action-button-disk))");
     });
 
     it("mobile: Extend panel joins the same group as Close, as a circle", async () => {
@@ -468,6 +469,15 @@ describe("GenreTreeView with the real renderer", () => {
       const close = within(header).getByRole("button", { name: "Close" });
       expect(extend.parentElement).toBe(close.parentElement);
       expect(extend).toHaveClass("group");
+    });
+
+    it("mobile: Shrink panel keeps its circle in the group after expanding", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      fireEvent.click(await within(header).findByRole("button", { name: "Extend panel" }));
+      const shrink = within(header).getByRole("button", { name: "Shrink panel" });
+      expect(shrink).toHaveClass("group");
+      expect(shrink.parentElement).toBe(within(header).getByRole("button", { name: "Close" }).parentElement);
     });
 
     it("desktop: Genre and Share stay in the action band, not the title row", async () => {
