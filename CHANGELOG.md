@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.1.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.1.0...v14.1.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **family:** tighten the children column and let its labels use the width ([#602](https://github.com/BehindTheMusicTree/genre-tree-view/issues/602)) ([27872e0](https://github.com/BehindTheMusicTree/genre-tree-view/commit/27872e07c94896094d30ab7dd2393d5980df05bf))
+
 ## [14.1.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.0.1...v14.1.0) (2026-12-20)
 
 
