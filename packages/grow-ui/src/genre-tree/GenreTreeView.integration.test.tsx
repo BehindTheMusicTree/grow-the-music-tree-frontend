@@ -443,16 +443,41 @@ describe("GenreTreeView with the real renderer", () => {
       expect(within(band).getByRole("button", { name: /^Global/ })).toBeInTheDocument();
     });
 
-    it("mobile: the title-row actions reuse the band's compact circle and sit in one group with no gap", async () => {
+    it("mobile: the title-row actions reuse the band's compact circle and sit in one group 15px apart", async () => {
       renderRock(true);
       const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
       const playGenreOnly = await within(header).findByRole("button", { name: "Play genre only" });
       const share = within(header).getByRole("button", { name: "Share Rock" });
-      expect(playGenreOnly.parentElement).toBe(share.parentElement);
-      expect(playGenreOnly.parentElement).toHaveClass("gap-0");
-      for (const button of [playGenreOnly, share]) {
-        expect(button.querySelector("span")).toHaveClass("max-md:h-6", "max-md:w-6");
+      const close = within(header).getByRole("button", { name: "Close" });
+      const group = close.parentElement!;
+      expect(group).toHaveAttribute("data-action-circle-group");
+      expect(playGenreOnly.parentElement).toBe(group);
+      expect(share.parentElement).toBe(group);
+      for (const button of [playGenreOnly, share, close]) {
+        expect(button.querySelector("span")).toHaveClass("bg-[var(--action-button-surface,var(--color-surface-muted))]");
+        expect(button).toHaveClass("group");
       }
+      expect(group.style.getPropertyValue("--action-button-surface")).toMatch(/^color-mix\(in srgb, .+ 88%, white\)$/);
+      expect(group.style.getPropertyValue("--action-button-disk")).toBe("2rem");
+      expect(group.style.gap).toBe("calc(15px - var(--layout-touch-target) + var(--action-button-disk))");
+    });
+
+    it("mobile: Extend panel joins the same group as Close, as a circle", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const extend = await within(header).findByRole("button", { name: "Extend panel" });
+      const close = within(header).getByRole("button", { name: "Close" });
+      expect(extend.parentElement).toBe(close.parentElement);
+      expect(extend).toHaveClass("group");
+    });
+
+    it("mobile: Shrink panel keeps its circle in the group after expanding", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      fireEvent.click(await within(header).findByRole("button", { name: "Extend panel" }));
+      const shrink = within(header).getByRole("button", { name: "Shrink panel" });
+      expect(shrink).toHaveClass("group");
+      expect(shrink.parentElement).toBe(within(header).getByRole("button", { name: "Close" }).parentElement);
     });
 
     it("desktop: Genre and Share stay in the action band, not the title row", async () => {
@@ -462,6 +487,8 @@ describe("GenreTreeView with the real renderer", () => {
       expect(within(band).getByRole("button", { name: "Share Rock" })).toBeInTheDocument();
       expect(within(header).queryByRole("button", { name: "Share Rock" })).not.toBeInTheDocument();
       expect(within(header).queryByRole("button", { name: "Play genre only" })).not.toBeInTheDocument();
+      const extend = within(header).getByRole("button", { name: "Extend panel" });
+      expect(extend.parentElement).not.toHaveAttribute("data-action-circle-group");
     });
   });
 

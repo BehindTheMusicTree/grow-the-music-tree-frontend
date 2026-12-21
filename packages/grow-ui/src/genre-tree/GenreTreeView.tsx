@@ -4,8 +4,8 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, ty
 import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
-import { Maximize2, Minimize2 } from "lucide-react";
-import { DetailPanelSearchLayout, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { PanelExpandButton } from "./PanelExpandButton";
 import { usePhoneLandscape } from "./usePhoneLandscape";
 
 import {
@@ -561,6 +561,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     searchName: string | null;
     headerAccent?: { background: string; color: string };
     headerActions?: ReactNode;
+    headerActionGroup?: DetailPanelProps["headerActionGroup"];
   };
   let activePanel: ActivePanel | null = null;
   if (otherPanel) {
@@ -585,6 +586,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       searchName: genreContent.name,
       headerAccent: genreContent.headerAccent,
       headerActions: genreContent.headerActions,
+      headerActionGroup: genreContent.headerActionGroup,
     };
   }
   const isPanelShown = activePanel !== null && (selectedGenreUuid !== null || isTreeReady);
@@ -609,17 +611,12 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
 
   const expandButton =
     placement === "default" && activePanel?.onExpandedChange ? (
-      <IconButton
-        aria-label={activePanel.expanded ? "Shrink panel" : "Extend panel"}
-        style={activePanel.headerAccent && { color: "inherit" }}
-        onClick={() => activePanel.onExpandedChange?.(!activePanel.expanded)}
-      >
-        {activePanel.expanded ? (
-          <Minimize2 aria-hidden="true" className="h-4 w-4" />
-        ) : (
-          <Maximize2 aria-hidden="true" className="h-4 w-4" />
-        )}
-      </IconButton>
+      <PanelExpandButton
+        expanded={activePanel.expanded}
+        onToggle={() => activePanel.onExpandedChange?.(!activePanel.expanded)}
+        grouped={activePanel.headerActionGroup !== undefined}
+        inheritColor={activePanel.headerAccent !== undefined}
+      />
     ) : null;
 
   const renderArtistFilter = () => {
@@ -818,7 +815,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             title={activePanel?.title ?? ""}
             cover={activePanel?.cover}
             titleInSearch={!isLoading && !isError}
-            headerAccent={activePanel?.headerAccent}
+            headerAccent={activePanel?.headerAccent} headerActionGroup={activePanel?.headerActionGroup}
             headerActions={activePanel?.headerActions ? <>{activePanel.headerActions}{expandButton}</> : expandButton}
             onClose={activePanel?.onClose ?? noop}
             collapsed={isCollapsed || !isPanelShown}
