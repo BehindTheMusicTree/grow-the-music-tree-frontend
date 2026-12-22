@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.2.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.2.0...v14.2.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **pop-core:** relayout the region label under host insets ([#609](https://github.com/BehindTheMusicTree/genre-tree-view/issues/609)) ([726ad33](https://github.com/BehindTheMusicTree/genre-tree-view/commit/726ad339bf84d8f155824fdb22841310ec34bc49))
+
 ## [14.2.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.1.1...v14.2.0) (2026-12-21)
 
 
