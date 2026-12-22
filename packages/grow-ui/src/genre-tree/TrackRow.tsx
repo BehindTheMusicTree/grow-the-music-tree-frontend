@@ -46,7 +46,7 @@ const CONTROL = {
   compact: "w-10 shrink-0 self-stretch",
   comfortable: "w-16 shrink-0 self-stretch text-lg",
 };
-const PLAYABLE = "group hover:bg-[color:color-mix(in_srgb,var(--color-text)_10%,transparent)]";
+const PLAYABLE = "group/row hover:bg-[color:color-mix(in_srgb,var(--color-text)_10%,transparent)]";
 const UNPLAYABLE = "bg-[var(--color-surface-muted)]";
 
 /** The presentation of a track in a list: a row on its surface's background, gray when it cannot play. */

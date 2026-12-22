@@ -293,6 +293,13 @@ describe("TrackItem", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("scopes the hover play control to its own row, not to any `group` ancestor", () => {
+    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: null });
+    const { container } = render(<TrackItem track={makeTrack()} position={1} />);
+
+    expect(container.querySelector(".track-item")).toHaveClass("group/row");
+  });
+
   it.each(["compact", "comfortable"] as const)("highlights the current title of a playable %s row on its surface", (density) => {
     usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } } });
     const { container } = render(<TrackItem track={makeTrack()} position={1} density={density} />);

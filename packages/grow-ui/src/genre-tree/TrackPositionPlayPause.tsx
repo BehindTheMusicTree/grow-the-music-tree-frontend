@@ -45,7 +45,7 @@ export default function TrackPositionPlayPause({
       className={`track-position-play-pause relative flex items-center justify-center gap-2 cursor-pointer ${className}`}
       onClick={handlePlayPauseClick}
     >
-      <span className="track-position-play-pause__status [@media(hover:hover)]:group-hover:hidden flex items-center justify-center">
+      <span className="track-position-play-pause__status [@media(hover:hover)]:group-hover/row:hidden flex items-center justify-center">
         {isAwaitingPlayback ? (
           <span className="track-position-play-pause__spinner" role="status" aria-label="Loading track" />
         ) : isCurrentTrackActive ? (
@@ -64,7 +64,7 @@ export default function TrackPositionPlayPause({
         )}
       </span>
       <span
-        className={`hidden [@media(hover:hover)]:group-hover:flex items-center justify-center ${
+        className={`hidden [@media(hover:hover)]:group-hover/row:flex items-center justify-center ${
           isCurrentTrackActive ? "" : "absolute inset-0"
         }`}
         aria-hidden="true"
