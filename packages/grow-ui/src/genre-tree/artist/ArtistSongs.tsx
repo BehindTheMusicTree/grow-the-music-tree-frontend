@@ -89,12 +89,11 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
             aria-busy={isPlaceholderData}
             className="overflow-hidden mb-2 rounded-lg text-body [container-type:inline-size] transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
           >
-            {data.results.map((song, index) => (
+            {data.results.map((song) => (
               <li key={song.uuid}>
                 <TrackItem
                   density="compact"
                   track={song}
-                  position={(data.page - 1) * data.pageSize + index + 1}
                   renderArtistLink={renderArtistLink}
                   renderSongLink={renderSongLink}
                   onPlay={(track) => playMutation.mutate(track.uuid)}

@@ -72,7 +72,7 @@ describe("TrackItem", () => {
   });
 
   it("renders title, artists, and genre", () => {
-    render(<TrackItem track={makeTrack()} position={1} />);
+    render(<TrackItem track={makeTrack()} />);
 
     expect(screen.getByText("My Song")).toBeInTheDocument();
     expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
@@ -85,13 +85,13 @@ describe("TrackItem", () => {
       playTrack,
     });
 
-    render(<TrackItem track={makeTrack()} position={1} />);
+    render(<TrackItem track={makeTrack()} />);
 
     expect(screen.getByRole("button", { name: "play-pause" })).toHaveAttribute("data-selected", "true");
   });
 
   it("truncates long title and artist", () => {
-    render(<TrackItem track={makeTrack()} position={1} />);
+    render(<TrackItem track={makeTrack()} />);
 
     for (const text of ["My Song", "Artist One, Artist Two"]) {
       expect(screen.getByText(text).closest(".truncate")).not.toBeNull();
@@ -114,7 +114,6 @@ describe("TrackItem", () => {
     render(
       <TrackItem
         track={makeTrack()}
-        position={1}
         renderArtistLink={(artist) => <RouterLink href={`/artists/${artist.uuid}`}>{artist.name}</RouterLink>}
       />,
     );
@@ -126,44 +125,44 @@ describe("TrackItem", () => {
   });
 
   it("renders artists as plain text without renderArtistLink", () => {
-    render(<TrackItem track={makeTrack()} position={1} />);
+    render(<TrackItem track={makeTrack()} />);
 
     expect(screen.queryByRole("link", { name: "Artist One" })).not.toBeInTheDocument();
   });
 
   it("renders empty strings when artists, album, and genre are missing", () => {
-    render(<TrackItem track={makeTrack({ artists: null, album: null, genre: null })} position={1} />);
+    render(<TrackItem track={makeTrack({ artists: null, album: null, genre: null })} />);
 
     expect(screen.queryByText("My Album")).not.toBeInTheDocument();
     expect(screen.queryByText("Rock")).not.toBeInTheDocument();
   });
 
   it("renders empty artists array as no artist line", () => {
-    render(<TrackItem track={makeTrack({ artists: [] })} position={1} />);
+    render(<TrackItem track={makeTrack({ artists: [] })} />);
 
     expect(screen.getByText("My Song")).toBeInTheDocument();
   });
 
   it("renders duration via renderDuration prop", () => {
-    render(<TrackItem track={makeTrack()} position={1} renderDuration={() => "3:45"} />);
+    render(<TrackItem track={makeTrack()} renderDuration={() => "3:45"} />);
 
     expect(screen.getByText("3:45")).toBeInTheDocument();
   });
 
   it("reserves no duration column when renderDuration is not provided, so the genre badge sits flush right", () => {
-    const { container } = render(<TrackItem track={makeTrack()} position={1} />);
+    const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(container.querySelector(".duration")).toBeNull();
   });
 
   it("renders actions via renderActions prop", () => {
-    render(<TrackItem track={makeTrack()} position={1} renderActions={() => <span>Edit</span>} />);
+    render(<TrackItem track={makeTrack()} renderActions={() => <span>Edit</span>} />);
 
     expect(screen.getByText("Edit")).toBeInTheDocument();
   });
 
   it("does not render actions container when renderActions is not provided", () => {
-    const { container } = render(<TrackItem track={makeTrack()} position={1} />);
+    const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(container.querySelector(".edit")).toBeNull();
   });
@@ -174,7 +173,7 @@ describe("TrackItem", () => {
       playerTrackObject: { track: { id: "track-1" } },
     });
 
-    render(<TrackItem track={makeTrack()} position={1} />);
+    render(<TrackItem track={makeTrack()} />);
     fireEvent.click(screen.getByText("play-pause"));
 
     expect(handlePlayPauseAction).toHaveBeenCalled();
@@ -182,7 +181,7 @@ describe("TrackItem", () => {
   });
 
   it("plays a track of the list when it is not the current track", () => {
-    render(<TrackItem track={makeTrack()} position={2} />);
+    render(<TrackItem track={makeTrack()} />);
     fireEvent.click(screen.getByText("play-pause"));
 
     expect(playTrack).toHaveBeenCalledWith("track-1");
@@ -190,14 +189,14 @@ describe("TrackItem", () => {
   });
 
   it("loads a track tapped on a touch screen when the list is active", () => {
-    render(<TrackItem track={makeTrack()} position={2} />);
+    render(<TrackItem track={makeTrack()} />);
     touchTap(screen.getByText("My Song"));
 
     expect(playTrack).toHaveBeenCalledWith("track-1");
   });
 
   it("ignores a mouse click on the title", () => {
-    render(<TrackItem track={makeTrack()} position={2} />);
+    render(<TrackItem track={makeTrack()} />);
     const title = screen.getByText("My Song");
     fireEvent.pointerDown(title, { pointerType: "mouse" });
     fireEvent.click(title);
@@ -207,7 +206,7 @@ describe("TrackItem", () => {
 
   it("plays through onPlay instead of selecting in the active list, on a tap or on the play control", () => {
     const onPlay = vi.fn();
-    render(<TrackItem track={makeTrack()} position={2} onPlay={onPlay} />);
+    render(<TrackItem track={makeTrack()} onPlay={onPlay} />);
     touchTap(screen.getByText("My Song"));
     fireEvent.click(screen.getByText("play-pause"));
 
@@ -217,7 +216,7 @@ describe("TrackItem", () => {
   });
 
   it("does not play on a touch tap of an unplayable track", () => {
-    render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} position={3} />);
+    render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} />);
     touchTap(screen.getByText("My Song"));
 
     expect(playTrack).not.toHaveBeenCalled();
@@ -225,7 +224,7 @@ describe("TrackItem", () => {
 
   it("keeps artist links navigating on a touch tap", () => {
     const navigate = vi.fn();
-    render(<TrackItem track={makeTrack()} position={2} renderArtistLink={(artist) => <a href="#" onClick={(e) => { e.preventDefault(); navigate(artist.name); }}>{artist.name}</a>} />);
+    render(<TrackItem track={makeTrack()} renderArtistLink={(artist) => <a href="#" onClick={(e) => { e.preventDefault(); navigate(artist.name); }}>{artist.name}</a>} />);
     touchTap(screen.getByRole("link", { name: "Artist One" }));
 
     expect(navigate).toHaveBeenCalledWith("Artist One");
@@ -237,7 +236,7 @@ describe("TrackItem", () => {
       playerTrackObject: { track: { id: "track-1" } },
       playState: PlayStates.PLAYING,
     });
-    const { unmount } = render(<TrackItem track={makeTrack()} position={2} />);
+    const { unmount } = render(<TrackItem track={makeTrack()} />);
     touchTap(screen.getByText("My Song"));
     expect(handlePlayPauseAction).not.toHaveBeenCalled();
     unmount();
@@ -247,23 +246,25 @@ describe("TrackItem", () => {
       playerTrackObject: { track: { id: "track-1" } },
       playState: PlayStates.PAUSED,
     });
-    render(<TrackItem track={makeTrack()} position={2} />);
+    render(<TrackItem track={makeTrack()} />);
     touchTap(screen.getByText("My Song"));
     expect(handlePlayPauseAction).toHaveBeenCalledTimes(1);
   });
 
   it("greys out an unplayable track without showing the reason or a play control", () => {
-    const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} position={3} />);
+    const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} />);
 
     expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
     expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
     expect(screen.queryByText("Embedding disabled")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "play-pause" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("3"));
+    const button = screen.getByRole("button", { name: /^Play My Song/ });
+    expect(button.querySelector(".track-placeholder-icon")).toBeInTheDocument();
+    fireEvent.click(button);
   });
 
   it("greys out a song without a video without showing the availability reason", () => {
-    const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: null, musicbrainzRecordingId: null })} position={2} />);
+    const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: null, musicbrainzRecordingId: null })} />);
 
     expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
     expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
@@ -275,7 +276,7 @@ describe("TrackItem", () => {
     const parentClick = vi.fn();
     render(
       <div onClick={parentClick}>
-        <TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: null }, musicbrainzRecordingId: "b1e6a1c8-0e3d-4d3d-9d2e-2f6c1a2b3c4d" })} position={1} />
+        <TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: null }, musicbrainzRecordingId: "b1e6a1c8-0e3d-4d3d-9d2e-2f6c1a2b3c4d" })} />
       </div>,
     );
 
@@ -288,21 +289,21 @@ describe("TrackItem", () => {
   });
 
   it("renders no MusicBrainz link without an MBID", () => {
-    render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: null }, musicbrainzRecordingId: null })} position={1} />);
+    render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: null }, musicbrainzRecordingId: null })} />);
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("scopes the hover play control to its own row, not to any `group` ancestor", () => {
     usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: null });
-    const { container } = render(<TrackItem track={makeTrack()} position={1} />);
+    const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(container.querySelector(".track-item")).toHaveClass("group/row");
   });
 
   it.each(["compact", "comfortable"] as const)("highlights the current title of a playable %s row on its surface", (density) => {
     usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } } });
-    const { container } = render(<TrackItem track={makeTrack()} position={1} density={density} />);
+    const { container } = render(<TrackItem track={makeTrack()} density={density} />);
 
     expect(screen.getByText("My Song").closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
     expect(container.querySelector(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
@@ -311,7 +312,7 @@ describe("TrackItem", () => {
 
   it("does not highlight a current track that fails to play", () => {
     usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" }, loadError: true } });
-    const { container } = render(<TrackItem track={makeTrack()} position={1} />);
+    const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(screen.getByText("My Song").closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
     expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
