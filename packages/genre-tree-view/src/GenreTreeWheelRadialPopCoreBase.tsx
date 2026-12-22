@@ -1284,6 +1284,10 @@ export function WheelRadialPopCoreCore({
   // root's sector whose own chip is off-screen, names that root in an empty spot. Kept in place
   // until it leaves the viewport, its root changes, or zoom drifts its on-screen size out of range.
   const { panX, panY } = panZoom;
+  // Primitive dependencies: hosts often pass a new inset object on every render, which must not restart the relayout.
+  const insetLeft = obscuredInset?.left ?? 0;
+  const insetRight = obscuredInset?.right ?? 0;
+  const insetBottom = obscuredInset?.bottom ?? 0;
   useEffect(() => {
     const timeout = setTimeout(() => {
       const viewport = viewportRef.current;
@@ -1304,6 +1308,8 @@ export function WheelRadialPopCoreCore({
           : findSectorAtAngle((Math.atan2(x - wheelX, wheelY - y) * 180) / Math.PI, sectors);
       const isOnScreen = (r: DOMRect) =>
         r.right > vp.left && r.left < vp.right && r.bottom > vp.top && r.top < vp.bottom;
+      // The part of the viewport the host does not cover with its inset.
+      const visible = { x0: vp.left + insetLeft, y0: vp.top, x1: vp.right - insetRight, y1: vp.bottom - insetBottom };
 
       const rootId = rootIdAt(vp.left + vp.width / 2, vp.top + vp.height / 2);
       const chip = rootId && viewport.querySelector(`#group-${CSS.escape(rootId)}`);
@@ -1317,10 +1323,10 @@ export function WheelRadialPopCoreCore({
       if (
         regionLabel?.rootId === rootId &&
         shown &&
-        shown.left >= vp.left &&
-        shown.right <= vp.right &&
-        shown.top >= vp.top &&
-        shown.bottom <= vp.bottom &&
+        shown.left >= visible.x0 &&
+        shown.right <= visible.x1 &&
+        shown.top >= visible.y0 &&
+        shown.bottom <= visible.y1 &&
         shownPx >= REGION_LABEL_MIN_PX &&
         shownPx <= REGION_LABEL_MAX_PX
       )
@@ -1338,10 +1344,10 @@ export function WheelRadialPopCoreCore({
       const inset = REGION_LABEL_TARGET_PX / 2;
       const spot = pickEmptyLabelSpot(
         {
-          x0: vp.left + inset + (obscuredInset?.left ?? 0),
-          y0: vp.top + inset,
-          x1: vp.right - inset - (obscuredInset?.right ?? 0),
-          y1: vp.bottom - inset - (obscuredInset?.bottom ?? 0),
+          x0: visible.x0 + inset,
+          y0: visible.y0 + inset,
+          x1: visible.x1 - inset,
+          y1: visible.y1 - inset,
         },
         name.length * REGION_LABEL_TARGET_PX * LABEL_CHAR_WIDTH_RATIO,
         REGION_LABEL_TARGET_PX,
@@ -1368,7 +1374,9 @@ export function WheelRadialPopCoreCore({
     mainstreamCircleRadius,
     index,
     regionLabel,
-    obscuredInset,
+    insetLeft,
+    insetRight,
+    insetBottom,
   ]);
 
   // Starts the view fit to the wheel + rendered pop sectors instead of at scale 1 / pan (0, 0) —

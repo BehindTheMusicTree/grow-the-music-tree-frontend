@@ -27,7 +27,7 @@ import {
   POP_WEDGE_SPAN_DEGREES,
 } from "../pop-core-radial-layout";
 import { buildTreeHierarchyStructure } from "../NodeHelper";
-import { MUTED_SECTOR_FILL, NODE_DOT_MAX_RADIUS, NODE_DOT_MIN_RADIUS, NODE_LAYOUT_SLOT_RADIUS, LOW_DENSITY_DOT_MAX_RADIUS, POP_TREE_DEPTH_RADIAL_SPACING } from "../constants";
+import { MUTED_SECTOR_FILL, REGION_LABEL_TARGET_PX, NODE_DOT_MAX_RADIUS, NODE_DOT_MIN_RADIUS, NODE_LAYOUT_SLOT_RADIUS, LOW_DENSITY_DOT_MAX_RADIUS, POP_TREE_DEPTH_RADIAL_SPACING } from "../constants";
 import type { GenreTreeNode } from "../types";
 import { stubBackdropLayout } from "./backdrop-test-utils";
 import { linkPathEndpoints } from "./link-path-test-utils";
@@ -1006,6 +1006,57 @@ describe("GenreTreeWheelRadialPopCore", () => {
       const container = renderZoomedIntoRock({ chipOnScreen: true });
 
       expect(container.querySelector(".gtv-wheel-region-label")).toBeNull();
+    });
+
+    describe("with an obscuredInset from the host", () => {
+      // The label's CSS y is in stage space: the stage's inline transform (origin 0 0) maps it to the
+      // viewport, which starts at y 0 here. The CSS also centers the box on that y (translate -50%).
+      function labelScreenCenterY(label: Element) {
+        const stage = label.closest<HTMLElement>("[style*='translate(']");
+        const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\((-?[\d.]+)\)/.exec(stage?.style.transform ?? "");
+        if (!match) throw new Error("stage transform not found");
+        const [, , panY, scale] = match.map(Number);
+        return panY + scale * parseFloat((label as HTMLElement).style.getPropertyValue("--gtv-region-label-y"));
+      }
+
+      function stubRockGeometry(container: HTMLElement) {
+        const wheelContainer = container.querySelector(".gtv-wheel-container") as HTMLElement;
+        const circle = container.querySelector(".gtv-wheel-circle") as HTMLElement;
+        vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+          if (this === wheelContainer) return makeRect(0, 0, 800, 600);
+          if (this === circle) return makeRect(-1000, 200, 200, 200);
+          if (this.matches(".gtv-wheel-region-label"))
+            return makeRect(0, labelScreenCenterY(this) - REGION_LABEL_TARGET_PX / 2, 100, REGION_LABEL_TARGET_PX);
+          if (this.matches(".gtv-wheel-floating-controls")) return makeRect(700, 500, 80, 80);
+          return makeRect(0, 0, 0, 0);
+        });
+      }
+
+      it("keeps its relayout on schedule when the host re-renders with an equal inset object", () => {
+        vi.useFakeTimers();
+        const { container, rerender } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} obscuredInset={{ bottom: 0 }} />);
+        stubRockGeometry(container);
+        fireEvent.click(within(container).getByRole("button", { name: "Zoom in" }));
+        for (let i = 0; i < 10; i++) {
+          act(() => vi.advanceTimersByTime(50));
+          rerender(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} obscuredInset={{ bottom: 0 }} />);
+        }
+        expect(container.querySelector(".gtv-wheel-region-label")).not.toBeNull();
+      });
+
+      it("moves the label out of a band the host now covers", () => {
+        vi.useFakeTimers();
+        const { container, rerender } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} />);
+        stubRockGeometry(container);
+        fireEvent.click(within(container).getByRole("button", { name: "Zoom in" }));
+        act(() => vi.advanceTimersByTime(1000));
+        const shownCenterY = labelScreenCenterY(container.querySelector(".gtv-wheel-region-label") as HTMLElement);
+        // The covered band starts at shownCenterY on screen: a relocated label's box must end above it, or be gone.
+        rerender(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} obscuredInset={{ bottom: 600 - shownCenterY }} />);
+        act(() => vi.advanceTimersByTime(1000));
+        const label = container.querySelector(".gtv-wheel-region-label");
+        expect(label === null || labelScreenCenterY(label) + REGION_LABEL_TARGET_PX / 2 <= shownCenterY).toBe(true);
+      });
     });
   });
 
