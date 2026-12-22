@@ -10,8 +10,8 @@ mkdir -p .performance-artifacts
 node scripts/perf-map.mts "https://grow-staging.themusictree.org/map?at=2.3,46,3" .performance-artifacts/map-01
 ```
 
-The run fails on a page error, a failed tile request or a map that loaded no
-tile. The output directory must not exist. It receives `summary.json`, `end.png` and
+The run fails on a page error, a failed tile request or a map that drew no
+region. The output directory must not exist. It receives `summary.json`, `end.png` and
 `main-thread.cpuprofile` (load it in the Chrome DevTools Performance panel).
 
 ## Reading the results

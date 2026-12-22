@@ -70,7 +70,6 @@ async function capture(url: string, output: string) {
       ).observe({ type: "longtask" });
     });
     const failures: string[] = [];
-    let tileResponses = 0;
     page.on("pageerror", (error) => failures.push(error.message));
     page.on("requestfailed", (request) => {
       // MapLibre aborts the requests of tiles that leave the view.
@@ -78,18 +77,20 @@ async function capture(url: string, output: string) {
       if (request.url().includes(".pmtiles") && reason !== "net::ERR_ABORTED") failures.push(`${reason}: ${request.url()}`);
     });
     page.on("response", (response) => {
-      if (!response.url().includes(".pmtiles")) return;
-      if (response.ok()) tileResponses++;
-      else failures.push(`HTTP ${response.status()}: ${response.url()}`);
+      if (response.url().includes(".pmtiles") && !response.ok()) failures.push(`HTTP ${response.status()}: ${response.url()}`);
     });
     const assertMapLoaded = () => {
       if (failures.length > 0) throw new Error(`The page failed, timings are meaningless: ${failures.join("; ")}`);
-      if (tileResponses === 0) throw new Error("No map tile was loaded");
     };
     await page.goto(url);
     const canvas = page.locator("canvas.maplibregl-canvas");
     await canvas.waitFor({ timeout: 60_000 });
-    await page.waitForLoadState("networkidle", { timeout: 60_000 });
+    // The app lists here only the regions MapLibre has drawn from the tiles, once the map is idle.
+    await page
+      .getByRole("list", { name: "Regions on the map" })
+      .getByRole("listitem")
+      .first()
+      .waitFor({ state: "attached", timeout: 60_000 });
     await page.waitForTimeout(LOAD_MS);
     assertMapLoaded();
     const renderer = await page.evaluate(() => {
