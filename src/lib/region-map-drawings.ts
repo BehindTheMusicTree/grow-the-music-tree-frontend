@@ -50,11 +50,25 @@ const FAMILIES: readonly DrawingFamily[] = ["regions", "zones", "cities"];
 
 const isAdmin = (region: Region) => DRAWING_FAMILY[region.kind] === "regions";
 
-const hasDrawnChild = (region: Region, regions: ReadonlyMap<string, Region>) =>
-  region.childIds.some((id) => {
+/** Whether an administrative region anywhere below this one matches. */
+function hasSubdivision(region: Region, regions: ReadonlyMap<string, Region>, matches: (child: Region) => boolean): boolean {
+  const seen = new Set<string>();
+  const pending = [...region.childIds];
+  while (pending.length > 0) {
+    const id = pending.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
     const child = regions.get(id)!;
-    return isAdmin(child) && child.drawingId !== null;
-  });
+    if (!isAdmin(child)) continue;
+    if (matches(child)) return true;
+    pending.push(...child.childIds);
+  }
+  return false;
+}
+
+/** Through undrawn levels too: those have nothing of their own to show. */
+const hasDrawnSubdivision = (region: Region, regions: ReadonlyMap<string, Region>) =>
+  hasSubdivision(region, regions, (child) => child.drawingId !== null);
 
 /** A shared drawing shows one region: the one it is named after, else the highest, else the first id. */
 function ownersOf(regions: ReadonlyMap<string, Region>, layerOf: (region: Region) => DrawingLayer) {
@@ -88,25 +102,9 @@ export function drawingBase(snapshotRegions: readonly SnapshotRegion[], atBuild:
   const owners = ownersOf(atBuild, (region) => DRAWING_FAMILY[region.kind]).get("regions");
   owners?.forEach((region, drawingId) => depthsAtBuild.set(drawingId, region.depth));
   for (const region of Array.from(atBuild.values())) {
-    if (region.drawingId !== null && isAdmin(region) && hasDrawnChild(region, atBuild)) splitAtBuild.add(region.drawingId);
+    if (region.drawingId !== null && isAdmin(region) && hasDrawnSubdivision(region, atBuild)) splitAtBuild.add(region.drawingId);
   }
   return { current, layers, splitAtBuild, depthsAtBuild };
-}
-
-/** Whether a current subdivision is drawn anywhere below the region. */
-function coversCurrentDrawing(region: Region, regions: ReadonlyMap<string, Region>, current: ReadonlySet<string>): boolean {
-  const seen = new Set<string>();
-  const pending = [...region.childIds];
-  while (pending.length > 0) {
-    const id = pending.pop()!;
-    if (seen.has(id)) continue;
-    seen.add(id);
-    const child = regions.get(id)!;
-    if (!isAdmin(child)) continue;
-    if (child.drawingId !== null && current.has(child.drawingId)) return true;
-    pending.push(...child.childIds);
-  }
-  return false;
 }
 
 export function yearDrawings(base: DrawingBase, regions: ReadonlyMap<string, Region>): MapDrawings {
@@ -128,10 +126,11 @@ export function yearDrawings(base: DrawingBase, regions: ReadonlyMap<string, Reg
       if (region.id !== drawingId) renamed.set(drawingId, region.name);
       if (layer === "historical_regions") {
         moved.set(drawingId, region.depth);
-        if (coversCurrentDrawing(region, regions, base.current.regions)) underlay.push(drawingId);
+        const coversCurrent = (child: Region) => child.drawingId !== null && base.current.regions.has(child.drawingId);
+        if (hasSubdivision(region, regions, coversCurrent)) underlay.push(drawingId);
       } else if (layer === "regions") {
         if (base.depthsAtBuild.get(drawingId) !== region.depth) moved.set(drawingId, region.depth);
-        if (base.splitAtBuild.has(drawingId) && !hasDrawnChild(region, regions)) openBand.push(drawingId);
+        if (base.splitAtBuild.has(drawingId) && !hasDrawnSubdivision(region, regions)) openBand.push(drawingId);
       }
     });
     owners.set(layer, ids);

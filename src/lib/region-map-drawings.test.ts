@@ -90,6 +90,18 @@ describe("a year other than buildYear", () => {
     expect(drawingsAt(1800, source).openBand).toEqual(["country"]);
   });
 
+  it("follows subdivisions through an undrawn level", () => {
+    const through = (from?: number) =>
+      graphOf({
+        country: { kind: "country" },
+        level: { parents: [["country", "political"]], drawingId: null },
+        part: { parents: [["level", "political"]], from },
+      });
+
+    expect(drawingsAt(1800, through(1900)).openBand).toEqual(["country"]);
+    expect(drawingsAt(1800, through()).openBand).toEqual([]);
+  });
+
   it("draws a dissolved state below the current subdivisions that still exist", () => {
     const union = graphOf({
       union: { kind: "country", to: 1900 },
