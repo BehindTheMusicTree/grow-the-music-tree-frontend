@@ -47,6 +47,16 @@ describe("shared drawings", () => {
     expect(drawingsAt(2026, source).owners.get("regions")!.get("x")).toBe("y");
   });
 
+  it("keeps the zoom band when a region other than the owner has the subdivisions", () => {
+    const source = graphOf({
+      a: { kind: "country" },
+      b: { kind: "country", drawingId: "a" },
+      part: { parents: [["b", "political"]] },
+    });
+
+    expect(drawingsAt(2026, source).openBand).toEqual([]);
+  });
+
   it("renames the drawing while its namesake is inactive", () => {
     const source = graphOf({ a: { kind: "country", from: 1800 }, b: { kind: "country", drawingId: "a" } });
 

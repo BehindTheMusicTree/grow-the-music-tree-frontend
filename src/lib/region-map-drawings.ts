@@ -70,6 +70,17 @@ function hasSubdivision(region: Region, regions: ReadonlyMap<string, Region>, ma
 const hasDrawnSubdivision = (region: Region, regions: ReadonlyMap<string, Region>) =>
   hasSubdivision(region, regions, (child) => child.drawingId !== null && child.drawingId !== region.drawingId);
 
+/** Drawings of which any region, not only the owner, has drawn subdivisions. */
+function splitDrawings(regions: ReadonlyMap<string, Region>, candidates?: ReadonlySet<string>): Set<string> {
+  const split = new Set<string>();
+  for (const region of Array.from(regions.values())) {
+    const { drawingId } = region;
+    if (drawingId === null || !isAdmin(region) || split.has(drawingId) || (candidates && !candidates.has(drawingId))) continue;
+    if (hasDrawnSubdivision(region, regions)) split.add(drawingId);
+  }
+  return split;
+}
+
 /** A shared drawing shows one region: the one it is named after, else the highest, else the first id. */
 function ownersOf(regions: ReadonlyMap<string, Region>, layerOf: (region: Region) => DrawingLayer) {
   const owners = new Map<DrawingLayer, Map<string, Region>>();
@@ -97,14 +108,10 @@ export function drawingBase(snapshotRegions: readonly SnapshotRegion[], atBuild:
     const family = DRAWING_FAMILY[kind];
     if (drawingId !== null && !current[family].has(drawingId)) layers.add(`historical_${family}`);
   }
-  const splitAtBuild = new Set<string>();
   const depthsAtBuild = new Map<string, number>();
   const owners = ownersOf(atBuild, (region) => DRAWING_FAMILY[region.kind]).get("regions");
   owners?.forEach((region, drawingId) => depthsAtBuild.set(drawingId, region.depth));
-  for (const region of Array.from(atBuild.values())) {
-    if (region.drawingId !== null && isAdmin(region) && hasDrawnSubdivision(region, atBuild)) splitAtBuild.add(region.drawingId);
-  }
-  return { current, layers, splitAtBuild, depthsAtBuild };
+  return { current, layers, splitAtBuild: splitDrawings(atBuild), depthsAtBuild };
 }
 
 export function yearDrawings(base: DrawingBase, regions: ReadonlyMap<string, Region>): MapDrawings {
@@ -117,6 +124,7 @@ export function yearDrawings(base: DrawingBase, regions: ReadonlyMap<string, Reg
   const depths = new Map<DrawingLayer, Map<string, number>>();
   const openBand: string[] = [];
   const underlay: string[] = [];
+  const stillSplit = splitDrawings(regions, base.splitAtBuild);
   held.forEach((byDrawing, layer) => {
     const ids = new Map<string, string>();
     const renamed = new Map<string, string>();
@@ -130,7 +138,7 @@ export function yearDrawings(base: DrawingBase, regions: ReadonlyMap<string, Reg
         if (hasSubdivision(region, regions, coversCurrent)) underlay.push(drawingId);
       } else if (layer === "regions") {
         if (base.depthsAtBuild.get(drawingId) !== region.depth) moved.set(drawingId, region.depth);
-        if (base.splitAtBuild.has(drawingId) && !hasDrawnSubdivision(region, regions)) openBand.push(drawingId);
+        if (base.splitAtBuild.has(drawingId) && !stillSplit.has(drawingId)) openBand.push(drawingId);
       }
     });
     owners.set(layer, ids);
