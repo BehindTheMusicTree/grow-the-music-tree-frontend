@@ -1093,6 +1093,29 @@ describe("TrackListContext", () => {
       }
     });
 
+    it("retries a persistent country mismatch on a page only once, like a playback query", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        const callsBefore = fetchMock.mock.calls.length;
+        fetchMock.mockRejectedValue(new PlaybackCountryMismatch());
+        let rejection: unknown;
+        const load = result.current.loadMore().catch((error: unknown) => {
+          rejection = error;
+        });
+
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+        await load;
+
+        expect(rejection).toBeInstanceOf(PlaybackCountryMismatch);
+        expect(fetchMock.mock.calls.length - callsBefore).toBe(2);
+        expect(onFallbackError).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("does not retry a page that is not found", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(20), { next: true }));

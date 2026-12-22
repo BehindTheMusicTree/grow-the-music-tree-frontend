@@ -49,11 +49,13 @@ const TRACKS_PAGE_SIZE = 100;
 const AUTO_LOAD_REMAINING_TRACKS = 10;
 // Keep each blocked embed visible long enough for the row reposition and dim state to register.
 const AUTO_SKIP_DELAY_MS = 1_000;
-// Page loads retry like other reads: one immediate retry after a stale playback context, then readRetry's
-// transient budget with exponential backoff (1 s, 2 s, 4 s).
+// A stale playback context retries once with no delay, as playback queries do; other failures follow
+// readRetry's transient budget with exponential backoff (1 s, 2 s, 4 s).
 const PAGE_RETRY_BASE_DELAY_MS = 1_000;
-const isImmediatePageRetry = (failures: number, error: Error) => failures < 1 && isStalePlaybackRetryable(error);
-const shouldRetryPage = (failures: number, error: Error) => isImmediatePageRetry(failures, error) || readRetry(failures, error);
+const shouldRetryPage = (failures: number, error: Error) =>
+  isStalePlaybackRetryable(error) ? failures < 1 : readRetry(failures, error);
+const pageRetryDelayMs = (failures: number, error: Error) =>
+  isStalePlaybackRetryable(error) ? 0 : PAGE_RETRY_BASE_DELAY_MS * 2 ** failures;
 
 // `nextPage` is a page number for playlist, artist and catalogue origins and a cursor for genre selections.
 function requirePageNumber(nextPage: number | string): number {
@@ -643,7 +645,7 @@ export function TrackListProvider<T extends TrackBase>({
             return await fetchRequestedPage(pageFetchersRef.current);
           } catch (error) {
             if (loadObserverRef.current !== observer || !(error instanceof Error) || !shouldRetryPage(failures, error)) throw error;
-            await new Promise((resolve) => setTimeout(resolve, isImmediatePageRetry(failures, error) ? 0 : PAGE_RETRY_BASE_DELAY_MS * 2 ** failures));
+            await new Promise((resolve) => setTimeout(resolve, pageRetryDelayMs(failures, error)));
             // The list was replaced while waiting: its observer is destroyed, so stop without another request.
             if (loadObserverRef.current !== observer) throw error;
           }
