@@ -14,9 +14,9 @@ const stale = () => new DOMException("Playback context changed", "AbortError");
  * - `fetchBound`: tied to the context of the render that created it; aborts (AbortError) if the
  *   context changed meanwhile, or rejects with `PlaybackCountryMismatch` when the country did not
  *   settle after a refresh. For queries, whose key carries `playback.key` and so re-runs.
- * - `fetchLatest`: adopts the refreshed context and retries once on a mismatch. For explicit play
- *   intents that have no query key to re-run them. Its final attempt rejects with
- *   `PlaybackCountryMismatch` when the context still changed, so the play reports it.
+ * - `fetchLatest`: adopts the refreshed context. For explicit play intents that have no query key to
+ *   re-run them. A changed context retries once; a country that did not settle rejects at once with
+ *   `PlaybackCountryMismatch`, as does a changed context on the final attempt, so the play reports it.
  */
 export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
   const playback = usePlaybackContext();
