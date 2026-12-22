@@ -516,6 +516,13 @@ describe("RegionMapView", () => {
     expect(lastProps.focus).toEqual({ ids: ["Q142"], seq: 1 });
   });
 
+  it("frames the genre when the region of the link is dropped", () => {
+    setSearch("region=Q0&genre=" + makeGenreUuid("relative"));
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(lastProps.focus).toEqual({ ids: ["Q142"], seq: 1 });
+  });
+
   it("outlines and frames every region listing the genre", () => {
     data = RegionMapIndexSchema.parse({
       ...fixture,
