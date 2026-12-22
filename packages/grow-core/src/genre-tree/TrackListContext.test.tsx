@@ -372,6 +372,22 @@ describe("TrackListContext", () => {
       expect(loadTrackForPlayerMock).toHaveBeenLastCalledWith("t1");
     });
 
+    it("restores the current list when the country changes after Next dropped a loading one", async () => {
+      playback.key = "FR:1";
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(3)));
+      const deliverSlowList = startSlowList(result);
+      act(() => result.current.playNextTrack());
+
+      fetchMock.mockResolvedValueOnce(makePage([makeTrack("t1", "Refreshed")]));
+      playback.key = "AL:2";
+      rerender();
+      await deliverSlowList();
+
+      await waitFor(() => expect(result.current.selectedTrack?.title).toBe("Refreshed"));
+      expect(result.current.trackList?.origin.uuid).toBe(makeGenrePlaylistUuid("p1"));
+    });
+
     it("keeps a loading list when Next and Previous have nowhere to go", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(1)));
