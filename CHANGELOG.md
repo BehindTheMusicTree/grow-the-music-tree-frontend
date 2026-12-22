@@ -373,6 +373,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dev tooling**: `./scripts/dev-up.sh` now targets read-only staging by default; pass `--local` to start the local grow-api (`--restore`/`--no-restore` require `--local`).
 - **Dev tooling**: `next dev` no longer rewrites `AGENTS.md` (`agentRules: false`); the Next.js guidance is now a hand-maintained section, so Next upgrades no longer leave a modified `AGENTS.md` that blocks `git pull`.
 
+### Security
+
+- Bump `vite` to 7.3.8, `cross-spawn` to 7.1.2 and the `postcss` copy pinned by Next 15 to 8.5.23 for published advisories.
+
 ## [3.22.1] - 2026-11-25
 
 ### CI
