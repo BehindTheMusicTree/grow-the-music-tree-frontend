@@ -71,7 +71,8 @@ Each failure has one owner, so a user sees one message and Sentry receives one e
   `meta: INLINE_ERROR_META` (`@behindthemusictree/grow-core/transport`) so the fallback stays silent.
 - **Mutations and other queries** that do not opt out get one fallback toast per failure
   (`src/lib/backend-error-toast.ts`, installed as `onFallbackError`). Auth errors, network errors,
-  client errors and 404 reads never toast.
+  client errors, aborted calls and 404 reads never toast. A track list page is retried (see
+  `TrackListContext`'s `loadMore`) before its failure reaches that toast.
 - **Network failures** set the offline banner (`src/components/ui/OfflineBanner.tsx`, backed by
   `packages/grow-core/src/transport/backend-reachability.ts`). The next successful backend response clears it.
 - **Auth failures** (`AuthRequired` and auth-detail codes) keep the `ConnectivityErrorProvider` popups.

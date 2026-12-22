@@ -71,6 +71,7 @@ const playback = vi.hoisted(() => ({ key: null as string | null, ready: true, sn
 vi.mock("../transport/PlaybackContext", () => ({ usePlaybackContext: () => playback }));
 import { BackendError } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
+import { PlaybackCountryMismatch } from "../transport/playback-stale";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
 const schema = z.custom<TrackBase>();
@@ -157,6 +158,8 @@ function wrapper({ children }: { children: ReactNode }) {
 describe("TrackListContext", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Unconsumed `mockXxxOnce` values would leak into the next test; clearAllMocks keeps them.
+    fetchMock.mockReset();
     playback.key = null;
     useSessionMock.mockReturnValue({ session: { accessToken: "token" }, sessionRestored: true });
     useQueryWithParseMock.mockReturnValue({ data: undefined });
@@ -338,6 +341,29 @@ describe("TrackListContext", () => {
       await act(async () => { page.resolve(makePage([makeTrack("t1", "Next")], { page: 2, total: 2 })); await page.promise; });
       expect(result.current.selectedTrack?.uuid).toBe("t1");
       expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t1");
+    });
+
+    it("keeps playing after a transient page failure at a natural track end", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        const page = deferred<unknown>();
+        fetchMock.mockResolvedValueOnce(makePage(makeTracks(1), { next: true, total: 2 })).mockReturnValueOnce(page.promise);
+        await act(async () => { await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference"); });
+        const handler = setOnTrackEndMock.mock.lastCall?.[0] as (event: { trackId: string }) => void;
+        act(() => handler({ trackId: "t0" }));
+        fetchMock.mockResolvedValueOnce(makePage([makeTrack("t1", "Next")], { page: 2, total: 2 }));
+        await act(async () => {
+          page.reject(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+
+        expect(result.current.selectedTrack?.uuid).toBe("t1");
+        expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t1");
+        expect(onFallbackError).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("requests the next row move to the top when an embedded video is skipped", async () => {
@@ -1027,29 +1053,102 @@ describe("TrackListContext", () => {
       expect(result.current.trackList?.tracks).toEqual([other]);
     });
 
-    it("reports a terminal page failure once and keeps the list", async () => {
+    it("retries a country mismatch once without delay, then appends the page", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(20), { next: true }));
-      fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+      fetchMock
+        .mockRejectedValueOnce(new PlaybackCountryMismatch())
+        .mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
+
+      await act(async () => {
+        await result.current.loadMore();
+      });
+
+      expect(result.current.trackList?.tracks).toHaveLength(21);
+      expect(onFallbackError).not.toHaveBeenCalled();
+    });
+
+    it("reports a page failure once, after three retries, and keeps the list", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        const callsBefore = fetchMock.mock.calls.length;
+        const failure = new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR);
+        fetchMock.mockRejectedValueOnce(failure).mockRejectedValueOnce(failure).mockRejectedValueOnce(failure).mockRejectedValueOnce(failure);
+        let rejection: unknown;
+        const load = result.current.loadMore().catch((error: unknown) => {
+          rejection = error;
+        });
+
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+        await load;
+
+        expect(rejection).toBe(failure);
+        expect(fetchMock.mock.calls.length - callsBefore).toBe(4);
+        expect(onFallbackError).toHaveBeenCalledTimes(1);
+        expect(result.current.trackList?.tracks).toHaveLength(20);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not retry a page that is not found", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(20), { next: true }));
+      const callsBefore = fetchMock.mock.calls.length;
+      fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_NOT_FOUND));
 
       await act(async () => {
         await expect(result.current.loadMore()).rejects.toThrow();
       });
 
-      expect(onFallbackError).toHaveBeenCalledTimes(1);
-      expect(result.current.trackList?.tracks).toHaveLength(20);
+      expect(fetchMock.mock.calls.length - callsBefore).toBe(1);
+    });
+
+    it("stops retrying a page once the list was replaced", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+        act(() => {
+          void result.current.loadMore().catch(() => undefined);
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+        act(() => {
+          result.current.playNewTrackListFromTrackUuid(makeTrack("x", "X"), "reference");
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+        const callsAfterReplace = fetchMock.mock.calls.length;
+
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+
+        expect(fetchMock.mock.calls.length).toBe(callsAfterReplace);
+        expect(onFallbackError).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("does not toast a network failure, the offline banner owns it", async () => {
-      const { result } = renderHook(() => useTrackList(), { wrapper });
-      await playGenre(result, makePage(makeTracks(20), { next: true }));
-      fetchMock.mockRejectedValueOnce(new NetworkError(ErrorCode.NETWORK_OFFLINE));
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock.mockRejectedValue(new NetworkError(ErrorCode.NETWORK_OFFLINE));
+        let load!: Promise<unknown>;
+        act(() => {
+          load = result.current.loadMore().catch((error: unknown) => error);
+        });
 
-      await act(async () => {
-        await expect(result.current.loadMore()).rejects.toThrow();
-      });
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
 
-      expect(onFallbackError).not.toHaveBeenCalled();
+        expect(await load).toBeInstanceOf(NetworkError);
+        expect(onFallbackError).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("does not toast a page failure from a list that was replaced", async () => {
@@ -1076,13 +1175,18 @@ describe("TrackListContext", () => {
     it("does not hold the in-flight guard while a retry is paused in a hidden tab", async () => {
       queryClient.setDefaultOptions({ queries: { retry: readRetry } });
       focusManager.setFocused(false);
+      vi.useFakeTimers();
       try {
         const { result } = renderHook(() => useTrackList(), { wrapper });
         await playGenre(result, makePage(makeTracks(20), { next: true }));
-        fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
-        await act(async () => {
-          await expect(result.current.loadMore()).rejects.toThrow();
+        fetchMock.mockRejectedValue(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+        let load!: Promise<unknown>;
+        act(() => {
+          load = result.current.loadMore().catch((error: unknown) => error);
         });
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+        expect(await load).toBeInstanceOf(BackendError);
+
         fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
         await act(async () => {
           await result.current.loadMore();
@@ -1090,24 +1194,33 @@ describe("TrackListContext", () => {
 
         expect(result.current.trackList?.tracks).toHaveLength(21);
       } finally {
+        vi.useRealTimers();
         focusManager.setFocused(undefined);
       }
     });
 
     it("releases the in-flight guard when the fetch fails", async () => {
-      const { result } = renderHook(() => useTrackList(), { wrapper });
-      await playGenre(result, makePage(makeTracks(20), { next: true }));
-      fetchMock.mockRejectedValueOnce(new Error("offline"));
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock.mockRejectedValue(new Error("offline"));
+        let load!: Promise<unknown>;
+        act(() => {
+          load = result.current.loadMore().catch((error: unknown) => error);
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+        expect(await load).toEqual(new Error("offline"));
 
-      await act(async () => {
-        await expect(result.current.loadMore()).rejects.toThrow("offline");
-      });
-      fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
-      await act(async () => {
-        await result.current.loadMore();
-      });
+        fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
+        await act(async () => {
+          await result.current.loadMore();
+        });
 
-      expect(result.current.trackList?.tracks).toHaveLength(21);
+        expect(result.current.trackList?.tracks).toHaveLength(21);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
@@ -1142,10 +1255,8 @@ describe("TrackListContext", () => {
 
         Object.assign(playbackFetch, { fail: false });
         fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
-        await act(async () => {
-          await result.current.loadMore();
-        });
-        expect(result.current.trackList?.tracks).toHaveLength(16);
+        // The automatic load retries on its own backoff, so the page lands without a new loadMore call.
+        await waitFor(() => expect(result.current.trackList?.tracks).toHaveLength(16), { timeout: 3000 });
       } finally {
         Object.assign(playbackFetch, { unstable: false, fail: false, rerender: null });
       }
@@ -1167,10 +1278,12 @@ describe("TrackListContext", () => {
     it("drops a pending advance that joined an automatic load which then fails", async () => {
       const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(15), { next: true }));
+      vi.useFakeTimers();
       let rejectPage: (error: unknown) => void = () => undefined;
       fetchMock.mockImplementationOnce(() => new Promise((_, reject) => {
         rejectPage = reject;
       }));
+      fetchMock.mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
       act(() => {
         result.current.toTrackAtPosition(5);
       });
@@ -1182,11 +1295,14 @@ describe("TrackListContext", () => {
       });
       await act(async () => {
         rejectPage(new Error("offline"));
+        await vi.advanceTimersByTimeAsync(7000);
       });
+      vi.useRealTimers();
       Object.assign(playbackFetch, { unstable: true });
+      const callsAfterFailure = fetchMock.mock.calls.length;
       try {
         rerender();
-        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(fetchMock).toHaveBeenCalledTimes(callsAfterFailure);
       } finally {
         Object.assign(playbackFetch, { unstable: false });
       }
@@ -1207,16 +1323,19 @@ describe("TrackListContext", () => {
       const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       const { result } = renderHook(() => useTrackList(), { wrapper });
       const error = new Error("offline");
-      fetchMock.mockResolvedValueOnce(makePage(makeTracks(5), { next: true })).mockRejectedValueOnce(error);
+      fetchMock.mockResolvedValueOnce(makePage(makeTracks(5), { next: true })).mockRejectedValue(error);
+      vi.useFakeTimers();
+      try {
+        await act(async () => {
+          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference");
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
 
-      await act(async () => {
-        await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference");
-      });
-
-      await vi.waitFor(() =>
-        expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load more tracks:", error),
-      );
-      consoleErrorSpy.mockRestore();
+        expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load more tracks:", error);
+      } finally {
+        vi.useRealTimers();
+        consoleErrorSpy.mockRestore();
+      }
     });
   });
 

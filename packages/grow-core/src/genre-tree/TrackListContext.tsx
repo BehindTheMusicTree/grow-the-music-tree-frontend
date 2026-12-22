@@ -15,6 +15,8 @@ import { genreMusicQueryParams, type GenreMusicSelection } from "./lib/genre-mus
 import { usePlaybackContext } from "../transport/PlaybackContext";
 import { usePlaybackFetch } from "../transport/usePlaybackFetch";
 import { isNotFoundError } from "../transport/app-errors/app-error";
+import { readRetry } from "../transport/lib/resource-result";
+import { isStalePlaybackRetryable } from "../transport/playback-stale";
 import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { parseWithLog } from "../transport/lib/parse-with-log";
 import { TrackBase } from "./schemas/track/base";
@@ -47,6 +49,11 @@ const TRACKS_PAGE_SIZE = 100;
 const AUTO_LOAD_REMAINING_TRACKS = 10;
 // Keep each blocked embed visible long enough for the row reposition and dim state to register.
 const AUTO_SKIP_DELAY_MS = 1_000;
+// Page loads retry like other reads: one immediate retry after a stale playback context, then readRetry's
+// transient budget with exponential backoff (1 s, 2 s, 4 s).
+const PAGE_RETRY_BASE_DELAY_MS = 1_000;
+const isImmediatePageRetry = (failures: number, error: Error) => failures < 1 && isStalePlaybackRetryable(error);
+const shouldRetryPage = (failures: number, error: Error) => isImmediatePageRetry(failures, error) || readRetry(failures, error);
 
 // `nextPage` is a page number for playlist, artist and catalogue origins and a cursor for genre selections.
 function requirePageNumber(nextPage: number | string): number {
@@ -620,19 +627,30 @@ export function TrackListProvider<T extends TrackBase>({
     if (loadingOriginRef.current === origin) return;
 
     const requestedPage = trackList.nextPage;
-    const fetchers = pageFetchersRef.current;
     loadingOriginRef.current = origin;
+    const fetchRequestedPage = (fetchers: typeof pageFetchersRef.current) =>
+      origin instanceof TrackListOriginFromGenreSelection
+        ? fetchers.fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, cursor: requireCursor(requestedPage) })
+        : origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue
+          ? fetchers.fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
+          : fetchers.fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid);
     // The observer puts the page in the query cache, so a terminal failure reaches the shared fallback notifier.
     const observer = new QueryObserver<GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T>>(queryClient, {
       queryKey: ["genre-tracks-page", originKeyOf(origin), requestedPage],
-      queryFn: () =>
-        origin instanceof TrackListOriginFromGenreSelection
-          ? fetchers.fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, cursor: requireCursor(requestedPage) })
-          : origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue
-            ? fetchers.fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
-            : fetchers.fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid),
+      queryFn: async () => {
+        for (let failures = 0; ; failures++) {
+          try {
+            return await fetchRequestedPage(pageFetchersRef.current);
+          } catch (error) {
+            if (loadObserverRef.current !== observer || !(error instanceof Error) || !shouldRetryPage(failures, error)) throw error;
+            await new Promise((resolve) => setTimeout(resolve, isImmediatePageRetry(failures, error) ? 0 : PAGE_RETRY_BASE_DELAY_MS * 2 ** failures));
+            // The list was replaced while waiting: its observer is destroyed, so stop without another request.
+            if (loadObserverRef.current !== observer) throw error;
+          }
+        }
+      },
       enabled: false,
-      // A retry paused in a hidden tab would hold the in-flight guard; the failure is reported at once, as before the observer.
+      // TanStack's retryer pauses in a hidden tab and would hold the in-flight guard, so retries run in queryFn.
       retry: false,
       gcTime: 0,
       networkMode: "always",
