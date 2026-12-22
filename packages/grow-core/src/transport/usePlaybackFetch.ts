@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { usePlaybackContext } from "./PlaybackContext";
 import { useBackendRequest } from "./lib/use-backend-request";
+import { PlaybackCountryMismatch } from "./playback-stale";
 
 const stale = () => new DOMException("Playback context changed", "AbortError");
 
@@ -40,6 +41,7 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
             const responseCountry = response.headers.get("x-playback-country");
             if (playback.key !== null && responseCountry !== null && responseCountry !== (requestContext.country ?? "unknown")) {
               await playback.refresh(true);
+              if (playback.isCurrent(requestContext.key)) throw new PlaybackCountryMismatch();
               throw stale();
             }
             if (!playback.isCurrent(requestContext.key)) throw stale();
@@ -48,10 +50,6 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
         if (!playback.isCurrent(requestContext.key)) throw stale();
         return result;
       } catch (error) {
-        // A cancellation always changes the key; an AbortError under the current key is a mismatch that the refresh did not settle.
-        if (error instanceof DOMException && error.name === "AbortError" && playback.isCurrent(requestContext.key)) {
-          throw new Error("Playback country did not settle after a refresh");
-        }
         if (retryContextChange && error instanceof DOMException && error.name === "AbortError"
           && !playback.isCurrent(requestContext.key)) {
           return perform(false);

@@ -22,6 +22,7 @@ vi.mock("./fetch-wrapper", () => ({
 }));
 
 import { usePlaybackFetch } from "./usePlaybackFetch";
+import { PlaybackCountryMismatch } from "./playback-stale";
 
 describe("usePlaybackFetch", () => {
   beforeEach(() => {
@@ -75,7 +76,7 @@ describe("usePlaybackFetch", () => {
       return { results: [] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchBound(endpoint, true, false)).rejects.toThrow("Playback country did not settle");
+    await expect(result.current.fetchBound(endpoint, true, false)).rejects.toBeInstanceOf(PlaybackCountryMismatch);
     expect(playbackState.refresh).toHaveBeenCalledWith(true);
   });
 

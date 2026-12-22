@@ -5,7 +5,7 @@ import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { FaPlay, FaPause } from "react-icons/fa";
 import { PanelSection, RingLoader, Skeleton } from "@behindthemusictree/ui";
 
-import { INLINE_ERROR_META, isNotFoundError, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, isNotFoundError, isStalePlaybackRetryable, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
 import InlineError from "../feedback/InlineError";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
@@ -114,7 +114,7 @@ export function GenreSelectionTracks({
     initialPageParam: "",
     getNextPageParam: (lastPage) => lastPage.nextPage ?? undefined,
     enabled: playback.ready,
-    retry: (failureCount, error) => failureCount < 1 && error instanceof DOMException && error.name === "AbortError",
+    retry: (failureCount, error) => failureCount < 1 && isStalePlaybackRetryable(error),
     retryDelay: 0,
     meta: INLINE_ERROR_META,
   });
