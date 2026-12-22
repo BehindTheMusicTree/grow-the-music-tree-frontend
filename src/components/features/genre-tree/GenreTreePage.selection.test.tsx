@@ -155,7 +155,7 @@ describe("GenreTreePage selection paths", () => {
 
   it("finds a genre through the search endpoint and opens it by uuid", async () => {
     renderGenreTreePage();
-    await screen.findByRole("button", { name: "Zoom in" }, { timeout: 4000 });
+    await screen.findByRole("button", { name: "Zoom in" });
 
     fireEvent.focus(screen.getByRole("combobox"));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "dance" } });
@@ -193,7 +193,7 @@ describe("GenreTreePage selection paths", () => {
     setSearch(`artist=${ARTIST_UUID}`);
 
     renderGenreTreePage();
-    await screen.findByRole("button", { name: "Zoom in" }, { timeout: 4000 });
+    await screen.findByRole("button", { name: "Zoom in" });
 
     await waitFor(() =>
       expect(requestsTo("genres/selection-counts/grouped").some((url) => url.searchParams.get("artist") === ARTIST_UUID)).toBe(true),

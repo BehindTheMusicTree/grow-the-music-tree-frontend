@@ -90,7 +90,7 @@ describe("TrackUploadPopup", () => {
 
     render(<TrackUploadPopup files={[makeFile("a.mp3")]} onProcessFile={onProcessFile} uploadTimeoutMs={20} />);
 
-    await waitFor(() => expect(screen.getByText(/timed out/)).toBeInTheDocument(), { timeout: 2000 });
+    await waitFor(() => expect(screen.getByText(/timed out/)).toBeInTheDocument());
   });
 
   it("uploads multiple files sequentially and reports a mixed successful/failed summary", async () => {
