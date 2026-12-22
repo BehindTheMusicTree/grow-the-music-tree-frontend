@@ -567,6 +567,19 @@ describe("RegionMapCanvas", () => {
     expect(map.calls.setFilter).toContainEqual(["zone-line", zone.line]);
   });
 
+  it("relights the atmosphere when night mode is toggled", async () => {
+    const { rerender } = mount();
+    const map = fakeMap();
+    await act(() => map.emit("load"));
+    expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "viewport" });
+
+    nightModeMock = true;
+    rerender({});
+
+    expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "map" });
+    nightModeMock = false;
+  });
+
   describe("sky tick", () => {
     beforeEach(() => {
       vi.useFakeTimers();
