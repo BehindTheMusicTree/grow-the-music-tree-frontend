@@ -195,5 +195,21 @@
   ],
   "worldZoneIds": [
     "Q828"
-  ]
+  ],
+  "sources": {
+    "geography": {
+      "notice": "Outlines are combined and simplified for vector tiles; each source is credited below.",
+      "databaseLicense": null,
+      "dataOffer": null,
+      "credits": [
+        {
+          "credit": "Natural Earth",
+          "license": "Public Domain",
+          "licenseUrl": null,
+          "sourceUrl": "https://www.naturalearthdata.com/",
+          "citation": null
+        }
+      ]
+    }
+  }
 }

@@ -130,6 +130,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Region map: a map without `sources` is read as a legacy archive, so the region map loads while staging still serves maps without the geography credits. Depend on `@behindthemusictree/grow-api` `19.0.0-next.4`, which requires `sources` on current maps (#862).
 - CI: the scheduled Grow API health check requires a healthy origin and accepts Cloudflare's challenge of GitHub runners on the public route, instead of failing on every run (#754).
 - Tracklist: clicking a track selects that track instead of the one below it, so no spinner stays stuck and autoplay, Next and Previous continue from the right track. A click made while another list is loading is no longer overridden when that list arrives (#880).
 - Player: Next and Previous pressed while another list is loading are no longer overridden when that list arrives (#888).
