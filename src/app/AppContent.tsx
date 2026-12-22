@@ -40,12 +40,18 @@ export default function AppContent({ children }: { children: ReactNode }) {
     <NightModeProvider>
     <ViewStateProvider>
       <AccountHost>
-      <div className="h-screen [--mobile-nav-h:4rem] md:[--mobile-nav-h:0rem] phone-landscape:![--mobile-nav-h:4rem] phone-landscape:[--detail-panel-obscured-edge:left]">
-        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h)+var(--mobile-player-h,0px))] top-0 flex">
+      <div className="h-screen [--mobile-nav-h:4rem] [--mobile-player-overlap:min(var(--mobile-player-h,0px),var(--radius-panel,1rem))] md:[--mobile-nav-h:0rem] phone-landscape:![--mobile-nav-h:4rem] phone-landscape:[--detail-panel-obscured-edge:left]">
+        {/* Runs under the docked player by its corner radius, so the corners show the content instead of the page background. */}
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h)+var(--mobile-player-h,0px)-var(--mobile-player-overlap))] top-0 flex">
           <div
             data-sheet-viewport={phoneLandscape ? "" : undefined}
             className={cn(
               "group relative flex min-h-0 w-full flex-grow",
+              "max-md:[&_[data-detail-panel]]:!pb-0",
+              // Whatever the extended area anchors or scrolls to its bottom must still clear the player.
+              "[&_[data-detail-panel][data-sheet-position=title]>aside]:pb-[var(--mobile-player-overlap,0px)]",
+              "[&_.gtv-wheel-floating-controls]:!bottom-[calc(0.75rem+var(--mobile-player-overlap,0px))]",
+              "[&_[data-page^=admin]]:!pb-[calc(var(--layout-gutter)+var(--mobile-player-overlap,0px))]",
               "phone-landscape:[--layout-sheet-peek:50%] phone-landscape:[&_[data-detail-panel]]:!left-0 phone-landscape:[&_[data-detail-panel]]:!right-auto phone-landscape:[&_[data-detail-panel]]:!w-1/2 phone-landscape:[&_[data-detail-panel]]:!pb-0",
 
               activePopup && "pointer-events-none blur-sm",
