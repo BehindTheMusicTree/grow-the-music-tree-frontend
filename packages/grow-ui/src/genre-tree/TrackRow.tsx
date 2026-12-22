@@ -2,6 +2,7 @@
 
 import type { MouseEvent, ReactNode } from "react";
 
+import TrackPlaceholderIcon from "./TrackPlaceholderIcon";
 import TrackPositionPlayPause from "./TrackPositionPlayPause";
 import { useTouchRowTap } from "./useTouchRowTap";
 
@@ -10,7 +11,6 @@ export type TrackRowDensity = "compact" | "comfortable";
 export interface TrackRowProps {
   density: TrackRowDensity;
   uuid: string;
-  position: number;
   /** Names the play control, e.g. "title — artists". */
   label: string;
   isCurrent: boolean;
@@ -53,7 +53,6 @@ const UNPLAYABLE = "bg-[var(--color-surface-muted)]";
 export default function TrackRow({
   density,
   uuid,
-  position,
   label,
   isCurrent,
   isUnplayable,
@@ -90,13 +89,12 @@ export default function TrackRow({
           disabled
           aria-disabled="true"
           aria-label={`Play ${label}`}
-          className={`flex items-center justify-center cursor-not-allowed ${CONTROL[density]}`}
+          className={`flex items-center justify-center opacity-40 cursor-not-allowed ${CONTROL[density]}`}
         >
-          {position}
+          <TrackPlaceholderIcon />
         </button>
       ) : (
         <TrackPositionPlayPause
-          position={position}
           uuid={uuid}
           label={label}
           className={CONTROL[density]}

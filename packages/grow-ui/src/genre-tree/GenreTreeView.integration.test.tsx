@@ -92,7 +92,7 @@ vi.mock("../../../grow-core/src/genre-tree/useGenre", async (importOriginal) => 
       catalogue: counts, tracksCount: 3,
     } };
   },
-  useUpdateGenre: () => ({ mutate: updateGenreMock }),
+  useUpdateGenre: () => ({ mutate: updateGenreMock, updatingUuids: [] }),
 }));
 
 vi.mock("./playlist-tree/TreeWheelRadialPopCore", async (importOriginal) => {
@@ -362,10 +362,11 @@ describe("GenreTreeView with the real renderer", () => {
     await screen.findByTestId("genre-detail-extras-skeleton");
     await waitFor(() => expect(overviewRequests()).toBe(1));
     expect(view.container.querySelector("[data-panel-cover]")).toBeNull();
-    // The initial two-frame reveal commits independently of overview data.
-    await waitFor(() => expect(view.container.querySelector(".gtv-wheel-container")?.closest("[aria-hidden]")).toHaveAttribute("aria-hidden", "false"));
-    // The grouped counts resize the tree when they land: release them and let them settle before the baseline.
+    // Nodes are sized from the grouped counts, so the wheel waits for them.
+    expect(view.container.querySelector(".gtv-wheel-container")).toBeNull();
     releaseCounts();
+    // The initial two-frame reveal commits independently of overview data; let it settle before the baseline.
+    await waitFor(() => expect(view.container.querySelector(".gtv-wheel-container")?.closest("[aria-hidden]")).toHaveAttribute("aria-hidden", "false"));
     await waitFor(() => expect(treeCommit.mock.lastCall?.[0].get(id)?.catalogueCount).toBe(3));
     const commits = treeCommit.mock.calls.length;
 

@@ -1,5 +1,5 @@
 import { hcl, interpolateYlGnBu, scaleSequentialSqrt } from "d3";
-import type { ExpressionSpecification, LngLatBoundsLike, StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, LightSpecification, LngLatBoundsLike, StyleSpecification } from "maplibre-gl";
 import { labelHalo } from "@behindthemusictree/ui";
 import { WORLD_ID, type Region } from "@schemas/api/region-map";
 import type { Vec3 } from "./moon";
@@ -34,7 +34,11 @@ export const REGIONS_SOURCE_LAYER = "regions";
 export const TILESET_MAX_ZOOM = 10;
 const FONT = ["Noto Sans Regular"];
 
-const OCEAN = "#dbeafe";
+const OCEAN = "#60a5fa";
+
+/** MapLibre shades the atmosphere from this light: outside night mode it faces the camera, so no side is darker. */
+export const atmosphereLight = (sun: Vec3, nightMode: boolean): LightSpecification =>
+  nightMode ? { anchor: "map", position: sunLightPosition(sun) } : { anchor: "viewport", position: [1, 0, 180] };
 // Latitudes beyond these hold no region worth framing (Antarctica is not part of the map).
 export const WORLD_BOUNDS: LngLatBoundsLike = [
   [-180, -58],
@@ -339,6 +343,7 @@ type StyleOptions = {
   backdrop: ReadonlyMap<string, string>;
   zoneFill: string | null;
   sun: Vec3;
+  nightMode: boolean;
 };
 
 export function buildStyle({
@@ -353,6 +358,7 @@ export function buildStyle({
   backdrop,
   zoneFill,
   sun,
+  nightMode,
 }: StyleOptions): StyleSpecification {
   const zone = zoneFilters(zoneId, supranationalIds);
   const visibility = regionVisibilityFilters(hiddenIds);
@@ -365,7 +371,7 @@ export function buildStyle({
       "sky-horizon-blend": 0.6,
       "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.25, 5, 0.25, 7, 0],
     },
-    light: { anchor: "map", position: sunLightPosition(sun) },
+    light: atmosphereLight(sun, nightMode),
     glyphs: glyphsUrl,
     sources: {
       [TILES_SOURCE]: {
@@ -430,7 +436,7 @@ export function buildStyle({
         source: TILES_SOURCE,
         "source-layer": "rivers",
         filter: byMinZoom,
-        paint: { "line-color": "#93c5fd", "line-width": 0.8 },
+        paint: { "line-color": OCEAN, "line-width": 0.8 },
       },
       {
         // Borders outlive their band, so a country's outline stays under its subdivisions.
