@@ -46,7 +46,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
             data-sheet-viewport={phoneLandscape ? "" : undefined}
             className={cn(
               "group relative flex min-h-0 w-full flex-grow",
-              "phone-landscape:[--layout-sheet-peek:50%] phone-landscape:[&_[data-detail-panel]]:!left-0 phone-landscape:[&_[data-detail-panel]]:!right-auto phone-landscape:[&_[data-detail-panel]]:!w-1/2 phone-landscape:[&_[data-detail-panel]]:!pb-0",
+              "phone-landscape:[--layout-sheet-peek:50%] phone-landscape:[&_[data-detail-panel]]:!left-0 phone-landscape:[&_[data-detail-panel][data-expanded=false]]:!right-auto phone-landscape:[&_[data-detail-panel][data-expanded=false]]:!w-1/2 phone-landscape:[&_[data-detail-panel]]:!pb-0",
 
               activePopup && "pointer-events-none blur-sm",
             )}

@@ -4,8 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, ty
 import { createPortal } from "react-dom";
 import { z } from "zod";
 import { Plus } from "lucide-react";
-import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, RingLoader, useObscuredInset, useOpenPanelInset, useSheetViewport } from "@behindthemusictree/ui";
-import { PanelExpandButton } from "./PanelExpandButton";
+import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, RingLoader, measureOpenPanelInset, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 import { usePhoneLandscape } from "./usePhoneLandscape";
 import InlineError from "../feedback/InlineError";
 
@@ -440,7 +439,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   );
   const panelRef = useRef<HTMLDivElement>(null);
   const obscuredInset = useObscuredInset(panelRef);
-  const centeringInset = useOpenPanelInset(panelRef);
+  // Read at centering time: a genre opened by URL mounts the tree and the panel in one commit, before any measure.
+  const centeringInset = useCallback(() => measureOpenPanelInset(panelRef.current), []);
   const hostPanel = { obscuredInset, centeringInset, onNodeStyleResolverChange: handleNodeStyleResolverChange };
 
   const nodeMetric: GenreTreeSizeMetric = isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric;
@@ -562,7 +562,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     searchName: string | null;
     headerAccent?: { background: string; color: string };
     headerActions?: ReactNode;
-    headerActionGroup?: DetailPanelProps["headerActionGroup"];
   };
   let activePanel: ActivePanel | null = null;
   if (otherPanel) {
@@ -587,7 +586,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       searchName: genreContent.name,
       headerAccent: genreContent.headerAccent,
       headerActions: genreContent.headerActions,
-      headerActionGroup: genreContent.headerActionGroup,
     };
   }
   const isPanelShown = activePanel !== null && (selectedGenreUuid !== null || isTreeReady);
@@ -595,30 +593,12 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   const detailTab =
     placement === "regions" && activePanel?.onExpandedChange
       ? {
-          edge: activePanel.expanded
-            ? { label: "Shrink panel", onClick: () => activePanel.onExpandedChange?.(false) }
-            : isCollapsed
-              ? null
-              : { label: "Hide panel", onClick: () => changeCollapsed(true) },
-          center: activePanel.expanded
-            ? null
-            : isCollapsed
-              ? { label: "Show panel", onClick: () => changeCollapsed(false) }
-              : activePanel.onExpandedChange
-                ? { label: "Extend panel", onClick: () => activePanel.onExpandedChange?.(true) }
-                : null,
+          edge: isCollapsed ? null : { label: "Hide panel", onClick: () => changeCollapsed(true) },
+          center: isCollapsed
+            ? { label: "Show panel", onClick: () => changeCollapsed(false) }
+            : { label: "Extend panel", onClick: () => activePanel.onExpandedChange?.(true) },
         }
       : undefined;
-
-  const expandButton =
-    placement === "default" && activePanel?.onExpandedChange ? (
-      <PanelExpandButton
-        expanded={activePanel.expanded}
-        onToggle={() => activePanel.onExpandedChange?.(!activePanel.expanded)}
-        grouped={activePanel.headerActionGroup !== undefined}
-        inheritColor={activePanel.headerAccent !== undefined}
-      />
-    ) : null;
 
   const renderArtistFilter = () => {
     if (isLoading || !filterArtist) return null;
@@ -823,8 +803,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             title={activePanel?.title ?? ""}
             cover={activePanel?.cover}
             titleInSearch={!isLoading && !isError}
-            headerAccent={activePanel?.headerAccent} headerActionGroup={activePanel?.headerActionGroup}
-            headerActions={activePanel?.headerActions ? <>{activePanel.headerActions}{expandButton}</> : expandButton}
+            headerAccent={activePanel?.headerAccent}
+            headerActions={activePanel?.headerActions}
             onClose={activePanel?.onClose ?? noop}
             collapsed={isCollapsed || !isPanelShown}
             expanded={activePanel?.expanded}

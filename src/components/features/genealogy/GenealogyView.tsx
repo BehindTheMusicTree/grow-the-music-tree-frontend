@@ -51,6 +51,7 @@ export default function GenealogyView() {
   useEffect(() => {
     setCollapsed(false);
   }, [selectedWikidataId]);
+  const [expandedWikidataId, setExpandedWikidataId] = useState<string | null>(null);
 
   const lookedUp = lookup.data;
   const lookupFailed = lookup.isError;
@@ -87,6 +88,8 @@ export default function GenealogyView() {
           tradition={selected}
           collapsed={collapsed}
           onCollapsedChange={setCollapsed}
+          expanded={expandedWikidataId === selectedWikidataId}
+          onExpandedChange={(on) => setExpandedWikidataId(on ? selectedWikidataId : null)}
           onSelect={setSelectedId}
           onClose={() => setSelectedId(null)}
           onOpenInTree={openInTree}

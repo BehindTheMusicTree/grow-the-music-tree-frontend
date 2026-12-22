@@ -155,6 +155,10 @@ for (const width of [667, 844]) {
     await expect(page).toHaveURL(/\/map\?/);
     await expect(panel).toBeVisible();
     expect((await panel.boundingBox())!.width).toBeCloseTo(width / 2, 0);
+    await panel.getByRole("button", { name: "Extend panel", exact: true }).click();
+    await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(width / 2 + 1);
+    await panel.getByRole("button", { name: "Shrink panel", exact: true }).click();
+    await expect.poll(async () => (await panel.boundingBox())!.width).toBeLessThan(width / 2 + 1);
     await page.setViewportSize({ width: 390, height: 844 });
     await expectFooter(page);
     expect(missing).toEqual([]);

@@ -15,9 +15,11 @@ type Props = {
   onOpenInTree: (wikidataId: string) => void;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
 };
 
-export default function TraditionDetailPanel({ data, tradition, onSelect, onClose, onOpenInTree, collapsed, onCollapsedChange }: Props) {
+export default function TraditionDetailPanel({ data, tradition, onSelect, onClose, onOpenInTree, collapsed, onCollapsedChange, expanded, onExpandedChange }: Props) {
   const { wikidataId, label, start, end, anchorId, inCanonicalTree } = tradition;
 
   const anchorLabel = useMemo(() => {
@@ -53,6 +55,10 @@ export default function TraditionDetailPanel({ data, tradition, onSelect, onClos
       onClose={onClose}
       side="left"
       collapsed={collapsed}
+      expanded={expanded}
+      onExpandedChange={onExpandedChange}
+      // No search field reserves the top of this view, so the expanded header clears the account button itself.
+      headerClassName={expanded ? "pt-search-clear" : undefined}
       edgeTab={collapseEdgeTab(collapsed, onCollapsedChange)}
     >
       {inCanonicalTree && (

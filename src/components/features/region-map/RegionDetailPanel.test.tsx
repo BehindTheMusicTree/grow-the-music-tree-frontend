@@ -25,13 +25,20 @@ vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
     onZoomIn,
     collapsed,
     edgeTab,
+    expanded,
+    onExpandedChange,
   }: {
+    expanded?: boolean;
+    onExpandedChange?: (expanded: boolean) => void;
     genreUuid: string;
     onZoomIn?: () => void;
     collapsed?: boolean;
     edgeTab?: { center?: { label: string; onClick: () => void } | null };
   }) => (
-    <section aria-label={`Genre ${genreUuid}`} data-collapsed={collapsed ? "true" : undefined}>
+    <section aria-label={`Genre ${genreUuid}`} data-collapsed={collapsed ? "true" : undefined} data-expanded={String(expanded)}>
+      <button type="button" onClick={() => onExpandedChange?.(true)}>
+        Extend genre
+      </button>
       {edgeTab?.center && (
         <button type="button" onClick={edgeTab.center.onClick}>
           {edgeTab.center.label}
@@ -53,6 +60,8 @@ const props = {
   onClose: vi.fn(),
   collapsed: false,
   onCollapsedChange: vi.fn(),
+  expanded: false,
+  onExpandedChange: vi.fn(),
 };
 const withOverview = (id: string | null, inherited: string | null = null): Region => ({
   ...france,
@@ -63,6 +72,7 @@ const withOverview = (id: string | null, inherited: string | null = null): Regio
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   lexicon = { entries: [], isPending: true, isError: false };
   vi.clearAllMocks();
 });
@@ -75,6 +85,23 @@ describe("RegionDetailPanel", () => {
 
     expect(screen.getByRole("region", { name: /Genre 11111111/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Zoom|Focus/ })).toBeNull();
+  });
+
+  it("extends from the header below md, without an overview genre", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+    render(<RegionDetailPanel {...props} region={withOverview(null)} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
+    expect(props.onExpandedChange).toHaveBeenCalledWith(true);
+  });
+
+  it("forwards the expanded state to the overview genre panel", () => {
+    lexicon = loaded({ itemId: "Q672134", uuid: "11111111-1111-4111-8111-111111111111", name: "French music" });
+    render(<RegionDetailPanel {...props} expanded region={withOverview("Q672134")} />);
+
+    expect(screen.getByRole("region", { name: /Genre 11111111/ })).toHaveAttribute("data-expanded", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Extend genre" }));
+    expect(props.onExpandedChange).toHaveBeenCalledWith(true);
   });
 
   it("shows a placeholder while the lexicon loads, requesting it on a cold load", () => {
