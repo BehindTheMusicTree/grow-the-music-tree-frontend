@@ -35,9 +35,8 @@ export default function TrackItem<T extends TrackBase>({
   renderSongLink,
   onPlay,
 }: TrackItemProps<T>) {
-  const { handlePlayPauseAction, playerTrackObject, playState, loadTrackForPlayer } = usePlayer();
-  const { trackList, selectedTrack, toTrackAtPosition, runtimeUnplayableTrackIds } = useTrackList<T>();
-  const scope = trackList?.origin?.scope ?? null;
+  const { handlePlayPauseAction, playerTrackObject, playState } = usePlayer();
+  const { selectedTrack, playTrack, runtimeUnplayableTrackIds } = useTrackList<T>();
   const isCurrentTrack = playerTrackObject?.track.id === track.uuid;
   const hasPlaybackError = isCurrentTrack && !!playerTrackObject?.loadError;
   const isUnplayable =
@@ -48,9 +47,8 @@ export default function TrackItem<T extends TrackBase>({
   const startTrack = () => {
     if (onPlay) {
       onPlay(track);
-    } else if (scope != null) {
-      toTrackAtPosition(position);
-      loadTrackForPlayer(track.uuid);
+    } else {
+      playTrack(track.uuid);
     }
   };
 
