@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PIPELINE_RUN_LATEST_QUERY_KEY, type PipelineRunLatest, type PipelineRunRequest, type PipelineRunsPage } from "@schemas/api/pipeline-runs";
 import PipelineRunHistory from "./PipelineRunHistory";
+import { createQueryClient, setBackendFailureReporter } from "@behindthemusictree/grow-core/transport";
 
 const refresh = vi.fn();
 const pushMock = vi.fn();
@@ -22,8 +23,10 @@ const source: PipelineRunRequest = {
 };
 const queued: PipelineRunRequest = { ...source, uuid: "22222222-2222-4222-8222-222222222222", kind: "sync_artists", status: "queued", sourceRunUuid: source.uuid };
 const button = () => screen.getByRole("button", { name: "Importer les artistes de ce Gold" });
-function setup(latest: PipelineRunLatest | null = null) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+function setup(
+  latest: PipelineRunLatest | null = null,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }),
+) {
   client.setQueryData(PIPELINE_RUN_LATEST_QUERY_KEY, latest);
   render(<QueryClientProvider client={client}><PipelineRunHistory runs={{ overallTotal: 1, page: 1, totalPages: 1, results: [source] }} /></QueryClientProvider>);
   return client;
@@ -66,6 +69,20 @@ describe("PipelineRunHistory", () => {
     fireEvent.click(button());
     expect(await screen.findByRole("alert")).toHaveTextContent("Gold modifié");
     expect(refresh).toHaveBeenCalledOnce();
+  });
+  it.each([
+    [503, [{ kind: "server", code: "BAC2000", route: "pipeline/runs/", status: 503 }]],
+    [409, []],
+  ])("reports HTTP %s recovery failures only when unexpected", async (status, expected) => {
+    const report = vi.fn();
+    setBackendFailureReporter(report);
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: { message: "Gold modifié" } }), { status }));
+    vi.stubGlobal("fetch", fetchMock);
+    setup(null, createQueryClient({ onFallbackError: vi.fn() }));
+    fireEvent.click(button());
+    await screen.findByRole("alert");
+    expect(report.mock.calls.map(([failure]) => failure)).toEqual(expected);
+    setBackendFailureReporter(undefined);
   });
 });
 

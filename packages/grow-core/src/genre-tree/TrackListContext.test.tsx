@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClientProvider, focusManager, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -72,6 +72,8 @@ vi.mock("../transport/PlaybackContext", () => ({ usePlaybackContext: () => playb
 import { BackendError } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
 import { PlaybackCountryMismatch } from "../transport/playback-stale";
+import { recordBackendFailureContext } from "../transport/backend-failure";
+import { setBackendFailureReporter } from "../transport/backend-failure-reporter";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
 const schema = z.custom<TrackBase>();
@@ -281,6 +283,98 @@ describe("TrackListContext", () => {
     rerender();
     await waitFor(() => expect(result.current.selectedTrack?.uuid).toBe("audio"));
     expect(loadTrackForPlayerMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe("reporting a failed restore after a country change", () => {
+    const report = vi.fn();
+
+    beforeEach(() => {
+      setBackendFailureReporter(report);
+      playback.key = "FR:1";
+    });
+    afterEach(() => setBackendFailureReporter(undefined));
+
+    const unavailable = () => {
+      const error = new BackendError(ErrorCode.BACKEND_UNAVAILABLE);
+      recordBackendFailureContext(error, { status: 503, route: "library/songs/" });
+      return error;
+    };
+
+    const origins: [string, (result: RenderedTrackList) => Promise<unknown>][] = [
+      ["genre playlist", (result) => playGenre(result, makePage(makeTracks(1)))],
+      ["artist", async (result) => {
+        fetchMock.mockResolvedValueOnce(makeArtistPage(makeTracks(1)));
+        await act(() => result.current.playNewTrackListFromArtist({ uuid: "a1", name: "Artist" }, "reference", { ordering: "title" }));
+      }],
+      ["genre selection", async (result) => {
+        fetchMock.mockResolvedValueOnce({ ...makeArtistPage(makeTracks(1)), next: null });
+        await act(() => result.current.playNewTrackListFromGenreSelection({ genre: makeGenreUuid("g1") }, "reference", { label: "Jazz" }));
+      }],
+      ["genre catalogue", async (result) => {
+        fetchMock.mockResolvedValueOnce(makeArtistPage(makeTracks(1)));
+        await act(() => result.current.playNewTrackListFromGenreCatalogue({ uuid: makeGenreUuid("g1"), name: "Jazz" }, "reference"));
+      }],
+    ];
+
+    async function changeCountryAfter(start: (result: RenderedTrackList) => Promise<unknown>, ...responses: unknown[]) {
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await start(result);
+      fetchMock.mockClear();
+      for (const response of responses) {
+        if (response instanceof Error) fetchMock.mockRejectedValueOnce(response);
+        else fetchMock.mockResolvedValueOnce(response);
+      }
+      await act(async () => {
+        playback.key = "AL:2";
+        rerender();
+      });
+      return result;
+    }
+
+    it.each(origins)("reports a failed %s restore once", async (_origin, start) => {
+      const failure = unavailable();
+      await changeCountryAfter(start, failure);
+      await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
+      expect(report).toHaveBeenCalledWith(expect.objectContaining({ kind: "server", status: 503 }));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(origins)("reports only the failure of the %s head replay after a missing anchor", async (_origin, start) => {
+      const failure = unavailable();
+      await changeCountryAfter(start, new BackendError(ErrorCode.BACKEND_NOT_FOUND), failure);
+      await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
+      expect(report).toHaveBeenCalledWith(expect.objectContaining({ kind: "server", status: 503 }));
+    });
+
+    it.each(origins)("reports nothing when the %s head replay succeeds", async (_origin, start) => {
+      const result = await changeCountryAfter(start, new BackendError(ErrorCode.BACKEND_NOT_FOUND), {
+        ...makePage(makeTracks(1)),
+        ...(_origin === "genre playlist" ? {} : { results: makeTracks(1) }),
+        next: null,
+      });
+      await waitFor(() => expect(result.current.selectedTrack?.uuid).toBe("t0"));
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    const song = () => makeTrack("audio", "Audio", { youtubeVideo: { id: "v1" }, youtubeUnplayableReason: null } as unknown as Partial<TrackBase>);
+    const playSong = async (result: RenderedTrackList) => {
+      act(() => result.current.playNewTrackListFromTrackUuid(song(), "reference"));
+    };
+
+    it("reports a failed single-track refresh once", async () => {
+      await changeCountryAfter(playSong, unavailable());
+      await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
+    });
+
+    it("reports nothing when another play supersedes the single-track refresh", async () => {
+      const refresh = deferred<never>();
+      fetchMock.mockReturnValue(refresh.promise);
+      const result = await changeCountryAfter(playSong);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      act(() => result.current.playNewTrackListFromTrackUuid(makeTrack("other", "Other"), "reference"));
+      await act(async () => refresh.reject(unavailable()));
+      expect(report).not.toHaveBeenCalled();
+    });
   });
 
   describe("track navigation", () => {

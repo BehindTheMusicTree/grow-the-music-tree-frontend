@@ -19,6 +19,7 @@ import { readRetry } from "../transport/lib/resource-result";
 import { isStalePlaybackRetryable } from "../transport/playback-stale";
 import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { parseWithLog } from "../transport/lib/parse-with-log";
+import { reportBackendFailure } from "../transport/backend-failure-reporter";
 import { TrackBase } from "./schemas/track/base";
 import { CriteriaPlaylistMinimum } from "./schemas/criteria-playlist/minimum";
 import { makeTrackPlaylistRelPageSchema } from "./schemas/track-playlist-rel/without-playlist";
@@ -564,34 +565,29 @@ export function TrackListProvider<T extends TrackBase>({
     clearDelayedTrackLoad();
     setTrackList(null);
     setSelectedTrack(null);
-    if (origin instanceof TrackListOriginFromCriteriaPlaylist) {
-      void playNewTrackListFromGenrePlaylist(origin.criteriaPlaylist, origin.scope, { startSongUuid: selected?.uuid, selection: origin.selection, artistUuid: origin.artistUuid })
-        .catch((error: unknown) => {
-          if (isNotFoundError(error)) {
-            return playNewTrackListFromGenrePlaylist(origin.criteriaPlaylist, origin.scope, { selection: origin.selection, artistUuid: origin.artistUuid }).catch(() => {});
-          }
+    // A missing start song replays from the list head; any other failure has no caller left to report it.
+    const restore = async (replay: (startSongUuid?: string) => Promise<void>) => {
+      try {
+        await replay(selected?.uuid).catch((error: unknown) => {
+          if (!isNotFoundError(error)) throw error;
+          return replay();
         });
+      } catch (error) {
+        reportBackendFailure(error, "query");
+      }
+    };
+    if (origin instanceof TrackListOriginFromCriteriaPlaylist) {
+      void restore((startSongUuid) =>
+        playNewTrackListFromGenrePlaylist(origin.criteriaPlaylist, origin.scope, { startSongUuid, selection: origin.selection, artistUuid: origin.artistUuid }),
+      );
     } else if (origin instanceof TrackListOriginFromArtist) {
       const options = { ordering: origin.ordering, genreUuid: origin.genreUuid, selection: origin.selection };
-      void playNewTrackListFromArtist(origin.artist, origin.scope, { ...options, startSongUuid: selected?.uuid })
-        .catch((error: unknown) => {
-          if (isNotFoundError(error)) {
-            return playNewTrackListFromArtist(origin.artist, origin.scope, options).catch(() => {});
-          }
-        });
+      void restore((startSongUuid) => playNewTrackListFromArtist(origin.artist, origin.scope, { ...options, startSongUuid }));
     } else if (origin instanceof TrackListOriginFromGenreSelection) {
-      const restore = (from?: string) => playGenreSelection(new TrackListOriginFromGenreSelection(origin.selection, origin.scope, origin.mode, origin.label, origin.ordering, from));
-      void restore(selected?.uuid).catch((error: unknown) => {
-        if (isNotFoundError(error)) return restore().catch(() => {});
-      });
+      void restore((from) => playGenreSelection(new TrackListOriginFromGenreSelection(origin.selection, origin.scope, origin.mode, origin.label, origin.ordering, from)));
     } else if (origin instanceof TrackListOriginFromGenreCatalogue) {
       const options = { selection: origin.selection };
-      void playNewTrackListFromGenreCatalogue(origin.genre, origin.scope, { ...options, startSongUuid: selected?.uuid })
-        .catch((error: unknown) => {
-          if (isNotFoundError(error)) {
-            return playNewTrackListFromGenreCatalogue(origin.genre, origin.scope, options).catch(() => {});
-          }
-        });
+      void restore((startSongUuid) => playNewTrackListFromGenreCatalogue(origin.genre, origin.scope, { ...options, startSongUuid }));
     } else if (origin instanceof TrackListOriginFromTrack && selected) {
       // The player revalidates its media independently; keep its single-track list in sync without another play request.
       const request = latestPlayRequestRef.current;
@@ -602,7 +598,9 @@ export function TrackListProvider<T extends TrackBase>({
         if (request !== latestPlayRequestRef.current) return;
         setTrackList(new TrackListFromTrack([track], new TrackListOriginFromTrack(track, origin.scope)));
         setSelectedTrack(track);
-      })().catch(() => {});
+      })().catch((error: unknown) => {
+        if (request === latestPlayRequestRef.current) reportBackendFailure(error, "query");
+      });
     }
   }, [playback.key, trackList, selectedTrack, clearDelayedTrackLoad, playNewTrackListFromGenrePlaylist, playNewTrackListFromArtist, playNewTrackListFromGenreCatalogue, playGenreSelection, schema, fetchBound]);
 

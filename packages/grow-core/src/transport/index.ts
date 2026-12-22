@@ -6,6 +6,7 @@ export * from "./playback-stale";
 export * from "./query-client";
 export * from "./backend-reachability";
 export * from "./backend-failure";
+export * from "./backend-failure-reporter";
 export * from "./site-urls";
 export * from "./connectivity-error-context";
 export * from "./lib/parse-with-log";

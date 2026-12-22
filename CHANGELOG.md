@@ -129,6 +129,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sentry: unexpected backend failures outside React Query are reported once: player song load, playback context (once per outage), list restore after a country change, and the raw `fetch` mutations (artist recovery, genre undo). Every backend 5xx, including 501 and 520–524, is now a `BackendError` (#877).
 - Tracklist: clicking a track selects that track instead of the one below it, so no spinner stays stuck and autoplay, Next and Previous continue from the right track. A click made while another list is loading is no longer overridden when that list arrives (#880).
 - Failed reads recover once the backend answers again, with the area's Retry on its own error (#868).
 - Region map: a late song-list error for the previously selected region no longer blocks the newly selected region (#672).

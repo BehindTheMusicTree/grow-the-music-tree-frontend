@@ -76,7 +76,7 @@ Each failure has one owner, so a user sees one message and Sentry receives one e
 - **Network failures** set the offline banner (`src/components/ui/OfflineBanner.tsx`, backed by
   `packages/grow-core/src/transport/backend-reachability.ts`). The next successful backend response clears it.
 - **Auth failures** (`AuthRequired` and auth-detail codes) keep the `ConnectivityErrorProvider` popups.
-- **Sentry** receives terminal failures only, after the retries of a query or mutation.
+- **Sentry** receives terminal failures only, after the retries of a query or mutation. A request outside React Query reports where it is caught, through `reportBackendFailure`; the playback context reports once per outage.
 
 ## Read-only mode
 
