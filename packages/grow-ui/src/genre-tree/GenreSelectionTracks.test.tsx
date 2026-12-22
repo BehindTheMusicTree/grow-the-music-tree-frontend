@@ -440,16 +440,6 @@ describe("GenreSelectionTracks", () => {
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
 
-  it("hides the play column without hover but keeps its button for screen readers", async () => {
-    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
-
-    renderTracks();
-    const button = await screen.findByRole("button", { name: "Play Song a0" });
-
-    expect(button).toHaveClass("[@media(any-hover:none)]:sr-only");
-    expect(button).not.toHaveClass("[@media(pointer:coarse)]:sr-only");
-  });
-
   it("does not prevent the title link of the playing track on a touch tap", async () => {
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
     usePlayerMock.mockReturnValue({ playerTrackObject: { track: { id: "a0" } }, playState: PlayStates.PLAYING, handlePlayPauseAction });
@@ -498,6 +488,7 @@ describe("GenreSelectionTracks", () => {
   it("toggles play/pause on the current track instead of restarting the list", async () => {
     usePlayerMock.mockReturnValue({
       playerTrackObject: { track: { id: "a0" } },
+      playbackConfirmedTrackId: "a0",
       playState: PlayStates.PLAYING,
       handlePlayPauseAction,
     });
@@ -516,7 +507,7 @@ describe("GenreSelectionTracks", () => {
 
     renderTracks({ genre }, undefined, false);
 
-    const button = await screen.findByRole("button", { name: "Song a0" });
+    const button = await screen.findByRole("button", { name: "Play Song a0" });
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
@@ -530,16 +521,17 @@ describe("GenreSelectionTracks", () => {
     expect(await screen.findByRole("button", { name: "Play Song a0" })).toBeEnabled();
   });
 
-  it("greys out an unplayable track without showing its reason", async () => {
+  it("grays an unplayable row and keeps its position, without showing its reason", async () => {
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "x", title: "Blocked", artists: null, youtubeVideo: { id: "v1", unplayableReason: "private" }, musicbrainzRecordingId: null }]));
 
     renderTracks();
 
-    const button = await screen.findByRole("button", { name: "Blocked" });
+    const button = await screen.findByRole("button", { name: "Play Blocked" });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByText("Private video")).not.toBeInTheDocument();
-    expect(screen.getByRole("listitem")).toHaveClass("opacity-50");
+    expect(button).toHaveTextContent("1");
+    expect(button.closest(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
     fireEvent.click(button);
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
@@ -549,7 +541,7 @@ describe("GenreSelectionTracks", () => {
 
     renderTracks();
 
-    expect(await screen.findByRole("button", { name: "Lucky" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Play Lucky" })).toBeDisabled();
     expect(screen.queryByText("No video available")).not.toBeInTheDocument();
   });
 
@@ -598,5 +590,18 @@ describe("GenreSelectionTracks", () => {
 
     await screen.findByRole("button", { name: "Play Song a0" });
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("leaves playable rows on the panel surface and highlights the current title", async () => {
+    usePlayerMock.mockReturnValue({ playerTrackObject: { track: { id: "a0" } }, playState: PlayStates.PAUSED, handlePlayPauseAction });
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(2, "a")));
+
+    renderTracks();
+    const current = await screen.findByText("Song a0");
+    const other = screen.getByText("Song a1");
+
+    expect(current.closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
+    expect(other.closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
+    expect(other.closest(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
   });
 });

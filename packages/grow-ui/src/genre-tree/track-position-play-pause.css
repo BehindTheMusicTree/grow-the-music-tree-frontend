@@ -3,7 +3,7 @@
   width: 16px;
   height: 16px;
   flex: none;
-  border: 2px solid rgb(255 255 255 / 65%);
+  border: 2px solid color-mix(in srgb, var(--color-text) 30%, transparent);
   border-top-color: #22c55e;
   border-radius: 50%;
   animation: grow-core-track-spinner 700ms linear infinite;

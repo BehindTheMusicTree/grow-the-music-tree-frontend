@@ -255,7 +255,8 @@ describe("TrackItem", () => {
   it("greys out an unplayable track without showing the reason or a play control", () => {
     const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} position={3} />);
 
-    expect(container.querySelector(".track-item")).toHaveClass("opacity-50");
+    expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
     expect(screen.queryByText("Embedding disabled")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "play-pause" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("3"));
@@ -264,7 +265,8 @@ describe("TrackItem", () => {
   it("greys out a song without a video without showing the availability reason", () => {
     const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: null, musicbrainzRecordingId: null })} position={2} />);
 
-    expect(container.querySelector(".track-item")).toHaveClass("opacity-50");
+    expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
     expect(screen.queryByText("No video available")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "play-pause" })).not.toBeInTheDocument();
   });
@@ -289,5 +291,29 @@ describe("TrackItem", () => {
     render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: null }, musicbrainzRecordingId: null })} position={1} />);
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("scopes the hover play control to its own row, not to any `group` ancestor", () => {
+    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: null });
+    const { container } = render(<TrackItem track={makeTrack()} position={1} />);
+
+    expect(container.querySelector(".track-item")).toHaveClass("group/row");
+  });
+
+  it.each(["compact", "comfortable"] as const)("highlights the current title of a playable %s row on its surface", (density) => {
+    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } } });
+    const { container } = render(<TrackItem track={makeTrack()} position={1} density={density} />);
+
+    expect(screen.getByText("My Song").closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
+    expect(container.querySelector(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(screen.getByText("Rock")).toBeInTheDocument();
+  });
+
+  it("does not highlight a current track that fails to play", () => {
+    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" }, loadError: true } });
+    const { container } = render(<TrackItem track={makeTrack()} position={1} />);
+
+    expect(screen.getByText("My Song").closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
+    expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
   });
 });
