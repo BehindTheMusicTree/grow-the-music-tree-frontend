@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { GenreUuidSchema } from "@behindthemusictree/grow-core/genre-tree";
+import { GenreUuidSchema, useFetchGenreDetail } from "@behindthemusictree/grow-core/genre-tree";
 import { EntityDetailPanel, GenreDetailPanel } from "@behindthemusictree/grow-ui/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
@@ -31,6 +31,7 @@ import type { FocusRequest } from "./RegionMapCanvas";
 import { homeCenter, trailOf } from "./regionMapLayers";
 import { serializeCamera, useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
 import { useViewState } from "@contexts/ViewStateProvider";
+import { WORLD_ROOT_WIKIDATA_ID } from "@hooks/useGenreTreeUrlState";
 
 const RegionMapCanvas = dynamic(() => import("./RegionMapCanvas"), {
   ssr: false,
@@ -162,6 +163,10 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
   );
   const genreHasNoRegion =
     genreUuid !== null && !lexicon.isPending && !lexicon.isError && !genreEntries.some((entry) => entry.genre.uuid === genreUuid);
+  // World music stands for the whole map, so it is never a genre without a region. The panel shares this query.
+  const unplacedGenre = useFetchGenreDetail(genreHasNoRegion && !selected ? genreUuid : null, "reference", getGrowBackendBaseUrl);
+  const isWorldMusic = unplacedGenre.status === "success" && unplacedGenre.genre.wikidataId === WORLD_ROOT_WIKIDATA_ID;
+  const showsNoRegionNotice = genreHasNoRegion && !selected && unplacedGenre.status !== "loading" && !isWorldMusic;
 
   const invalidRegion = state.region !== null && selected === undefined;
   useEffect(() => {
@@ -237,12 +242,12 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
           onCameraChange={onCameraChange}
         />
         <RegionMapSearch regions={regions} onPick={pick} onPickArtist={(artist) => { setCollapsed(false); update({ artist }); }} onPickSong={(song) => { setCollapsed(false); update({ song }); }} selectedRegion={selected} selectedGenreUuid={state.genre} selectedArtistUuid={state.artist} selectedSongUuid={state.song} onClosePanel={clearSelection} className="absolute left-[var(--layout-search-inset)] right-[var(--layout-search-inset)] top-[max(var(--layout-search-inset),env(safe-area-inset-top))] z-20 sm:right-auto sm:w-[var(--layout-search-w)] sm:max-md:max-w-sm" />
-        {genreHasNoRegion && !selected && (
+        {showsNoRegionNotice && (
           <p role="status" className="absolute left-1/2 top-[calc(var(--layout-search-inset)+var(--layout-search-h)+0.5rem)] z-10 max-w-[calc(100%-theme(spacing.6))] -translate-x-1/2 rounded bg-white px-3 py-1 shadow">
             This genre has no region on the map.
           </p>
         )}
-        {selected && (
+        {(selected || isWorldMusic) && (
           <Breadcrumb
             className="absolute left-1/2 top-[calc(var(--layout-search-inset)+var(--layout-search-h)+0.5rem)] z-10 max-w-[calc(100%-theme(spacing.6))] -translate-x-1/2"
             home={{
@@ -258,7 +263,7 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
               update({ region: id, genre: null });
               flyTo([id]);
             }}
-            onSelectCurrent={() => { setCollapsed(false); flyTo([selected.id]); }}
+            onSelectCurrent={() => { setCollapsed(false); if (selected) flyTo([selected.id]); }}
           />
         )}
         {state.about ? (
