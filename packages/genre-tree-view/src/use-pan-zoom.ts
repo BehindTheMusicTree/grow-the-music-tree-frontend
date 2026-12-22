@@ -56,7 +56,7 @@ export interface UsePanZoomOptions {
   /** See GenreTreeProps.obscuredInset. Read when centering, so a change never re-centers. */
   obscuredInset?: ObscuredInset;
   /** See GenreTreeProps.centeringInset. Read when centering, so a change never re-centers. */
-  centeringInset?: ObscuredInset;
+  centeringInset?: ObscuredInset | (() => ObscuredInset);
   /** Called once per fit solve; the returned function gives the label bounds at a candidate scale. */
   createFitLabels?: (view: PanZoomView, viewport: DOMRect) => ((scale: number) => Box | undefined) | undefined;
   onViewportChange?: (viewport: GenreTreeViewport) => void;
@@ -861,7 +861,8 @@ export function usePanZoom(
       // With the host's panel covering part of the viewport, "centered on screen" means centered in
       // the strip that remains visible, not the full viewport — otherwise the element ends up right
       // where the panel covers it.
-      const { left = 0, right = 0, bottom = 0 } = centeringInsetRef.current ?? {};
+      const inset = centeringInsetRef.current;
+      const { left = 0, right = 0, bottom = 0 } = (typeof inset === "function" ? inset() : inset) ?? {};
       const availableCenterX = left + (viewportRect.width - left - right) / 2;
       const availableCenterY = (viewportRect.height - bottom) / 2;
       const targetPanX = availableCenterX - centerX * newScale;

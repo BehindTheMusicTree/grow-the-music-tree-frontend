@@ -215,8 +215,10 @@ export interface GenreTreeProps {
   /** Area the host's detail panel will cover once open, so a selected node is centered in what stays
    * visible. Defaults to `obscuredInset`. Supply it when the panel is closed at the click: the panel
    * opens after the centering, so the current inset is still empty then. Centering reads it at the click,
-   * before the host re-renders with the selection, so it must already hold the open coverage then. */
-  centeringInset?: ObscuredInset;
+   * before the host re-renders with the selection, so it must already hold the open coverage then.
+   * A function is called at each centering; use it when the panel may mount together with the tree
+   * (e.g. a selection from the URL), since a measured value is not ready yet then. */
+  centeringInset?: ObscuredInset | (() => ObscuredInset);
   /** Hands the host the function that styles a node exactly as this renderer draws it (solid vs.
    * tinted fill, text color), for the host's panel header and family chips. The reference is
    * stable and always reads the renderer's current state, so it does not change when styling inputs

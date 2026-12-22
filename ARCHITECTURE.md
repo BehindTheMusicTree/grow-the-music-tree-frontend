@@ -165,10 +165,12 @@ pnpm workspace with two members:
   as a sibling of the tree. Two contracts connect them:
   - `obscuredInset` (`{ left?, right?, bottom? }`, px): the area the host's panel covers now. The pop-core
     region label avoids it.
-  - `centeringInset` (same shape): the area the panel will cover once open. `usePanZoom` centers a clicked
+  - `centeringInset` (same shape, or a function returning it): the area the panel will cover once open. `usePanZoom` centers a clicked
     node in the space that remains (`centerOnElement`). Defaults to `obscuredInset`. Pass it when the panel
     is closed at the click, since the panel opens after the centering. Centering reads it at the click,
-    before the host re-renders with the selection, so the value must already hold then.
+    before the host re-renders with the selection, so the value must already hold then. A function is called at
+    each centering: use it when the panel may mount together with the tree (a selection from the URL), before
+    the host has measured it.
   - `onNodeStyleResolverChange`: each renderer publishes once a stable `(node) => { fill, textColor }`
     (`use-expose-node-style.ts`) so the host's panel colors a node exactly like the tree does.
   `GenreNodeAncestryGraph` renders a supplied graph of direct parent-to-child edges in an

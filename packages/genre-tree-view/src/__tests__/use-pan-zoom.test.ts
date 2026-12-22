@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { ObscuredInset } from "../types";
 import { usePanZoom } from "../use-pan-zoom";
 import { DEFAULT_VIEWPORT_CENTER_GUARD_MS, DOUBLE_CLICK_DELAY_MS, DOUBLE_TAP_MAX_DISTANCE_PX, DOUBLE_TAP_MAX_TAP_MS, PAN_MIN_VISIBLE_PX, PAN_ZOOM_SETTLE_MS, ZOOM_FIT_PADDING, ZOOM_MAX_SCALE, ZOOM_MIN_SCALE, ZOOM_PINCH_SCALE_SPEED } from "../constants";
 import { computeFitScale } from "../zoom-pan";
@@ -1289,6 +1290,32 @@ describe("usePanZoom", () => {
     const { result } = renderHook(() =>
       usePanZoom({ current: viewport }, undefined, noStage, { obscuredInset: {}, centeringInset: { bottom: 320 } }),
     );
+
+    act(() => {
+      result.current.centerOnElement(element, 2);
+    });
+
+    await waitFor(() => expect(result.current.zoomScale).toBe(2));
+    expect(result.current.panY + 220 * 2).toBeCloseTo(240);
+
+    document.body.removeChild(viewport);
+    document.body.removeChild(element);
+  });
+
+  it("centerOnElement calls a centeringInset function at each centering", async () => {
+    const viewport = document.createElement("div");
+    const element = document.createElement("div");
+    document.body.appendChild(viewport);
+    document.body.appendChild(element);
+    viewport.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 400, bottom: 800, width: 400, height: 800 }) as DOMRect;
+    element.getBoundingClientRect = () =>
+      ({ left: 100, top: 200, right: 180, bottom: 240, width: 80, height: 40 }) as DOMRect;
+    let inset: ObscuredInset = {};
+    const { result } = renderHook(() =>
+      usePanZoom({ current: viewport }, undefined, noStage, { centeringInset: () => inset }),
+    );
+    inset = { bottom: 320 };
 
     act(() => {
       result.current.centerOnElement(element, 2);
