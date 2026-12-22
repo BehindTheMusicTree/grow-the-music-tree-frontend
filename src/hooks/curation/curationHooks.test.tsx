@@ -27,7 +27,8 @@ vi.mock("sonner", () => ({
   },
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
-vi.mock("@behindthemusictree/grow-core/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
+  createServerFailure: (await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()).createServerFailure,
   INLINE_ERROR_META: { errorDisplay: "inline" },
   useFetchWrapper: () => ({ fetch: fetchMock }),
   useValidatedMutation: (options: {
@@ -196,6 +197,22 @@ describe("curation hooks", () => {
     expect(toastError).toHaveBeenCalledWith(message);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(undoFetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a failed undo with a reportable server failure", async () => {
+    fetchMock.mockResolvedValueOnce({ undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef", previous: [] });
+    undoFetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    const { result, queryClient } = setup(() => useAssignSongGenre("moved"));
+    const [, options] = await run(result, { songs: ["r1"], genre: "g2" });
+
+    act(() => options.action?.onClick());
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Could not undo the song genre changes."));
+    const error = queryClient.getMutationCache().getAll().at(-1)?.state.error;
+    const { classifyBackendFailure } = await vi.importActual<typeof import("@behindthemusictree/grow-core/transport")>(
+      "@behindthemusictree/grow-core/transport",
+    );
+    expect(classifyBackendFailure(error, "mutation")).toMatchObject({ kind: "server", status: 503 });
   });
 
   it("warns, without blocking, when the target is an umbrella, and keeps undo", async () => {

@@ -15,6 +15,10 @@ import {
   type YoutubePlayerTrack,
 } from "./PlayerContext";
 import { PlayStates } from "./PlayStates";
+import { setBackendFailureReporter } from "../transport/backend-failure-reporter";
+import { recordBackendFailureContext } from "../transport/backend-failure";
+import { BackendError } from "../transport/app-errors/app-error";
+import { ErrorCode } from "../transport/app-errors/app-error-codes";
 import { PlaybackContextProvider, usePlaybackContext } from "../transport/PlaybackContext";
 
 class FakeAudio {
@@ -338,6 +342,47 @@ describe("PlayerProvider - loadTrackForPlayer (audio)", () => {
     expect(result.current.playerTrackObject?.loadError).toBe("network down");
     expect(result.current.isLoading).toBe(false);
     consoleErrorSpy.mockRestore();
+  });
+
+  it.each([
+    ["a 503", ErrorCode.BACKEND_UNAVAILABLE, 503, 1],
+    ["a 404", ErrorCode.BACKEND_NOT_FOUND, 404, 0],
+  ])("reports %s from loadTrack %i time(s)", async (_, code, status, times) => {
+    const report = vi.fn();
+    setBackendFailureReporter(report);
+    const error = new BackendError(code);
+    recordBackendFailureContext(error, { status, route: "library/songs/:id/" });
+    loadTrackMock.mockRejectedValue(error);
+    const { result } = renderHook(() => usePlayer(), { wrapper });
+
+    await act(async () => {
+      result.current.loadTrackForPlayer("audio-1");
+    });
+
+    await waitFor(() => expect(result.current.playState).toBe(PlayStates.STOPPED));
+    expect(report).toHaveBeenCalledTimes(times);
+    setBackendFailureReporter(undefined);
+  });
+
+  it("reports a failure from a load superseded by another", async () => {
+    const report = vi.fn();
+    setBackendFailureReporter(report);
+    const error = new BackendError(ErrorCode.BACKEND_UNAVAILABLE);
+    recordBackendFailureContext(error, { status: 503, route: "library/songs/:id/" });
+    let reject!: (error: Error) => void;
+    loadTrackMock
+      .mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }))
+      .mockReturnValueOnce(new Promise(() => {}));
+    const { result } = renderHook(() => usePlayer(), { wrapper });
+
+    await act(async () => {
+      result.current.loadTrackForPlayer("audio-1");
+      result.current.loadTrackForPlayer("audio-2");
+      reject(error);
+    });
+
+    expect(report).toHaveBeenCalledTimes(1);
+    setBackendFailureReporter(undefined);
   });
 
   it("falls back to a default load error message when the rejection has none", async () => {

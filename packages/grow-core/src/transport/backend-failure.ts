@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BackendError, InvalidInputError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
+import { backendServerErrorCode } from "./app-errors/app-error-factory";
 import { hasFieldErrors } from "./lib/field-errors";
 
 export type FailureSource = "query" | "mutation";
@@ -28,6 +29,13 @@ export const recordBackendFailureContext = (error: object, context: BackendFailu
 };
 
 const ID_SEGMENT = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+)$/i;
+
+/** For a request made without `fetchWrapper`: a 5xx carrying the context reporting needs. */
+export const createServerFailure = (status: number, route: string, message?: string): BackendError => {
+  const error = new BackendError(backendServerErrorCode(status), message);
+  recordBackendFailureContext(error, { status, route });
+  return error;
+};
 
 // Keeps only the path shape of a backend URL: query strings and identifiers are dropped.
 export const toRouteModel = (url: string, backendBaseUrl: string): string | undefined => {
