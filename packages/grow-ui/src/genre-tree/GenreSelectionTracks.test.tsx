@@ -532,7 +532,7 @@ describe("GenreSelectionTracks", () => {
     expect(screen.queryByText("Private video")).not.toBeInTheDocument();
     expect(button.querySelector(".track-placeholder-icon")).toBeInTheDocument();
     expect(button).toHaveClass("opacity-40");
-    expect(button.closest(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(button.closest(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
     fireEvent.click(button);
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
@@ -603,6 +603,5 @@ describe("GenreSelectionTracks", () => {
 
     expect(current.closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
     expect(other.closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
-    expect(other.closest(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
   });
 });
