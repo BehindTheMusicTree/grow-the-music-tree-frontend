@@ -266,6 +266,32 @@ describe("GenreSelectionTracks", () => {
     }
   });
 
+  it("does not load a next page on its own while a refresh has failed or is retrying", async () => {
+    fetchGenreSelectionTracksPage
+      .mockResolvedValueOnce(songsPage(makeTracks(1, "a"), { nextPage: "CUR2", total: 250 }))
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(songsPage(makeTracks(1, "b"), { total: 250 }));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <GenreSelectionTracks selection={{ genre }} genreName="Jazz" scope="reference" getBackendBaseUrl={() => "https://b"} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("button", { name: "Play Song a0" });
+    const observedBeforeRefresh = observe.mock.calls.length;
+
+    await act(async () => {
+      await queryClient.refetchQueries();
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't refresh tracks.");
+    await act(async () => {});
+    expect(observe).toHaveBeenCalledTimes(observedBeforeRefresh);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Play Song b0" })).toBeInTheDocument();
+    expect(fetchGenreSelectionTracksPage).toHaveBeenCalledTimes(3);
+  });
+
   it("plays without the blocking overlay", async () => {
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "x")));
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

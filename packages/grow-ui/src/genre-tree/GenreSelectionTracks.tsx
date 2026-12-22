@@ -105,7 +105,7 @@ export function GenreSelectionTracks({
 
   const playback = usePlaybackContext();
 
-  const { data, isPending, isError, isFetchNextPageError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
+  const { data, isPending, isError, isFetchNextPageError, isFetching, refetch, hasNextPage, fetchNextPage } = useInfiniteQuery({
     queryKey: [
       ...genreSelectionTrackQueryKey(scope, getBackendBaseUrl(), selection, "catalogue", ordering),
       ...(playback.key ? [playback.key] : []),
@@ -122,9 +122,10 @@ export function GenreSelectionTracks({
   // State, not a ref object: PanelSection unmounts its body when collapsed, so the observer must
   // re-attach when the sentinel remounts.
   const [sentinel, setSentinel] = useState<HTMLLIElement | null>(null);
-  // A failed page leaves the sentinel visible; observing it again would re-request the same page in a loop.
+  // Nothing loads on its own while a request runs or the list is in error: a failed page leaves the sentinel
+  // visible, and observing it again would re-request that page in a loop, or cancel a refresh in progress.
   useEffect(() => {
-    if (!hasNextPage || isFetchingNextPage || isFetchNextPageError || !sentinel) return;
+    if (!hasNextPage || isFetching || isError || !sentinel) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         void fetchNextPage();
@@ -132,7 +133,7 @@ export function GenreSelectionTracks({
     });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, sentinel]);
+  }, [hasNextPage, isFetching, isError, fetchNextPage, sentinel]);
 
   const pages = data?.pages ?? [];
   const tracks = pages.flatMap((page) => page.tracks);

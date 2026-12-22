@@ -109,4 +109,19 @@ describe("GenealogyView", () => {
     act(() => options.action.onClick());
     expect(mocks.requestedQid).toBe(tradition);
   });
+
+  it("keeps a Retry armed while its lookup is still fetching", () => {
+    const data = GenealogySchema.parse(fixture);
+    const tradition = data.traditions[0].wikidataId;
+    mocks.genealogy = { data, isPending: false, isError: false };
+    mocks.query = `tradition=${tradition}`;
+    mocks.lookup = { data: undefined, isPending: false, isError: true, isFetching: true, refetch: () => {} } as typeof mocks.lookup;
+    vi.mocked(toast.error).mockClear();
+    render(<GenealogyView />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open in genre tree" }));
+
+    expect(mocks.requestedQid).toBe(tradition);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
 });
