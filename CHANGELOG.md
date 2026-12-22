@@ -78,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Test suite: genre tree integration tests wait for the grouped selection counts to commit before sampling, and Vitest wait budgets are widened, so local runs under CPU load stop failing on timing.
 - Genre tree: `@behindthemusictree/genre-tree-view` `14.0.1` reduces the work needed to fit the wheel and place labels on first render.
 - Grow actions show pending feedback on their own control instead of the page-wide overlay, and a second activation is ignored while a write is in flight. Only tree-restructuring writes (create, rename, reparent, alias, set root, exclude, delete) and the full-list or full-text writes (essential songs, genre summary) keep the blocking overlay. Move and Unlink popups cannot be closed while their write is pending. Depends on `@behindthemusictree/ui` `0.34.0` (`Button` `pending`).
 - Genre tree: the World subtree fold is the collapsible root of `@behindthemusictree/genre-tree-view` `14.0.0`. Collapsing it clears a selected or zoomed descendant in place, without a history entry.
