@@ -81,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Track rows: the genre and artist panels use the tracklist design (title with the artist below, genre column, album on a wide list), and a non-playable song no longer has a grey background (#915, #916).
+- Track rows: the genre and artist panels use the tracklist design (title with the artist below, genre column, album on a wide list; on a narrow curation list the genre follows the artist), and a non-playable song no longer has a grey background (#915, #916).
 - Region map: the ocean, lakes and rivers are a darker blue, and outside night mode no face of the globe is darker.
 - Track rows share one component across the genre and artist panels and the tracklist, with the same position play control, current-track title and non-playable state. The genre panel's separate hover play button and ring loader are gone. The play icon now appears only on the hovered row, not on every row while the pointer is anywhere in the page (#886).
 - Track rows show a music note instead of the position number (#902).

@@ -85,7 +85,16 @@ export default function TrackRow({
         <div data-row-tap-title className={`title max-w-full truncate text-lg font-bold ${highlight}`}>
           {title}
         </div>
-        {artists && <div className="artist max-w-full truncate text-base text-[var(--color-text-muted)]">{artists}</div>}
+        {(artists || (leading && genreName)) && (
+          <div className="flex max-w-full items-baseline gap-2 text-base text-[var(--color-text-muted)]">
+            {artists && <div className="artist min-w-0 truncate">{artists}</div>}
+            {leading && genreName && (
+              <span className="inline-genre-name max-w-[50%] shrink-0 truncate text-caption font-bold [@container(min-width:40rem)]:hidden">
+                {genreName}
+              </span>
+            )}
+          </div>
+        )}
       </div>
       {/* Container query on the list (arbitrary variant: Tailwind 3 core has no `@container`). */}
       {album !== undefined && (
@@ -94,7 +103,7 @@ export default function TrackRow({
         </div>
       )}
       {/* Kept when empty so that the columns of the rows stay aligned. */}
-      {/* A row with a selection control leaves the title no room for this column on a narrow list. */}
+      {/* A row with a selection control has no room for this column on a narrow list: the genre follows the artist. */}
       <div
         className={`genre-name-container w-[21.6%] min-w-0 shrink-0 items-center justify-start ${leading ? "hidden [@container(min-width:40rem)]:flex" : "flex"}`}
       >
