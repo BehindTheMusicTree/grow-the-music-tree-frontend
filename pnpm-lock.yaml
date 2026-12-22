@@ -10,11 +10,11 @@ catalogs:
       specifier: 12.18.0
       version: 12.18.0
     '@behindthemusictree/genre-tree-view':
-      specifier: 14.2.0
-      version: 14.2.0
+      specifier: 14.2.2
+      version: 14.2.2
     '@behindthemusictree/ui':
-      specifier: 0.38.1
-      version: 0.38.1
+      specifier: 0.38.2
+      version: 0.38.2
 
 overrides:
   glob: 13.0.1
@@ -52,7 +52,7 @@ importers:
         version: link:packages/grow-ui
       '@behindthemusictree/ui':
         specifier: 'catalog:'
-        version: 0.38.1(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+        version: 0.38.2(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@fortawesome/fontawesome-svg-core':
         specifier: 6.5.2
         version: 6.5.2
@@ -300,7 +300,7 @@ importers:
     dependencies:
       '@behindthemusictree/genre-tree-view':
         specifier: 'catalog:'
-        version: 14.2.0(@behindthemusictree/ui@0.38.1(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+        version: 14.2.2(@behindthemusictree/ui@0.38.2(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -325,7 +325,7 @@ importers:
         version: link:../grow-core
       '@behindthemusictree/ui':
         specifier: 'catalog:'
-        version: 0.38.1(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+        version: 0.38.2(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@tanstack/react-query':
         specifier: ^5.72.2
         version: 5.72.2(react@19.1.0)
@@ -515,8 +515,8 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@behindthemusictree/genre-tree-view@14.2.0':
-    resolution: {integrity: sha512-sCo8sLINSBMX9yxUkh83F49N+WvNI0MThzGUAllwDvI0y++dpn5X/xOVsJNuNm8KUQ/dg6fzIYPrTNt1kNEIkg==}
+  '@behindthemusictree/genre-tree-view@14.2.2':
+    resolution: {integrity: sha512-rTiOkArau8Ck97xpHQN5EHz5Yx8++zZJE7QdY2u8a5PhzYt7vwkXPVdCfKpKe80PAAkXNPdQboz6cLu+NOBXkQ==}
     peerDependencies:
       '@behindthemusictree/ui': ^0.32.0
       react: '>=18.0.0'
@@ -527,8 +527,8 @@ packages:
     peerDependencies:
       zod: ^4.6.0
 
-  '@behindthemusictree/ui@0.38.1':
-    resolution: {integrity: sha512-RUwBdp703gwyNjYCmZJXADYYAZh825j91cTfZndzW7+Ha0SxOV1BLSkL3gBTZwFXH0l+/ZEeWo27ChB2QksumA==}
+  '@behindthemusictree/ui@0.38.2':
+    resolution: {integrity: sha512-3h9h/S8STFlf2FNxdo9EbzuOBz30412AN3RptIY2aMarlBzsgSLLGlntrp42LBxMcg6aiFSl/PslQRNHTEsbWw==}
     peerDependencies:
       '@behindthemusictree/brand': ^12.13.0
       react: '>=18.0.0'
@@ -4842,9 +4842,9 @@ snapshots:
       react: 19.1.0
       react-dom: 19.1.0(react@19.1.0)
 
-  '@behindthemusictree/genre-tree-view@14.2.0(@behindthemusictree/ui@0.38.1(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
+  '@behindthemusictree/genre-tree-view@14.2.2(@behindthemusictree/ui@0.38.2(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
     dependencies:
-      '@behindthemusictree/ui': 0.38.1(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+      '@behindthemusictree/ui': 0.38.2(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       d3: 7.9.0
       react: 19.1.0
       react-dom: 19.1.0(react@19.1.0)
@@ -4854,7 +4854,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@behindthemusictree/ui@0.38.1(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
+  '@behindthemusictree/ui@0.38.2(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
     dependencies:
       class-variance-authority: 0.7.1
       clsx: 2.1.1
