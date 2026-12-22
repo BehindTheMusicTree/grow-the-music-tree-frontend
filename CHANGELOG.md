@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).
 - CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
 - Depend on `@behindthemusictree/grow-api` `19.0.0-next.5`, which matches the staging API: parent references of the dated region graph lose `startYear` and `endYear`, and regions gain a required `kind` (BehindTheMusicTree/grow-the-music-tree-api#933). Nothing in Grow read them.
 - Releases: `pnpm grow-api:resolve` replaces the grow API client prerelease with the stable release that contains the same API commit, and `main` refuses any remaining prerelease before the production build.
@@ -81,8 +82,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Track rows: the genre and artist panels use the tracklist design (title with the artist below, genre column, album on a wide list; on a narrow curation list the genre follows the artist), and a non-playable song no longer has a grey background (#915, #916).
 - Region map: the ocean, lakes and rivers are a darker blue, and outside night mode no face of the globe is darker.
-- Track rows share one component across the genre and artist panels and the tracklist, with the same position play control, current-track title and non-playable style (muted surface). The genre panel's separate hover play button and ring loader are gone. The play icon now appears only on the hovered row, not on every row while the pointer is anywhere in the page (#886).
+- Track rows share one component across the genre and artist panels and the tracklist, with the same position play control, current-track title and non-playable state. The genre panel's separate hover play button and ring loader are gone. The play icon now appears only on the hovered row, not on every row while the pointer is anywhere in the page (#886).
 - Track rows show a music note instead of the position number (#902).
 - The music note of a non-playable track row is faded (#908).
 - Backend failures are scoped (#734, #765): a read area shows its own error with Retry, a failed write or unopted query gets one toast, a network failure shows an offline banner that the next backend response clears, and auth keeps its popups. Only terminal failures reach Sentry.
@@ -137,6 +139,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Genre tree: a genre opened by URL is centered in the area the detail panel leaves visible (#903).
+- Region map: a link with an unknown `region`, a `genre` and no camera frames the genre's regions instead of staying on the world view (#920).
 - Genre tree: the Family section of a genre without parents (e.g. world music) collapses and expands again, chevron included; the “N children” title no longer overlaps its header. Depends on `@behindthemusictree/genre-tree-view` `14.4.1` (BehindTheMusicTree/genre-tree-view#622, #623).
 - On phones, the docked player's rounded corners show the content behind them instead of the white page background (#899).
 - Genre tree on phones: dragging the sheet no longer pays for the wheel backdrop on every frame; depends on `@behindthemusictree/genre-tree-view` `14.3.1` (BehindTheMusicTree/genre-tree-view#617, refs #870).
@@ -371,6 +374,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Header**: the region map link's icon is now a globe that rotates through Africa, the Americas and Asia every few seconds (static under reduced motion).
 - **Dev tooling**: `./scripts/dev-up.sh` now targets read-only staging by default; pass `--local` to start the local grow-api (`--restore`/`--no-restore` require `--local`).
 - **Dev tooling**: `next dev` no longer rewrites `AGENTS.md` (`agentRules: false`); the Next.js guidance is now a hand-maintained section, so Next upgrades no longer leave a modified `AGENTS.md` that blocks `git pull`.
+
+### Security
+
+- Bump `vite` to 7.3.8, `cross-spawn` to 7.1.2 and the `postcss` copy pinned by Next 15 to 8.5.23 for published advisories.
 
 ## [3.22.1] - 2026-11-25
 

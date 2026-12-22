@@ -93,7 +93,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   // call `flyTo` themselves (search and breadcrumb picks); map clicks, back/forward and edited URLs fly here.
   const lastFlown = useRef<string | null>(state.region);
   const lastGenreFlown = useRef<string | null>(
-    state.at === null && state.region === null ? null : state.genre,
+    state.at === null && selected === undefined ? null : state.genre,
   );
   const flyTo = useCallback((ids: readonly string[]) => {
     lastFlown.current = ids.length === 1 ? ids[0] : null;
