@@ -129,6 +129,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Region map: a map without `sources` is read as a legacy archive, so the region map loads while staging still serves maps without the geography credits. Depend on `@behindthemusictree/grow-api` `19.0.0-next.4`, which requires `sources` on current maps (#862).
 - Tracklist: clicking a track selects that track instead of the one below it, so no spinner stays stuck and autoplay, Next and Previous continue from the right track. A click made while another list is loading is no longer overridden when that list arrives (#880).
 - Failed reads recover once the backend answers again, with the area's Retry on its own error (#868).
 - Region map: a late song-list error for the previously selected region no longer blocks the newly selected region (#672).
