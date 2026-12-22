@@ -389,7 +389,7 @@ export default function GenealogyChart({ data, selectedId, onSelect }: Props) {
         </p>
       )}
       <ZoomControls
-        className="absolute bottom-3 right-3 z-10"
+        className="absolute bottom-[calc(0.75rem+var(--mobile-player-overlap,0px))] right-3 z-10"
         orientation="horizontal"
         onZoomIn={() => zoomBy(ZOOM_STEP)}
         onZoomOut={() => zoomBy(1 / ZOOM_STEP)}
