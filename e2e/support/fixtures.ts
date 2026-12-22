@@ -223,42 +223,33 @@ export const lexicon = zRegionMapGenresResponse.parse([
   },
 ]);
 
-const france = {
-  id: "FR",
-  name: names.region,
+/** One region of a version 2 graph: a current country drawn by its own id, unless overridden. */
+export const graphRegion = (id: string, overrides: Record<string, unknown> = {}) => ({
+  id,
+  name: id,
   kind: "country",
   startYear: null,
   endYear: null,
-  parentId: "world",
-  childIds: [],
-  zoneIds: [],
+  parents: [{ id: "world", relation: "cultural" }],
+  drawingId: id,
   bbox: [-5, 42, 8, 51],
   mainBbox: [-5, 42, 8, 51],
   centroid: [2, 46],
-  drillable: false,
   overviewItemId: null,
   inheritedOverviewItemId: null,
-  genres: [{ itemId: wikidata.punk, rule: "origin", relation: "global" }],
-  songCount: 1,
-  genreCount: 1,
-};
+  genres: [] as { itemId: string; relation: string }[],
+  songCount: 0,
+  genreCount: 0,
+  ...overrides,
+});
 
-/** Served as is: the app parses it itself, so it must be the wire payload, not the parser's normalized output. */
-export const regionIndex = {
-  regions: [france, {
-    ...france,
-    id: ids.formerState,
-    name: "Soviet Union",
-    startYear: 1922,
-    endYear: 1991,
-    genres: [],
-    songCount: 0,
-    genreCount: 0,
-  }],
+export const graph = (regions: ReturnType<typeof graphRegion>[]) => ({
+  schemaVersion: 2,
+  buildYear: 2026,
+  minYear: 1600,
+  maxYear: 2026,
   tileset: ids.tileset,
-  worldChildIds: ["FR", ids.formerState],
-  worldZoneIds: [],
-  genreHomes: { [wikidata.punk]: ["FR"] },
+  genreHomes: {},
   sources: {
     geography: {
       notice: "Outlines are combined and simplified for vector tiles; each source is credited below.",
@@ -267,6 +258,16 @@ export const regionIndex = {
       credits: [{ credit: "Natural Earth", license: "Public Domain", licenseUrl: null, sourceUrl: "https://www.naturalearthdata.com/", citation: null }],
     },
   },
+  regions,
+});
+
+/** Served as is: the app parses it itself, so it must be the wire payload, not the parser's normalized output. */
+export const regionIndex = {
+  ...graph([
+    graphRegion("FR", { name: names.region, genres: [{ itemId: wikidata.punk, relation: "global" }], songCount: 1, genreCount: 1 }),
+    graphRegion(ids.formerState, { name: "Soviet Union", startYear: 1922, endYear: 1991 }),
+  ]),
+  genreHomes: { [wikidata.punk]: ["FR"] },
 };
 RegionMapIndexSchema.parse(regionIndex);
 

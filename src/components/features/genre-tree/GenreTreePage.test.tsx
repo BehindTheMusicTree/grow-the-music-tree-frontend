@@ -30,6 +30,11 @@ const WORLD = makeGenreUuid("world");
 const WORLD_DESCENDANT = makeGenreUuid("andes");
 let tracklistExpanded = false;
 const setTracklistExpandedMock = vi.fn();
+import { projectRegionMap } from "@lib/region-map-projection";
+import { RegionMapIndexSchema } from "@schemas/api/region-map";
+import regionMapFixture from "@schemas/api/region-map.world.fixture.json";
+
+const projected = (input: unknown) => projectRegionMap(RegionMapIndexSchema.parse(input), 2026);
 
 vi.mock("@contexts/PlayerPanelProvider", () => ({
   usePlayerPanel: () => ({
@@ -39,10 +44,10 @@ vi.mock("@contexts/PlayerPanelProvider", () => ({
   }),
 }));
 const routerPushMock = vi.fn();
-const regionMapIndexMock = vi.fn<(enabled?: boolean) => unknown>(() => ({ data: undefined, isPending: false, isError: false }));
+const regionMapMock = vi.fn<(enabled?: boolean) => unknown>(() => ({ data: undefined, isPending: false, isError: false }));
 const lexiconMock = vi.fn<(enabled: boolean) => unknown>(() => ({ entries: [], isPending: false, isError: false }));
 
-vi.mock("@hooks/useRegionMap", () => ({ useRegionMapIndex: (enabled?: boolean) => regionMapIndexMock(enabled) }));
+vi.mock("@hooks/useRegionMap", () => ({ useRegionMapProjection: (enabled?: boolean) => regionMapMock(enabled) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: routerPushMock, replace: vi.fn() }),
   usePathname: () => "/",
@@ -233,30 +238,24 @@ describe("GenreTreePage", () => {
     tracklistExpanded = false;
     setTracklistExpandedMock.mockReset();
     routerPushMock.mockReset();
-    regionMapIndexMock.mockClear();
+    regionMapMock.mockClear();
     lexiconMock.mockClear();
   });
 
   it("loads the place index on focus and does not use the map lexicon for genre discovery", async () => {
     renderGenreTreePage();
     await screen.findByTestId("genre-tree-view");
-    expect(regionMapIndexMock).toHaveBeenLastCalledWith(false);
+    expect(regionMapMock).toHaveBeenLastCalledWith(false);
     expect(lexiconMock).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Focus search" }));
 
-    await waitFor(() => expect(regionMapIndexMock).toHaveBeenLastCalledWith(true));
+    await waitFor(() => expect(regionMapMock).toHaveBeenLastCalledWith(true));
     expect(lexiconMock).not.toHaveBeenCalled();
   });
 
   it("opens regional search results in the tree and places on the map", async () => {
-    regionMapIndexMock.mockReturnValue({
-      data: {
-        regions: [{ id: "Q142", name: "France", kind: "country", parentId: null, overviewItemId: null, genres: [{ itemId: "Q1", relation: "regional" }, { itemId: "Q2", relation: "global" }] }],
-      },
-      isPending: false,
-      isError: false,
-    });
+    regionMapMock.mockReturnValue({ data: projected(regionMapFixture), isPending: false, isError: false });
     lexiconMock.mockReturnValue({
       entries: [
         { itemId: "Q1", uuid: "g-regional", name: "Fra regional", treeName: "regional", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 1 },
@@ -278,8 +277,25 @@ describe("GenreTreePage", () => {
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "fran" } });
     fireEvent.mouseDown(screen.getByRole("option", { name: /France/ }));
     expect(routerPushMock).toHaveBeenLastCalledWith("/map?region=Q142");
-    regionMapIndexMock.mockReturnValue({ data: undefined, isPending: false, isError: false });
+    regionMapMock.mockReturnValue({ data: undefined, isPending: false, isError: false });
     lexiconMock.mockReturnValue({ entries: [], isPending: false, isError: false });
+  });
+
+  it("does not offer a place that is inactive in the projected year", async () => {
+    const expired = {
+      ...regionMapFixture,
+      regions: regionMapFixture.regions.map((region) => (region.id === "Q142" ? { ...region, endYear: 1700 } : region)),
+    };
+    regionMapMock.mockReturnValue({ data: projected(expired), isPending: false, isError: false });
+    renderGenreTreePage();
+    await screen.findByTestId("genre-tree-view");
+    fireEvent.click(screen.getByRole("button", { name: "Type fra" }));
+
+    fireEvent.focus(screen.getByRole("combobox", { name: "Test genre search" }));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "fran" } });
+
+    expect(screen.queryByRole("option", { name: /France/ })).not.toBeInTheDocument();
+    regionMapMock.mockReturnValue({ data: undefined, isPending: false, isError: false });
   });
 
   it("renders the genre tree read-only, hiding its write controls, when not signed in as admin", async () => {

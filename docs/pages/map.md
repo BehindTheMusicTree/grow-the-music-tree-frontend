@@ -30,9 +30,11 @@ button. Night shading starts disabled and persists across tree/map navigation du
 When enabled, the Music Map mark's right half is shaded along an axis tilted 23.44° clockwise from vertical (bottom left
 to top right). The left half keeps its normal appearance. The button exposes its state through `aria-pressed`.
 
-The map shows present-day countries alongside administrative units, cities, and cultural zones. Former states identified
-by the dated map index are not drawn, selectable, or offered in place search. A direct `region` link to a former state
-is treated like an unavailable region: the map removes that parameter without changing the other selections or camera.
+The map reads grow-api's dated region graph (version 2 only) and derives one year from it in the browser: the current
+year, held within the snapshot's `minYear`..`maxYear`. It shows the countries, administrative units, cities, and cultural
+zones active that year. An inactive region is not drawn, selectable, or offered in place search. A direct `region` link
+to an inactive region is treated like an unavailable one: the map removes that parameter without changing the other
+selections or camera.
 
 Written by `useRegionMapUrlState`.
 

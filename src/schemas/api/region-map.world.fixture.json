@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 2,
+  "buildYear": 2026,
+  "minYear": 1600,
+  "maxYear": 2026,
+  "tileset": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "genreHomes": {},
+  "sources": {
+    "geography": {
+      "notice": "Region geography contains information from © OpenStreetMap contributors.",
+      "databaseLicense": {
+        "name": "ODbL-1.0",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      },
+      "dataOffer": null,
+      "credits": [
+        {
+          "credit": "© OpenStreetMap contributors",
+          "license": "ODbL-1.0",
+          "licenseUrl": "https://www.openstreetmap.org/copyright",
+          "sourceUrl": null,
+          "citation": null
+        },
+        {
+          "credit": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.",
+          "license": "public-domain",
+          "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+          "sourceUrl": "https://www.naturalearthdata.com/",
+          "citation": null
+        }
+      ]
+    }
+  },
+  "regions": [
+    {
+      "id": "Q142",
+      "name": "France",
+      "kind": "country",
+      "startYear": null,
+      "endYear": null,
+      "parents": [
+        {
+          "id": "world",
+          "relation": "cultural"
+        }
+      ],
+      "drawingId": "Q142",
+      "bbox": [
+        -5,
+        42,
+        8,
+        51
+      ],
+      "mainBbox": [
+        -5,
+        42,
+        8,
+        51
+      ],
+      "centroid": [
+        2,
+        46
+      ],
+      "overviewItemId": null,
+      "inheritedOverviewItemId": null,
+      "genres": [
+        {
+          "itemId": "Q1",
+          "relation": "global"
+        }
+      ],
+      "songCount": 120,
+      "genreCount": 1
+    },
+    {
+      "id": "Q12130",
+      "name": "Brittany",
+      "kind": "subdivision",
+      "startYear": null,
+      "endYear": null,
+      "parents": [
+        {
+          "id": "Q142",
+          "relation": "political"
+        },
+        {
+          "id": "Q236626",
+          "relation": "cultural"
+        }
+      ],
+      "drawingId": "Q12130",
+      "bbox": [
+        -5,
+        42,
+        8,
+        51
+      ],
+      "mainBbox": [
+        -5,
+        42,
+        8,
+        51
+      ],
+      "centroid": [
+        2,
+        46
+      ],
+      "overviewItemId": null,
+      "inheritedOverviewItemId": null,
+      "genres": [
+        {
+          "itemId": "Q2",
+          "relation": "global"
+        }
+      ],
+      "songCount": 40,
+      "genreCount": 1
+    },
+    {
+      "id": "Q183",
+      "name": "Germany",
+      "kind": "country",
+      "startYear": null,
+      "endYear": null,
+      "parents": [
+        {
+          "id": "world",
+          "relation": "cultural"
+        }
+      ],
+      "drawingId": "Q183",
+      "bbox": [
+        -5,
+        42,
+        8,
+        51
+      ],
+      "mainBbox": [
+        -5,
+        42,
+        8,
+        51
+      ],
+      "centroid": [
+        2,
+        46
+      ],
+      "overviewItemId": null,
+      "inheritedOverviewItemId": null,
+      "genres": [],
+      "songCount": 0,
+      "genreCount": 0
+    },
+    {
+      "id": "Q236626",
+      "name": "Celtic nations",
+      "kind": "cultural_region",
+      "startYear": null,
+      "endYear": null,
+      "parents": [
+        {
+          "id": "world",
+          "relation": "cultural"
+        }
+      ],
+      "drawingId": "Q236626",
+      "bbox": [
+        -5,
+        42,
+        8,
+        51
+      ],
+      "mainBbox": [
+        -5,
+        42,
+        8,
+        51
+      ],
+      "centroid": [
+        2,
+        46
+      ],
+      "overviewItemId": null,
+      "inheritedOverviewItemId": null,
+      "genres": [
+        {
+          "itemId": "Q2",
+          "relation": "global"
+        }
+      ],
+      "songCount": 40,
+      "genreCount": 1
+    }
+  ]
+}

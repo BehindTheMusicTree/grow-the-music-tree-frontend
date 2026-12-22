@@ -1,6 +1,14 @@
 import { hcl, interpolateYlGnBu, scaleSequentialSqrt } from "d3";
-import type { ExpressionSpecification, LightSpecification, LngLatBoundsLike, StyleSpecification } from "maplibre-gl";
+import type {
+  ExpressionSpecification,
+  LayerSpecification,
+  LightSpecification,
+  LngLatBoundsLike,
+  StyleSpecification,
+} from "maplibre-gl";
 import { labelHalo } from "@behindthemusictree/ui";
+import { DRAWING_FAMILY, drawingLayer, type DrawingFamily, type DrawingLayer, type MapDrawings } from "@lib/region-map-drawings";
+import type { RegionMapProjection } from "@lib/region-map-projection";
 import { WORLD_ID, type Region } from "@schemas/api/region-map";
 import type { Vec3 } from "./moon";
 import { sunLightPosition } from "./sun";
@@ -25,11 +33,11 @@ export const ZONE_SUPRA_SELECTED_LAYER = "zone-supra-selected";
 export const ZONE_LABEL_LAYER = "zone-labels";
 export const CITY_LAYER = "cities";
 export const CITY_LABEL_LAYER = "city-labels";
+export const REGION_UNDERLAY_LAYER = "historical-region-underlay";
 export const STARFIELD_LAYER = "starfield";
 export const MOON_LAYER = "moon";
 export const SUN_LAYER = "sun";
 export const NIGHT_LAYER = "night";
-export const REGIONS_SOURCE_LAYER = "regions";
 /** The tileset's last zoom: MapLibre overzooms it up to MAX_ZOOM. */
 export const TILESET_MAX_ZOOM = 10;
 const FONT = ["Noto Sans Regular"];
@@ -47,17 +55,15 @@ export const WORLD_BOUNDS: LngLatBoundsLike = [
 
 export const describe = (region: Region) => `${region.name} · ${region.songCount} songs · ${region.genreCount} genres`;
 
-const isAdmin = (region: Region) => region.kind === "country" || region.kind === "admin_unit";
+const isAdmin = (region: Region) => DRAWING_FAMILY[region.kind] === "regions";
+const isArea = (region: Region) => DRAWING_FAMILY[region.kind] === "zones";
 
-/** Distance of an admin region below the world: 0 for a country, 1 for its subdivisions… */
-export function depthOf(region: Region, regions: ReadonlyMap<string, Region>): number {
-  let depth = 0;
-  for (let parent = region.parentId; parent !== null && parent !== WORLD_ID; depth++) {
-    const next = regions.get(parent);
-    if (!next) throw new Error(`region ${region.id} has an unknown ancestor ${parent}`);
-    parent = next.parentId;
-  }
-  return depth;
+/** Whether an administrative region above this one, through political links, has songs. */
+function hasSingingAncestor(region: Region, regions: ReadonlyMap<string, Region>): boolean {
+  return region.parents.some(({ id, relation }) => {
+    const parent = relation === "political" ? regions.get(id) : undefined;
+    return parent !== undefined && ((isAdmin(parent) && parent.songCount > 0) || hasSingingAncestor(parent, regions));
+  });
 }
 
 // Regions with songs start at a clear green; the pale yellow below it is kept for areas only covered by a zone or a
@@ -77,8 +83,9 @@ export function depthColors(regions: ReadonlyMap<string, Region>): Map<string, s
   const byDepth = new Map<number, Region[]>();
   for (const region of Array.from(regions.values())) {
     if (!isAdmin(region)) continue;
-    const depth = depthOf(region, regions);
-    byDepth.set(depth, [...(byDepth.get(depth) ?? []), region]);
+    const peers = byDepth.get(region.depth);
+    if (peers) peers.push(region);
+    else byDepth.set(region.depth, [region]);
   }
   const colors = new Map<string, string>();
   for (const peers of Array.from(byDepth.values())) {
@@ -88,7 +95,7 @@ export function depthColors(regions: ReadonlyMap<string, Region>): Map<string, s
       // No songs of its own, but part of a zone that has some: lightest tint, not "uncovered" grey.
       // The same goes for a subdivision whose enclosing admin region has songs.
       const inLiveZone = region.zoneIds.some((id) => (regions.get(id)?.songCount ?? 0) > 0);
-      const inLiveAncestor = ancestry(region, regions).some((a) => a.id !== region.id && isAdmin(a) && a.songCount > 0);
+      const inLiveAncestor = hasSingingAncestor(region, regions);
       if (region.songCount > 0) colors.set(region.id, scale(region.songCount));
       else colors.set(region.id, inLiveZone || inLiveAncestor ? ZONE_ONLY_FILL : EMPTY_FILL);
     }
@@ -107,14 +114,6 @@ export function backdropColors(regions: ReadonlyMap<string, Region>): Map<string
   }
   return colors;
 }
-
-/** Regions zoomed past their band whose backdrop is painted: the others stay transparent over the land. */
-export const backdropFilter = (colors: ReadonlyMap<string, string>): ExpressionSpecification => [
-  "all",
-  byMinZoom,
-  ["!", inBand],
-  ["in", ["get", "id"], ["literal", Array.from(colors.keys())]],
-];
 
 export function fillColorExpression(colors: ReadonlyMap<string, string>): string | ExpressionSpecification {
   if (colors.size === 0) return EMPTY_FILL;
@@ -146,7 +145,7 @@ function* zoneMembers(zone: Region, regions: ReadonlyMap<string, Region>): Gener
     if (seen.has(id)) continue;
     seen.add(id);
     const child = regions.get(id);
-    if (child?.kind === "zone") pending.push(...child.childIds);
+    if (child && isArea(child)) pending.push(...child.childIds);
     else if (child) yield child;
   }
 }
@@ -155,7 +154,7 @@ function* zoneMembers(zone: Region, regions: ReadonlyMap<string, Region>): Gener
 export function regionBoxes(region: Region, regions: ReadonlyMap<string, Region>): Bbox[] {
   if (region.mainBbox === null) return [];
   const members =
-    region.kind === "zone" ? Array.from(zoneMembers(region, regions)).flatMap(({ mainBbox }) => (mainBbox ? [mainBbox] : [])) : [];
+    isArea(region) ? Array.from(zoneMembers(region, regions)).flatMap(({ mainBbox }) => (mainBbox ? [mainBbox] : [])) : [];
   return members.length > 0 ? members : [region.mainBbox];
 }
 
@@ -190,10 +189,9 @@ export function boundsOf(list: readonly Region[], regions: ReadonlyMap<string, R
 export const regionBounds = (region: Region | undefined, regions: ReadonlyMap<string, Region>): LngLatBoundsLike =>
   region ? boundsOf([region], regions) : WORLD_BOUNDS;
 
-export function selectedFillId(region: Region | undefined, hiddenIds: readonly string[] = []): string | null {
-  return region && isAdmin(region) && region.boundaryStatus !== "missing" && !hiddenIds.includes(region.id)
-    ? region.id
-    : null;
+/** The drawing filled when the region is selected: only an administrative one is. */
+export function selectedFillId(region: Region | undefined): string | null {
+  return region && isAdmin(region) ? region.drawingId : null;
 }
 
 /** Drop hue but keep lightness so the map recedes behind the selected geometry. */
@@ -212,20 +210,32 @@ export function zoneColor(zoneId: string | null, regions: ReadonlyMap<string, Re
   const zone = zoneId === null ? undefined : regions.get(zoneId);
   if (!zone) return null;
   if (zone.songCount === 0) return ZONE_ONLY_FILL;
-  const zones = Array.from(regions.values()).filter((region) => region.kind === "zone");
+  const zones = Array.from(regions.values()).filter(isArea);
   return songsScale(Math.max(1, ...zones.map((region) => region.songCount)))(zone.songCount);
 }
 
-/** The region and its ancestors up to the world, outermost first. */
-export function ancestry(region: Region, regions: ReadonlyMap<string, Region>): Region[] {
+/**
+ * The region and its ancestors up to the world, outermost first. Where a region has several parents, the trail goes
+ * through the one in `previousTrailIds`, the path the user navigated, else through the preferred one.
+ */
+export function trailOf(
+  region: Region,
+  regions: ReadonlyMap<string, Region>,
+  previousTrailIds: readonly string[] = [],
+): Region[] {
   const chain = [region];
-  for (let parent = region.parentId; parent !== null && parent !== WORLD_ID; ) {
-    const next = regions.get(parent);
-    if (!next) break;
+  for (let current = region; ; ) {
+    const parents = current.parents.filter(({ id }) => id !== WORLD_ID);
+    // The deepest one on the previous trail: a region can sit both under a parent and under that parent's parent.
+    const link = parents.reduce(
+      (best, parent) => (previousTrailIds.indexOf(parent.id) > previousTrailIds.indexOf(best.id) ? parent : best),
+      parents[0],
+    );
+    const next = link && regions.get(link.id);
+    if (!next) return chain;
     chain.unshift(next);
-    parent = next.parentId;
+    current = next;
   }
-  return chain;
 }
 
 const hovered: ExpressionSpecification = ["boolean", ["feature-state", "hover"], false];
@@ -269,28 +279,11 @@ export const inBand: ExpressionSpecification = [
 /** Zones are outlined inside their band; the selected zone stays outlined at any zoom. */
 export const zoneLineFilter = (zoneId: string | null): ExpressionSpecification => ["any", inBand, idFilter(zoneId)];
 
-/** Zones spanning several countries: their outline is only drawn while hovered or selected. */
-export const supranationalZoneIds = (regions: ReadonlyMap<string, Region>): string[] =>
+/** Areas spanning countries: their outline is only drawn while hovered or selected. */
+export const supranationalIds = (regions: ReadonlyMap<string, Region>): string[] =>
   Array.from(regions.values())
-    .filter((r) => r.kind === "zone" && Array.from(zoneMembers(r, regions)).some((member) => member.kind === "country"))
-    .map((r) => r.id);
-
-const isSupranational = (ids: readonly string[]): ExpressionSpecification => [
-  "in",
-  ["get", "id"],
-  ["literal", [...ids]],
-];
-
-export function zoneFilters(zoneId: string | null, supranationalIds: readonly string[]) {
-  const supra = isSupranational(supranationalIds);
-  return {
-    fill: idFilter(zoneId),
-    // A supranational zone never shows its dashed outline.
-    line: ["all", zoneLineFilter(zoneId), ["!", supra]] as ExpressionSpecification,
-    supraHover: supra,
-    supraSelected: ["all", idFilter(zoneId), supra] as ExpressionSpecification,
-  };
-}
+    .filter((region) => region.kind === "macro_region")
+    .map((region) => region.id);
 
 const depth: ExpressionSpecification = ["get", "depth"];
 
@@ -320,48 +313,426 @@ function textPaint(color: string, size: number) {
   return { "text-color": color, "text-halo-color": halo.color, "text-halo-width": halo.width };
 }
 
-export function regionVisibilityFilters(hiddenIds: readonly string[]) {
-  const visible = (filter: ExpressionSpecification): ExpressionSpecification =>
-    hiddenIds.length === 0 ? filter : ["all", filter, ["!", idsFilter(hiddenIds)]];
-  return {
-    [REGION_HIT_LAYER]: visible(byMinZoom),
-    [REGION_FILL_LAYER]: visible(inBand),
-    [REGION_LINE_LAYER]: visible(byMinZoom),
-    [REGION_LABEL_LAYER]: visible(inBand),
-  };
+/** Matches the ids, looked up by key: these lists can hold thousands of them, which `in` would scan. */
+const isOneOf = (ids: readonly string[]): ExpressionSpecification =>
+  ids.length === 0 ? idFilter(null) : ["match", ["get", "id"], [...ids], true, false];
+
+/** Each style layer drawn from a tile drawing, with the family it shows. */
+const LAYER_FAMILY: Record<string, DrawingFamily> = {
+  [REGION_HIT_LAYER]: "regions",
+  [REGION_FILL_LAYER]: "regions",
+  [REGION_SELECTED_FILL_LAYER]: "regions",
+  [REGION_LINE_LAYER]: "regions",
+  [REGION_GENRE_LAYER]: "regions",
+  [REGION_SELECTED_LAYER]: "regions",
+  [REGION_LABEL_LAYER]: "regions",
+  [ZONE_FILL_LAYER]: "zones",
+  [ZONE_LINE_LAYER]: "zones",
+  [ZONE_SUPRA_HOVER_LAYER]: "zones",
+  [ZONE_SUPRA_SELECTED_LAYER]: "zones",
+  [ZONE_LABEL_LAYER]: "zones",
+  [CITY_LAYER]: "cities",
+  [CITY_LABEL_LAYER]: "cities",
+};
+
+const historicalId = (id: string) => `historical-${id}`;
+
+type Variant = { id: string; layer: DrawingLayer; historical: boolean };
+
+/** The style layers standing for `id`: the current one, and the historical one when the tileset has its drawings. */
+function variants(id: string, drawings: MapDrawings): Variant[] {
+  const family = LAYER_FAMILY[id];
+  const current = { id, layer: family, historical: false };
+  const layer: DrawingLayer = `historical_${family}`;
+  return drawings.layers.has(layer) ? [current, { id: historicalId(id), layer, historical: true }] : [current];
 }
 
+/** The ids of the style layers that exist for these, historical ones included. */
+export const existingLayers = (ids: readonly string[], drawings: MapDrawings): string[] =>
+  ids.flatMap((id) => variants(id, drawings).map((variant) => variant.id));
+
+/** The layer of drawings a tile source layer belongs to: label points share the ids of their polygons. */
+export const sourceDrawingLayer = (sourceLayer: string): DrawingLayer =>
+  sourceLayer.replace(/(region|zone)_labels$/, "$1s") as DrawingLayer;
+
+const labelSource = (layer: DrawingLayer) => layer.replace(/(region|zone)s$/, "$1_labels");
+
+const ownedIds = (drawings: MapDrawings, layer: DrawingLayer): string[] =>
+  Array.from(drawings.owners.get(layer)?.keys() ?? []);
+
+/** `filter`, narrowed to the drawings that show a region this year. */
+function shown(drawings: MapDrawings, { layer, historical }: Variant, filter: ExpressionSpecification) {
+  if (historical) {
+    const ids = ownedIds(drawings, layer);
+    return (ids.length === 0 ? idFilter(null) : ["all", filter, isOneOf(ids)]) as ExpressionSpecification;
+  }
+  const hidden = drawings.hidden[layer as DrawingFamily];
+  return (
+    hidden.length === 0 ? filter : ["all", filter, ["match", ["get", "id"], [...hidden], false, true]]
+  ) as ExpressionSpecification;
+}
+
+/** The depth of each drawing: the tiles carry it for current ones at `buildYear` only. */
+function depthExpression(drawings: MapDrawings, { layer, historical }: Variant): ExpressionSpecification | number {
+  const moved = drawings.depths.get(layer);
+  const fallback = historical ? 0 : depth;
+  if (!moved) return fallback;
+  const byDepth = new Map<number, string[]>();
+  moved.forEach((value, id) => byDepth.set(value, [...(byDepth.get(value) ?? []), id]));
+  return [
+    "match",
+    ["get", "id"],
+    ...Array.from(byDepth).flatMap(([value, ids]) => [ids, value]),
+    fallback,
+  ] as unknown as ExpressionSpecification;
+}
+
+function nameExpression(drawings: MapDrawings, { layer }: Variant): ExpressionSpecification {
+  const names = drawings.names.get(layer);
+  if (!names) return ["get", "name"];
+  return ["match", ["get", "id"], ...Array.from(names).flat(), ["get", "name"]] as unknown as ExpressionSpecification;
+}
+
+export type LayerUpdate = {
+  filter?: ExpressionSpecification;
+  paint?: Record<string, unknown>;
+  layout?: Record<string, unknown>;
+};
+
+/** What a change of the map sets on the style, by layer id; applied to the initial style and to the live map. */
+export type LayerUpdates = Record<string, LayerUpdate>;
+
+function mergeUpdates(...list: readonly LayerUpdates[]): LayerUpdates {
+  const merged: LayerUpdates = {};
+  for (const updates of list) {
+    for (const [id, { filter, paint, layout }] of Object.entries(updates)) {
+      const held = merged[id] ?? {};
+      merged[id] = {
+        filter: filter ?? held.filter,
+        paint: { ...held.paint, ...paint },
+        layout: { ...held.layout, ...layout },
+      };
+    }
+  }
+  return merged;
+}
+
+/** Which drawings show, at which depth and under which name, in one year. */
+export function yearUpdates(drawings: MapDrawings): LayerUpdates {
+  const updates: LayerUpdates = {};
+  const each = (id: string, of: (variant: Variant) => LayerUpdate) => {
+    for (const variant of variants(id, drawings)) updates[variant.id] = of(variant);
+  };
+  // A current region whose subdivisions do not exist this year stays past its zoom band; historical ones have no band.
+  const banded = (variant: Variant): ExpressionSpecification => {
+    if (variant.historical) return byMinZoom;
+    return drawings.openBand.length === 0 ? inBand : ["any", inBand, ["all", byMinZoom, isOneOf(drawings.openBand)]];
+  };
+  // Dissolved states over subdivisions that still exist are filled below the current fill, the others above it.
+  const stacked = (variant: Variant, under: boolean) => {
+    const ids = ownedIds(drawings, variant.layer).filter((id) => drawings.underlay.includes(id) === under);
+    return (ids.length === 0 ? idFilter(null) : ["all", byMinZoom, isOneOf(ids)]) as ExpressionSpecification;
+  };
+
+  each(REGION_HIT_LAYER, (variant) => ({ filter: shown(drawings, variant, byMinZoom) }));
+  each(REGION_FILL_LAYER, (variant) => ({
+    filter: variant.historical ? stacked(variant, false) : shown(drawings, variant, banded(variant)),
+    layout: { "fill-sort-key": depthExpression(drawings, variant) },
+  }));
+  each(REGION_LINE_LAYER, (variant) => {
+    const own = depthExpression(drawings, variant);
+    return {
+      filter: shown(drawings, variant, byMinZoom),
+      layout: { "line-sort-key": ["-", 0, own] },
+      paint: { "line-width": byZoom(["case", hovered, 1.5, ["==", own, 0], 1.2, 0.6]) },
+    };
+  });
+  each(REGION_LABEL_LAYER, (variant) => {
+    const own = depthExpression(drawings, variant);
+    return {
+      filter: shown(drawings, variant, banded(variant)),
+      layout: {
+        "text-field": nameExpression(drawings, variant),
+        "text-size": ["case", ["==", own, 0], 14, 12],
+        "symbol-sort-key": own,
+      },
+    };
+  });
+  each(ZONE_LABEL_LAYER, (variant) => ({
+    filter: shown(drawings, variant, inBand),
+    layout: { "text-field": nameExpression(drawings, variant) },
+  }));
+  each(CITY_LAYER, (variant) => ({ filter: shown(drawings, variant, byMinZoom) }));
+  each(CITY_LABEL_LAYER, (variant) => ({
+    filter: shown(drawings, variant, byMinZoom),
+    layout: { "text-field": nameExpression(drawings, variant) },
+  }));
+
+  const current: Variant = { id: REGION_BACKDROP_LAYER, layer: "regions", historical: false };
+  updates[REGION_BACKDROP_LAYER] = { layout: { "fill-sort-key": depthExpression(drawings, current) } };
+  if (drawings.layers.has("historical_regions")) {
+    const variant: Variant = { id: REGION_UNDERLAY_LAYER, layer: "historical_regions", historical: true };
+    updates[REGION_UNDERLAY_LAYER] = {
+      filter: stacked(variant, true),
+      layout: { "fill-sort-key": depthExpression(drawings, variant) },
+    };
+  }
+
+  // A hidden layer costs the tile worker nothing.
+  const historical = [...Object.keys(LAYER_FAMILY), REGION_UNDERLAY_LAYER].flatMap((id) =>
+    id === REGION_UNDERLAY_LAYER
+      ? drawings.layers.has("historical_regions")
+        ? [{ id, layer: "historical_regions" as DrawingLayer }]
+        : []
+      : variants(id, drawings).filter((variant) => variant.historical),
+  );
+  for (const { id, layer } of historical) {
+    const visibility = drawings.owners.get(layer)?.size ? "visible" : "none";
+    updates[id] = { ...updates[id], layout: { ...updates[id]?.layout, visibility } };
+  }
+  return updates;
+}
+
+/** Values keyed by region id, rekeyed by the drawing that shows each owner. */
+function onDrawings(values: ReadonlyMap<string, string>, drawings: MapDrawings, layer: DrawingLayer) {
+  const byDrawing = new Map<string, string>();
+  drawings.owners.get(layer)?.forEach((regionId, drawingId) => {
+    const value = values.get(regionId);
+    if (value !== undefined) byDrawing.set(drawingId, value);
+  });
+  return byDrawing;
+}
+
+/** The fills and the backdrop, from colours keyed by region id. */
+export function colorUpdates(
+  drawings: MapDrawings,
+  colors: ReadonlyMap<string, string>,
+  backdrop: ReadonlyMap<string, string>,
+): LayerUpdates {
+  const updates: LayerUpdates = {};
+  for (const { id, layer } of variants(REGION_FILL_LAYER, drawings)) {
+    const paint = { "fill-color": fillColorExpression(onDrawings(colors, drawings, layer)) };
+    updates[id] = { paint };
+    if (layer === "historical_regions") updates[REGION_UNDERLAY_LAYER] = { paint };
+  }
+  // Regions kept past their band are still filled: no backdrop for them.
+  const lit = onDrawings(backdrop, drawings, "regions");
+  for (const id of drawings.openBand) lit.delete(id);
+  updates[REGION_BACKDROP_LAYER] = {
+    filter: ["all", byMinZoom, ["!", inBand], isOneOf(Array.from(lit.keys()))],
+    paint: { "fill-color": fillColorExpression(lit) },
+  };
+  return updates;
+}
+
+/** The drawing showing a region, in one style variant: null when the variant holds another layer. */
+const drawingIn = (drawings: MapDrawings, region: Region | undefined, layer: DrawingLayer): string | null =>
+  region && drawingLayer(drawings, region) === layer ? region.drawingId : null;
+
+export function zoneUpdates({ regions, drawings }: MapState, zoneId: string | null): LayerUpdates {
+  const zone = zoneId === null ? undefined : regions.get(zoneId);
+  const fill = zoneColor(zoneId, regions) ?? EMPTY_FILL;
+  const supra = new Set(supranationalIds(regions));
+  const updates: LayerUpdates = {};
+  const each = (id: string, of: (variant: Variant, selected: string | null, supraIds: string[]) => LayerUpdate) => {
+    for (const variant of variants(id, drawings)) {
+      const supraIds = Array.from(drawings.owners.get(variant.layer) ?? []).flatMap(([drawingId, regionId]) =>
+        supra.has(regionId) ? [drawingId] : [],
+      );
+      updates[variant.id] = of(variant, drawingIn(drawings, zone, variant.layer), supraIds);
+    }
+  };
+  each(ZONE_FILL_LAYER, (_, selected) => ({ filter: idFilter(selected), paint: { "fill-color": fill } }));
+  // A supranational zone never shows its dashed outline.
+  each(ZONE_LINE_LAYER, (variant, selected, supraIds) => ({
+    filter: shown(drawings, variant, ["all", zoneLineFilter(selected), ["!", isOneOf(supraIds)]]),
+  }));
+  each(ZONE_SUPRA_HOVER_LAYER, (_, __, supraIds) => ({ filter: isOneOf(supraIds) }));
+  each(ZONE_SUPRA_SELECTED_LAYER, (_, selected, supraIds) => ({
+    filter: ["all", idFilter(selected), isOneOf(supraIds)],
+  }));
+  return updates;
+}
+
+export function selectionUpdates({ regions, drawings }: MapState, selectedId: string | null): LayerUpdates {
+  const region = selectedId === null ? undefined : regions.get(selectedId);
+  const updates: LayerUpdates = {};
+  for (const { id, layer } of variants(REGION_SELECTED_FILL_LAYER, drawings)) {
+    updates[id] = {
+      filter: idFilter(selectedFillId(region) === null ? null : drawingIn(drawings, region, layer)),
+    };
+  }
+  for (const { id, layer } of variants(REGION_SELECTED_LAYER, drawings)) {
+    updates[id] = { filter: idFilter(drawingIn(drawings, region, layer)) };
+  }
+  for (const { id, layer } of variants(CITY_LAYER, drawings)) {
+    updates[id] = { paint: { "circle-radius": cityRadius(drawingIn(drawings, region, layer)) } };
+  }
+  return updates;
+}
+
+export function highlightUpdates({ regions, drawings }: MapState, highlightIds: readonly string[]): LayerUpdates {
+  const held = highlightIds.flatMap((id) => regions.get(id) ?? []);
+  const idsIn = (layer: DrawingLayer) =>
+    Array.from(new Set(held.flatMap((region) => drawingIn(drawings, region, layer) ?? [])));
+  const updates: LayerUpdates = {};
+  for (const { id, layer } of variants(REGION_GENRE_LAYER, drawings)) updates[id] = { filter: idsFilter(idsIn(layer)) };
+  for (const { id, layer } of variants(CITY_LAYER, drawings)) {
+    const ids = idsIn(layer);
+    updates[id] = {
+      paint: { "circle-stroke-color": cityStrokeColor(ids), "circle-stroke-width": cityStrokeWidth(ids) },
+    };
+  }
+  return updates;
+}
+
+type MapState = Pick<RegionMapProjection, "regions" | "drawings">;
+
 type StyleOptions = {
-  hiddenIds?: readonly string[];
   tilesetUrl: string;
   glyphsUrl: string;
+  projection: MapState;
   zoneId: string | null;
-  supranationalIds: readonly string[];
   selectedId: string | null;
-  selectedFillId: string | null;
+  highlightIds: readonly string[];
+  /** Keyed by region id. */
   colors: ReadonlyMap<string, string>;
   backdrop: ReadonlyMap<string, string>;
-  zoneFill: string | null;
   sun: Vec3;
   nightMode: boolean;
 };
 
+/** Everything but what follows the year, the selection and the colours, which `LayerUpdates` set. */
+function baseLayers(drawings: MapDrawings): LayerSpecification[] {
+  const drawn = (id: string, type: "fill" | "line" | "circle" | "symbol", paint: object, layout: object = {}) =>
+    variants(id, drawings).map(
+      (variant) =>
+        ({
+          id: variant.id,
+          type,
+          source: TILES_SOURCE,
+          "source-layer": type === "symbol" && LAYER_FAMILY[id] !== "cities" ? labelSource(variant.layer) : variant.layer,
+          paint,
+          layout,
+        }) as LayerSpecification,
+    );
+  const underlay: LayerSpecification[] = drawings.layers.has("historical_regions")
+    ? [{ id: REGION_UNDERLAY_LAYER, type: "fill", source: TILES_SOURCE, "source-layer": "historical_regions" }]
+    : [];
+  return [
+    { id: "ocean", type: "background", paint: { "background-color": OCEAN } },
+    { id: "land", type: "fill", source: TILES_SOURCE, "source-layer": "land", paint: { "fill-color": EMPTY_FILL } },
+    { id: "lakes", type: "fill", source: TILES_SOURCE, "source-layer": "lakes", paint: { "fill-color": OCEAN } },
+    // A split region stays clickable in the gaps its genre-less subdivisions leave.
+    ...drawn(REGION_HIT_LAYER, "fill", { "fill-color": EMPTY_FILL, "fill-opacity": 0 }),
+    { id: REGION_BACKDROP_LAYER, type: "fill", source: TILES_SOURCE, "source-layer": "regions" },
+    ...underlay,
+    ...drawn(REGION_FILL_LAYER, "fill", {}),
+    // Cover the whole selection even past its zoom band, above subdivision fills but below borders.
+    ...drawn(REGION_SELECTED_FILL_LAYER, "fill", { "fill-color": REGION_SELECTED_FILL }),
+    // Drawn from the zone's own outline, so only its share of a country is lit.
+    ...drawn(ZONE_FILL_LAYER, "fill", {}),
+    {
+      id: "rivers",
+      type: "line",
+      source: TILES_SOURCE,
+      "source-layer": "rivers",
+      filter: byMinZoom,
+      paint: { "line-color": OCEAN, "line-width": 0.8 },
+    },
+    // Borders outlive their band, so a country's outline stays under its subdivisions.
+    ...drawn(REGION_LINE_LAYER, "line", { "line-color": ["case", hovered, "#111827", "#1f2937"] }, ROUND_LINE),
+    {
+      id: "disputed",
+      type: "line",
+      source: TILES_SOURCE,
+      "source-layer": "disputed",
+      layout: ROUND_LINE,
+      paint: { "line-color": "#6b7280", "line-width": byZoom(1), "line-dasharray": [2, 2] },
+    },
+    ...drawn(
+      ZONE_LINE_LAYER,
+      "line",
+      { "line-color": ZONE_COLOR, "line-width": byZoom(["case", hovered, 3, 1.5]), "line-dasharray": [4, 3] },
+      ROUND_LINE,
+    ),
+    ...drawn(
+      ZONE_SUPRA_HOVER_LAYER,
+      "line",
+      { "line-color": SUPRA_ZONE_COLOR, "line-width": 4, "line-opacity": ["case", hovered, 1, 0] },
+      ROUND_LINE,
+    ),
+    // No zoom filter: the selection stays outlined once the map zooms past its band.
+    ...drawn(ZONE_SUPRA_SELECTED_LAYER, "line", { "line-color": SUPRA_ZONE_COLOR, "line-width": 4 }, ROUND_LINE),
+    ...drawn(REGION_GENRE_LAYER, "line", { "line-color": GENRE_HIGHLIGHT, "line-width": byZoom(2) }, ROUND_LINE),
+    ...drawn(REGION_SELECTED_LAYER, "line", { "line-color": "#111827", "line-width": byZoom(2) }, ROUND_LINE),
+    {
+      id: "places",
+      type: "circle",
+      source: TILES_SOURCE,
+      "source-layer": "places",
+      filter: byMinZoom,
+      paint: {
+        "circle-radius": 2.5,
+        "circle-color": "#374151",
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 1,
+      },
+    },
+    {
+      id: "place-labels",
+      type: "symbol",
+      source: TILES_SOURCE,
+      "source-layer": "places",
+      filter: byMinZoom,
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": FONT,
+        "text-size": PLACE_LABEL_SIZE,
+        "text-anchor": "top",
+        "text-offset": [0, 0.5],
+      },
+      paint: textPaint(PLACE_LABEL_COLOR, PLACE_LABEL_SIZE),
+    },
+    ...drawn(CITY_LAYER, "circle", { "circle-color": CITY_COLOR }),
+    ...drawn(CITY_LABEL_LAYER, "symbol", textPaint(CITY_COLOR, 12), {
+      "text-font": FONT,
+      "text-size": 12,
+      "text-anchor": "top",
+      "text-offset": [0, 0.6],
+    }),
+    ...drawn(ZONE_LABEL_LAYER, "symbol", textPaint(ZONE_COLOR, 13), {
+      "text-font": FONT,
+      "text-size": 13,
+      "text-letter-spacing": 0.05,
+    }),
+    ...drawn(REGION_LABEL_LAYER, "symbol", textPaint(REGION_LABEL_COLOR, 13), { "text-font": FONT }),
+  ];
+}
+
 export function buildStyle({
-  hiddenIds = [],
   tilesetUrl,
   glyphsUrl,
+  projection,
   zoneId,
-  supranationalIds,
   selectedId,
-  selectedFillId,
+  highlightIds,
   colors,
   backdrop,
-  zoneFill,
   sun,
   nightMode,
 }: StyleOptions): StyleSpecification {
-  const zone = zoneFilters(zoneId, supranationalIds);
-  const visibility = regionVisibilityFilters(hiddenIds);
+  const { drawings } = projection;
+  const updates = mergeUpdates(
+    yearUpdates(drawings),
+    colorUpdates(drawings, colors, backdrop),
+    zoneUpdates(projection, zoneId),
+    selectionUpdates(projection, selectedId),
+    highlightUpdates(projection, highlightIds),
+  );
+  const promoted = ["regions", "zones", "historical_regions", "historical_zones"].filter(
+    (layer) => !layer.startsWith("historical_") || drawings.layers.has(layer as DrawingLayer),
+  );
   return {
     version: 8,
     projection: { type: "globe" },
@@ -378,213 +749,19 @@ export function buildStyle({
         type: "vector",
         url: `pmtiles://${tilesetUrl}`,
         maxzoom: TILESET_MAX_ZOOM,
-        promoteId: { [REGIONS_SOURCE_LAYER]: "id", zones: "id" },
+        promoteId: Object.fromEntries(promoted.map((layer) => [layer, "id"])),
       },
     },
-    layers: [
-      { id: "ocean", type: "background", paint: { "background-color": OCEAN } },
-      { id: "land", type: "fill", source: TILES_SOURCE, "source-layer": "land", paint: { "fill-color": EMPTY_FILL } },
-      { id: "lakes", type: "fill", source: TILES_SOURCE, "source-layer": "lakes", paint: { "fill-color": OCEAN } },
-      {
-        // A split region stays clickable in the gaps its genre-less subdivisions leave.
-        id: REGION_HIT_LAYER,
-        type: "fill",
-        source: TILES_SOURCE,
-        "source-layer": REGIONS_SOURCE_LAYER,
-        filter: visibility[REGION_HIT_LAYER],
-        paint: { "fill-color": EMPTY_FILL, "fill-opacity": 0 },
-      },
-      {
-        id: REGION_BACKDROP_LAYER,
-        type: "fill",
-        source: TILES_SOURCE,
-        "source-layer": REGIONS_SOURCE_LAYER,
-        filter: backdropFilter(backdrop),
-        layout: { "fill-sort-key": depth },
-        paint: { "fill-color": fillColorExpression(backdrop) },
-      },
-      {
-        id: REGION_FILL_LAYER,
-        type: "fill",
-        source: TILES_SOURCE,
-        "source-layer": REGIONS_SOURCE_LAYER,
-        filter: visibility[REGION_FILL_LAYER],
-        layout: { "fill-sort-key": depth },
-        paint: { "fill-color": fillColorExpression(colors) },
-      },
-      {
-        // Cover the whole selection even past its zoom band, above subdivision fills but below borders.
-        id: REGION_SELECTED_FILL_LAYER,
-        type: "fill",
-        source: TILES_SOURCE,
-        "source-layer": REGIONS_SOURCE_LAYER,
-        filter: idFilter(selectedFillId),
-        paint: { "fill-color": REGION_SELECTED_FILL },
-      },
-      {
-        // Drawn from the zone's own outline, so only its share of a country is lit.
-        id: ZONE_FILL_LAYER,
-        type: "fill",
-        source: TILES_SOURCE,
-        "source-layer": "zones",
-        filter: zone.fill,
-        paint: { "fill-color": zoneFill ?? EMPTY_FILL },
-      },
-      {
-        id: "rivers",
-        type: "line",
-        source: TILES_SOURCE,
-        "source-layer": "rivers",
-        filter: byMinZoom,
-        paint: { "line-color": OCEAN, "line-width": 0.8 },
-      },
-      {
-        // Borders outlive their band, so a country's outline stays under its subdivisions.
-        id: REGION_LINE_LAYER,
-        type: "line",
-        source: TILES_SOURCE,
-        "source-layer": REGIONS_SOURCE_LAYER,
-        filter: visibility[REGION_LINE_LAYER],
-        layout: { ...ROUND_LINE, "line-sort-key": ["-", 0, depth] },
-        paint: {
-          "line-color": ["case", hovered, "#111827", "#1f2937"],
-          "line-width": byZoom(["case", hovered, 1.5, ["==", depth, 0], 1.2, 0.6]),
-        },
-      },
-      {
-        id: "disputed",
-        type: "line",
-        source: TILES_SOURCE,
-        "source-layer": "disputed",
-        layout: ROUND_LINE,
-        paint: { "line-color": "#6b7280", "line-width": byZoom(1), "line-dasharray": [2, 2] },
-      },
-      {
-        id: ZONE_LINE_LAYER,
-        type: "line",
-        source: TILES_SOURCE,
-        "source-layer": "zones",
-        filter: zone.line,
-        layout: ROUND_LINE,
-        paint: { "line-color": ZONE_COLOR, "line-width": byZoom(["case", hovered, 3, 1.5]), "line-dasharray": [4, 3] },
-      },
-      {
-        id: ZONE_SUPRA_HOVER_LAYER,
-        type: "line",
-        source: TILES_SOURCE,
-        "source-layer": "zones",
-        filter: zone.supraHover,
-        layout: ROUND_LINE,
-        paint: { "line-color": SUPRA_ZONE_COLOR, "line-width": 4, "line-opacity": ["case", hovered, 1, 0] },
-      },
-      {
-        // No zoom filter: the selection stays outlined once the map zooms past its band.
-        id: ZONE_SUPRA_SELECTED_LAYER,
-        type: "line",
-        source: TILES_SOURCE,
-        "source-layer": "zones",
-        filter: zone.supraSelected,
-        layout: ROUND_LINE,
-        paint: { "line-color": SUPRA_ZONE_COLOR, "line-width": 4 },
-      },
-      {
-        id: REGION_GENRE_LAYER,
-        type: "line",
-        source: TILES_SOURCE,
-        "source-layer": REGIONS_SOURCE_LAYER,
-        filter: idsFilter([]),
-        layout: ROUND_LINE,
-        paint: { "line-color": GENRE_HIGHLIGHT, "line-width": byZoom(2) },
-      },
-      {
-        // No zoom filter: the selection stays outlined once the map zooms past its band.
-        id: REGION_SELECTED_LAYER,
-        type: "line",
-        source: TILES_SOURCE,
-        "source-layer": REGIONS_SOURCE_LAYER,
-        filter: idFilter(selectedId),
-        layout: ROUND_LINE,
-        paint: { "line-color": "#111827", "line-width": byZoom(2) },
-      },
-      {
-        id: "places",
-        type: "circle",
-        source: TILES_SOURCE,
-        "source-layer": "places",
-        filter: byMinZoom,
-        paint: {
-          "circle-radius": 2.5,
-          "circle-color": "#374151",
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 1,
-        },
-      },
-      {
-        id: "place-labels",
-        type: "symbol",
-        source: TILES_SOURCE,
-        "source-layer": "places",
-        filter: byMinZoom,
-        layout: {
-          "text-field": ["get", "name"],
-          "text-font": FONT,
-          "text-size": PLACE_LABEL_SIZE,
-          "text-anchor": "top",
-          "text-offset": [0, 0.5],
-        },
-        paint: textPaint(PLACE_LABEL_COLOR, PLACE_LABEL_SIZE),
-      },
-      {
-        id: CITY_LAYER,
-        type: "circle",
-        source: TILES_SOURCE,
-        "source-layer": "cities",
-        filter: byMinZoom,
-        paint: {
-          "circle-radius": cityRadius(selectedId),
-          "circle-color": CITY_COLOR,
-          "circle-stroke-color": cityStrokeColor([]),
-          "circle-stroke-width": cityStrokeWidth([]),
-        },
-      },
-      {
-        id: CITY_LABEL_LAYER,
-        type: "symbol",
-        source: TILES_SOURCE,
-        "source-layer": "cities",
-        filter: byMinZoom,
-        layout: {
-          "text-field": ["get", "name"],
-          "text-font": FONT,
-          "text-size": 12,
-          "text-anchor": "top",
-          "text-offset": [0, 0.6],
-        },
-        paint: textPaint(CITY_COLOR, 12),
-      },
-      {
-        id: ZONE_LABEL_LAYER,
-        type: "symbol",
-        source: TILES_SOURCE,
-        "source-layer": "zone_labels",
-        filter: inBand,
-        layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 13, "text-letter-spacing": 0.05 },
-        paint: textPaint(ZONE_COLOR, 13),
-      },
-      {
-        id: REGION_LABEL_LAYER,
-        type: "symbol",
-        source: TILES_SOURCE,
-        "source-layer": "region_labels",
-        filter: visibility[REGION_LABEL_LAYER],
-        layout: {
-          "text-field": ["get", "name"],
-          "text-font": FONT,
-          "text-size": ["case", ["==", depth, 0], 14, 12],
-          "symbol-sort-key": depth,
-        },
-        paint: textPaint(REGION_LABEL_COLOR, 13),
-      },
-    ],
+    layers: baseLayers(drawings).map((layer) => {
+      const update = updates[layer.id];
+      if (!update) return layer;
+      const { paint, layout } = layer as LayerUpdate;
+      return {
+        ...layer,
+        ...(update.filter && { filter: update.filter }),
+        paint: { ...paint, ...update.paint },
+        layout: { ...layout, ...update.layout },
+      } as LayerSpecification;
+    }),
   };
 }

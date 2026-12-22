@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import fixture from "@schemas/api/region-map.fixture.json";
+import fixture from "@schemas/api/region-map.world.fixture.json";
+import { projectRegionMap } from "@lib/region-map-projection";
 import { RegionMapIndexSchema } from "@schemas/api/region-map";
 
 type Handler = (event: unknown) => void;
@@ -18,7 +19,7 @@ vi.mock("maplibre-gl", () => {
     canvas = { style: { cursor: "" } };
     removed = false;
     surfaceRadius = Infinity;
-    rendered: { properties: Record<string, unknown> }[] = [];
+    rendered: unknown[] = [];
     center = { lng: 0, lat: 0 };
     zoom = 1;
 
@@ -48,6 +49,9 @@ vi.mock("maplibre-gl", () => {
     }
     setPaintProperty(...args: unknown[]) {
       this.record("setPaintProperty", args);
+    }
+    setLayoutProperty(...args: unknown[]) {
+      this.record("setLayoutProperty", args);
     }
     setFeatureState(...args: unknown[]) {
       this.record("setFeatureState", args);
@@ -116,7 +120,7 @@ let nightModeMock = false;
 vi.mock("@contexts/NightModeProvider", () => ({ useNightMode: () => ({ nightMode: nightModeMock, toggleNightMode: vi.fn() }) }));
 
 import RegionMapCanvas from "./RegionMapCanvas";
-import { MOON_LAYER, NIGHT_LAYER, STARFIELD_LAYER, SUN_LAYER, supranationalZoneIds, zoneFilters } from "./regionMapLayers";
+import { MOON_LAYER, NIGHT_LAYER, STARFIELD_LAYER, SUN_LAYER } from "./regionMapLayers";
 
 type Fake = {
   options: Record<string, unknown>;
@@ -124,7 +128,7 @@ type Fake = {
   canvas: { style: { cursor: string } };
   removed: boolean;
   surfaceRadius: number;
-  rendered: { properties: Record<string, unknown> }[];
+  rendered: unknown[];
   center: { lng: number; lat: number };
   zoom: number;
   emit: (key: string, event?: unknown) => void;
@@ -132,7 +136,7 @@ type Fake = {
 const fakeMap = (): Fake => hoisted.instances[hoisted.instances.length - 1] as Fake;
 
 const index = RegionMapIndexSchema.parse(fixture);
-const regions = new Map(index.regions.map((region) => [region.id, region]));
+const projection = projectRegionMap(index, 2000);
 
 type Props = React.ComponentProps<typeof RegionMapCanvas>;
 
@@ -140,9 +144,7 @@ const mount = (props: Partial<Props> = {}) => {
   const handlers = { onRegionClick: vi.fn(), onClearSelection: vi.fn(), onCameraChange: vi.fn() };
   const element = (overrides: Partial<Props>) => (
     <RegionMapCanvas
-      tileset={index.tileset}
-      regions={regions}
-      rootIds={index.worldChildIds}
+      projection={projection}
       selectedId={null}
       zoneId={null}
       initialCamera={null}
@@ -158,7 +160,12 @@ const mount = (props: Partial<Props> = {}) => {
   return { ...handlers, ...view, rerender: (overrides: Partial<Props>) => view.rerender(element(overrides)) };
 };
 
-const feature = (layer: string, properties: Record<string, unknown>) => ({ layer: { id: layer }, properties });
+const SOURCE_LAYERS: Record<string, string> = { "zone-labels": "zone_labels", "region-labels": "region_labels" };
+const feature = (layer: string, properties: Record<string, unknown>) => ({
+  layer: { id: layer },
+  sourceLayer: SOURCE_LAYERS[layer] ?? "regions",
+  properties,
+});
 
 beforeEach(() => {
   hoisted.instances.length = 0;
@@ -185,27 +192,68 @@ describe("RegionMapCanvas", () => {
     expect(hoisted.addProtocol).toHaveBeenCalledWith("pmtiles", expect.any(Function));
   });
 
-  it("excludes former states from fills, borders, labels and hit areas even after an index refresh", async () => {
-    const { rerender } = mount({ hiddenIds: ["Q15180"] });
-    const map = fakeMap();
-    const blocked = (id: string) => ["!", ["in", ["get", "id"], ["literal", [id]]]];
-    const layers = ["region-fill", "region-line", "region-labels", "region-hit"];
-    expect(map.options).toMatchObject({
-      style: {
-        layers: expect.arrayContaining(layers.map((id) => expect.objectContaining({
-          id, filter: ["all", expect.any(Array), blocked("Q15180")],
-        }))),
-      },
+  describe("a change of year", () => {
+    /** Q142 and its drawing until 1900, shared by two subdivisions; another country after. */
+    const history = RegionMapIndexSchema.parse({
+      ...fixture,
+      regions: [
+        { ...fixture.regions[0], id: "empire", name: "Empire", startYear: null, endYear: 1900, drawingId: "land" },
+        { ...fixture.regions[0], id: "vassal", name: "Vassal", kind: "subdivision", endYear: 1900, drawingId: "land", parents: [{ id: "empire", relation: "political" }] },
+        { ...fixture.regions[0], id: "kingdom", name: "Kingdom", startYear: 1900, drawingId: "crown" },
+      ],
+    });
+    const at = (year: number) => projectRegionMap(history, year);
+    const land = { features: [feature("region-fill", { id: "land" })], point: { x: 10, y: 20 } };
+    const state = (hover: boolean) => [
+      { source: "tiles", sourceLayer: "historical_regions", id: "land" },
+      { hover },
+    ];
+
+    it("sets filters and visibility without rebuilding the map", async () => {
+      const { rerender } = mount({ projection: at(1800) });
+      const map = fakeMap();
+      await act(() => map.emit("load"));
+
+      rerender({ projection: at(2000) });
+
+      expect(hoisted.instances).toHaveLength(1);
+      expect(map.calls.setFilter.findLast(([layer]) => layer === "historical-region-fill")).toEqual([
+        "historical-region-fill",
+        ["==", ["get", "id"], ""],
+      ]);
+      expect(map.calls.setLayoutProperty).toContainEqual(["historical-region-fill", "visibility", "none"]);
     });
 
-    await act(() => map.emit("load"));
-    rerender({ hiddenIds: ["Q34266"] });
-    for (const id of layers) {
-      expect(map.calls.setFilter.filter(([layer]) => layer === id).at(-1)).toEqual([
-        id, ["all", expect.any(Array), blocked("Q34266")],
-      ]);
-    }
-    expect(fakeMap()).toBe(map);
+    it("resolves a shared drawing to its owner, for hover and click", async () => {
+      const { onRegionClick } = mount({ projection: at(1800) });
+      const map = fakeMap();
+      await act(() => map.emit("load"));
+      const event = { ...land, features: [{ ...land.features[0], sourceLayer: "historical_regions" }] };
+
+      await act(() => map.emit("mousemove:historical-region-fill", event));
+      map.emit("click:historical-region-fill", event);
+
+      expect(map.calls.setFeatureState).toContainEqual(state(true));
+      expect(screen.getByText(/^Empire · /)).toBeInTheDocument();
+      expect(onRegionClick).toHaveBeenCalledWith(expect.objectContaining({ id: "empire" }));
+    });
+
+    it("clears the hover when its region ends", async () => {
+      const { rerender } = mount({ projection: at(1800) });
+      const map = fakeMap();
+      await act(() => map.emit("load"));
+      await act(() =>
+        map.emit("mousemove:historical-region-fill", {
+          ...land,
+          features: [{ ...land.features[0], sourceLayer: "historical_regions" }],
+        }),
+      );
+
+      rerender({ projection: at(2000) });
+
+      expect(map.calls.setFeatureState.at(-1)).toEqual(state(false));
+      expect(screen.queryByText(/^Empire · /)).toBeNull();
+    });
   });
 
   it("adds the starfield on top, then the moon, the sun and the night shade, once the style has loaded, not before", async () => {
@@ -234,7 +282,7 @@ describe("RegionMapCanvas", () => {
   });
 
   it("zooms and fits the world from the controls, keeping the selection", async () => {
-    mount({ selectedId: index.worldChildIds[0] });
+    mount({ selectedId: projection.rootIds[0] });
     const map = fakeMap();
     await act(() => map.emit("load"));
 
@@ -337,9 +385,7 @@ describe("RegionMapCanvas", () => {
     document.body.append(host);
     const view = render(
       <RegionMapCanvas
-        tileset={index.tileset}
-        regions={regions}
-        rootIds={index.worldChildIds}
+        projection={projection}
         selectedId={null}
         zoneId={null}
         initialCamera={null}
@@ -357,9 +403,7 @@ describe("RegionMapCanvas", () => {
     await act(() => map.emit("load"));
     view.rerender(
       <RegionMapCanvas
-        tileset={index.tileset}
-        regions={regions}
-        rootIds={index.worldChildIds}
+        projection={projection}
         selectedId={null}
         zoneId={null}
         initialCamera={null}
@@ -391,7 +435,7 @@ describe("RegionMapCanvas", () => {
     const { rerender } = mount();
     const first = fakeMap();
 
-    rerender({ tileset: "e".repeat(64) });
+    rerender({ projection: { ...projection, tileset: "e".repeat(64) } });
 
     expect(first.removed).toBe(true);
     expect(hoisted.instances).toHaveLength(2);
@@ -537,7 +581,7 @@ describe("RegionMapCanvas", () => {
     expect(map.calls.setPaintProperty).toContainEqual([
       "cities",
       "circle-radius",
-      ["case", ["==", ["get", "id"], "Q183"], 6, 4],
+      ["case", ["==", ["get", "id"], ""], 6, 4],
     ]);
 
     rerender({ selectedId: null });
@@ -563,9 +607,8 @@ describe("RegionMapCanvas", () => {
 
     rerender({ zoneId: "Q236626" });
 
-    const zone = zoneFilters("Q236626", supranationalZoneIds(regions));
-    expect(map.calls.setFilter).toContainEqual(["zone-fill", zone.fill]);
-    expect(map.calls.setFilter).toContainEqual(["zone-line", zone.line]);
+    expect(map.calls.setFilter).toContainEqual(["zone-fill", ["==", ["get", "id"], "Q236626"]]);
+    expect(map.calls.setFilter).toContainEqual(["zone-line", expect.arrayContaining(["all"])]);
   });
 
   it("relights the atmosphere when night mode is toggled", async () => {
@@ -622,7 +665,10 @@ describe("RegionMapCanvas", () => {
   describe("accessible region list", () => {
     const showRendered = async (ids: string[]) => {
       const map = fakeMap();
-      map.rendered = ids.map((id) => ({ properties: { id } }));
+      map.rendered = ids.map((id) => ({
+        sourceLayer: id === "Q236626" ? "zone_labels" : "regions",
+        properties: { id },
+      }));
       await act(() => map.emit("idle"));
     };
 
@@ -676,7 +722,23 @@ describe("RegionMapCanvas", () => {
 
     expect(screen.getByRole("alert").textContent).toMatch(/cannot be displayed/);
     expect(screen.getByRole("button", { name: /^France/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Brittany/ })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Brittany/ })).toHaveLength(2);
     expect(screen.getByText("Subdivisions of France")).toBeTruthy();
+  });
+
+  it("lists a region with several parents under each in that hierarchy", () => {
+    hoisted.failConstruction = true;
+    const shared = RegionMapIndexSchema.parse({
+      ...fixture,
+      regions: fixture.regions.map((region) =>
+        region.id === "Q12130"
+          ? { ...region, parents: [{ id: "Q142", relation: "political" }, { id: "Q183", relation: "political" }] }
+          : region,
+      ),
+    });
+
+    mount({ projection: projectRegionMap(shared, 2000) });
+
+    expect(screen.getAllByRole("button", { name: /^Brittany/ })).toHaveLength(2);
   });
 });

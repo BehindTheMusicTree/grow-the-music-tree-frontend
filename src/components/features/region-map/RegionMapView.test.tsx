@@ -2,17 +2,18 @@ import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing"
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import current from "@schemas/api/region-map.current.fixture.json";
-import fixture from "@schemas/api/region-map.fixture.json";
+import fixture from "@schemas/api/region-map.world.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
+import type { RegionMapProjection } from "@lib/region-map-projection";
 import RegionMapView from "./RegionMapView";
 import { ViewStateProvider, useViewState } from "@contexts/ViewStateProvider";
 
 const index = RegionMapIndexSchema.parse(fixture);
 let data: typeof index | null = index;
+let indexRequests = 0;
 let chartMounts = 0;
 type ChartProps = {
-  tileset: string;
+  projection: RegionMapProjection;
   zoneId: string | null;
   selectedId: string | null;
   initialCamera: { lng: number; lat: number; zoom: number } | null;
@@ -54,7 +55,10 @@ vi.mock("@contexts/PlayerPanelProvider", () => ({
 vi.mock("@components/features/genre-tree/GenreHistory", () => ({ default: () => <div>Genre history</div> }));
 
 vi.mock("@hooks/useRegionMap", () => ({
-  useRegionMapIndex: () => ({ data, isPending: indexPending, isError: false }),
+  useRegionMapIndex: () => {
+    indexRequests += 1;
+    return { data, isPending: indexPending, isError: false };
+  },
 }));
 
 vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
@@ -121,11 +125,9 @@ let chartLoading = false;
 vi.mock("next/dynamic", () => ({
   default: (_load: unknown, options?: { loading?: () => unknown }) =>
     function Chart({
-      regions,
       onRegionClick,
       ...props
     }: ChartProps & {
-      regions: Map<string, Region>;
       onRegionClick: (region: Region) => void;
     }) {
       lastProps = props;
@@ -135,7 +137,7 @@ vi.mock("next/dynamic", () => ({
       if (chartLoading) return options?.loading?.() ?? null;
       return (
         <>
-          {Array.from(regions.values()).map((region) => (
+          {Array.from(props.projection.regions.values()).map((region) => (
             <button key={region.id} type="button" onClick={() => onRegionClick(region)}>
               {`click ${region.id}`}
             </button>
@@ -161,6 +163,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   chartMounts = 0;
+  indexRequests = 0;
   chartLoading = false;
   indexPending = false;
   data = index;
@@ -171,32 +174,46 @@ afterEach(() => {
 describe("RegionMapView", () => {
   beforeEach(() => useIsAdminMock.mockReturnValue(false));
 
-  it("keeps former countries out of the present-day map and ignores a deep link to one", async () => {
-    const country = current.regions.find((region) => region.kind === "country")!;
-    const zone = current.regions.find((region) => region.kind === "zone")!;
-    const former = { id: "Q15180", name: "Former state", startYear: 1922, endYear: 1991 };
-    data = RegionMapIndexSchema.parse({
-      ...current,
-      worldChildIds: [...current.worldChildIds, former.id],
-      regions: [
-        ...current.regions.map((region) => region === country ? {
-          ...country,
-          members: [former, { id: country.id, name: country.name, startYear: 1991, endYear: null }],
-        } : region),
-        { ...country, ...former, childIds: [], zoneIds: [] },
-      ],
+  const datedFrance = (dates: { startYear: number | null; endYear: number | null }) =>
+    RegionMapIndexSchema.parse({
+      ...fixture,
+      regions: fixture.regions.map((region) => (region.id === "Q12130" ? { ...region, ...dates } : region)),
     });
-    setSearch(`region=${former.id}&artist=artist-1`);
+
+  it("ignores a deep link to a region inactive in the current year, keeping the other parameters", async () => {
+    data = datedFrance({ startYear: 1600, endYear: 1713 });
+    setSearch("region=Q12130&artist=artist-1");
     render(<RegionMapView />, { wrapper: ViewStateProvider });
     await flushNavigation();
 
-    expect(screen.queryByRole("button", { name: `click ${former.id}` })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: `click ${country.id}` })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: `click ${zone.id}` })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: `Panel ${former.name}` })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "click Q12130" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Panel Brittany" })).not.toBeInTheDocument();
     expect(lastProps.focus).toBeNull();
     expect(lastProps.selectedId).toBeNull();
     expect(replaceState).toHaveBeenCalledWith(null, "", "/map?artist=artist-1");
+  });
+
+  it("follows the clock across a region's end and back, on one request's snapshot", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      data = datedFrance({ startYear: 1600, endYear: 1713 });
+      vi.setSystemTime(new Date(1712, 5, 1));
+      const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
+      expect(screen.getByRole("button", { name: "click Q12130" })).toBeInTheDocument();
+
+      vi.setSystemTime(new Date(1713, 5, 1));
+      rerender(<RegionMapView />);
+      expect(screen.queryByRole("button", { name: "click Q12130" })).not.toBeInTheDocument();
+
+      vi.setSystemTime(new Date(1712, 5, 1));
+      rerender(<RegionMapView />);
+      expect(screen.getByRole("button", { name: "click Q12130" })).toBeInTheDocument();
+      // The query is keyed without the year, so a year change asks the hook nothing new.
+      expect(indexRequests).toBeGreaterThan(0);
+      expect(chartMounts).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows the genre history (Modifications) to admins only", () => {
@@ -429,11 +446,10 @@ describe("RegionMapView", () => {
         ...fixture.regions[0],
         id: "JO",
         name: "Joseon",
-        kind: "zone",
-        parentId: null,
-        boundaryStatus: "missing",
+        kind: "cultural_region",
+        drawingId: null,
         bbox: null,
-        mainBbox: null,
+        mainBbox: undefined,
         centroid: null,
       }],
     });
@@ -723,7 +739,7 @@ describe("RegionMapView", () => {
     fireEvent.click(screen.getByText("click Q183"));
 
     expect(chartMounts).toBe(1);
-    expect(lastProps.tileset).toBe(index.tileset);
+    expect(lastProps.projection.tileset).toBe(index.tileset);
   });
 
   describe("artist and song panels", () => {
