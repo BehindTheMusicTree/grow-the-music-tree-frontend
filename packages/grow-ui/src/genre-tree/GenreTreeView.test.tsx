@@ -1436,7 +1436,7 @@ describe("GenreTreeView", () => {
       });
     }
 
-    it("plays the selected genre from the action band's Play button", () => {
+    it("plays the selected genre from the action band's Play button", async () => {
       const jazz = makeGenre({ uuid: makeGenreUuid("c1"), name: "Jazz" });
       useVisibleGenresMock.mockReturnValue({ data: [popRoot, jazz], isPending: false });
       renderView();
@@ -1446,10 +1446,12 @@ describe("GenreTreeView", () => {
       openBand(makeGenreUuid("c1"));
       fireEvent.click(screen.getByRole("button", { name: /^Global3/ }));
 
-      expect(playNewTrackListFromGenreSelectionMock).toHaveBeenCalledWith(
-        expect.objectContaining({ genre: makeGenreUuid("c1"), selection: { coverage: "genreAndSubgenres", subgenres: "global" } }),
-        "reference",
-        expect.objectContaining({ label: "Jazz" }),
+      await waitFor(() =>
+        expect(playNewTrackListFromGenreSelectionMock).toHaveBeenCalledWith(
+          expect.objectContaining({ genre: makeGenreUuid("c1"), selection: { coverage: "genreAndSubgenres", subgenres: "global" } }),
+          "reference",
+          expect.objectContaining({ label: "Jazz" }),
+        ),
       );
     });
 
@@ -1475,7 +1477,7 @@ describe("GenreTreeView", () => {
       trackListState.value = null;
     });
 
-    it("logs when loading the genre playlist tracks fails", async () => {
+    it("hands a failed genre play to the mutation fallback without logging it", async () => {
       const jazz = makeGenre({ uuid: makeGenreUuid("c1"), name: "Jazz" });
       useVisibleGenresMock.mockReturnValue({ data: [popRoot, jazz], isPending: false });
       const failure = new Error("boom");
@@ -1488,7 +1490,8 @@ describe("GenreTreeView", () => {
       openBand(makeGenreUuid("c1"));
       fireEvent.click(screen.getByRole("button", { name: /^Global3/ }));
 
-      await waitFor(() => expect(errorSpy).toHaveBeenCalledWith("Failed to load genre tracks:", failure));
+      await waitFor(() => expect(playNewTrackListFromGenreSelectionMock).toHaveBeenCalledTimes(1));
+      expect(errorSpy).not.toHaveBeenCalled();
       errorSpy.mockRestore();
     });
 

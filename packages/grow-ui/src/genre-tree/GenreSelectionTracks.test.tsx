@@ -248,7 +248,7 @@ describe("GenreSelectionTracks", () => {
     renderTracks();
     touchTap(await screen.findByText("Song a0"));
 
-    expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" });
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" }));
   });
 
   it("plays from the title link on a touch tap without following it", async () => {
@@ -269,7 +269,7 @@ describe("GenreSelectionTracks", () => {
     const notFollowed = touchTap(link);
 
     expect(notFollowed).toBe(false);
-    expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" });
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" }));
   });
 
   it("keeps artist links navigating on a touch tap", async () => {
