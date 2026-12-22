@@ -60,6 +60,12 @@ The release identity is the commit SHA (`NEXT_PUBLIC_SENTRY_RELEASE`), the same 
 
 **Diagnosing a minified error that stays minified:** check that the event's release equals the deployed image's SHA; then check the release's artifacts in Sentry for the frame's bundle; then run `sentry-cli sourcemaps explain <event-id>`, which reports the missing artifact or debug ID. If the build failed, read the `Check Sentry upload configuration` step or the Docker build log, not the runtime.
 
+## 4b. Production error alerts (Sentry)
+
+- **Who sees it:** the BTMT responders, by email from Sentry and in the production alerts channel. The channel message can arrive several hours late. Staging alerts nobody.
+- **Triage:** open the issue, check its environment and release, then find the version with `git tag --points-at <release-sha>`. Open a GitHub `Bug` for a real defect; archive noise with a reason.
+- **Fix confirmation:** get the SHA with `git rev-parse 'vX.Y.Z^{commit}'`, check that production events carry that release, then resolve the issue. Resolve only after the production deploy: staging builds are Sentry releases too, so "resolved in next release" can be satisfied by staging. A recurrence is then reported as a regression.
+
 ## 5. Local build against the Dockerfile
 
 To reproduce a Coolify build locally:
