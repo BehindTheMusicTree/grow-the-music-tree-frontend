@@ -15,6 +15,7 @@ const {
   loadTrackForPlayerMock,
   setOnTrackEndMock,
   showTrackListSidebarMock,
+  stopMock,
   playbackFetch,
 } =
   vi.hoisted(() => ({
@@ -25,6 +26,7 @@ const {
     loadTrackForPlayerMock: vi.fn(),
     setOnTrackEndMock: vi.fn(),
     showTrackListSidebarMock: vi.fn(),
+    stopMock: vi.fn(),
   }));
 
 vi.mock("../transport/useFetchWrapper", () => ({
@@ -55,7 +57,7 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 vi.mock("../player/PlayerContext", () => ({
-  usePlayer: () => ({ loadTrackForPlayer: loadTrackForPlayerMock, setOnTrackEnd: setOnTrackEndMock, hasPlaybackFailure: () => false, playerTrackObject: null }),
+  usePlayer: () => ({ loadTrackForPlayer: loadTrackForPlayerMock, setOnTrackEnd: setOnTrackEndMock, hasPlaybackFailure: () => false, playerTrackObject: null, stop: stopMock }),
 }));
 
 vi.mock("./TrackListSidebarVisibilityContext", () => ({
@@ -644,6 +646,81 @@ describe("TrackListContext", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  describe("closePlayer", () => {
+    type TrackEndHandler = (event: { trackId: string; error?: { code: number; message: string } }) => void;
+    const endHandler = () => setOnTrackEndMock.mock.lastCall?.[0] as TrackEndHandler;
+
+    function close(result: RenderedTrackList) {
+      loadTrackForPlayerMock.mockClear();
+      act(() => result.current.closePlayer());
+    }
+
+    function expectNothingPlaying(result: RenderedTrackList) {
+      expect(stopMock).toHaveBeenCalledOnce();
+      expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
+      expect(result.current.trackList).toBeNull();
+      expect(result.current.selectedTrack).toBeNull();
+    }
+
+    it("does not play a list that was still loading", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(3)));
+      const deliverSlowList = startSlowList(result);
+      close(result);
+      await deliverSlowList();
+      expectNothingPlaying(result);
+    });
+
+    it("does not advance when the pending next page arrives", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      const page = deferred<ReturnType<typeof makePage>>();
+      fetchMock.mockResolvedValueOnce(makePage(makeTracks(1), { next: true, total: 2 })).mockReturnValueOnce(page.promise);
+      await act(async () => { await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference"); });
+      act(() => endHandler()({ trackId: "t0" }));
+      close(result);
+      await act(async () => { page.resolve(makePage([makeTrack("t1", "Next")], { page: 2, total: 2 })); await page.promise; });
+      expectNothingPlaying(result);
+    });
+
+    it("cancels the delayed skip of a blocked video", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(3)));
+        act(() => endHandler()({ trackId: "t0", error: { code: 150, message: "Embedding disabled by the video owner" } }));
+        close(result);
+        await act(async () => vi.advanceTimersByTimeAsync(1000));
+        expectNothingPlaying(result);
+        expect(result.current.autoAdvanceScrollRequest).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not replay the closed list when the country changes", async () => {
+      playback.key = "FR:1";
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(3)));
+      close(result);
+      fetchMock.mockClear();
+      fetchMock.mockResolvedValueOnce(makePage(makeTracks(3)));
+      playback.key = "AL:2";
+      await act(async () => rerender());
+      expect(fetchMock).not.toHaveBeenCalled();
+      expectNothingPlaying(result);
+    });
+
+    it("plays again after a close", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(2)));
+      close(result);
+      await playGenre(result, makePage(makeTracks(2)));
+      expect(stopMock).toHaveBeenCalledOnce();
+      expect(result.current.trackList?.tracks).toHaveLength(2);
+      expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t0");
     });
   });
 
