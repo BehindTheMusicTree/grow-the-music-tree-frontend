@@ -531,6 +531,7 @@ describe("GenreSelectionTracks", () => {
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByText("Private video")).not.toBeInTheDocument();
     expect(button.querySelector(".track-placeholder-icon")).toBeInTheDocument();
+    expect(button).toHaveClass("opacity-40");
     expect(button.closest(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
     fireEvent.click(button);
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
