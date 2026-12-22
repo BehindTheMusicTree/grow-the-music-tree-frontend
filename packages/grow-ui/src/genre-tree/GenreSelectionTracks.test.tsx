@@ -292,6 +292,33 @@ describe("GenreSelectionTracks", () => {
     expect(fetchGenreSelectionTracksPage).toHaveBeenCalledTimes(3);
   });
 
+  it("does not let a queued next-page callback cancel a refresh in progress", async () => {
+    let resolveRefresh!: (page: unknown) => void;
+    fetchGenreSelectionTracksPage
+      .mockResolvedValueOnce(songsPage(makeTracks(1, "a"), { nextPage: "CUR2", total: 250 }))
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveRefresh = resolve)));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <GenreSelectionTracks selection={{ genre }} genreName="Jazz" scope="reference" getBackendBaseUrl={() => "https://b"} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("button", { name: "Play Song a0" });
+    const queuedCallback = observerCallback;
+
+    void queryClient.refetchQueries();
+    await waitFor(() => expect(fetchGenreSelectionTracksPage).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      queuedCallback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+    });
+    await act(async () => {
+      resolveRefresh(songsPage(makeTracks(1, "b"), { nextPage: "CUR2", total: 250 }));
+    });
+
+    expect(await screen.findByRole("button", { name: "Play Song b0" })).toBeInTheDocument();
+    expect(fetchGenreSelectionTracksPage).toHaveBeenCalledTimes(2);
+  });
+
   it("plays without the blocking overlay", async () => {
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "x")));
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
