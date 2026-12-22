@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 
 const {
   fetchMock,
@@ -27,14 +27,16 @@ const {
 
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
+  // Stable, as in the app: refreshes are tracked per client.
+  const queryClient = {
+    invalidateQueries: invalidateQueriesMock,
+    removeQueries: removeQueriesMock,
+    prefetchQuery: prefetchQueryMock,
+  };
   return {
     ...actual,
     useQuery: (options: unknown) => useQueryMock(options),
-    useQueryClient: () => ({
-      invalidateQueries: invalidateQueriesMock,
-      removeQueries: removeQueriesMock,
-      prefetchQuery: prefetchQueryMock,
-    }),
+    useQueryClient: () => queryClient,
   };
 });
 
@@ -73,7 +75,6 @@ import {
   useUpdateGenre,
   useDeleteGenre,
 } from "./useGenre";
-import { genreUpdateMutationKey } from "./api/genres";
 import { makeGenrePlaylistUuid, makeGenreUuid } from "./testing";
 import { BackendError } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
@@ -396,10 +397,29 @@ describe("useGenre", () => {
       expect(invalidateQueriesMock).toHaveBeenCalled();
     });
 
-    it("tags the mutation so the tree can show it as busy", () => {
-      renderHook(() => useUpdateGenre("reference", getBackendBaseUrl));
+    it("keeps each genre in updatingUuids from its PUT until the newest refetch finishes or its PUT fails", async () => {
+      const { result } = renderHook(() => useUpdateGenre("reference", getBackendBaseUrl));
+      const { onMutate, onSuccess, onError } = useValidatedMutationMock.mock.calls[0][0];
+      const [g1, g2, g3] = ["g1", "g2", "g3"].map((id) => ({ uuid: makeGenreUuid(id), data: {} }));
+      const finish: (() => void)[] = [];
+      const succeed = (variables: typeof g1) => {
+        invalidateQueriesMock.mockReturnValueOnce(new Promise<void>((resolve) => finish.push(resolve)));
+        act(() => onSuccess(undefined, variables));
+      };
 
-      expect(useValidatedMutationMock.mock.calls[0][0].mutationKey).toBe(genreUpdateMutationKey);
+      act(() => { onMutate(g1); onMutate(g2); onMutate(g3); });
+      expect(result.current.updatingUuids).toEqual([g1.uuid, g2.uuid, g3.uuid]);
+
+      act(() => onError(new Error("PUT failed"), g3));
+      succeed(g1);
+      succeed(g2);
+      expect(result.current.updatingUuids).toEqual([g1.uuid, g2.uuid]);
+
+      // A newer refetch cancels the older one, which resolves early.
+      await act(async () => finish[0]());
+      expect(result.current.updatingUuids).toEqual([g1.uuid, g2.uuid]);
+      await act(async () => finish[1]());
+      expect(result.current.updatingUuids).toEqual([]);
     });
 
     it("exposes the mutation's isPending", () => {
