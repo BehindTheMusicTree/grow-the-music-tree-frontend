@@ -13,6 +13,8 @@ export type FallbackErrorNotifier = (error: Error, source: FailureSource) => voi
 export const isFallbackToastable = (error: unknown, source: FailureSource): boolean => {
   if (error instanceof AuthRequired || error instanceof ClientError || error instanceof BadRequestError) return false;
   if (error instanceof NetworkError) return false;
+  // An aborted call was cancelled by its owner (navigation, unmount), not failed.
+  if (error instanceof DOMException && error.name === "AbortError") return false;
   if (error instanceof BackendError) {
     if (AUTH_DETAIL_ERROR_CODES.includes(error.code)) return false;
     if (source === "query" && isNotFoundError(error)) return false;

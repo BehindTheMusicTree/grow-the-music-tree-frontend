@@ -214,6 +214,15 @@ export function TrackListProvider<T extends TrackBase>({
   const autoAdvanceScrollRequestIdRef = useRef(0);
   const delayedTrackLoadRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadingOriginRef = useRef<TrackListOriginFromCriteriaPlaylist | TrackListOriginFromArtist | TrackListOriginFromGenreCatalogue | TrackListOriginFromGenreSelection | null>(null);
+  const loadObserverRef = useRef<QueryObserver<GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T>> | null>(null);
+  // Destroying the observer of a replaced list keeps its late failure from toasting over the new one.
+  useEffect(
+    () => () => {
+      loadObserverRef.current?.destroy();
+      loadObserverRef.current = null;
+    },
+    [trackList?.origin],
+  );
   const pendingAdvanceRef = useRef<{
     trackId: string;
     origin: TrackList<T>["origin"];
@@ -615,9 +624,12 @@ export function TrackListProvider<T extends TrackBase>({
             ? fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
             : fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid),
       enabled: false,
+      // A paused retry in a hidden tab would hold the in-flight guard; a track change re-runs loadMore instead.
+      retry: false,
       gcTime: 0,
       networkMode: "always",
     });
+    loadObserverRef.current = observer;
     try {
       // A subscribed observer is what lets the query cache report a failure; destroy() releases it.
       observer.subscribe(() => undefined);
@@ -639,6 +651,7 @@ export function TrackListProvider<T extends TrackBase>({
       });
     } finally {
       observer.destroy();
+      if (loadObserverRef.current === observer) loadObserverRef.current = null;
       if (loadingOriginRef.current === origin) loadingOriginRef.current = null;
     }
   }, [trackList, queryClient, fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage]);
@@ -733,12 +746,21 @@ export function TrackListProvider<T extends TrackBase>({
 
   useEffect(() => clearDelayedTrackLoad, [clearDelayedTrackLoad]);
 
+  // A failed auto-load is not replayed when only the callbacks change (a failed playback refresh re-renders them);
+  // a track change retries it.
+  const failedAutoLoadRef = useRef<{ origin: unknown; page: number | string; trackUuid: string } | null>(null);
   useEffect(() => {
     if (!trackList || trackList.nextPage === null || !selectedTrack) return;
     const index = trackList.tracks.findIndex((track) => track.uuid === selectedTrack.uuid);
-    if (index !== -1 && trackList.tracks.length - index <= AUTO_LOAD_REMAINING_TRACKS) {
-      loadMore().catch((error) => console.error("Failed to load more tracks:", error));
-    }
+    if (index === -1 || trackList.tracks.length - index > AUTO_LOAD_REMAINING_TRACKS) return;
+    const { origin, nextPage } = trackList;
+    const trackUuid = selectedTrack.uuid;
+    const failed = failedAutoLoadRef.current;
+    if (failed?.origin === origin && failed.page === nextPage && failed.trackUuid === trackUuid) return;
+    loadMore().catch((error) => {
+      failedAutoLoadRef.current = { origin, page: nextPage, trackUuid };
+      console.error("Failed to load more tracks:", error);
+    });
   }, [trackList, selectedTrack, loadMore]);
 
   const value = useMemo(

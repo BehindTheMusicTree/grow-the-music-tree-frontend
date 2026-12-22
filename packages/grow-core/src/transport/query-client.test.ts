@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { createQueryClient, setBackendFailureReporter } from "./query-client";
+import { createQueryClient, isFallbackToastable, setBackendFailureReporter } from "./query-client";
 import { AuthRequired, BackendError, BadRequestError, ClientError, InvalidInputError, NetworkError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
 import { recordBackendFailureContext } from "./backend-failure";
@@ -146,6 +146,13 @@ describe("createQueryClient read retry", () => {
 });
 
 describe("createQueryClient fallback toast", () => {
+  it("never toasts an aborted call", () => {
+    const aborted = new DOMException("The operation was aborted.", "AbortError");
+
+    expect(isFallbackToastable(aborted, "query")).toBe(false);
+    expect(isFallbackToastable(aborted, "mutation")).toBe(false);
+  });
+
   const fallbackClient = () => {
     const onFallbackError = vi.fn();
     return { client: createQueryClient({ onFallbackError }), onFallbackError };
