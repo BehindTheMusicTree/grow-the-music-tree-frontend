@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Releases: `pnpm grow-api:resolve` replaces the grow API client prerelease with the stable release that contains the same API commit, and `main` refuses any remaining prerelease before the production build.
 - Shared links preview the Grow logo as a crop-safe 1200×630 card, with absolute URLs from `NEXT_PUBLIC_GROW_SITE_ORIGIN` (#840).
 - On phones, drag a tree or map detail panel between title-only, peek, and full height without clearing the selection. Reopening starts at peek (#798).
 - Sentry: events carry their environment (`staging` on `develop`, `production` on `main`) and the build commit as release, both required while Sentry is active (#737).
@@ -78,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Track rows share one component across the genre and artist panels and the tracklist, with the same position play control, current-track title and non-playable style (muted surface). The genre panel's separate hover play button and ring loader are gone; it now shows position numbers. The play icon now appears only on the hovered row, not on every row while the pointer is anywhere in the page (#886).
 - Backend failures are scoped (#734, #765): a read area shows its own error with Retry, a failed write or unopted query gets one toast, a network failure shows an offline banner that the next backend response clears, and auth keeps its popups. Only terminal failures reach Sentry.
 - Test suite: genre tree integration tests wait for the grouped selection counts to commit before sampling, and Vitest wait budgets are widened, so local runs under CPU load stop failing on timing.
 - Genre tree: `@behindthemusictree/genre-tree-view` `14.0.1` reduces the work needed to fit the wheel and place labels on first render.

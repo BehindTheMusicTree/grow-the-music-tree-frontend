@@ -19,7 +19,7 @@ describe("TrackPositionPlayPause", () => {
   it("renders the position number when not the current track", () => {
     usePlayerMock.mockReturnValue({ playerTrackObject: null, playState: PlayStates.STOPPED });
 
-    render(<TrackPositionPlayPause position={3} uuid="track-1" handlePlayPauseClick={vi.fn()} />);
+    render(<TrackPositionPlayPause position={3} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={vi.fn()} />);
 
     expect(screen.getByText("3")).toBeInTheDocument();
   });
@@ -32,7 +32,7 @@ describe("TrackPositionPlayPause", () => {
     });
 
     const { container } = render(
-      <TrackPositionPlayPause position={3} uuid="track-1" handlePlayPauseClick={vi.fn()} />,
+      <TrackPositionPlayPause position={3} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={vi.fn()} />,
     );
 
     expect(container.querySelectorAll(".track-position-play-pause__bar")).toHaveLength(3);
@@ -47,7 +47,7 @@ describe("TrackPositionPlayPause", () => {
     });
 
     const { container } = render(
-      <TrackPositionPlayPause position={3} uuid="track-1" handlePlayPauseClick={vi.fn()} />,
+      <TrackPositionPlayPause position={3} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={vi.fn()} />,
     );
 
     expect(container.querySelectorAll(".track-position-play-pause__bar")).toHaveLength(3);
@@ -62,13 +62,13 @@ describe("TrackPositionPlayPause", () => {
     });
 
     const { container } = render(
-      <TrackPositionPlayPause position={3} uuid="track-1" handlePlayPauseClick={vi.fn()} />,
+      <TrackPositionPlayPause position={3} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={vi.fn()} />,
     );
     const status = container.querySelector(".track-position-play-pause__status");
-    const pauseAction = container.querySelector('[class*="group-hover:flex"]');
+    const pauseAction = container.querySelector('[class*="group-hover/row:flex"]');
 
-    expect(status).toHaveClass("[@media(hover:hover)]:group-hover:hidden");
-    expect(status).not.toHaveClass("group-hover:hidden");
+    expect(status).toHaveClass("[@media(hover:hover)]:group-hover/row:hidden");
+    expect(status).not.toHaveClass("group-hover/row:hidden");
     expect(status?.querySelector(".track-position-play-pause__bars")).toHaveAttribute("data-playing", "true");
     expect(pauseAction).toBeInTheDocument();
   });
@@ -80,7 +80,7 @@ describe("TrackPositionPlayPause", () => {
     });
 
     const { container } = render(
-      <TrackPositionPlayPause position={3} uuid="track-1" handlePlayPauseClick={vi.fn()} />,
+      <TrackPositionPlayPause position={3} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={vi.fn()} />,
     );
 
     expect(screen.getByText("3")).toBeInTheDocument();
@@ -98,6 +98,8 @@ describe("TrackPositionPlayPause", () => {
       <TrackPositionPlayPause
         position={3}
         uuid="track-1"
+        label="My Song"
+        className="w-16"
         isSelected
         handlePlayPauseClick={vi.fn()}
       />,
@@ -105,6 +107,27 @@ describe("TrackPositionPlayPause", () => {
 
     expect(screen.getByRole("status", { name: "Loading track" })).toBeInTheDocument();
     expect(container.querySelector(".track-position-play-pause__bars")).toBeNull();
+  });
+
+  it("labels the button as pause while the current track plays before playback is confirmed", () => {
+    usePlayerMock.mockReturnValue({
+      playerTrackObject: { track: { id: "track-1" } },
+      playbackConfirmedTrackId: null,
+      playState: PlayStates.PLAYING,
+    });
+
+    render(
+      <TrackPositionPlayPause
+        position={3}
+        uuid="track-1"
+        label="My Song"
+        className="w-16"
+        isSelected
+        handlePlayPauseClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Pause My Song" })).toBeInTheDocument();
   });
 
   it("shows a spinner for a selected row while its player load has not reached the media object", () => {
@@ -119,6 +142,8 @@ describe("TrackPositionPlayPause", () => {
       <TrackPositionPlayPause
         position={3}
         uuid="track-1"
+        label="My Song"
+        className="w-16"
         isSelected
         handlePlayPauseClick={vi.fn()}
       />,
@@ -134,7 +159,7 @@ describe("TrackPositionPlayPause", () => {
     });
 
     expect(() =>
-      render(<TrackPositionPlayPause position={3} uuid="track-1" handlePlayPauseClick={vi.fn()} />),
+      render(<TrackPositionPlayPause position={3} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={vi.fn()} />),
     ).not.toThrow();
   });
 
@@ -144,7 +169,7 @@ describe("TrackPositionPlayPause", () => {
       playState: PlayStates.STOPPED,
     });
 
-    render(<TrackPositionPlayPause position={5} uuid="track-1" handlePlayPauseClick={vi.fn()} />);
+    render(<TrackPositionPlayPause position={5} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={vi.fn()} />);
 
     expect(screen.getByText("5")).toBeInTheDocument();
   });
@@ -153,9 +178,23 @@ describe("TrackPositionPlayPause", () => {
     const handlePlayPauseClick = vi.fn();
     usePlayerMock.mockReturnValue({ playerTrackObject: null, playState: PlayStates.STOPPED });
 
-    render(<TrackPositionPlayPause position={1} uuid="track-1" handlePlayPauseClick={handlePlayPauseClick} />);
+    render(<TrackPositionPlayPause position={1} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={handlePlayPauseClick} />);
     fireEvent.click(screen.getByText("1"));
 
     expect(handlePlayPauseClick).toHaveBeenCalled();
+  });
+
+  it("is a button named after the action it performs on the track", () => {
+    usePlayerMock.mockReturnValue({ playerTrackObject: null, playState: PlayStates.STOPPED });
+    const { rerender } = render(<TrackPositionPlayPause position={1} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Play My Song" })).toBeEnabled();
+
+    usePlayerMock.mockReturnValue({
+      playerTrackObject: { track: { id: "track-1" } },
+      playbackConfirmedTrackId: "track-1",
+      playState: PlayStates.PLAYING,
+    });
+    rerender(<TrackPositionPlayPause position={1} uuid="track-1" label="My Song" className="w-16" handlePlayPauseClick={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Pause My Song" })).toBeInTheDocument();
   });
 });
