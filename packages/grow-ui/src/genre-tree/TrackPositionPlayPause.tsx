@@ -8,6 +8,10 @@ import { PlayStates } from "@behindthemusictree/grow-core/player";
 export interface TrackPositionPlayPauseProps {
   position: number;
   uuid: string;
+  /** Names the track for the button's accessible name. */
+  label: string;
+  /** Sizes the control. */
+  className: string;
   handlePlayPauseClick: (event: React.MouseEvent) => void;
   isSelected?: boolean;
 }
@@ -15,6 +19,8 @@ export interface TrackPositionPlayPauseProps {
 export default function TrackPositionPlayPause({
   position,
   uuid,
+  label,
+  className,
   handlePlayPauseClick,
   isSelected = false,
 }: TrackPositionPlayPauseProps) {
@@ -31,12 +37,13 @@ export default function TrackPositionPlayPause({
   const isCurrentTrackActive = isPlaying || isPaused;
 
   return (
-    <div
-      className="track-position-play-pause relative flex items-center justify-center gap-2 text-lg w-16 cursor-pointer"
-      style={{ minWidth: "4rem", maxWidth: "4rem" }}
+    <button
+      type="button"
+      aria-label={`${isPlaying ? "Pause" : "Play"} ${label}`}
+      className={`track-position-play-pause relative flex items-center justify-center gap-2 cursor-pointer ${className}`}
       onClick={handlePlayPauseClick}
     >
-      <div className="track-position-play-pause__status [@media(hover:hover)]:group-hover:hidden flex items-center justify-center">
+      <span className="track-position-play-pause__status [@media(hover:hover)]:group-hover:hidden flex items-center justify-center">
         {isAwaitingPlayback ? (
           <span className="track-position-play-pause__spinner" role="status" aria-label="Loading track" />
         ) : isCurrentTrackActive ? (
@@ -53,8 +60,8 @@ export default function TrackPositionPlayPause({
         ) : (
           position
         )}
-      </div>
-      <div
+      </span>
+      <span
         className={`hidden [@media(hover:hover)]:group-hover:flex items-center justify-center ${
           isCurrentTrackActive ? "" : "absolute inset-0"
         }`}
@@ -67,7 +74,7 @@ export default function TrackPositionPlayPause({
         ) : (
           <FaPlay />
         )}
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }

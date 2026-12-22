@@ -2,8 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
-import { FaPlay, FaPause } from "react-icons/fa";
-import { PanelSection, RingLoader, Skeleton } from "@behindthemusictree/ui";
+import { PanelSection, Skeleton } from "@behindthemusictree/ui";
 
 import { INLINE_ERROR_META, isNotFoundError, isStalePlaybackRetryable, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
 import InlineError from "../feedback/InlineError";
@@ -17,46 +16,10 @@ import { isSong, songUnplayableReason, type TrackBase } from "@behindthemusictre
 import { MusicBrainzRecordingLink } from "./MusicBrainzRecordingLink";
 import { ArtistNames, RenderArtistLink, type RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
 import { capitalize, useTrackNoun } from "@behindthemusictree/grow-core/track-noun";
-import { useTouchRowTap } from "./useTouchRowTap";
+import TrackRow from "./TrackRow";
 
 // Artist lists are read and queued by title; the genre's own lists use the backend's order.
 const ARTIST_ORDERING: GenreSelectionOrdering = "title";
-
-// Container query on the list (arbitrary variant: Tailwind 3 core has no `@container`): once the
-// list is wide (expanded info panel), title, artist and album become columns instead of one line.
-// Class names stay literal so Tailwind's scanner sees them.
-const TEXT_CELL = "min-w-0 flex-1 truncate [@container(min-width:40rem)]:flex [@container(min-width:40rem)]:gap-2";
-const TITLE_CELL = "[@container(min-width:40rem)]:flex-[2] [@container(min-width:40rem)]:truncate";
-const COLUMN_CELL = "[@container(min-width:40rem)]:flex-1 [@container(min-width:40rem)]:truncate";
-const ALBUM_CELL = `hidden [@container(min-width:40rem)]:block ${COLUMN_CELL}`;
-const SEPARATOR = "[@container(min-width:40rem)]:hidden";
-
-type PlayableTrackRowProps = {
-  isCurrent: boolean;
-  onRowTap: (() => void) | null;
-  leading: ReactNode;
-  control: ReactNode;
-  text: ReactNode;
-  actions: ReactNode;
-};
-
-// On a touch screen the whole row plays; the play control is hidden there and kept for screen readers.
-function PlayableTrackRow({ isCurrent, onRowTap, leading, control, text, actions }: PlayableTrackRowProps) {
-  const rowTap = useTouchRowTap(onRowTap);
-  return (
-    <li
-      className={`group flex min-h-8 items-center gap-1 rounded px-1 hover:bg-[var(--color-neutral-100)] ${isCurrent ? "font-medium text-[var(--color-primary)]" : ""}`}
-      onPointerDown={rowTap.onPointerDown}
-      onPointerCancel={rowTap.onPointerCancel}
-      onClickCapture={rowTap.onClickCapture}
-    >
-      <span data-row-tap-ignore className="contents">{leading}</span>
-      {control}
-      {text}
-      <span data-row-tap-ignore className="contents">{actions}</span>
-    </li>
-  );
-}
 
 export type GenreSelectionTracksSlots = {
   /** Rendered first in each row, e.g. a selection checkbox. `index` is the row's position in the loaded list. */
@@ -169,88 +132,40 @@ export function GenreSelectionTracks({
       ) : (
         <ul className="mt-1 text-body [container-type:inline-size]" aria-label={`${genreName} ${trackNoun.plural}`}>
           {tracks.map((track, index) => {
-            const label = track.artists?.length
-              ? `${track.title} — ${track.artists.map((artist) => artist.name).join(", ")}`
-              : track.title;
+            const artistNames = track.artists?.map((artist) => artist.name).join(", ");
             const isCurrent = playerTrackObject?.track.id === track.uuid;
-            const isPlaying = isCurrent && playState === PlayStates.PLAYING;
-            const text = (
-              <span className={TEXT_CELL}>
-                <span data-row-tap-title className={TITLE_CELL}>
-                  {renderSongLink ? (
-                    renderSongLink(track)
-                  ) : isSong(track) ? (
-                    <MusicBrainzRecordingLink song={track} className="hover:underline focus-visible:underline">
-                      {track.title}
-                    </MusicBrainzRecordingLink>
-                  ) : (
-                    track.title
-                  )}
-                </span>
-                {track.artists?.length ? <span className={SEPARATOR}>{" — "}</span> : null}
-                <span className={COLUMN_CELL}>
-                  {track.artists?.length ? (
-                    <ArtistNames artists={track.artists} renderArtistLink={renderArtistLink} />
-                  ) : null}
-                </span>
-                {track.album && <span className={ALBUM_CELL}>{track.album.name}</span>}
-              </span>
-            );
-            const leading = renderSongLeading?.(track, index);
-            const actions = renderSongActions?.(track);
             const isUnplayable = playable === false || (isSong(track) && songUnplayableReason(track) !== null);
-            if (isUnplayable) {
-              return (
-                <li key={track.uuid} className="flex min-h-8 items-center gap-1 px-1 opacity-50">
-                  {leading}
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    aria-label={label}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full opacity-0 cursor-not-allowed [@media(any-hover:none)]:hidden"
-                  >
-                    <FaPlay size={10} />
-                  </button>
-                  {text}
-                  {actions}
-                </li>
-              );
-            }
-            const control = (
-              <button
-                type="button"
-                aria-label={`${isPlaying ? "Pause" : "Play"} ${label}`}
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full cursor-pointer group-hover:opacity-100 focus-visible:opacity-100 [@media(any-hover:none)]:sr-only ${isCurrent && playState !== PlayStates.STOPPED ? "opacity-100" : "opacity-0"}`}
-                onClick={() => (isCurrent ? handlePlayPauseAction() : play(track.uuid))}
-              >
-                {isCurrent && playState === PlayStates.LOADING ? (
-                  <RingLoader size={10} />
-                ) : isPlaying ? (
-                  <FaPause size={10} />
-                ) : (
-                  <FaPlay size={10} />
-                )}
-              </button>
-            );
             // A playing or loading current row has nothing to start: its title link keeps its normal click.
             const isActive = isCurrent && (playState === PlayStates.PLAYING || playState === PlayStates.LOADING);
-            const onRowTap = isActive
-              ? null
-              : () => {
-                  if (!isCurrent) play(track.uuid);
-                  else handlePlayPauseAction();
-                };
+            const playOrToggle = () => (isCurrent ? handlePlayPauseAction() : play(track.uuid));
             return (
-              <PlayableTrackRow
-                key={track.uuid}
-                isCurrent={isCurrent}
-                onRowTap={onRowTap}
-                leading={leading}
-                control={control}
-                text={text}
-                actions={actions}
-              />
+              <li key={track.uuid}>
+                <TrackRow
+                  density="compact"
+                  uuid={track.uuid}
+                  position={index + 1}
+                  label={artistNames ? `${track.title} — ${artistNames}` : track.title}
+                  isCurrent={isCurrent}
+                  isUnplayable={isUnplayable}
+                  onPlayPause={playOrToggle}
+                  onRowTap={isActive ? null : playOrToggle}
+                  title={
+                    renderSongLink ? (
+                      renderSongLink(track)
+                    ) : isSong(track) ? (
+                      <MusicBrainzRecordingLink song={track} className="hover:underline focus-visible:underline">
+                        {track.title}
+                      </MusicBrainzRecordingLink>
+                    ) : (
+                      track.title
+                    )
+                  }
+                  artists={track.artists?.length ? <ArtistNames artists={track.artists} renderArtistLink={renderArtistLink} /> : null}
+                  column={track.album?.name}
+                  leading={renderSongLeading?.(track, index)}
+                  actions={renderSongActions?.(track)}
+                />
+              </li>
             );
           })}
           {hasNextPage && <li ref={setSentinel} aria-hidden="true" className="h-4" />}

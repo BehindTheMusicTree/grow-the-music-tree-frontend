@@ -78,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Track rows share one component across the genre and artist panels and the tracklist: position numbers, current-track highlight, and non-playable rows (muted surface) look the same everywhere. The genre panel now shows position numbers and no longer shows a hover play button or spinner (#886).
 - Backend failures are scoped (#734, #765): a read area shows its own error with Retry, a failed write or unopted query gets one toast, a network failure shows an offline banner that the next backend response clears, and auth keeps its popups. Only terminal failures reach Sentry.
 - Test suite: genre tree integration tests wait for the grouped selection counts to commit before sampling, and Vitest wait budgets are widened, so local runs under CPU load stop failing on timing.
 - Genre tree: `@behindthemusictree/genre-tree-view` `14.0.1` reduces the work needed to fit the wheel and place labels on first render.
