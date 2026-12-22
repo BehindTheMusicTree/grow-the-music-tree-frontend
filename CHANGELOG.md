@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.3.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.3.0...v14.3.1) (2026-12-22)
+
+
+### Performance Improvements
+
+* **wheel:** bound the sector backdrop to cut per-frame Layerize ([#617](https://github.com/BehindTheMusicTree/genre-tree-view/issues/617)) ([d40beb8](https://github.com/BehindTheMusicTree/genre-tree-view/commit/d40beb82a7a816bd12ea53e632d60af6f7bc3971))
+
 ## [14.3.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.2.2...v14.3.0) (2026-12-22)
 
 
