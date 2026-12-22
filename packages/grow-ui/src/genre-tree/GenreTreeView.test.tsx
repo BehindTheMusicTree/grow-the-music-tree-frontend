@@ -45,7 +45,7 @@ const {
   useArtistGenreCountsMock: vi.fn(),
   playNewTrackListFromArtistMock: vi.fn(() => Promise.resolve()),
   updateGenreMock: vi.fn(),
-  updateGenreState: { isPending: false, isRefreshing: false },
+  updateGenreState: { updatingUuids: [] as string[] },
 }));
 
 vi.mock("@behindthemusictree/grow-core/popup", async (importOriginal) => ({
@@ -1637,11 +1637,10 @@ describe("GenreTreeView", () => {
         expect(updateGenreMock).toHaveBeenCalledWith({ uuid: makeGenreUuid("c3"), data: { side: "core" } });
       });
 
-      it.each(["isPending", "isRefreshing"] as const)("marks only the toggled genre's action pending while %s", (flag) => {
-        openWheelBand(makeGenreUuid("c3"));
-        updateGenreMock.mockImplementationOnce(() => { updateGenreState[flag] = true; });
+      it("marks only the updating genre's action pending", () => {
+        updateGenreState.updatingUuids = [makeGenreUuid("c3")];
         try {
-          fireEvent.click(screen.getByRole("button", { name: "Make core" }));
+          openWheelBand(makeGenreUuid("c3"));
           expect(screen.getByRole("button", { name: "Make core" })).toBeDisabled();
           expect(screen.getByText("Updating side…")).toBeInTheDocument();
 
@@ -1649,7 +1648,7 @@ describe("GenreTreeView", () => {
           expect(screen.getByRole("button", { name: "Make pop" })).toBeInTheDocument();
           expect(screen.queryByText("Updating side…")).not.toBeInTheDocument();
         } finally {
-          updateGenreState[flag] = false;
+          updateGenreState.updatingUuids = [];
         }
       });
 

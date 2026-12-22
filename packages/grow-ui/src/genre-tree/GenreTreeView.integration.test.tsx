@@ -92,7 +92,7 @@ vi.mock("../../../grow-core/src/genre-tree/useGenre", async (importOriginal) => 
       catalogue: counts, tracksCount: 3,
     } };
   },
-  useUpdateGenre: () => ({ mutate: updateGenreMock }),
+  useUpdateGenre: () => ({ mutate: updateGenreMock, updatingUuids: [] }),
 }));
 
 vi.mock("./playlist-tree/TreeWheelRadialPopCore", async (importOriginal) => {

@@ -196,14 +196,19 @@ export function useCreateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
 }
 
 /**
- * `isPending` covers the PUT only, so a popup can close right after it. `isRefreshing` covers the refetch
- * that follows, for a control that reports the change until the tree shows it.
+ * `isPending` covers the PUT only, so a popup can close right after it. `updatingUuids` keeps each
+ * genre from its PUT until the refetch that follows, for a control that reports the change until the tree shows it.
  */
 export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => string) {
   assertReferenceScope(scope);
   const refreshGenreTree = useRefreshGenreTree();
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
-  const [refreshCount, setRefreshCount] = useState(0);
+  // One entry per update in flight, so overlapping updates of a genre each hold it.
+  const [updatingUuids, setUpdatingUuids] = useState<readonly GenreUuid[]>([]);
+  const settle = (uuid: GenreUuid) => setUpdatingUuids((uuids) => {
+    const index = uuids.indexOf(uuid);
+    return uuids.filter((_, i) => i !== index);
+  });
 
   const { mutate, mutateAsync, isPending, formErrors } = useValidatedMutation({
     inputSchema: z.object({
@@ -218,9 +223,10 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
       });
       return response;
     },
+    onMutate: ({ uuid }) => setUpdatingUuids((uuids) => [...uuids, uuid]),
+    onError: (_, { uuid }) => settle(uuid),
     onSuccess: (_, { uuid }) => {
-      setRefreshCount((count) => count + 1);
-      void refreshGenreTree({ changedUuid: uuid }).finally(() => setRefreshCount((count) => count - 1));
+      void refreshGenreTree({ changedUuid: uuid }).finally(() => settle(uuid));
     },
   });
 
@@ -232,7 +238,7 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     await mutateAsync({ uuid, data: { parent: parentUuid } });
   };
 
-  return { mutate, renameGenre, updateGenreParent, isPending, isRefreshing: refreshCount > 0, formErrors };
+  return { mutate, renameGenre, updateGenreParent, isPending, updatingUuids, formErrors };
 }
 
 export function useDeleteGenre(scope: GenreScope, getBackendBaseUrl: () => string) {

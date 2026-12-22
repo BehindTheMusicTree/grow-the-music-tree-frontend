@@ -395,24 +395,28 @@ describe("useGenre", () => {
       expect(invalidateQueriesMock).toHaveBeenCalled();
     });
 
-    it("reports isRefreshing after the PUT until every overlapping refetch has finished", async () => {
+    it("keeps each genre in updatingUuids from its PUT until its own refetch finishes or its PUT fails", async () => {
       const { result } = renderHook(() => useUpdateGenre("reference", getBackendBaseUrl));
-      const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];
+      const { onMutate, onSuccess, onError } = useValidatedMutationMock.mock.calls[0][0];
+      const [g1, g2, g3] = ["g1", "g2", "g3"].map((id) => ({ uuid: makeGenreUuid(id), data: {} }));
       const finish: (() => void)[] = [];
-      const succeed = (id: string) => {
+      const succeed = (variables: typeof g1) => {
         invalidateQueriesMock.mockReturnValueOnce(new Promise<void>((resolve) => finish.push(resolve)));
-        act(() => onSuccess(undefined, { uuid: makeGenreUuid(id), data: {} }));
+        act(() => onSuccess(undefined, variables));
       };
-      expect(result.current.isRefreshing).toBe(false);
 
-      succeed("g1");
-      succeed("g2");
-      expect(result.current.isRefreshing).toBe(true);
+      act(() => { onMutate(g1); onMutate(g2); onMutate(g3); });
+      expect(result.current.updatingUuids).toEqual([g1.uuid, g2.uuid, g3.uuid]);
+
+      act(() => onError(new Error("PUT failed"), g3));
+      succeed(g1);
+      succeed(g2);
+      expect(result.current.updatingUuids).toEqual([g1.uuid, g2.uuid]);
 
       await act(async () => finish[0]());
-      expect(result.current.isRefreshing).toBe(true);
+      expect(result.current.updatingUuids).toEqual([g2.uuid]);
       await act(async () => finish[1]());
-      expect(result.current.isRefreshing).toBe(false);
+      expect(result.current.updatingUuids).toEqual([]);
     });
 
     it("exposes the mutation's isPending", () => {

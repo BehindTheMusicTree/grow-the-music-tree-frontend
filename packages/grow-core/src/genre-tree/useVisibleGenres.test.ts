@@ -34,6 +34,13 @@ it("reports loading while the tree is pending", () => {
   expect(renderHook(() => useVisibleGenres(options)).result.current.isLoading).toBe(true);
 });
 
+it("reports an error instead of loading when the tree fails, since its counts never start", () => {
+  vi.mocked(useGenreSelectionTree).mockReturnValue(query({ isError: true }) as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isPending: true }) as never);
+
+  expect(renderHook(() => useVisibleGenres(options)).result.current).toMatchObject({ isLoading: false, isCountsPending: false, isError: true });
+});
+
 it("reports an error when artist counts fail, since the tree is then unfiltered", () => {
   vi.mocked(useGenreSelectionTree).mockReturnValue(query({ data: { nodes: [], edges: [], revision: "r1" } }) as never);
   vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isError: true }) as never);

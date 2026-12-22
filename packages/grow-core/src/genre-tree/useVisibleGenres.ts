@@ -54,10 +54,12 @@ export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGe
 
   const countsBlocked = !playback.ready && Boolean(playback.error);
   const countsFailed = (counts.isError || countsBlocked) && !counts.data;
+  // Counts wait for the tree revision, so without a tree they are neither pending nor failed.
+  const isCountsPending = tree.data !== undefined && !counts.data && !countsFailed;
   return {
     nodes, edges, revision, countsByGenreId, focusUuids,
-    isLoading: tree.isPending || (!countsSeen && !countsFailed && !counts.data),
-    isCountsPending: !counts.data && !countsFailed,
+    isLoading: tree.isPending || (!countsSeen && isCountsPending),
+    isCountsPending,
     // Without counts the tree is unfiltered (artist) or sized as zero (global), so failed counts surface as an error too.
     isError: (tree.isError && !tree.data) || countsFailed,
     isFetching: tree.isFetching || counts.isFetching,

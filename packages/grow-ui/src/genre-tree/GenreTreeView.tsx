@@ -4,7 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, ty
 import { createPortal } from "react-dom";
 import { z } from "zod";
 import { Plus } from "lucide-react";
-import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, RingLoader, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, RingLoader, useObscuredInset, useOpenPanelInset, useSheetViewport } from "@behindthemusictree/ui";
 import { PanelExpandButton } from "./PanelExpandButton";
 import { usePhoneLandscape } from "./usePhoneLandscape";
 import InlineError from "../feedback/InlineError";
@@ -316,9 +316,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     onWorldSubtreeExpandedChange: worldSubtree?.onExpandedChange,
   });
 
-  const { mutate: updateGenre, isPending: isSideUpdating, isRefreshing: isSideRefreshing } = useUpdateGenre(scope, getBackendBaseUrl);
-  // The selection can move to another genre before the tree shows the new side.
-  const [sideToggledUuid, setSideToggledUuid] = useState<string | null>(null);
+  const { mutate: updateGenre, updatingUuids } = useUpdateGenre(scope, getBackendBaseUrl);
   // The artist detail can load after the filtered counts, so use the UUID as the filter state.
   const isArtistFiltered = artistUuid !== null;
   const canSizeByViews = !isArtistFiltered;
@@ -442,7 +440,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   );
   const panelRef = useRef<HTMLDivElement>(null);
   const obscuredInset = useObscuredInset(panelRef);
-  const hostPanel = { obscuredInset, onNodeStyleResolverChange: handleNodeStyleResolverChange };
+  const centeringInset = useOpenPanelInset(panelRef);
+  const hostPanel = { obscuredInset, centeringInset, onNodeStyleResolverChange: handleNodeStyleResolverChange };
 
   const nodeMetric: GenreTreeSizeMetric = isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric;
   const treeNodes = useMemo(
@@ -534,12 +533,9 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             ),
       side,
       onToggleSide: canToggleSide && criteria
-        ? () => {
-            setSideToggledUuid(criteria.uuid);
-            updateGenre({ uuid: criteria.uuid, data: { side: side === "pop" ? "core" : "pop" } });
-          }
+        ? () => updateGenre({ uuid: criteria.uuid, data: { side: side === "pop" ? "core" : "pop" } })
         : undefined,
-      toggleSidePending: (isSideUpdating || isSideRefreshing) && criteria?.uuid === sideToggledUuid,
+      toggleSidePending: criteria !== undefined && updatingUuids.includes(criteria.uuid),
       toggleSideDisabledReason: popSibling
         ? `${popSibling.name} is already the pop side of ${parentNode?.name}`
         : undefined,
