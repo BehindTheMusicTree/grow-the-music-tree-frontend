@@ -1,5 +1,11 @@
 import { hcl, interpolateYlGnBu, scaleSequentialSqrt } from "d3";
-import type { ExpressionSpecification, LayerSpecification, LngLatBoundsLike, StyleSpecification } from "maplibre-gl";
+import type {
+  ExpressionSpecification,
+  LayerSpecification,
+  LightSpecification,
+  LngLatBoundsLike,
+  StyleSpecification,
+} from "maplibre-gl";
 import { labelHalo } from "@behindthemusictree/ui";
 import { DRAWING_FAMILY, drawingLayer, type DrawingFamily, type DrawingLayer, type MapDrawings } from "@lib/region-map-drawings";
 import type { RegionMapProjection } from "@lib/region-map-projection";
@@ -36,7 +42,11 @@ export const NIGHT_LAYER = "night";
 export const TILESET_MAX_ZOOM = 10;
 const FONT = ["Noto Sans Regular"];
 
-const OCEAN = "#dbeafe";
+const OCEAN = "#60a5fa";
+
+/** MapLibre shades the atmosphere from this light: outside night mode it faces the camera, so no side is darker. */
+export const atmosphereLight = (sun: Vec3, nightMode: boolean): LightSpecification =>
+  nightMode ? { anchor: "map", position: sunLightPosition(sun) } : { anchor: "viewport", position: [1, 0, 180] };
 // Latitudes beyond these hold no region worth framing (Antarctica is not part of the map).
 export const WORLD_BOUNDS: LngLatBoundsLike = [
   [-180, -58],
@@ -589,6 +599,7 @@ type StyleOptions = {
   colors: ReadonlyMap<string, string>;
   backdrop: ReadonlyMap<string, string>;
   sun: Vec3;
+  nightMode: boolean;
 };
 
 /** Everything but what follows the year, the selection and the colours, which `LayerUpdates` set. */
@@ -627,7 +638,7 @@ function baseLayers(drawings: MapDrawings): LayerSpecification[] {
       source: TILES_SOURCE,
       "source-layer": "rivers",
       filter: byMinZoom,
-      paint: { "line-color": "#93c5fd", "line-width": 0.8 },
+      paint: { "line-color": OCEAN, "line-width": 0.8 },
     },
     // Borders outlive their band, so a country's outline stays under its subdivisions.
     ...drawn(REGION_LINE_LAYER, "line", { "line-color": ["case", hovered, "#111827", "#1f2937"] }, ROUND_LINE),
@@ -709,6 +720,7 @@ export function buildStyle({
   colors,
   backdrop,
   sun,
+  nightMode,
 }: StyleOptions): StyleSpecification {
   const { drawings } = projection;
   const updates = mergeUpdates(
@@ -730,7 +742,7 @@ export function buildStyle({
       "sky-horizon-blend": 0.6,
       "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.25, 5, 0.25, 7, 0],
     },
-    light: { anchor: "map", position: sunLightPosition(sun) },
+    light: atmosphereLight(sun, nightMode),
     glyphs: glyphsUrl,
     sources: {
       [TILES_SOURCE]: {

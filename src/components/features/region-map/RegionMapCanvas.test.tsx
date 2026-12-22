@@ -170,6 +170,7 @@ const feature = (layer: string, properties: Record<string, unknown>) => ({
 beforeEach(() => {
   hoisted.instances.length = 0;
   hoisted.failConstruction = false;
+  nightModeMock = false;
 });
 afterEach(cleanup);
 
@@ -610,15 +611,32 @@ describe("RegionMapCanvas", () => {
     expect(map.calls.setFilter).toContainEqual(["zone-line", expect.arrayContaining(["all"])]);
   });
 
+  it("relights the atmosphere when night mode is toggled", async () => {
+    const { rerender } = mount();
+    const map = fakeMap();
+    await act(() => map.emit("load"));
+    expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "viewport" });
+
+    nightModeMock = true;
+    rerender({});
+
+    expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "map" });
+  });
+
   describe("sky tick", () => {
-    beforeEach(() => vi.useFakeTimers());
+    beforeEach(() => {
+      vi.useFakeTimers();
+      nightModeMock = true;
+    });
     afterEach(() => vi.useRealTimers());
 
     it("moves the light then repaints every 10 s once loaded, and stops on unmount", async () => {
       const { unmount } = mount();
       const map = fakeMap();
       await act(() => map.emit("load"));
-      expect(map.calls.setLight).toBeUndefined();
+      expect(map.calls.setLight).toHaveLength(1);
+      map.calls.setLight.length = 0;
+      map.calls.order.length = 0;
 
       act(() => {
         vi.advanceTimersByTime(10_000);

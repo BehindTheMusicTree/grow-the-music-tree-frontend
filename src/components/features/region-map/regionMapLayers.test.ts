@@ -320,6 +320,7 @@ const style = (projection: RegionMapProjection, overrides: Partial<Parameters<ty
     colors: depthColors(projection.regions),
     backdrop: backdropColors(projection.regions),
     sun: SUN,
+    nightMode: true,
     ...overrides,
   });
 const layer = (built: ReturnType<typeof buildStyle>, id: string) =>
@@ -369,6 +370,10 @@ describe("buildStyle at buildYear", () => {
         promoteId: { regions: "id", zones: "id" },
       },
     });
+  });
+
+  it("lights the atmosphere from the camera outside night mode, so no side of the globe is darker", () => {
+    expect(style(projection, { nightMode: false }).light).toEqual({ anchor: "viewport", position: [1, 0, 180] });
   });
 
   it("keeps the plain zoom filters, tile depth and tile names", () => {

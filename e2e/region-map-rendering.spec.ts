@@ -78,6 +78,7 @@ function fixtureStyle({ projection, current = [country], historical = [former], 
     colors,
     backdrop: new Map(),
     sun: [1, 0, 0],
+    nightMode: false,
   });
   const kept = [
     ...[...regionLayers, REGION_SELECTED_FILL_LAYER, ZONE_LABEL_LAYER].flatMap((id) => layersOf(id, projection)),
