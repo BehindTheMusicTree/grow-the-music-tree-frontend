@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.3.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.2.2...v14.3.0) (2026-12-22)
+
+
+### Features
+
+* **pan-zoom:** add centeringInset for centering before the panel opens ([#613](https://github.com/BehindTheMusicTree/genre-tree-view/issues/613)) ([cded309](https://github.com/BehindTheMusicTree/genre-tree-view/commit/cded309f914ab69d4a554b01005bf9d139110bff))
+
 ## [14.2.2](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.2.1...v14.2.2) (2026-12-22)
 
 
