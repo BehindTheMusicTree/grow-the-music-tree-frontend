@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 // Synthetic touch through CDP: the browser applies touch-action and pointer capture as it would for a finger.
-async function touchDrag(page: Page, from: { x: number; y: number }, dy: number, beforeRelease?: () => Promise<void>) {
+export async function touchDrag(page: Page, from: { x: number; y: number }, dy: number, beforeRelease?: () => Promise<void>) {
   const { x, y } = from;
   const cdp = await page.context().newCDPSession(page);
   try {
