@@ -2,10 +2,9 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
-import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, useObscuredInset, useOpenPanelInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, RingLoader, useObscuredInset, useOpenPanelInset, useSheetViewport } from "@behindthemusictree/ui";
 import { PanelExpandButton } from "./PanelExpandButton";
 import { usePhoneLandscape } from "./usePhoneLandscape";
 import InlineError from "../feedback/InlineError";
@@ -35,7 +34,7 @@ import {
   type SongSearchResult,
 } from "@behindthemusictree/grow-core/genre-tree";
 import { CriteriaOverview } from "@behindthemusictree/grow-core/genre-tree";
-import { useGenreTreeViewState, useArtist, useUpdateGenre, genreUpdateMutationKey } from "@behindthemusictree/grow-core/genre-tree";
+import { useGenreTreeViewState, useArtist, useUpdateGenre } from "@behindthemusictree/grow-core/genre-tree";
 import { usePopup } from "@behindthemusictree/grow-core/popup";
 import type { GenreDetailSlots } from "./GenreDetailExtras";
 import type { GenreSelectionTracksSlots } from "./GenreSelectionTracks";
@@ -284,9 +283,9 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   };
   const {
     isLoading,
+    isCountsPending,
     isError,
     refetch,
-    isFetching: isTreeFetching,
     nodes,
     worldRootId,
     hasWorldSubtree,
@@ -317,9 +316,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     onWorldSubtreeExpandedChange: worldSubtree?.onExpandedChange,
   });
 
-  const isGenreUpdating = useIsMutating({ mutationKey: genreUpdateMutationKey }) > 0;
-  const { mutate: updateGenre } = useUpdateGenre(scope, getBackendBaseUrl);
-  const busy = deferredSizeMetric !== sizeMetric || isTreeFetching || isGenreUpdating;
+  const { mutate: updateGenre, updatingUuids } = useUpdateGenre(scope, getBackendBaseUrl);
   // The artist detail can load after the filtered counts, so use the UUID as the filter state.
   const isArtistFiltered = artistUuid !== null;
   const canSizeByViews = !isArtistFiltered;
@@ -538,6 +535,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       onToggleSide: canToggleSide && criteria
         ? () => updateGenre({ uuid: criteria.uuid, data: { side: side === "pop" ? "core" : "pop" } })
         : undefined,
+      toggleSidePending: criteria !== undefined && updatingUuids.includes(criteria.uuid),
       toggleSideDisabledReason: popSibling
         ? `${popSibling.name} is already the pop side of ${parentNode?.name}`
         : undefined,
@@ -636,6 +634,12 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
         >
           {filterArtist.name}
         </button>
+        {isCountsPending && (
+          <span role="status" className="inline-flex items-center pr-2">
+            <RingLoader size={14} />
+            <span className="sr-only">Loading genres for {filterArtist.name}</span>
+          </span>
+        )}
         <button
           type="button"
           className="py-1 pl-1 pr-3 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] hover:text-[var(--color-text)]"
@@ -788,7 +792,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                   readOnly={readOnly}
                   allowWheelRotation={allowWheelRotation}
                   sizeMetric={isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric}
-                  busy={busy}
                   renderBreadcrumb={breadcrumbSlot ? (breadcrumb) => createPortal(breadcrumb, breadcrumbSlot) : undefined}
                   floatingControlsLeading={
                     floatingControlsLeading || canSizeByViews || hasWorldSubtree ? (
@@ -797,7 +800,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                         {hasWorldSubtree && (
                           <WorldSubtreeToggle expanded={worldSubtreeExpanded} onToggle={toggleWorldSubtree} />
                         )}
-                        {canSizeByViews && <SizeMetricToggle value={sizeMetric} onChange={changeSizeMetric} />}
+                        {canSizeByViews && <SizeMetricToggle value={sizeMetric} pending={deferredSizeMetric !== sizeMetric || isCountsPending} onChange={changeSizeMetric} />}
                       </div>
                     ) : undefined
                   }

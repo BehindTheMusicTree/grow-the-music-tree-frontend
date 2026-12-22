@@ -1,2 +1,2 @@
-export { genreQueryKeys, genreSearchQueryKeys, genreUpdateMutationKey } from "./queryKeys";
+export { genreQueryKeys, genreSearchQueryKeys } from "./queryKeys";
 export { genreEndpoints } from "./endpoints";
