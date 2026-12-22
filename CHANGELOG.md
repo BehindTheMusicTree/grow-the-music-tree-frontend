@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).
 - CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
 - Depend on `@behindthemusictree/grow-api` `19.0.0-next.5`, which matches the staging API: parent references of the dated region graph lose `startYear` and `endYear`, and regions gain a required `kind` (BehindTheMusicTree/grow-the-music-tree-api#933). Nothing in Grow read them.
 - Releases: `pnpm grow-api:resolve` replaces the grow API client prerelease with the stable release that contains the same API commit, and `main` refuses any remaining prerelease before the production build.
