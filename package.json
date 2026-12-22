@@ -22,7 +22,9 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage && pnpm test:kit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "grow-api:check": "node scripts/grow-api-release.mjs check",
+    "grow-api:resolve": "node scripts/grow-api-release.mjs resolve"
   },
   "dependencies": {
     "@behindthemusictree/grow-core": "workspace:*",

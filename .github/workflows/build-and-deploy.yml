@@ -38,6 +38,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5.0.1
 
+      - name: Setup Node.js
+        if: github.ref == 'refs/heads/main'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # Before the build, so a refused release never publishes the :prod image.
+      - name: Require a stable grow-api client
+        if: github.ref == 'refs/heads/main'
+        run: node scripts/grow-api-release.mjs check
+
       # Authenticated pulls: the Buildx builder image and the node base image come from Docker Hub, which rate-limits anonymous pulls from shared runners.
       - name: Log in to Docker Hub
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
