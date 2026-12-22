@@ -394,7 +394,11 @@ export function TrackListProvider<T extends TrackBase>({
       try {
         page = await fetchTracksPage(genrePlaylist.uuid, scope, 1, from, options?.selection, options?.artistUuid);
       } catch (error) {
-        if (request !== latestPlayRequestRef.current) return;
+        if (request !== latestPlayRequestRef.current) {
+          // Returning hides the error from the caller, so nothing else can report it.
+          reportBackendFailure(error, "query");
+          return;
+        }
         startingPlaybackRef.current = false;
         throw error;
       }
@@ -431,7 +435,11 @@ export function TrackListProvider<T extends TrackBase>({
       try {
         page = await fetchCatalogueTracksPage(origin, 1);
       } catch (error) {
-        if (request !== latestPlayRequestRef.current) return;
+        if (request !== latestPlayRequestRef.current) {
+          // Returning hides the error from the caller, so nothing else can report it.
+          reportBackendFailure(error, "query");
+          return;
+        }
         startingPlaybackRef.current = false;
         throw error;
       }
@@ -497,7 +505,11 @@ export function TrackListProvider<T extends TrackBase>({
       try {
         page = await fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, from, withTotal: true });
       } catch (error) {
-        if (request !== latestPlayRequestRef.current) return;
+        if (request !== latestPlayRequestRef.current) {
+          // Returning hides the error from the caller, so nothing else can report it.
+          reportBackendFailure(error, "query");
+          return;
+        }
         startingPlaybackRef.current = false;
         throw error;
       }
@@ -602,7 +614,7 @@ export function TrackListProvider<T extends TrackBase>({
         setTrackList(new TrackListFromTrack([track], new TrackListOriginFromTrack(track, origin.scope)));
         setSelectedTrack(track);
       })().catch((error: unknown) => {
-        if (request === latestPlayRequestRef.current) reportBackendFailure(error, "query");
+        reportBackendFailure(error, "query");
       });
     }
   }, [playback.key, trackList, selectedTrack, clearDelayedTrackLoad, playNewTrackListFromGenrePlaylist, playNewTrackListFromArtist, playNewTrackListFromGenreCatalogue, playGenreSelection, schema, fetchBound]);

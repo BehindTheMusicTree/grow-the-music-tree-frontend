@@ -345,8 +345,9 @@ export function PlayerProvider({ children, loadTrack }: PlayerProviderProps) {
           return track.kind === "youtube" ? loadYoutubeTrack(track) : loadAudioTrack(track);
         })
         .catch((error) => {
-          if (request !== generation.current) return;
+          // Before the guard: a superseded load is still a backend failure.
           reportBackendFailure(error, "query");
+          if (request !== generation.current) return;
           setPlaybackConfirmedTrackId(null);
           setPlayState(PlayStates.STOPPED);
           setPlayerTrackObject({

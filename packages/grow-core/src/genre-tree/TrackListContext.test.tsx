@@ -385,14 +385,32 @@ describe("TrackListContext", () => {
       await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
     });
 
-    it("reports nothing when another play supersedes the single-track refresh", async () => {
+    it("reports a single-track refresh that another play supersedes", async () => {
       const refresh = deferred<never>();
       fetchMock.mockReturnValue(refresh.promise);
       const result = await changeCountryAfter(playSong);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       act(() => result.current.playNewTrackListFromTrackUuid(makeTrack("other", "Other"), "reference"));
       await act(async () => refresh.reject(unavailable()));
-      expect(report).not.toHaveBeenCalled();
+      expect(report).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["genre playlist", (actions: ReturnType<typeof useTrackList>) => actions.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference")],
+      ["artist", (actions: ReturnType<typeof useTrackList>) => actions.playNewTrackListFromArtist({ uuid: "a1", name: "Artist" }, "reference", { ordering: "title" })],
+      ["genre selection", (actions: ReturnType<typeof useTrackList>) => actions.playNewTrackListFromGenreSelection({ genre: makeGenreUuid("g1") }, "reference", { label: "Jazz" })],
+    ])("reports a %s play that fails after another play superseded it", async (_name, play) => {
+      const page = deferred<never>();
+      fetchMock.mockReturnValueOnce(page.promise);
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      let request!: Promise<unknown>;
+      act(() => { request = play(result.current); });
+      act(() => result.current.playNewTrackListFromTrackUuid(makeTrack("other", "Other"), "reference"));
+      await act(async () => {
+        page.reject(unavailable());
+        await request;
+      });
+      expect(report).toHaveBeenCalledTimes(1);
     });
   });
 

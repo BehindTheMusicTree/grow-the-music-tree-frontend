@@ -364,7 +364,7 @@ describe("PlayerProvider - loadTrackForPlayer (audio)", () => {
     setBackendFailureReporter(undefined);
   });
 
-  it("does not report a failure from a load superseded by another", async () => {
+  it("reports a failure from a load superseded by another", async () => {
     const report = vi.fn();
     setBackendFailureReporter(report);
     const error = new BackendError(ErrorCode.BACKEND_UNAVAILABLE);
@@ -381,7 +381,7 @@ describe("PlayerProvider - loadTrackForPlayer (audio)", () => {
       reject(error);
     });
 
-    expect(report).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledTimes(1);
     setBackendFailureReporter(undefined);
   });
 
