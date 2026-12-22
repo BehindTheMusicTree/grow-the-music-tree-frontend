@@ -15,14 +15,22 @@ Promoting this setup to `main` deploys production and requires separate authoriz
 ## Preparing a release
 
 1. Create a `release/*` branch from `develop` (or a `hotfix/*` branch from `main`).
-2. Update `package.json` with `npm pkg set version=X.Y.Z` and move the appropriate
+2. Run `pnpm grow-api:resolve` and commit its changes. It replaces the
+   `@behindthemusictree/grow-api` prerelease used on `develop` with the stable
+   release that contains the same API commit, updates the lockfile and raises
+   `growApi.minVersion` if needed. It changes nothing when the pin is already stable.
+   It stops when no stable release, or more than one, contains that commit (release
+   the API to `main` with a merge commit first; a squash drops the commit) and when
+   that release has another major version (adopt a matching prerelease on `develop`).
+   `pnpm grow-api:check` runs on PRs to `main` and before the production build.
+3. Update `package.json` with `npm pkg set version=X.Y.Z` and move the appropriate
    `[Unreleased]` entries into a dated `## [X.Y.Z] - YYYY-MM-DD` changelog section.
-3. Open a PR to `main` and pass the required checks, including the production API
+4. Open a PR to `main` and pass the required checks, including the production API
    compatibility check. Merge through GitHub.
-4. Check the shared release workflow. It validates the version and changelog and
+5. Check the shared release workflow. It validates the version and changelog and
    creates the matching tag on the versioned `main` commit. Do not create, move,
    or delete tags manually.
-5. Open the required `main` → `develop` back-merge PR.
+6. Open the required `main` → `develop` back-merge PR.
 
 The release workflow creates a tag only; it does not publish a package or create a
 GitHub Release. Provision the release App and tag protections using the organization
