@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.4.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.4.0...v14.4.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **info-panel:** keep the Family header clickable for parentless genres ([#623](https://github.com/BehindTheMusicTree/genre-tree-view/issues/623)) ([7f7d065](https://github.com/BehindTheMusicTree/genre-tree-view/commit/7f7d0651202223607feaa98a498196f8c7b4aac6))
+
 ## [14.4.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.3.1...v14.4.0) (2026-12-22)
 
 
