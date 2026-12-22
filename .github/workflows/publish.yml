@@ -23,7 +23,7 @@ jobs:
   tag:
     permissions:
       contents: write
-    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-tag.yml@b6b1f3922b06554dceac5fec7e7e5746b9bf7373 # v6.9.0
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-tag.yml@1b1660e11392015895505910e034995aa7205712 # v6.11.0
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
     secrets:
@@ -49,7 +49,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: BehindTheMusicTree/github-workflows
-          ref: b6b1f3922b06554dceac5fec7e7e5746b9bf7373 # v6.9.0
+          ref: 1b1660e11392015895505910e034995aa7205712 # v6.11.0
           path: .release-foundation
           persist-credentials: false
 
@@ -91,7 +91,7 @@ jobs:
     needs: [tag, publish]
     # Ordinary pushes have no tag, so publication is skipped and reconciliation still runs.
     if: ${{ !cancelled() && needs.tag.result == 'success' && (needs.tag.outputs.tag == '' || needs.publish.result == 'success') }}
-    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-please.yml@b6b1f3922b06554dceac5fec7e7e5746b9bf7373 # v6.9.0
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-please.yml@1b1660e11392015895505910e034995aa7205712 # v6.11.0
     with:
       app-id: ${{ vars.RELEASE_PR_APP_ID }}
       auto-merge: true
