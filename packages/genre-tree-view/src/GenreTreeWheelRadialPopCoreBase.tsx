@@ -195,6 +195,7 @@ export function WheelRadialPopCoreCore({
   onNodeHover,
   onSelectedNodeChange,
   obscuredInset,
+  centeringInset,
   onNodeStyleResolverChange,
   itemCountScaleMax,
   nodeCountForSizing,
@@ -413,7 +414,7 @@ export function WheelRadialPopCoreCore({
     const deferred = activationClickRef.current;
     return deferred.cancel;
   }, []);
-  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, onViewportChange, createFitLabels, frameKey: viewportFrame, cancelPendingActivation: () => activationClickRef.current.cancel() });
+  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, centeringInset, onViewportChange, createFitLabels, frameKey: viewportFrame, cancelPendingActivation: () => activationClickRef.current.cancel() });
   // Shared across every mounted sector (ring roots' pop/core branches, and the center subtree) —
   // exactly one hook instance for the whole component instance, so only one panel is ever open at
   // a time regardless of which sector's node was clicked.

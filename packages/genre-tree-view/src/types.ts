@@ -209,10 +209,14 @@ export interface GenreTreeProps {
    * re-selecting the selected node, when following the consumer's own `selectedNodeId`, nor when the
    * consumer clears `selectedNodeId` to `null`/`undefined`. The detail panel itself is the host's. */
   onSelectedNodeChange?: (node: GenreTreeNode | null, details?: SelectedNodeChangeDetails) => void;
-  /** Area the host's detail panel covers over the viewport, so a selected node is centered in what
-   * stays visible. Supply the panel's stable (last-open) inset: the panel mounts after the click,
-   * so a measurement taken then would arrive too late for the first centering. */
+  /** Area the host's detail panel covers over the viewport right now, e.g. the pop/core region label
+   * keeps out of it. */
   obscuredInset?: ObscuredInset;
+  /** Area the host's detail panel will cover once open, so a selected node is centered in what stays
+   * visible. Defaults to `obscuredInset`. Supply it when the panel is closed at the click: the panel
+   * opens after the centering, so the current inset is still empty then. Centering reads it at the click,
+   * before the host re-renders with the selection, so it must already hold the open coverage then. */
+  centeringInset?: ObscuredInset;
   /** Hands the host the function that styles a node exactly as this renderer draws it (solid vs.
    * tinted fill, text color), for the host's panel header and family chips. The reference is
    * stable and always reads the renderer's current state, so it does not change when styling inputs

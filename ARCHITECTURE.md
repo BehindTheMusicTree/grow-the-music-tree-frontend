@@ -163,9 +163,12 @@ pnpm workspace with two members:
   selection whose node isn't drawn in the current focus frame.
   The detail panel is the single `DetailPanel` shell from `@behindthemusictree/ui`, mounted by the host
   as a sibling of the tree. Two contracts connect them:
-  - `obscuredInset` (`{ left?, right?, bottom? }`, px): the area the host's panel covers. `usePanZoom`
-    centers a clicked node in the remaining space (`centerOnElement`), the pop-core region label avoids
-    it. Hosts should pass a stable or last-open inset.
+  - `obscuredInset` (`{ left?, right?, bottom? }`, px): the area the host's panel covers now. The pop-core
+    region label avoids it.
+  - `centeringInset` (same shape): the area the panel will cover once open. `usePanZoom` centers a clicked
+    node in the space that remains (`centerOnElement`). Defaults to `obscuredInset`. Pass it when the panel
+    is closed at the click, since the panel opens after the centering. Centering reads it at the click,
+    before the host re-renders with the selection, so the value must already hold then.
   - `onNodeStyleResolverChange`: each renderer publishes once a stable `(node) => { fill, textColor }`
     (`use-expose-node-style.ts`) so the host's panel colors a node exactly like the tree does.
   `GenreNodeAncestryGraph` renders a supplied graph of direct parent-to-child edges in an

@@ -55,6 +55,8 @@ export interface UsePanZoomOptions {
   selectedNodeId?: string | null;
   /** See GenreTreeProps.obscuredInset. Read when centering, so a change never re-centers. */
   obscuredInset?: ObscuredInset;
+  /** See GenreTreeProps.centeringInset. Read when centering, so a change never re-centers. */
+  centeringInset?: ObscuredInset;
   /** Called once per fit solve; the returned function gives the label bounds at a candidate scale. */
   createFitLabels?: (view: PanZoomView, viewport: DOMRect) => ((scale: number) => Box | undefined) | undefined;
   onViewportChange?: (viewport: GenreTreeViewport) => void;
@@ -103,8 +105,8 @@ export interface UsePanZoomResult {
   /** Animates pan/scale so `element`'s center glides to the center of the viewport's *available*
    * space at `targetScale` (clamped to [minScale, ZOOM_MAX_SCALE]) — used to bring a clicked node
    * to a comfortable reading scale. `targetScale` is a minimum: if the user is already zoomed in
-   * past it, the current scale is kept so selecting a node never zooms out. Pass
-   * the hook's `obscuredInset` option is set, the element centers within the space that remains
+   * past it, the current scale is kept so selecting a node never zooms out. When the hook's
+   * `centeringInset` (or `obscuredInset`) option is set, the element centers within the space that remains
    * visible beside or above the host's panel rather than the full viewport. No-ops if the
    * element/viewport isn't present/measurable. */
   centerOnElement: (element: Element | null | undefined, targetScale: number, automatic?: boolean) => void;
@@ -210,10 +212,10 @@ export function usePanZoom(
   const retryFrameRef = useRef<() => void>(() => {});
   const pendingCenterRef = useRef<(() => void) | null>(null);
   const centerGuardUntilRef = useRef(0);
-  const obscuredInsetRef = useRef(options.obscuredInset);
+  const centeringInsetRef = useRef(options.centeringInset ?? options.obscuredInset);
   useEffect(() => {
-    obscuredInsetRef.current = options.obscuredInset;
-  }, [options.obscuredInset]);
+    centeringInsetRef.current = options.centeringInset ?? options.obscuredInset;
+  }, [options.centeringInset, options.obscuredInset]);
   const onViewportChangeRef = useRef(options.onViewportChange);
   useEffect(() => {
     onViewportChangeRef.current = options.onViewportChange;
@@ -859,7 +861,7 @@ export function usePanZoom(
       // With the host's panel covering part of the viewport, "centered on screen" means centered in
       // the strip that remains visible, not the full viewport — otherwise the element ends up right
       // where the panel covers it.
-      const { left = 0, right = 0, bottom = 0 } = obscuredInsetRef.current ?? {};
+      const { left = 0, right = 0, bottom = 0 } = centeringInsetRef.current ?? {};
       const availableCenterX = left + (viewportRect.width - left - right) / 2;
       const availableCenterY = (viewportRect.height - bottom) / 2;
       const targetPanX = availableCenterX - centerX * newScale;
