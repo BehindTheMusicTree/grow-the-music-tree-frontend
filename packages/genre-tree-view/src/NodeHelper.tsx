@@ -68,6 +68,9 @@ export function addReparentTargetOverlay(
   parentNode: d3.Selection<SVGGElement, unknown, HTMLElement, unknown>,
   onReparentTargetSelect: (newParentId: string) => void,
   itemCountRange: ItemCountRange,
+  // The overlay sits at the node's origin; a parent that carries no transform of its own (pop/core)
+  // passes the node's position here.
+  position?: { x: number; y: number },
 ) {
   const nodeId = (parentNode.datum() as D3Node).data.id;
   const nodeData = (parentNode.datum() as D3Node).data;
@@ -78,6 +81,7 @@ export function addReparentTargetOverlay(
     overlayGroup = parentNode
       .append("g")
       .attr("id", "select-as-new-parent-group-" + nodeId)
+      .attr("transform", position ? `translate(${position.x}, ${position.y})` : null)
       .style("cursor", "pointer")
       .on("mouseleave", function () {
         d3Lib.select(this).remove();

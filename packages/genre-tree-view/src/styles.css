@@ -84,10 +84,6 @@ text.gtv-node-label {
   opacity: 0.7;
 }
 
-.gtv-link--dimmed {
-  opacity: 0.35;
-}
-
 /* After the dimmed rules so a muted node keeps its own opacity instead of the brighter
    "related" one; opacity is a single property, so muted + dimmed never compounds. */
 .gtv-node--muted,
@@ -95,13 +91,6 @@ text.gtv-node-label {
 .gtv-wheel-chip--muted {
   filter: grayscale(1);
   opacity: 0.5;
-}
-
-/* Fainter than a dimmed link: Mainstream links are already grey, so grayscale alone would not
-   set a muted one apart. */
-.gtv-link--muted {
-  filter: grayscale(1);
-  opacity: 0.2;
 }
 
 /* Under a selection a muted node must not read as more prominent than the dimmed ones. */

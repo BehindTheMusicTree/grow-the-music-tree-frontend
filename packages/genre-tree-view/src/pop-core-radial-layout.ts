@@ -33,6 +33,8 @@ import {
   calculateNodeFontSize,
   getItemCountRange,
   isLabelRankedForZoom,
+  grayscaleHex,
+  linkStrokeOpacity,
   tintSurface,
 } from "./constants";
 
@@ -563,7 +565,6 @@ export function renderRootLabels<E extends SVGElement>(
     .attr("class", (d) => "gtv-root-label" + (d.muted ? " gtv-root-label--muted" : ""))
     .attr("id", (d) => "gtv-root-label-" + d.id)
     .attr("data-gtv-root-id", (d) => (d.centered ? d.id : null))
-    .attr("transform", (d) => `translate(${d.x}, ${d.y})`)
     .style("--gtv-node-fill", (d) => d.fill ?? TEXT_COLOR)
     .style("--gtv-node-hover-halo", (d) => svgLabelHalo(d.fill ?? TEXT_COLOR).stroke)
     .each(function (d) {
@@ -574,8 +575,8 @@ export function renderRootLabels<E extends SVGElement>(
         : dotLabelCandidates(d.name, d.radius, fontSize, { gap: NODE_DOT_LABEL_GAP, preferRight: d.x >= 0 })[0];
       d3.select(this).append("rect")
         .attr("class", "gtv-radial-fit-bounds")
-        .attr("x", Math.min(-d.radius, box.x0))
-        .attr("y", Math.min(-d.radius, box.y0))
+        .attr("x", d.x + Math.min(-d.radius, box.x0))
+        .attr("y", d.y + Math.min(-d.radius, box.y0))
         .attr("width", Math.max(d.radius, box.x1) - Math.min(-d.radius, box.x0))
         .attr("height", Math.max(d.radius, box.y1) - Math.min(-d.radius, box.y0))
         .attr("fill", "none")
@@ -687,6 +688,7 @@ export function renderPopSubtree(
         rootColor,
         isCoreSector ? RADIAL_CORE_LINK_TINT_RATIO : RADIAL_POP_LINK_TINT_RATIO,
       );
+  const mutedLinkColor = grayscaleHex(linkColor);
   // skipRootNode omits the hierarchy's own depth-0 node from the drawn cards — used for the center
   // "Pop" node's subtree, whose depth-0 node already renders as its own dedicated wheel chip.
   const drawnNodes = skipRootNode
@@ -764,9 +766,12 @@ export function renderPopSubtree(
       }),
     )
     .style("fill", "none")
-    .style("stroke", linkColor)
+    .style("stroke", (d) => (d.targetMuted ? mutedLinkColor : linkColor))
     .style("stroke-width", (d) =>
       calculateLinkWidth(d.targetItemCount, itemCountRange),
+    )
+    .style("stroke-opacity", (d) =>
+      linkStrokeOpacity(1, Boolean(d.targetMuted), Boolean(selectedNodeId && !isRelatedLink(d))),
     )
     .style("stroke-linecap", "round");
 
@@ -791,7 +796,6 @@ export function renderPopSubtree(
     // Levels below the nearest root chip (1 = its direct child), for hideCollidingLabels' ranking:
     // with skipRootNode, depth 0 is that chip itself.
     .attr("data-gtv-depth", (d) => d.depth + (skipRootNode ? 0 : 1))
-    .attr("transform", (d) => `translate(${d.x}, ${d.y})`)
     .style("--gtv-node-fill", nodeFill)
     .style("--gtv-node-hover-halo", (d) => svgLabelHalo(nodeFill(d)).stroke);
 
@@ -807,8 +811,8 @@ export function renderPopSubtree(
       );
       d3Lib
         .select(this)
-        .attr("x", hitArea.x0)
-        .attr("y", hitArea.y0)
+        .attr("x", d.x! + hitArea.x0)
+        .attr("y", d.y! + hitArea.y0)
         .attr("width", hitArea.x1 - hitArea.x0)
         .attr("height", hitArea.y1 - hitArea.y0);
     })
@@ -825,6 +829,8 @@ export function renderPopSubtree(
   nodes
     .append("circle")
     .attr("class", "gtv-node-dot")
+    .attr("cx", (d) => d.x!)
+    .attr("cy", (d) => d.y!)
     .attr("r", startDotRadius)
     .attr("fill", nodeFill)
     .attr("stroke", (d) =>
@@ -872,7 +878,8 @@ export function renderPopSubtree(
         );
         d3Lib
           .select(this)
-          .attr("x", labelX)
+          .attr("x", d.x! + labelX)
+          .attr("y", d.y!)
           .attr("text-anchor", anchor)
           .style("font-size", `${fontSize}px`);
       })
@@ -907,6 +914,7 @@ export function renderPopSubtree(
           >,
           onReparentTargetSelect,
           itemCountRange,
+          { x: d.x!, y: d.y! },
         );
       }
     });
@@ -1093,9 +1101,10 @@ export function hideCollidingLabels<E extends SVGElement>(
   itemCountRange: ItemCountRange,
   zoomScale: number,
   paint: (owner: SVGGElement, x: number, y: number, anchor: string, fontSize: number, hidden: boolean, box: Box) => void =
-    (owner, x, y, anchor, fontSize, hidden) => {
+    (owner, dx, dy, anchor, fontSize, hidden) => {
+      const { x, y } = d3Lib.select<SVGGElement, { x: number; y: number }>(owner).datum();
       d3Lib.select(owner).select(".gtv-node-label")
-        .attr("x", x).attr("y", y).attr("text-anchor", anchor)
+        .attr("x", x + dx).attr("y", y + dy).attr("text-anchor", anchor)
         .style("font-size", `${fontSize}px`)
         .classed("gtv-node-label--hidden", hidden);
     },

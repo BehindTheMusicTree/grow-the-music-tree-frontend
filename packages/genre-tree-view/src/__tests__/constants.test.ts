@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { grayscaleHex, linkStrokeOpacity } from "../constants";
 import {
   getGenreTreeColorByTmtId,
   getTextColorOnFill,
@@ -360,5 +361,18 @@ describe("getSceneWashFill", () => {
   it("composites the darkened root color over the sector wash into one rgba", () => {
     // alpha = 1 - 0.85 * 0.85 = 0.2775; red = (0x9e * 0.15 + 0xff * 0.15 * 0.85) / 0.2775 = 203, #FF0000 shaded to #9e0000.
     expect(getSceneWashFill("#FF0000", false)).toBe("rgba(203, 0, 0, 0.2775)");
+  });
+});
+
+describe("link fade", () => {
+  it("desaturates a link colour to the luminance CSS grayscale(1) keeps", () => {
+    expect(grayscaleHex("#FF0000")).toBe("#363636");
+    expect(grayscaleHex("#FFFFFF")).toBe("#ffffff");
+  });
+
+  it("fades a muted link past a dimmed one, and a dimmed link past its base opacity", () => {
+    expect(linkStrokeOpacity(1, true, true)).toBe(0.2);
+    expect(linkStrokeOpacity(1, false, true)).toBe(0.35);
+    expect(linkStrokeOpacity(1, false, false)).toBe(1);
   });
 });

@@ -213,8 +213,8 @@ describe("GenreTreeWheelRadial", () => {
 
     const wheelRadius = getWheelRadius(container);
     const aChild = container.querySelector("#group-a-child") as SVGGElement;
-    const match = aChild.getAttribute("transform")!.match(/translate\(([^,]+),\s*([^)]+)\)/)!;
-    const [x, y] = [Number(match[1]), Number(match[2])];
+    const dot = aChild.querySelector("circle")!;
+    const [x, y] = [Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))];
 
     expect(Math.hypot(x, y)).toBeCloseTo(wheelRadius + POP_TREE_DEPTH_RADIAL_SPACING, 5);
 
@@ -238,8 +238,8 @@ describe("GenreTreeWheelRadial", () => {
     const { x: rootX, y: rootY } = getRadialPointOnCircle(90, wheelRadius);
 
     const aChild = container.querySelector("#group-a-child") as SVGGElement;
-    const match = aChild.getAttribute("transform")!.match(/translate\(([^,]+),\s*([^)]+)\)/)!;
-    const [childX, childY] = [Number(match[1]), Number(match[2])];
+    const dot = aChild.querySelector("circle")!;
+    const [childX, childY] = [Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))];
 
     const links = coreSectorForRoot(container, "root-a")!.querySelectorAll("path.gtv-link");
     const rootLink = Array.from(links).find((link) => {

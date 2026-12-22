@@ -1573,6 +1573,9 @@ describe("renderPopSubtree muted nodes", () => {
     expect(classOf("pop-rock")).not.toContain("gtv-node--muted");
     expect(classOf("arena-rock")).not.toContain("gtv-node--dimmed");
     expect(svg.selectAll("path.gtv-link--muted").size()).toBe(1);
+    const muted = svg.select<SVGPathElement>("path.gtv-link--muted").node()!;
+    expect(muted.style.stroke).toMatch(/^rgb\((\d+), \1, \1\)$/);
+    expect(muted.style.strokeOpacity).toBe("0.2");
   });
 
   it("keeps a muted node at the dimmed opacity class alongside --dimmed and mutes root labels", () => {

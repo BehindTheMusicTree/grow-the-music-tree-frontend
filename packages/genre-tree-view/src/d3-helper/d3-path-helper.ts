@@ -10,7 +10,9 @@ import {
   CONNECTOR_OPACITY,
   calculateLinkWidth,
   calculateNodeDimensions,
+  grayscaleHex,
   ItemCountRange,
+  linkStrokeOpacity,
 } from "../constants";
 
 type D3Selection = d3.Selection<SVGGElement, unknown, null, undefined>;
@@ -112,10 +114,16 @@ export function appendPaths(
     )
     .attr("d", linkGenerator)
     .style("fill", "none")
-    .style("stroke", CONNECTOR_COLOR)
+    .style("stroke", (d) => (d.target.data.muted ? grayscaleHex(CONNECTOR_COLOR) : CONNECTOR_COLOR))
     .style("stroke-width", (d) =>
       calculateLinkWidth(d.target.data.itemCount, itemCountRange),
     )
-    .style("stroke-opacity", CONNECTOR_OPACITY)
+    .style("stroke-opacity", (d) =>
+      linkStrokeOpacity(
+        CONNECTOR_OPACITY,
+        Boolean(d.target.data.muted),
+        Boolean(selectedNodeId && !isRelatedLink(d)),
+      ),
+    )
     .style("stroke-linecap", "round");
 }

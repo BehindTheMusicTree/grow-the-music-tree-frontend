@@ -13,6 +13,23 @@ export const ELEVATION = false;
 export const CONNECTOR_COLOR = "#D4D4D8";
 export const CONNECTOR_OPACITY = 1;
 
+// Link fade under a selection, drawn as stroke-opacity and a desaturated stroke rather than CSS opacity
+// or filter: each of those is a compositing group per link on a phone (grow#870).
+export const DIMMED_LINK_OPACITY = 0.35;
+export const MUTED_LINK_OPACITY = 0.2;
+
+export function linkStrokeOpacity(base: number, muted: boolean, dimmed: boolean): number {
+  return muted ? MUTED_LINK_OPACITY : dimmed ? DIMMED_LINK_OPACITY : base;
+}
+
+// The luminance that CSS grayscale(1) keeps, as a hex colour.
+export function grayscaleHex(hex: string): string {
+  const channel = (offset: number) => parseInt(hex.slice(offset, offset + 2), 16);
+  const luma = Math.round(0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5));
+  const value = luma.toString(16).padStart(2, "0");
+  return `#${value}${value}${value}`;
+}
+
 // Radial wheel subtree links (renderPopSubtree) take a muted tintSurface of their root's color;
 // pop links are lighter than core ones, matching the pop/core node fill contrast. The white
 // Mainstream Pop center uses TEXT_MUTED_COLOR instead.

@@ -100,9 +100,8 @@ const makeRect = (left: number, top: number, width: number, height: number): DOM
 });
 
 function nodeCoords(container: HTMLElement, id: string) {
-  const group = container.querySelector(`#group-${id}`) as SVGGElement;
-  const match = group.getAttribute("transform")!.match(/translate\(([^,]+),\s*([^)]+)\)/)!;
-  return [Number(match[1]), Number(match[2])] as const;
+  const dot = container.querySelector(`#group-${id}`)!.querySelector("circle")!;
+  return [Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))] as const;
 }
 
 describe("GenreTreeWheelRadialPopCore", () => {
@@ -236,6 +235,14 @@ describe("GenreTreeWheelRadialPopCore", () => {
     );
     // solveRingRadius resolves to within 1px.
     expect(Math.abs(withRadius - withoutRadius)).toBeLessThanOrEqual(1);
+  });
+
+  it("positions pop/core node and root groups on their children, with no group transform to repaint", () => {
+    const { container } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} />);
+
+    const groups = container.querySelectorAll("g.node, g.gtv-root-label");
+    expect(groups.length).toBeGreaterThan(0);
+    for (const group of Array.from(groups)) expect(group.hasAttribute("transform")).toBe(false);
   });
 
   it("keeps wheel radius and node positions identical when only the size metric (itemCount) changes", () => {
