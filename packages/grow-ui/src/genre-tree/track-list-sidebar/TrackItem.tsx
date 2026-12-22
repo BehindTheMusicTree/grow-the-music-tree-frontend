@@ -14,7 +14,6 @@ import { ArtistNames, RenderArtistLink } from "@behindthemusictree/grow-core/gen
 
 export interface TrackItemProps<T extends TrackBase> {
   track: T;
-  position: number;
   density?: TrackRowDensity;
   renderDuration?: (track: T) => ReactNode;
   renderActions?: (track: T) => ReactNode;
@@ -28,7 +27,6 @@ export interface TrackItemProps<T extends TrackBase> {
 
 export default function TrackItem<T extends TrackBase>({
   track,
-  position,
   density = "comfortable",
   renderDuration,
   renderActions,
@@ -75,7 +73,6 @@ export default function TrackItem<T extends TrackBase>({
     <TrackRow
       density={density}
       uuid={track.uuid}
-      position={position}
       label={artistNames ? `${track.title} — ${artistNames}` : track.title}
       isCurrent={isCurrentTrack}
       isUnplayable={isUnplayable}

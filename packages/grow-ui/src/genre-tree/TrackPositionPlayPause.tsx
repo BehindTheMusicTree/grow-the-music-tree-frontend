@@ -4,9 +4,9 @@ import { FaPlay, FaPause } from "react-icons/fa";
 
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
+import TrackPlaceholderIcon from "./TrackPlaceholderIcon";
 
 export interface TrackPositionPlayPauseProps {
-  position: number;
   uuid: string;
   /** Names the track for the button's accessible name. */
   label: string;
@@ -17,7 +17,6 @@ export interface TrackPositionPlayPauseProps {
 }
 
 export default function TrackPositionPlayPause({
-  position,
   uuid,
   label,
   className,
@@ -60,7 +59,7 @@ export default function TrackPositionPlayPause({
             <span className="track-position-play-pause__bar" />
           </span>
         ) : (
-          position
+          <TrackPlaceholderIcon />
         )}
       </span>
       <span

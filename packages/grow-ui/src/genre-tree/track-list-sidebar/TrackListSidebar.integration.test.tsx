@@ -85,7 +85,7 @@ function Close() {
 }
 
 const row = (title: string) => screen.getAllByRole("listitem").find((item) => within(item).queryByText(title))!;
-const clickRow = (title: string) => fireEvent.click(within(row(title)).getByText(String(titles.indexOf(title) + 1)));
+const clickRow = (title: string) => fireEvent.click(within(row(title)).getByRole("button", { name: new RegExp(`^Play ${title}`) }));
 const waitForAudio = (title: string) => waitFor(() => expect(audios.at(-1)!.src).toBe(uuidOf(title)));
 
 async function expectPlaying(title: string) {

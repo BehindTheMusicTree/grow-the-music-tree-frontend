@@ -194,11 +194,10 @@ export default function TrackListSidebar<T extends TrackBase>({
               : "track-list flex-1 min-h-0 overflow-auto list-none p-0 m-0"
           }
         >
-          {trackList.tracks.map((track, index) => (
+          {trackList.tracks.map((track) => (
             <li key={track.uuid} data-track-uuid={track.uuid}>
               <TrackItem
                 track={track}
-                position={index + 1}
                 renderDuration={renderDuration}
                 renderActions={renderActions}
                 renderArtistLink={renderArtistLink}
