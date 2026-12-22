@@ -130,7 +130,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- CI: the scheduled Grow API health check requires a healthy origin and accepts Cloudflare's challenge of GitHub runners on the public route, instead of failing on every run (#754).
 - Tracklist: clicking a track selects that track instead of the one below it, so no spinner stays stuck and autoplay, Next and Previous continue from the right track. A click made while another list is loading is no longer overridden when that list arrives (#880).
+- Player: Next and Previous pressed while another list is loading are no longer overridden when that list arrives (#888).
+- Player: closing the player cancels playback still pending (a loading list, the next page, a delayed skip), so it no longer restarts by itself. Play on the same artist or genre works again after a close (#892).
 - Failed reads recover once the backend answers again, with the area's Retry on its own error (#868).
 - Region map: a late song-list error for the previously selected region no longer blocks the newly selected region (#672).
 - Phones: a touch tap on a playable row of the genre detail panel or on a track in the track list plays that track, and the list shows it as current; the play column is hidden there, and unplayable rows stay inert (#752).
