@@ -105,7 +105,7 @@ export function GenreSelectionTracks({
 
   const playback = usePlaybackContext();
 
-  const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
+  const { data, isPending, isError, isFetchNextPageError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
     queryKey: [
       ...genreSelectionTrackQueryKey(scope, getBackendBaseUrl(), selection, "catalogue", ordering),
       ...(playback.key ? [playback.key] : []),
@@ -122,8 +122,9 @@ export function GenreSelectionTracks({
   // State, not a ref object: PanelSection unmounts its body when collapsed, so the observer must
   // re-attach when the sentinel remounts.
   const [sentinel, setSentinel] = useState<HTMLLIElement | null>(null);
+  // A failed page leaves the sentinel visible; observing it again would re-request the same page in a loop.
   useEffect(() => {
-    if (!hasNextPage || isFetchingNextPage || !sentinel) return;
+    if (!hasNextPage || isFetchingNextPage || isFetchNextPageError || !sentinel) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         void fetchNextPage();
@@ -131,7 +132,7 @@ export function GenreSelectionTracks({
     });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, sentinel]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, sentinel]);
 
   const pages = data?.pages ?? [];
   const tracks = pages.flatMap((page) => page.tracks);
@@ -148,6 +149,7 @@ export function GenreSelectionTracks({
         await playNewTrackListFromGenreSelection(selection, scope, { label: genreName, ordering });
       }
     },
+    meta: { blocking: false },
   });
   const play = (startSongUuid: string) => playMutation.mutate(startSongUuid);
 
@@ -251,9 +253,11 @@ export function GenreSelectionTracks({
           {hasNextPage && <li ref={setSentinel} aria-hidden="true" className="h-4" />}
         </ul>
       )}
-      {isError && tracks.length > 0 && (
+      {isError && tracks.length > 0 && (isFetchNextPageError ? (
         <InlineError message={`Couldn't load more ${trackNoun.plural}.`} onRetry={() => void fetchNextPage()} />
-      )}
+      ) : (
+        <InlineError message={`Couldn't refresh ${trackNoun.plural}.`} onRetry={() => void refetch()} />
+      ))}
       </div>
     </PanelSection>
   );

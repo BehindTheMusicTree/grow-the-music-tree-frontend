@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, within, fireEvent } from "@testing-library/react";
+import { screen, cleanup, within, fireEvent } from "@testing-library/react";
+import { render } from "../../test-utils";
 import { useState } from "react";
 import { useArtistPanel } from "./useArtistPanel";
 

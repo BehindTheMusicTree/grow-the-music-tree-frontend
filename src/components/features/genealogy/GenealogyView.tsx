@@ -54,18 +54,20 @@ export default function GenealogyView() {
 
   const lookedUp = lookup.data;
   const lookupFailed = lookup.isError;
-  const refetchLookup = lookup.refetch;
   useEffect(() => {
     if (openingQid === null || (lookedUp === undefined && !lookupFailed)) return;
-    // The request stays armed on failure, so a successful Retry navigates like the first attempt.
+    // Disarm on failure so the next selection can open; Retry re-arms this one unless another has started.
     if (lookupFailed) {
-      toast.error("Could not look up this tradition", { action: { label: "Retry", onClick: () => void refetchLookup() } });
+      setOpeningQid(null);
+      toast.error("Could not look up this tradition", {
+        action: { label: "Retry", onClick: () => setOpeningQid((current) => current ?? openingQid) },
+      });
       return;
     }
     setOpeningQid(null);
     if (lookedUp) router.push(`/?zoom=${lookedUp.uuid}`);
     else toast.error("This tradition is not in the genre tree yet");
-  }, [openingQid, lookedUp, lookupFailed, router, refetchLookup]);
+  }, [openingQid, lookedUp, lookupFailed, router]);
 
   const openInTree = (wikidataId: string) => {
     if (openingQid === null) setOpeningQid(wikidataId);

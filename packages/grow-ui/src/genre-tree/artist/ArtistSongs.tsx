@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { keepPreviousData } from "@tanstack/react-query";
+import { keepPreviousData, useMutation } from "@tanstack/react-query";
 import { Pagination, PanelSection, Skeleton } from "@behindthemusictree/ui";
 import {
   SongDetailedSchema,
@@ -50,11 +50,11 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
     meta: INLINE_ERROR_META,
   });
 
-  const play = (startSongUuid?: string) =>
-    playNewTrackListFromArtist({ uuid: artist.uuid, name: artist.name }, "reference", {
-      ordering,
-      startSongUuid,
-    });
+  const playMutation = useMutation({
+    mutationFn: (startSongUuid: string) =>
+      playNewTrackListFromArtist({ uuid: artist.uuid, name: artist.name }, "reference", { ordering, startSongUuid }),
+    meta: { blocking: false },
+  });
 
   return (
     <PanelSection title="Songs">
@@ -95,7 +95,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
                   position={(data.page - 1) * data.pageSize + index + 1}
                   renderArtistLink={renderArtistLink}
                   renderSongLink={renderSongLink}
-                  onPlay={(track) => void play(track.uuid)}
+                  onPlay={(track) => playMutation.mutate(track.uuid)}
                 />
               </li>
             ))}
