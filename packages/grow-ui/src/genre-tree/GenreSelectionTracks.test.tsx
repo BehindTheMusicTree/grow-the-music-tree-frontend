@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { render } from "../test-utils";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 
 const { useTrackListMock, usePlayerMock, playbackMock } = vi.hoisted(() => ({
   playbackMock: vi.fn(),
@@ -245,6 +245,25 @@ describe("GenreSelectionTracks", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("button", { name: "Play Song b0" })).toBeInTheDocument();
     expect(fetchGenreSelectionTracksPage).toHaveBeenCalledTimes(3);
+  });
+
+  it("starts playback while offline instead of waiting for reconnection", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "x")));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <GenreSelectionTracks selection={{ genre }} genreName="Jazz" scope="reference" getBackendBaseUrl={() => "https://b"} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("button", { name: "Play Song x0" });
+
+    onlineManager.setOnline(false);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Play Song x0" }));
+      await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalled());
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it("plays without the blocking overlay", async () => {

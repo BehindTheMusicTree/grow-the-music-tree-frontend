@@ -54,6 +54,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
     mutationFn: (startSongUuid: string) =>
       playNewTrackListFromArtist({ uuid: artist.uuid, name: artist.name }, "reference", { ordering, startSongUuid }),
     meta: { blocking: false },
+    networkMode: "always",
   });
 
   return (

@@ -23,6 +23,7 @@ export default function ArtistActionBand({ artist, share }: ArtistActionBandProp
   const playMutation = useMutation({
     mutationFn: () => playNewTrackListFromArtist({ uuid: artist.uuid, name: artist.name }, "reference", { ordering: "title" }),
     meta: { blocking: false },
+    networkMode: "always",
   });
   const handleClick = () => {
     if (isCurrent) {

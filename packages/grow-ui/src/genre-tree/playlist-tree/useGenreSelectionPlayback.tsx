@@ -43,6 +43,7 @@ export function useGenreSelectionPlayback<T extends TrackBase = TrackBase>({
         { label: genre.name },
       ),
     meta: { blocking: false },
+    networkMode: "always",
   });
   const { mutate } = playMutation;
   const play = useCallback((genre: PlayableGenre, requested?: GenreMusicSelection) => mutate({ genre, requested }), [mutate]);

@@ -138,7 +138,8 @@ export function GenreSelectionTracks({
   const tracks = pages.flatMap((page) => page.tracks);
   const total = pages[0]?.total ?? undefined;
 
-  // A user action: a failure reaches the mutation fallback toast once.
+  // A user action: a failure reaches the mutation fallback toast once. It starts even offline, so a click never waits
+  // for reconnection, when the user may have left the panel.
   const playMutation = useMutation({
     mutationFn: async (startSongUuid: string) => {
       try {
@@ -150,6 +151,7 @@ export function GenreSelectionTracks({
       }
     },
     meta: { blocking: false },
+    networkMode: "always",
   });
   const play = (startSongUuid: string) => playMutation.mutate(startSongUuid);
 
