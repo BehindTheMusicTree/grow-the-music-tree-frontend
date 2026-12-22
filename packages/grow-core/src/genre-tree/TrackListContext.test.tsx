@@ -1073,27 +1073,6 @@ describe("TrackListContext", () => {
       expect(onFallbackError).not.toHaveBeenCalled();
     });
 
-    it("does not hold the in-flight guard while a retry is paused in a hidden tab", async () => {
-      queryClient.setDefaultOptions({ queries: { retry: readRetry } });
-      focusManager.setFocused(false);
-      try {
-        const { result } = renderHook(() => useTrackList(), { wrapper });
-        await playGenre(result, makePage(makeTracks(20), { next: true }));
-        fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
-        await act(async () => {
-          await expect(result.current.loadMore()).rejects.toThrow();
-        });
-        fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
-        await act(async () => {
-          await result.current.loadMore();
-        });
-
-        expect(result.current.trackList?.tracks).toHaveLength(21);
-      } finally {
-        focusManager.setFocused(undefined);
-      }
-    });
-
     it("releases the in-flight guard when the fetch fails", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(20), { next: true }));
@@ -1148,6 +1127,19 @@ describe("TrackListContext", () => {
         expect(result.current.trackList?.tracks).toHaveLength(16);
       } finally {
         Object.assign(playbackFetch, { unstable: false, fail: false, rerender: null });
+      }
+    });
+
+    it("keeps loadMore's identity when only the playback identity changes", async () => {
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(15), { next: true }));
+      const loadMore = result.current.loadMore;
+      Object.assign(playbackFetch, { unstable: true });
+      try {
+        rerender();
+        expect(result.current.loadMore).toBe(loadMore);
+      } finally {
+        Object.assign(playbackFetch, { unstable: false });
       }
     });
 

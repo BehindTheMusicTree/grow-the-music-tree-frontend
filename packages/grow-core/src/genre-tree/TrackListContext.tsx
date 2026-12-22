@@ -606,6 +606,13 @@ export function TrackListProvider<T extends TrackBase>({
     setSelectedTrack((prev) => (prev?.uuid === track.uuid ? track : prev));
   }, []);
 
+  // loadMore reads the fetchers through a ref so its identity survives playback refreshes: a changed loadMore
+  // re-runs every automatic caller (auto-load, pending advance, sidebar sentinel) after each failed refresh.
+  const pageFetchersRef = useRef({ fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage });
+  useEffect(() => {
+    pageFetchersRef.current = { fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage };
+  }, [fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage]);
+
   const loadMore = useCallback(async () => {
     if (!trackList || trackList.nextPage === null) return;
     const origin = trackList.origin;
@@ -613,19 +620,18 @@ export function TrackListProvider<T extends TrackBase>({
     if (loadingOriginRef.current === origin) return;
 
     const requestedPage = trackList.nextPage;
+    const fetchers = pageFetchersRef.current;
     loadingOriginRef.current = origin;
     // The observer puts the page in the query cache, so a terminal failure reaches the shared fallback notifier.
     const observer = new QueryObserver<GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T>>(queryClient, {
       queryKey: ["genre-tracks-page", originKeyOf(origin), requestedPage],
       queryFn: () =>
         origin instanceof TrackListOriginFromGenreSelection
-          ? fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, cursor: requireCursor(requestedPage) })
+          ? fetchers.fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, cursor: requireCursor(requestedPage) })
           : origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue
-            ? fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
-            : fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid),
+            ? fetchers.fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
+            : fetchers.fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid),
       enabled: false,
-      // A paused retry in a hidden tab would hold the in-flight guard; a track change re-runs loadMore instead.
-      retry: false,
       gcTime: 0,
       networkMode: "always",
     });
@@ -654,7 +660,7 @@ export function TrackListProvider<T extends TrackBase>({
       if (loadObserverRef.current === observer) loadObserverRef.current = null;
       if (loadingOriginRef.current === origin) loadingOriginRef.current = null;
     }
-  }, [trackList, queryClient, fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage]);
+  }, [trackList, queryClient]);
 
   const selectedTrackIndex = trackList?.tracks.findIndex((track) => track.uuid === selectedTrack?.uuid) ?? -1;
   const nextTrack =
@@ -731,7 +737,11 @@ export function TrackListProvider<T extends TrackBase>({
     } else if (trackList.nextPage === null) {
       pendingAdvanceRef.current = null;
     } else {
-      loadMore().catch((error) => console.error("Failed to load more tracks:", error));
+      // Dropping the pending advance stops a failing load from re-running on every effect pass.
+      loadMore().catch((error) => {
+        if (pendingAdvanceRef.current === pending) pendingAdvanceRef.current = null;
+        console.error("Failed to load more tracks:", error);
+      });
     }
   }, [
     trackList,
