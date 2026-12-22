@@ -48,6 +48,18 @@ test("/map: sheet runs under the docked player's rounded corners at 390px", asyn
   }).toBeLessThanOrEqual(844 - 64 - 120);
 });
 
+test("/: tree floating controls stay above the docked player at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const controls = page.locator(".gtv-wheel-floating-controls");
+  await expect(controls).toBeVisible();
+  await page.evaluate(() => document.documentElement.style.setProperty("--mobile-player-h", "120px"));
+  await expect.poll(async () => {
+    const box = (await controls.boundingBox())!;
+    return Math.round(box.y + box.height);
+  }).toBeLessThanOrEqual(844 - 64 - 120);
+});
+
 test("/map: compact sheet header has no vertical padding at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/map?genre=${ids.punk}`);
