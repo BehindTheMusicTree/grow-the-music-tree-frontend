@@ -27,7 +27,6 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
     options: RequestInit,
     queryParams: Record<string, string | number | boolean> | undefined,
     expectBinary: boolean,
-    skipGlobalError: boolean,
   ) => {
     const perform = async (retryContextChange: boolean): Promise<T | null> => {
       let requestContext = { key: playback.key, country: playback.country };
@@ -36,7 +35,7 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
       if (!playback.isCurrent(requestContext.key)) throw stale();
       try {
         const result = await request<T>(
-          backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary, skipGlobalError,
+          backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary,
           async (response) => {
             const responseCountry = response.headers.get("x-playback-country");
             if (playback.key !== null && responseCountry !== null && responseCountry !== (requestContext.country ?? "unknown")) {
@@ -66,8 +65,7 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
     options: RequestInit = {},
     queryParams?: Record<string, string | number | boolean>,
     expectBinary: boolean = false,
-    skipGlobalError: boolean = false,
-  ) => run<T>(false, backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary, skipGlobalError), [run]);
+  ) => run<T>(false, backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary), [run]);
 
   const fetchLatest = useCallback(<T,>(
     backendEndpointOrUrl: string,
@@ -76,8 +74,7 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
     options: RequestInit = {},
     queryParams?: Record<string, string | number | boolean>,
     expectBinary: boolean = false,
-    skipGlobalError: boolean = false,
-  ) => run<T>(true, backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary, skipGlobalError), [run]);
+  ) => run<T>(true, backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary), [run]);
 
   return { fetchBound, fetchLatest };
 };

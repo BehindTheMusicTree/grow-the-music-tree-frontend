@@ -13,7 +13,8 @@ import {
   type RenderSongLink,
   type SongDetailed,
 } from "@behindthemusictree/grow-core/genre-tree";
-import { PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
+import InlineError from "../../feedback/InlineError";
 import TrackItem from "../track-list-sidebar/TrackItem";
 
 const SongPageSchema = PaginatedResponseSchema(SongDetailedSchema);
@@ -49,6 +50,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
     schema: SongPageSchema,
     placeholderData: keepPreviousData,
     context: "ArtistSongs",
+    meta: INLINE_ERROR_META,
   });
 
   const play = (startSongUuid?: string) =>
@@ -71,12 +73,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
       {isPending ? (
         <Skeleton className="h-14" aria-busy="true" />
       ) : isError ? (
-        <p role="alert" className="text-red-600">
-          Could not load songs.{" "}
-          <button type="button" className="underline" onClick={() => void refetch()}>
-            Retry
-          </button>
-        </p>
+        <InlineError message="Could not load songs." onRetry={() => void refetch()} />
       ) : data.results.length === 0 ? (
         <p className="text-[var(--color-text-muted)]">No songs yet.</p>
       ) : (

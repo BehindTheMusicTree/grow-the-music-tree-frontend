@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, type QueryKey } from "@tanstack/react-query";
+import { INLINE_ERROR_META } from "../transport/lib/inline-error-meta";
 import { useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 
@@ -36,6 +37,7 @@ export interface UseRemoteSearchOptions<TSchema extends z.ZodTypeAny> {
 export interface UseRemoteSearchResult<T> {
   results: T[];
   isError: boolean;
+  retry: () => void;
   /**
    * True once the debounced query has caught up with the typed one and its fetch has finished. Empty `results`
    * while settled is the only "no results" state; while pending, `results` may be the previous same-scope query.
@@ -64,7 +66,7 @@ export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
   const dataScope = useRef<string | null>(null);
 
   const enabled = query.length >= SEARCH_QUERY_MIN_LENGTH && extraEnabled;
-  const { data, isFetching, isError, isPlaceholderData } = useQueryWithParse({
+  const { data, isFetching, isError, isPlaceholderData, refetch } = useQueryWithParse({
     queryKey: queryKey(query),
     queryFn: ({ signal }) => fetch(endpoint, true, false, { signal }, params(query)),
     schema,
@@ -72,6 +74,7 @@ export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
     enabled,
     // Each keystroke re-issues the search, so a failed one fails at once instead of waiting out a retry.
     retry: false,
+    meta: INLINE_ERROR_META,
     placeholderData: (previous) => (dataScope.current === scope ? keepPreviousData(previous) : undefined),
   });
   useEffect(() => {
@@ -85,6 +88,7 @@ export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
   return {
     results: long ? ((data ?? []) as z.infer<TSchema>[number][]) : [],
     isError: failed,
+    retry: refetch,
     settled,
     pending: long && !settled && !failed,
   };

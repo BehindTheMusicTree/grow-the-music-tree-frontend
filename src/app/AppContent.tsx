@@ -7,12 +7,9 @@ import { cn } from "@lib/utils";
 import { PHONE_LANDSCAPE_QUERY, useMediaQuery } from "@hooks/useMediaQuery";
 import { AccountHost, DefaultAccountSlot } from "@components/features/menu/AccountHost";
 
-import InternalErrorPopup from "@components/ui/popup/child/InternalErrorPopup";
-
 import NavButtons from "@components/features/menu/NavButtons";
 import Player from "@components/features/player/Player";
-
-import NetworkErrorPopup from "@components/ui/popup/child/NetworkErrorPopup";
+import OfflineBanner from "@components/ui/OfflineBanner";
 
 import { PlayerPanelProvider } from "@contexts/PlayerPanelProvider";
 import { NightModeProvider } from "@contexts/NightModeProvider";
@@ -33,10 +30,8 @@ export default function AppContent({ children }: { children: ReactNode }) {
     renderers: {
       renderAuthPopup: () => null,
       renderSpotifyOnlyAuthPopup: () => null,
-      renderInternalErrorPopup: (errorCode, { onClose }) => <InternalErrorPopup errorCode={errorCode} onClose={onClose} />,
       renderSpotifyAuthErrorPopup: () => null,
       renderGoogleAuthErrorPopup: () => null,
-      renderNetworkErrorPopup: (errorCode, { onClose }) => <NetworkErrorPopup errorCode={errorCode} onClose={onClose} />,
     },
   });
 
@@ -67,6 +62,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
           </div>
         </div>
 
+        <OfflineBanner />
         {/* Player reads the URL; this boundary keeps the rest of the app prerendered. */}
         <Suspense fallback={null}>
           <Player className={activePopup ? "blur-sm pointer-events-none" : undefined} />

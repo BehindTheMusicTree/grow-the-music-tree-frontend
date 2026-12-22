@@ -4,7 +4,8 @@ import { useState } from "react";
 import { z } from "zod";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Button, Pagination, Skeleton } from "@behindthemusictree/ui";
-import { PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
+import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 import GenrePicker from "@components/features/curation/GenrePicker";
 import { useAssignSongGenre } from "@hooks/curation/useAssignSongGenre";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -60,17 +61,13 @@ export default function ToRefineList() {
     schema: ToRefinePageSchema,
     placeholderData: keepPreviousData,
     context: "ToRefineList",
+    meta: INLINE_ERROR_META,
   });
 
   if (isPending) return <Skeleton className="h-14" aria-busy="true" />;
   if (isError) {
     return (
-      <p role="alert" className="text-red-600">
-        Impossible de charger les chansons.{" "}
-        <button type="button" className="underline" onClick={() => void refetch()}>
-          Réessayer
-        </button>
-      </p>
+      <InlineError message="Impossible de charger les chansons." retryLabel="Réessayer" onRetry={() => void refetch()} />
     );
   }
   if (data.results.length === 0) return <p>Rien à affiner</p>;

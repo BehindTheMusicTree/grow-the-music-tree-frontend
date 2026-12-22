@@ -3,7 +3,7 @@
 import { hashKey, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { z } from "zod";
-import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 
 type Fetch = ReturnType<typeof useFetchWrapper>["fetch"];
@@ -36,6 +36,7 @@ export function useCurationMutation<I, O>(config: CurationMutationConfig<I, O>) 
     mutationFn: (input: I) => config.request(fetch, input),
     meta: {
       blocking: config.blocking,
+      ...INLINE_ERROR_META,
       pendingLabel: (input: unknown) => config.pendingLabel(input as I),
     },
     onMutate: async (input: I) => {

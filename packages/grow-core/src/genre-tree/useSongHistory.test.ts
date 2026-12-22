@@ -64,6 +64,6 @@ describe("useSongHistory", () => {
     });
 
     useQueryWithParseMock.mockReturnValue({ data: undefined, isPending: false, error: new Error("boom") });
-    expect(renderHook(() => useSongHistory(uuid, getBackendBaseUrl, true)).result.current).toEqual({ status: "error" });
+    expect(renderHook(() => useSongHistory(uuid, getBackendBaseUrl, true)).result.current).toEqual({ status: "error", retry: expect.any(Function) });
   });
 });

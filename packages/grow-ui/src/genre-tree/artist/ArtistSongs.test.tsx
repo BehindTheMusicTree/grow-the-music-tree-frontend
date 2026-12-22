@@ -7,6 +7,7 @@ const fetchMock = vi.fn();
 const playNewTrackListMock = vi.fn();
 
 vi.mock("@behindthemusictree/grow-core/transport", () => ({
+  INLINE_ERROR_META: { errorDisplay: "inline" },
   PaginatedResponseSchema: () => null,
   usePlaybackQuery: ({ queryKey, queryFn, placeholderData }: {
     queryKey: unknown[];

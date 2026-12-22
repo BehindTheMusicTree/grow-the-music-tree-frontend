@@ -8,7 +8,7 @@ own UI on grow-core's hooks to get a different one.
 ## Subpaths
 
 ```tsx
-import { BasePopup, AuthPopup, NetworkErrorPopup, TrackUploadPopup } from "@behindthemusictree/grow-ui/popup";
+import { BasePopup, AuthPopup, TrackUploadPopup } from "@behindthemusictree/grow-ui/popup";
 import { AuthCallbackHandler } from "@behindthemusictree/grow-ui/auth";
 import { GenreTreeView, TrackListSidebar, TrackItem, Rating } from "@behindthemusictree/grow-ui/genre-tree";
 import "@behindthemusictree/grow-ui/genre-tree/styles.css";

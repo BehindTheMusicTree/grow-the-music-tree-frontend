@@ -63,6 +63,20 @@ env var (origin only, validated at boot by `src/lib/env.server.ts`); the API ver
 doesn't use `grow-core/transport`'s `buildBackendBaseUrl`, because that module calls
 `React.createContext` at import time and Route Handlers aren't a React runtime.
 
+### Backend error contract
+
+Each failure has one owner, so a user sees one message and Sentry receives one event:
+
+- **Read areas** own their terminal failure: an inline message with Retry, and the query passes
+  `meta: INLINE_ERROR_META` (`@behindthemusictree/grow-core/transport`) so the fallback stays silent.
+- **Mutations and other queries** that do not opt out get one fallback toast per failure
+  (`src/lib/backend-error-toast.ts`, installed as `onFallbackError`). Auth errors, network errors,
+  client errors and 404 reads never toast.
+- **Network failures** set the offline banner (`src/components/ui/OfflineBanner.tsx`, backed by
+  `packages/grow-core/src/transport/backend-reachability.ts`). The next successful backend response clears it.
+- **Auth failures** (`AuthRequired` and auth-detail codes) keep the `ConnectivityErrorProvider` popups.
+- **Sentry** receives terminal failures only, after the retries of a query or mutation.
+
 ## Read-only mode
 
 The genre tree at `/` is read-only for everyone except the signed-in admin.
@@ -73,8 +87,8 @@ See [docs/frontend-auth.md](docs/frontend-auth.md).
 
 ## State management
 
-- **Server state**: TanStack Query (`@tanstack/react-query`), one `QueryClient` (`queryClient` from
-  `@behindthemusictree/grow-core/transport`) wrapping the whole app in `providers.tsx`. Query
+- **Server state**: TanStack Query (`@tanstack/react-query`), one `QueryClient` built by
+  `createQueryClient({ onFallbackError })` (`@behindthemusictree/grow-core/transport`) and wrapped around the whole app in `providers.tsx`. Query
   hooks/keys for the genre tree and library live in grow-core (`libraryEndpoints`,
   `libraryQueryKeys`) and are parameterized per-page with the right scope/backend base URL — see
   `useLoadTrack` in `providers.tsx` for the pattern.

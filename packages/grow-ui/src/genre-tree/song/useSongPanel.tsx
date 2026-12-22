@@ -11,6 +11,7 @@ import type { GenreScope } from "@behindthemusictree/grow-core/genre-tree";
 import type { GetGenreTreeShareUrl } from "../share";
 import SongPanelContent from "./SongPanelContent";
 import type { OverlayPanel } from "../overlayPanel";
+import InlineError from "../../feedback/InlineError";
 
 /** How the song's genre is opened: through the loaded tree's playlists, or by the genre alone for a host without a tree. */
 export type SongGenreNavigation =
@@ -73,7 +74,7 @@ export function useSongPanel({
       return {
         ...panel,
         title: "Song",
-        content: <p className="text-red-600">Could not load this song.</p>,
+        content: <InlineError message="Could not load this song." onRetry={result.retry} />,
       };
     case "success": {
       const { song } = result;

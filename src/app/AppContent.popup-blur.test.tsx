@@ -4,8 +4,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, act, cleanup } from "@testing-library/react";
 import { useEffect } from "react";
 import AppContent from "./AppContent";
-import { PopupProvider } from "@behindthemusictree/grow-core/popup";
-import { ConnectivityErrorProvider, useConnectivityError, NetworkError, ErrorCode } from "@behindthemusictree/grow-core/transport";
+import { PopupProvider, usePopup } from "@behindthemusictree/grow-core/popup";
+import { ConnectivityErrorProvider } from "@behindthemusictree/grow-core/transport";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -24,11 +24,11 @@ vi.mock("@components/features/menu/NavButtons", () => ({ default: () => <nav ari
 vi.mock("@components/features/menu/UserMenu", () => ({ UserMenu: () => null }));
 vi.mock("@components/features/player/Player", () => ({ default: () => null }));
 
-function RaiseNetworkError({ enabled }: { enabled: boolean }) {
-  const { setConnectivityError } = useConnectivityError();
+function OpenDialog({ enabled }: { enabled: boolean }) {
+  const { showPopup } = usePopup();
   useEffect(() => {
-    if (enabled) setConnectivityError(new NetworkError(ErrorCode.NETWORK_FAILED_TO_FETCH));
-  }, [enabled, setConnectivityError]);
+    if (enabled) showPopup(<div>Dialog body</div>);
+  }, [enabled, showPopup]);
   return null;
 }
 
@@ -37,7 +37,7 @@ function renderAppContent(withPopup: boolean) {
     render(
       <PopupProvider>
         <ConnectivityErrorProvider>
-          <RaiseNetworkError enabled={withPopup} />
+          <OpenDialog enabled={withPopup} />
           <AppContent>
             <main>main</main>
           </AppContent>
@@ -55,7 +55,7 @@ describe("AppContent popup backdrop", () => {
   it("blurs the nav buttons and the page behind an open popup and makes them inert", () => {
     renderAppContent(true);
 
-    expect(screen.getByText("Network Error")).toBeInTheDocument();
+    expect(screen.getByText("Dialog body")).toBeInTheDocument();
     const row = screen.getByRole("navigation", { name: "Nav buttons" }).parentElement;
     expect(row).toHaveClass("blur-sm", "pointer-events-none");
     expect(row).toContainElement(screen.getByRole("main"));

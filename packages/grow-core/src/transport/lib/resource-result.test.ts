@@ -4,7 +4,8 @@ import { AuthRequired, BackendError, BadRequestError, NetworkError, ServiceError
 import { ErrorCode } from "../app-errors/app-error-codes";
 import { readRetry, toResourceResult } from "./resource-result";
 
-const base = { id: "id-1", isValidId: true, data: undefined, error: null, isPending: false };
+const refetch = () => {};
+const base = { id: "id-1", isValidId: true, data: undefined, error: null, isPending: false, refetch };
 const notFound = new BackendError(ErrorCode.BACKEND_NOT_FOUND);
 
 describe("toResourceResult", () => {
@@ -16,9 +17,9 @@ describe("toResourceResult", () => {
     expect(toResourceResult({ ...base, isValidId: false, isPending: true })).toEqual({ status: "not-found" });
   });
 
-  it("is not found on a 404 and an error on any other failure", () => {
+  it("is not found on a 404 and an error with retry on any other failure", () => {
     expect(toResourceResult({ ...base, error: notFound })).toEqual({ status: "not-found" });
-    expect(toResourceResult({ ...base, error: new Error("boom") })).toEqual({ status: "error" });
+    expect(toResourceResult({ ...base, error: new Error("boom") })).toEqual({ status: "error", retry: refetch });
   });
 
   it("is loading while pending or without data", () => {

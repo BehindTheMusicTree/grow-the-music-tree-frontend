@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 import { PanelExpandButton } from "./PanelExpandButton";
 import { usePhoneLandscape } from "./usePhoneLandscape";
+import InlineError from "../feedback/InlineError";
 
 import {
   GenreTreeWheelSkeleton,
@@ -748,12 +749,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
           {isLoading ? (
             <GenreTreeViewSkeleton />
           ) : isError ? (
-            <p role="alert" className="m-auto text-center">
-              Couldn&apos;t load the genre tree.{" "}
-              <button type="button" className="underline" onClick={refetch}>
-                Retry
-              </button>
-            </p>
+            <InlineError message="Couldn't load the genre tree." onRetry={refetch} className="m-auto" />
           ) : !canShowPopCore ? (
             <p role="alert" className="m-auto text-center">
               {NO_POP_ROOT_MESSAGE}

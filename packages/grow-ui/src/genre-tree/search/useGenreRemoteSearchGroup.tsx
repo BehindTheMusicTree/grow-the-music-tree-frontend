@@ -45,6 +45,7 @@ export function useGenreRemoteSearchGroup(
       onSelect: () => onSelect(genre),
     })),
     status: searchStatus(search, genres.length, "genres"),
+    onRetry: search.isError ? search.retry : undefined,
     loading: search.pending,
   };
 }

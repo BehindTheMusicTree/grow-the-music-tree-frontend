@@ -14,7 +14,7 @@ import { genreMusicQueryParams, type GenreMusicSelection } from "./lib/genre-mus
 import { usePlaybackContext } from "../transport/PlaybackContext";
 import { usePlaybackFetch } from "../transport/usePlaybackFetch";
 import { usePlaybackQuery } from "../transport/lib/use-playback-query";
-import { AppError, isNotFoundError } from "../transport/app-errors/app-error";
+import { isNotFoundError } from "../transport/app-errors/app-error";
 import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { parseWithLog } from "../transport/lib/parse-with-log";
 import { TrackBase } from "./schemas/track/base";
@@ -76,17 +76,6 @@ function isTrackPlayable<T extends TrackBase>(
       (!track.youtubeVideo || !hasPlaybackFailure(track.youtubeVideo.id))
     ))
   );
-}
-
-/**
- * The tracks request failed and the global connectivity popup (or a newer request replacing this one) already
- * accounts for it; callers must not show a second popup.
- */
-export class TracksFailureAlreadyReportedError extends Error {
-  constructor() {
-    super("Genre playlist tracks request failed; the failure was already reported globally");
-    this.name = "TracksFailureAlreadyReportedError";
-  }
 }
 
 export function useListTracks<T>(
@@ -269,15 +258,7 @@ export function TrackListProvider<T extends TrackBase>({
       assertReferenceScope(scope);
       const endpoint = genrePlaylistEndpoints.reference.tracks(uuid);
       const params = { page, pageSize: TRACKS_PAGE_SIZE, ...(from && { from }), ...genreMusicQueryParams(selection), ...(artistUuid && { artist: artistUuid }) };
-      let response: unknown;
-      try {
-        response = await (page === 1 ? fetchLatest : fetchBound)(endpoint, true, false, {}, params, false, !!from);
-      } catch (error) {
-        // fetch-wrapper already reported a failed first-page read to the user; callers must not raise a second popup.
-        if (error instanceof AppError && !from) throw new TracksFailureAlreadyReportedError();
-        throw error;
-      }
-      if (response === null && !from) throw new TracksFailureAlreadyReportedError();
+      const response = await (page === 1 ? fetchLatest : fetchBound)(endpoint, true, false, {}, params, false);
       const parsed = parseWithLog(pageSchema, response, "fetchGenrePlaylistTracksPage");
       return {
         tracks: parsed.results.map((rel) => rel.track as T),
@@ -309,8 +290,6 @@ export function TrackListProvider<T extends TrackBase>({
         {},
         params,
         false,
-        // A start song that isn't playable 404s; surface it as a rejection, not the global error.
-        page === 1 && !!origin.from,
       );
       const parsed = parseWithLog(cataloguePageSchema, response, "fetchCatalogueTracksPage");
       return { tracks: parsed.results, total: parsed.overallTotal, nextPage: parsed.next ? parsed.page + 1 : null };
@@ -489,8 +468,6 @@ export function TrackListProvider<T extends TrackBase>({
         {},
         params,
         false,
-        // A start song that isn't playable 404s; surface it as a rejection, not the global error.
-        isFirstPage && !!options.from,
       );
       const parsed = parseWithLog(genreSelectionPageSchema, response, "fetchGenreSelectionTracksPage");
       if (options.withTotal && parsed.overallTotal === null) throw new Error("Genre selection response has no total");

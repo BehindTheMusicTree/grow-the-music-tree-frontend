@@ -17,6 +17,7 @@ export type RegionLexiconLookup = {
   /** Undefined while loading or without an item ID, null when the lexicon has no such genre. */
   data: RegionGenreLexiconEntry | null | undefined;
   isError: boolean;
+  retry: () => void;
 };
 
 // Every region panel genre reads the same cached lexicon, so the index is built once per response.
@@ -32,9 +33,9 @@ function byItemId(entries: readonly RegionGenreLexiconEntry[]) {
 export function useRegionLexiconEntry(itemId: string | null): RegionLexiconLookup {
   const lexicon = useRegionLexicon(itemId !== null);
   return useMemo(() => {
-    if (itemId === null) return { data: undefined, isError: false };
-    if (lexicon.isError) return { data: undefined, isError: true };
-    if (lexicon.isPending) return { data: undefined, isError: false };
-    return { data: byItemId(lexicon.entries).get(itemId) ?? null, isError: false };
-  }, [itemId, lexicon.entries, lexicon.isError, lexicon.isPending]);
+    if (itemId === null) return { data: undefined, isError: false, retry: lexicon.retry };
+    if (lexicon.isError) return { data: undefined, isError: true, retry: lexicon.retry };
+    if (lexicon.isPending) return { data: undefined, isError: false, retry: lexicon.retry };
+    return { data: byItemId(lexicon.entries).get(itemId) ?? null, isError: false, retry: lexicon.retry };
+  }, [itemId, lexicon.entries, lexicon.isError, lexicon.isPending, lexicon.retry]);
 }

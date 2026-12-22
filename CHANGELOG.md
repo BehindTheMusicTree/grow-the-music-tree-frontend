@@ -78,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Backend failures are scoped (#734, #765): a read area shows its own error with Retry, a failed write or unopted query gets one toast, a network failure shows an offline banner that the next backend response clears, and auth keeps its popups. Only terminal failures reach Sentry.
 - Genre tree: `@behindthemusictree/genre-tree-view` `14.0.1` reduces the work needed to fit the wheel and place labels on first render.
 - Grow actions show pending feedback on their own control instead of the page-wide overlay, and a second activation is ignored while a write is in flight. Only tree-restructuring writes (create, rename, reparent, alias, set root, exclude, delete) and the full-list or full-text writes (essential songs, genre summary) keep the blocking overlay. Move and Unlink popups cannot be closed while their write is pending. Depends on `@behindthemusictree/ui` `0.34.0` (`Button` `pending`).
 - Genre tree: the World subtree fold is the collapsible root of `@behindthemusictree/genre-tree-view` `14.0.0`. Collapsing it clears a selected or zoomed descendant in place, without a history entry.
@@ -113,6 +114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Breaking** (internal packages, no release): `ConnectivityErrorPopupRenderers` loses two renderers, the `NetworkErrorPopup` components are gone, the `queryClient` singleton gives way to `createQueryClient({ onFallbackError })`, `skipGlobalError` and `TracksFailureAlreadyReportedError` are removed.
 - Unused `FormPopup` and `SyncButton` (no callers).
 - Pipeline run telemetry no longer accepts the retired `legacy_silver` variant or the `building_wikidata_silver` stage (#783). The Grow API drops both (its migration clears stored telemetry that carried them); the panel and history schemas follow.
 - **Genre tree**: the outline view is gone; the tree always renders pop-core. `ViewModeToggle`, `GenreTreeViewModeProvider` and the view mode URL handling (dropping `view` and `zoom` on a mode change) are deleted (#702).
@@ -126,6 +128,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Failed reads recover once the backend answers again, with the area's Retry on its own error (#868).
+- Region map: a late song-list error for the previously selected region no longer blocks the newly selected region (#672).
 - Region map: the camera returns with the Region map link after a Tree visit, for the same genre, artist or song, and a copied Map link opens at its `at` camera (#822).
 - Phones: dragging the genre tree's detail sheet up covers the search field instead of hiding it, and the search keeps its query and focus (#836).
 - `/admin` renders again for signed-out visitors (HTTP 500 since `@behindthemusictree/ui` 0.34.0): depend on `@behindthemusictree/ui` `0.34.2`, which attaches a click handler only while a button is pending (#843).

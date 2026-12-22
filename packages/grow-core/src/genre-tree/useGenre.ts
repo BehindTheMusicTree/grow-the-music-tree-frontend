@@ -14,6 +14,7 @@ import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
 import { useValidatedMutation } from "../transport/lib/use-validated-mutation";
 import { assertReferenceScope, type GenreScope } from "./lib/reference-scope";
+import { INLINE_ERROR_META } from "../transport/lib/inline-error-meta";
 import { readRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
 import { CriteriaDetailedSchema, CriteriaDetailed } from "./schemas/criteria/detailed";
 import { CriteriaOverviewSchema, CriteriaOverview } from "./schemas/criteria/overview";
@@ -76,16 +77,17 @@ export function useFetchGenreDetail<D extends GenreDetail = GenreDetail>(
   const validUuid = toGenreUuid(id);
   // Disabled queries never run queryFn, so the empty placeholder is only a stable cache key.
   const genreUuid = validUuid ?? ("" as GenreUuid);
-  const { data, error, isPending } = useQueryWithParse({
+  const { data, error, isPending, refetch } = useQueryWithParse({
     queryKey: [...genreQueryKeys.reference.detail(genreUuid), getBackendBaseUrl(), "ancestorEdgesV1"],
     queryFn: () => fetch(genreEndpoints.reference.detail(genreUuid), true, false),
     schema,
     context: "useFetchGenreDetail",
     enabled: validUuid !== null,
     retry: readRetry,
+    meta: INLINE_ERROR_META,
   });
 
-  const result = toResourceResult({ id, isValidId: validUuid !== null, data, error, isPending });
+  const result = toResourceResult({ id, isValidId: validUuid !== null, data, error, isPending, refetch });
   return result.status === "success" ? { status: "success", genre: result.data } : result;
 }
 
@@ -99,6 +101,7 @@ export function useGenreByWikidataId(qid: string | null, scope: GenreScope, getB
     schema: zV1GenresListResponse,
     context: "useGenreByWikidataId",
     enabled: qid !== null,
+    meta: INLINE_ERROR_META,
   });
   return { ...rest, data: data === undefined ? undefined : (data.results[0] ?? null) };
 }
@@ -123,6 +126,8 @@ function useGenreOverviewQueryOptions<O extends GenreOverview>(
         parseWithLog(schema, await fetch(genreEndpoints.reference.overview(id), true, false), "useFetchGenreOverview"),
       staleTime: GENRE_OVERVIEW_STALE_TIME_MS,
       retry: readRetry,
+      // The cover is decorative: a failed overview keeps the default cover, with no inline error and no toast.
+      meta: INLINE_ERROR_META,
     }),
     [fetch, schema],
   );
@@ -235,7 +240,7 @@ export function useDeleteGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     outputSchema: z.null(),
     mutationFn: async ({ uuid }) => {
       // Global error handling makes the wrapper return null too, indistinguishable from a 204.
-      return fetch(genreEndpoints.reference.delete(uuid), true, false, { method: "DELETE" }, undefined, false, true);
+      return fetch(genreEndpoints.reference.delete(uuid), true, false, { method: "DELETE" }, undefined, false);
     },
     onSuccess: (_, { uuid }) => refreshGenreTree({ deletedUuid: uuid }),
   });

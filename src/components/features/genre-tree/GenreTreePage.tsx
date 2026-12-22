@@ -255,7 +255,7 @@ function GrowSearchGroups({ query, focused, children, onSelectGenre }: GenreSear
   );
   const places = usePlaceSearchGroup(
     regions,
-    { ready: !regionIndex.isPending, isError: regionIndex.isError },
+    { ready: !regionIndex.isPending, isError: regionIndex.isError, retry: regionIndex.refetch },
     query,
     useCallback((region: Region) => router.push(mapRegionHref(region.id)), [router]),
   );

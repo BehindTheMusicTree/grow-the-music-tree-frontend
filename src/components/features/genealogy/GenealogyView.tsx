@@ -9,6 +9,7 @@ import { useGenealogy } from "@hooks/useGenealogy";
 import { TRADITION_PARAM, readQueryParam } from "@lib/entityParams";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { ViewSkeleton } from "@components/ui/ViewSkeleton";
+import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 import TraditionDetailPanel from "./TraditionDetailPanel";
 
 const GenealogyChart = dynamic(() => import("./GenealogyChart"), {
@@ -20,7 +21,7 @@ export default function GenealogyView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { data, isPending, isError } = useGenealogy();
+  const { data, isPending, isError, refetch } = useGenealogy();
   const [openingQid, setOpeningQid] = useState<string | null>(null);
   const lookup = useGenreByWikidataId(openingQid, "reference", getGrowBackendBaseUrl);
 
@@ -53,19 +54,25 @@ export default function GenealogyView() {
 
   const lookedUp = lookup.data;
   const lookupFailed = lookup.isError;
+  const refetchLookup = lookup.refetch;
   useEffect(() => {
     if (openingQid === null || (lookedUp === undefined && !lookupFailed)) return;
+    // The request stays armed on failure, so a successful Retry navigates like the first attempt.
+    if (lookupFailed) {
+      toast.error("Could not look up this tradition", { action: { label: "Retry", onClick: () => void refetchLookup() } });
+      return;
+    }
     setOpeningQid(null);
     if (lookedUp) router.push(`/?zoom=${lookedUp.uuid}`);
-    else toast.error(lookupFailed ? "Could not look up this tradition" : "This tradition is not in the genre tree yet");
-  }, [openingQid, lookedUp, lookupFailed, router]);
+    else toast.error("This tradition is not in the genre tree yet");
+  }, [openingQid, lookedUp, lookupFailed, router, refetchLookup]);
 
   const openInTree = (wikidataId: string) => {
     if (openingQid === null) setOpeningQid(wikidataId);
   };
 
   if (isPending) return <ViewSkeleton label="Loading genealogy" className="rounded-lg" />;
-  if (isError) return <p className="text-red-600">Could not load the genealogy.</p>;
+  if (isError) return <InlineError message="Could not load the genealogy." onRetry={() => void refetch()} />;
   if (data === null) return <p className="text-gray-700">The genealogy has not been computed yet.</p>;
   return (
     <div className="relative h-full w-full">

@@ -20,7 +20,6 @@ export const useFetchWrapper = (getBackendBaseUrl: () => string) => {
     options: RequestInit = {},
     queryParams?: Record<string, string | number | boolean>,
     expectBinary: boolean = false,
-    skipGlobalError: boolean = false,
   ) => {
     const isRead = (options.method ?? "GET").toUpperCase() === "GET";
     // Only the backend stamps `X-Playback-Country`, and only on country-dependent responses.
@@ -33,7 +32,7 @@ export const useFetchWrapper = (getBackendBaseUrl: () => string) => {
         }
       }
       : undefined;
-    return request<T>(backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary, skipGlobalError, warnOnStampedRead);
+    return request<T>(backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary, warnOnStampedRead);
   }, [request]);
 
   return { fetch };

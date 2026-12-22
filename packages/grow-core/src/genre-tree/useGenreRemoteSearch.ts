@@ -16,6 +16,7 @@ export interface UseGenreRemoteSearchOptions {
 export interface UseGenreRemoteSearchResult {
   genres: GenreSearchResult[];
   isError: boolean;
+  retry: () => void;
   settled: boolean;
   pending: boolean;
 }
@@ -28,7 +29,7 @@ export function useGenreRemoteSearch(
 ): UseGenreRemoteSearchResult {
   const params = (q: string) => ({ q, limit, ...(treeName && { treeName }) });
   // A caller switching the search off must not leave the group loading, so no text means no wait.
-  const { results, isError, settled, pending } = useRemoteSearch(getBackendBaseUrl, {
+  const { results, isError, settled, pending, retry } = useRemoteSearch(getBackendBaseUrl, {
     queryKey: (q) => genreSearchQueryKeys.search(params(q)),
     endpoint: genreEndpoints.search(),
     params,
@@ -37,5 +38,5 @@ export function useGenreRemoteSearch(
     text: enabled === false ? "" : text,
     scope: JSON.stringify([treeName ?? null, limit]),
   });
-  return { genres: results, isError, settled, pending };
+  return { genres: results, isError, settled, pending, retry };
 }

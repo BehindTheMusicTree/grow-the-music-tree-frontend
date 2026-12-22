@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { useSongPanel } from "./useSongPanel";
 
-type SongResult = { status: string; song?: unknown };
+type SongResult = { status: string; song?: unknown; retry?: () => void };
 const { useSongMock, playNewTrackListFromTrackUuidMock, handlePlayPauseActionMock, playerState } = vi.hoisted(() => ({
   useSongMock: vi.fn<(uuid: string | null) => SongResult>(),
   playNewTrackListFromTrackUuidMock: vi.fn(),
@@ -78,6 +78,16 @@ describe("useSongPanel", () => {
     render(<Harness uuid={UUID} />);
 
     expect(screen.getByRole("region", { name: "Song" })).toHaveTextContent("Could not load this song.");
+  });
+
+  it("retries the song load from the error state", () => {
+    const retry = vi.fn();
+    useSongMock.mockReturnValue({ status: "error", retry });
+    render(<Harness uuid={UUID} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it("shows the song's details titled by its name", () => {

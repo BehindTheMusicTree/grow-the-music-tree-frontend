@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, fireEvent, act } from "@testing-library/react";
+import { screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { render } from "../test-utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const { useTrackListMock, usePlayerMock, showPopupMock, playbackMock } = vi.hoisted(() => ({
-  showPopupMock: vi.fn(),
+const { useTrackListMock, usePlayerMock, playbackMock } = vi.hoisted(() => ({
   playbackMock: vi.fn(),
   useTrackListMock: vi.fn(),
   usePlayerMock: vi.fn(),
@@ -23,11 +22,6 @@ vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
   usePlaybackContext: playbackMock,
 }));
 
-vi.mock("../popup/InternalErrorPopup", () => ({ default: () => null }));
-vi.mock("@behindthemusictree/grow-core/popup", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  usePopup: () => ({ showPopup: showPopupMock }),
-}));
 vi.mock("@behindthemusictree/grow-core/auth", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useSession: () => ({ session: { accessToken: "token" }, sessionRestored: true }),
@@ -35,6 +29,7 @@ vi.mock("@behindthemusictree/grow-core/auth", async (importOriginal) => ({
 
 import { GenreSelectionTracks } from "./GenreSelectionTracks";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
+import { BackendError, ErrorCode } from "@behindthemusictree/grow-core/transport";
 import type { GenreSelection, RenderArtistLink } from "@behindthemusictree/grow-core/genre-tree";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 
@@ -108,6 +103,7 @@ describe("GenreSelectionTracks", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Play Song b0" }));
 
     expect(fetchGenreSelectionTracksPage).toHaveBeenNthCalledWith(2, { genre }, "catalogue", { cursor: "CUR2" });
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalled());
     expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "b0" });
   });
 
@@ -119,6 +115,7 @@ describe("GenreSelectionTracks", () => {
     fireEvent.click(screen.getByRole("button", { name: "Play Song regional0" }));
 
     expect(fetchGenreSelectionTracksPage).toHaveBeenCalledWith({ genre, selection: coverage }, "catalogue", {});
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalled());
     expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith(
       { genre, selection: coverage }, "reference", { label: "Jazz", startSongUuid: "regional0" },
     );
@@ -172,6 +169,7 @@ describe("GenreSelectionTracks", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Play Song x0" }));
 
     expect(fetchGenreSelectionTracksPage).toHaveBeenCalledWith(selection, "catalogue", { ordering: "title" });
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalled());
     expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith(selection, "reference", {
       label: "Jazz", ordering: "title", startSongUuid: "x0",
     });
@@ -198,21 +196,26 @@ describe("GenreSelectionTracks", () => {
     expect(await screen.findByRole("button", { name: "Play Song a0" })).toBeInTheDocument();
   });
 
-  it("logs and shows an error popup when queueing fails", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const failure = new Error("boom");
-    playNewTrackListFromGenreSelection.mockRejectedValueOnce(failure);
+  it("plays the list from its top when the start song is no longer in it", async () => {
+    playNewTrackListFromGenreSelection.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_NOT_FOUND));
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "t1", title: "Song", artists: [{ uuid: "x", name: "A" }, { uuid: "y", name: "B" }] }]));
 
     renderTracks();
-    const button = await screen.findByRole("button", { name: "Play Song — A, B" });
-    await act(async () => {
-      fireEvent.click(button);
-    });
+    fireEvent.click(await screen.findByRole("button", { name: "Play Song — A, B" }));
 
-    expect(errorSpy).toHaveBeenCalledWith("Failed to play genre tracks:", failure);
-    expect(showPopupMock).toHaveBeenCalledTimes(1);
-    errorSpy.mockRestore();
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalledTimes(2));
+    expect(playNewTrackListFromGenreSelection).toHaveBeenLastCalledWith({ genre }, "reference", { label: "Jazz" });
+  });
+
+  it("sends a failed queueing to the mutation fallback instead of a popup", async () => {
+    playNewTrackListFromGenreSelection.mockRejectedValueOnce(new Error("boom"));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "t1", title: "Song", artists: [{ uuid: "x", name: "A" }, { uuid: "y", name: "B" }] }]));
+
+    renderTracks();
+    fireEvent.click(await screen.findByRole("button", { name: "Play Song — A, B" }));
+
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("links artist names when renderArtistLink is set", async () => {
