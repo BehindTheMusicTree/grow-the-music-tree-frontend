@@ -79,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Region map: the ocean, lakes and rivers are a darker blue, and outside night mode no face of the globe is darker.
 - Track rows share one component across the genre and artist panels and the tracklist, with the same position play control, current-track title and non-playable style (muted surface). The genre panel's separate hover play button and ring loader are gone. The play icon now appears only on the hovered row, not on every row while the pointer is anywhere in the page (#886).
 - Track rows show a music note instead of the position number (#902).
 - The music note of a non-playable track row is faded (#908).
@@ -134,6 +135,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On phones, the docked player's rounded corners show the content behind them instead of the white page background (#899).
+- Genre tree on phones: dragging the sheet no longer pays for the wheel backdrop on every frame; depends on `@behindthemusictree/genre-tree-view` `14.3.1` (BehindTheMusicTree/genre-tree-view#617, refs #870).
 - Region map: selecting World music no longer says it has no region on the map; the breadcrumb shows its World root crumb alone (#907).
 - Genre tree: the floating busy ring is gone; loading feedback now shows on the control that causes it (size toggle, Make pop/core, artist chip), and the tree stays on screen while it loads or refetches (#833).
 - Genre tree: the first selection with the detail panel closed centers the node in the area the opening panel leaves visible, above the mobile sheet or beside the desktop panel (#882).
