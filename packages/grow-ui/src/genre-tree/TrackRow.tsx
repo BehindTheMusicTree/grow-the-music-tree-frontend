@@ -89,7 +89,7 @@ export default function TrackRow({
           disabled
           aria-disabled="true"
           aria-label={`Play ${label}`}
-          className={`flex items-center justify-center cursor-not-allowed ${CONTROL[density]}`}
+          className={`flex items-center justify-center opacity-40 cursor-not-allowed ${CONTROL[density]}`}
         >
           <TrackPlaceholderIcon />
         </button>
