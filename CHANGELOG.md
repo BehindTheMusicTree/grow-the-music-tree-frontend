@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
 - Releases: `pnpm grow-api:resolve` replaces the grow API client prerelease with the stable release that contains the same API commit, and `main` refuses any remaining prerelease before the production build.
 - Shared links preview the Grow logo as a crop-safe 1200×630 card, with absolute URLs from `NEXT_PUBLIC_GROW_SITE_ORIGIN` (#840).
 - On phones, drag a tree or map detail panel between title-only, peek, and full height without clearing the selection. Reopening starts at peek (#798).
