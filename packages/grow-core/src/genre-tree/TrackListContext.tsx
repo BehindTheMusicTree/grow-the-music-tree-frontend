@@ -240,6 +240,12 @@ export function TrackListProvider<T extends TrackBase>({
     }
   }, []);
 
+  // The latest action wins over a list still loading; its superseded request never resets the flag itself.
+  const dropLoadingList = useCallback(() => {
+    latestPlayRequestRef.current++;
+    startingPlaybackRef.current = false;
+  }, []);
+
   const requestAutoAdvanceScroll = useCallback((trackUuid: string) => {
     setAutoAdvanceScrollRequest({ id: ++autoAdvanceScrollRequestIdRef.current, trackUuid });
   }, []);
@@ -349,23 +355,20 @@ export function TrackListProvider<T extends TrackBase>({
     (trackUuid: string) => {
       const track = trackList?.tracks.find((candidate) => candidate.uuid === trackUuid);
       if (!track) return;
-      // The latest action wins over a list still loading; its superseded request never resets the flag itself.
-      latestPlayRequestRef.current++;
-      startingPlaybackRef.current = false;
+      dropLoadingList();
       clearDelayedTrackLoad();
       pendingAdvanceRef.current = null;
       setAutoAdvanceScrollRequest(null);
       setSelectedTrack(track);
       loadTrackForPlayer(track.uuid);
     },
-    [clearDelayedTrackLoad, loadTrackForPlayer, trackList],
+    [dropLoadingList, clearDelayedTrackLoad, loadTrackForPlayer, trackList],
   );
 
   const playNewTrackListFromTrackUuid = useCallback(
     (track: T, scope: GenreScope) => {
       assertReferenceScope(scope);
-      latestPlayRequestRef.current++;
-      startingPlaybackRef.current = false;
+      dropLoadingList();
       loadedContextRef.current = playback.snapshot().key;
       clearDelayedTrackLoad();
       setAutoAdvanceScrollRequest(null);
@@ -377,7 +380,7 @@ export function TrackListProvider<T extends TrackBase>({
       showTrackListSidebar();
       loadTrackForPlayer(track.uuid);
     },
-    [clearDelayedTrackLoad, showTrackListSidebar, loadTrackForPlayer],
+    [dropLoadingList, clearDelayedTrackLoad, showTrackListSidebar, loadTrackForPlayer],
   );
 
   const playNewTrackListFromGenrePlaylist = useCallback(
@@ -716,6 +719,8 @@ export function TrackListProvider<T extends TrackBase>({
 
   const playNextTrack = useCallback(() => {
     if (!trackList || !selectedTrack || selectedTrackIndex < 0) return;
+    if (!nextTrack && trackList.nextPage === null) return;
+    dropLoadingList();
     clearDelayedTrackLoad();
     if (nextTrack) {
       pendingAdvanceRef.current = null;
@@ -724,7 +729,6 @@ export function TrackListProvider<T extends TrackBase>({
       loadTrackForPlayer(nextTrack.uuid);
       return;
     }
-    if (trackList.nextPage === null) return;
 
     const origin = trackList.origin;
     pendingAdvanceRef.current = { trackId: selectedTrack.uuid, origin, delayLoad: false };
@@ -732,16 +736,17 @@ export function TrackListProvider<T extends TrackBase>({
       if (pendingAdvanceRef.current?.origin === origin) pendingAdvanceRef.current = null;
       console.error("Failed to load more tracks:", error);
     });
-  }, [clearDelayedTrackLoad, trackList, loadMore, loadTrackForPlayer, nextTrack, selectedTrack, selectedTrackIndex]);
+  }, [dropLoadingList, clearDelayedTrackLoad, trackList, loadMore, loadTrackForPlayer, nextTrack, selectedTrack, selectedTrackIndex]);
 
   const playPreviousTrack = useCallback(() => {
     if (!previousTrack) return;
+    dropLoadingList();
     clearDelayedTrackLoad();
     pendingAdvanceRef.current = null;
     requestAutoAdvanceScroll(previousTrack.uuid);
     setSelectedTrack(previousTrack);
     loadTrackForPlayer(previousTrack.uuid);
-  }, [clearDelayedTrackLoad, loadTrackForPlayer, previousTrack, requestAutoAdvanceScroll]);
+  }, [dropLoadingList, clearDelayedTrackLoad, loadTrackForPlayer, previousTrack, requestAutoAdvanceScroll]);
 
   useEffect(() => {
     const pending = pendingAdvanceRef.current;
