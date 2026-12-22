@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { AppError, ErrorCode, INLINE_ERROR_META, useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-core/transport";
+import { defaultYear, projectRegionMap } from "@lib/region-map-projection";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { RegionMapIndexSchema } from "@schemas/api/region-map";
 
@@ -22,4 +24,14 @@ export function useRegionMapIndex(enabled = true) {
     context: "useRegionMapIndex",
     enabled,
   });
+}
+
+/** The region map as it stands in `year`, the default year without one; `data` is null while there is no snapshot. */
+export function useRegionMapProjection(enabled = true, year?: number) {
+  const { data: snapshot, isPending, isError, refetch } = useRegionMapIndex(enabled);
+  const data = useMemo(
+    () => snapshot && projectRegionMap(snapshot, year ?? defaultYear(snapshot, new Date())),
+    [snapshot, year],
+  );
+  return { data, isPending, isError, refetch };
 }

@@ -7,8 +7,13 @@ import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-cor
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 
 const AttachableSchema = z.array(
-  z.object({ id: z.string().min(1), name: z.string().min(1), kind: z.string(), hidden: z.boolean() }).strict(),
+  z
+    .object({ id: z.string().min(1), name: z.string().min(1), startYear: z.number().int().nullable(), endYear: z.number().int().nullable() })
+    .strict(),
 );
+
+const period = ({ startYear, endYear }: { startYear: number | null; endYear: number | null }) =>
+  startYear === null && endYear === null ? "" : ` (${startYear ?? ""}–${endYear ?? ""})`;
 
 type Props = {
   label: string;
@@ -17,8 +22,8 @@ type Props = {
 };
 
 /**
- * Picks the place a tradition is attached to: any region of the latest map, including the hidden subdivisions that
- * have no genre yet. The id stays editable, since a Glottocode names an entity the map does not list.
+ * Picks the place a tradition is attached to: any region of the latest map, of any period, including those that have
+ * no genre yet. The id stays editable, since a Glottocode names an entity the map does not list.
  */
 export default function EntityPicker({ label, value, onChange }: Props) {
   const id = useId();
@@ -46,7 +51,7 @@ export default function EntityPicker({ label, value, onChange }: Props) {
         {data?.map((target) => (
           <option key={target.id} value={target.id}>
             {target.name}
-            {target.hidden ? " (masquée)" : ""}
+            {period(target)}
           </option>
         ))}
       </datalist>

@@ -2,18 +2,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import type { GenreSearchResult, RegionGenreLexiconEntry } from "@behindthemusictree/grow-core/genre-tree";
-import fixture from "@schemas/api/region-map.fixture.json";
+import { projectRegionMap } from "@lib/region-map-projection";
+import fixture from "@schemas/api/region-map.world.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
 import { AccountHost } from "@components/features/menu/AccountHost";
 import RegionMapSearch from "./RegionMapSearch";
 
 vi.mock("@components/features/menu/UserMenu", () => ({ UserMenu: () => <button type="button">Account</button> }));
 
-const index = RegionMapIndexSchema.parse(fixture);
-const regions = new Map(index.regions.map((region) => [region.id, region]));
+const projected = (input: unknown) => projectRegionMap(RegionMapIndexSchema.parse(input), 2026).regions;
+const regions = projected(fixture);
 const lexiconEnabled = vi.fn();
 const selectedGenre = { uuid: "8f14e45f-ceea-467f-a1d3-2e6f7c1b9a10", name: "Breton punk" };
-const brittany = index.regions.find((region) => region.id === "Q12130") as Region;
+const brittany = regions.get("Q12130")!;
 const lexiconEntry = (itemId: string, uuid: string, name: string) =>
   ({ itemId, uuid, name, treeName: "regional", isUmbrella: false, viewsCount: 3 }) as unknown as RegionGenreLexiconEntry;
 const bretonMusic = lexiconEntry("Q2", "00000000-0000-4000-8000-0000000000a2", "Breton music");
@@ -70,7 +71,7 @@ const setup = () => {
   render(
     <AccountHost>
       <RegionMapSearch
-      index={index} regions={regions} onPick={onPick} onPickArtist={onPickArtist} onPickSong={onPickSong}
+      regions={regions} onPick={onPick} onPickArtist={onPickArtist} onPickSong={onPickSong}
       selectedRegion={undefined} selectedGenreUuid={null} selectedArtistUuid={null} selectedSongUuid={null}
       onClosePanel={vi.fn()}
       />
@@ -84,7 +85,7 @@ const setupSelected = (selection: { region?: Region; genre?: string; artist?: st
   const element = (region = selection.region, genre = selection.genre ?? null) => (
     <AccountHost>
       <RegionMapSearch
-      index={index} regions={regions} onPick={vi.fn()} onPickArtist={vi.fn()} onPickSong={vi.fn()}
+      regions={regions} onPick={vi.fn()} onPickArtist={vi.fn()} onPickSong={vi.fn()}
       selectedRegion={region} selectedGenreUuid={genre}
       selectedArtistUuid={selection.artist ?? null} selectedSongUuid={selection.song ?? null}
       onClosePanel={onClosePanel}
@@ -125,7 +126,7 @@ describe("RegionMapSearch", () => {
     const local = "LOCAL:region-q10690";
     const uuid = "44444444-4444-4444-8444-444444444444";
     lexicon.extra = [lexiconEntry(local, uuid, "Music of Aquitaine")];
-    const withLocal = RegionMapIndexSchema.parse({
+    const withLocal = projected({
       ...fixture,
       regions: fixture.regions.map((region) => (region.id === "Q12130" ? { ...region, overviewItemId: local } : region)),
     });
@@ -133,7 +134,7 @@ describe("RegionMapSearch", () => {
     render(
       <AccountHost>
         <RegionMapSearch
-        index={withLocal} regions={regions} onPick={onPick} onPickArtist={vi.fn()} onPickSong={vi.fn()}
+        regions={withLocal} onPick={onPick} onPickArtist={vi.fn()} onPickSong={vi.fn()}
         selectedRegion={undefined} selectedGenreUuid={null} selectedArtistUuid={null} selectedSongUuid={null}
         onClosePanel={vi.fn()}
         />
@@ -161,11 +162,11 @@ describe("RegionMapSearch", () => {
   });
 
   it("shows no kind label for a place of a kind it does not know", () => {
-    const village = { ...brittany, id: "village", name: "Brocéliande", kind: "village", parentId: null };
+    const village = { ...brittany, id: "village", name: "Brocéliande", kind: "village" as Region["kind"], parents: [] };
     render(
       <AccountHost>
         <RegionMapSearch
-          index={index} regions={new Map(regions).set(village.id, village)} onPick={vi.fn()} onPickArtist={vi.fn()}
+          regions={new Map(regions).set(village.id, village)} onPick={vi.fn()} onPickArtist={vi.fn()}
           onPickSong={vi.fn()} selectedRegion={undefined} selectedGenreUuid={null} selectedArtistUuid={null}
           selectedSongUuid={null} onClosePanel={vi.fn()}
         />
@@ -175,6 +176,25 @@ describe("RegionMapSearch", () => {
     fireEvent.change(searchInput(), { target: { value: "Brocéliande" } });
 
     expect(screen.getByRole("option", { name: "Brocéliande" })).toBeTruthy();
+  });
+
+  it("does not offer a place that is inactive in the projected year", () => {
+    const expired = projected({
+      ...fixture,
+      regions: fixture.regions.map((region) => (region.id === "Q12130" ? { ...region, endYear: 1700 } : region)),
+    });
+    render(
+      <AccountHost>
+        <RegionMapSearch
+          regions={expired} onPick={vi.fn()} onPickArtist={vi.fn()} onPickSong={vi.fn()} selectedRegion={undefined}
+          selectedGenreUuid={null} selectedArtistUuid={null} selectedSongUuid={null} onClosePanel={vi.fn()}
+        />
+      </AccountHost>,
+    );
+    fireEvent.focus(searchInput());
+    fireEvent.change(searchInput(), { target: { value: "brittany" } });
+
+    expect(screen.queryByRole("option", { name: /Brittany/ })).toBeNull();
   });
 
   it("opens a picked genre without choosing a region", () => {

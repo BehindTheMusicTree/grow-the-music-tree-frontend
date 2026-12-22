@@ -12,45 +12,35 @@ import {
 import { Protocol } from "pmtiles";
 import { useHoverTooltip } from "@hooks/useHoverTooltip";
 import { publicEnv } from "@lib/env";
+import { DRAWING_FAMILY, drawingLayer, type DrawingLayer } from "@lib/region-map-drawings";
+import type { RegionMapProjection } from "@lib/region-map-projection";
 import type { Region } from "@schemas/api/region-map";
 import {
+  backdropColors,
+  boundsOf,
   buildStyle,
   CITY_LABEL_LAYER,
   CITY_LAYER,
-  cityRadius,
-  backdropColors,
-  backdropFilter,
+  colorUpdates,
   depthColors,
-  EMPTY_FILL,
   describe,
-  fillColorExpression,
-  idFilter,
+  existingLayers,
+  greyed,
+  highlightUpdates,
   MAX_ZOOM,
-  REGION_BACKDROP_LAYER,
+  MOON_LAYER,
   REGION_FILL_LAYER,
   REGION_HIT_LAYER,
   REGION_LABEL_LAYER,
-  REGION_SELECTED_FILL_LAYER,
-  REGION_SELECTED_LAYER,
-  REGIONS_SOURCE_LAYER,
-  boundsOf,
-  cityStrokeColor,
-  cityStrokeWidth,
-  idsFilter,
-  REGION_GENRE_LAYER,
-  MOON_LAYER,
+  selectedFillId,
+  selectionUpdates,
+  sourceDrawingLayer,
   STARFIELD_LAYER,
   TILES_SOURCE,
-  ZONE_FILL_LAYER,
+  yearUpdates,
   ZONE_LABEL_LAYER,
-  ZONE_LINE_LAYER,
-  ZONE_SUPRA_SELECTED_LAYER,
-  regionVisibilityFilters,
-  zoneFilters,
-  selectedFillId,
-  greyed,
-  zoneColor,
-  supranationalZoneIds,
+  zoneUpdates,
+  type LayerUpdates,
 } from "./regionMapLayers";
 import { containerFitPadding } from "./panelInset";
 import { RegionMapControls } from "./RegionMapControls";
@@ -67,12 +57,8 @@ import type { Camera } from "./useRegionMapUrlState";
 export type FocusRequest = { ids: readonly string[]; seq: number };
 
 type Props = {
-  /** sha256 of the vector tileset (`regions/<sha256>.pmtiles` in the tiles bucket), from the index; immutable per content hash. */
-  tileset: string;
-  regions: ReadonlyMap<string, Region>;
-  hiddenIds?: readonly string[];
-  /** Top-level admin regions, the roots of the region list shown when the map cannot render. */
-  rootIds: readonly string[];
+  /** The regions of the year shown; only a new tileset rebuilds the map. */
+  projection: RegionMapProjection;
   selectedId: string | null;
   zoneId: string | null;
   /** Where the map opens; without it the map opens on the region of `focus`, or the world. */
@@ -94,11 +80,29 @@ const FIT_PADDING = 24;
 /** The Sun moves 0.04° per tick: invisible jumps, and little repaint work. */
 const SKY_TICK_MS = 10_000;
 const TILES_BASE_URL = publicEnv.NEXT_PUBLIC_TILES_BASE_URL;
-const featureState = (region: Pick<Region, "id" | "kind">) => ({
-  source: TILES_SOURCE,
-  sourceLayer: region.kind === "zone" ? "zones" : REGIONS_SOURCE_LAYER,
-  id: region.id,
-});
+/** The polygon carrying a region's hover state; cities and undrawn regions have none. */
+type HoverTarget = { regionId: string; source: string; sourceLayer: DrawingLayer; id: string };
+
+function hoverTarget({ drawings }: RegionMapProjection, region: Region): HoverTarget | null {
+  const sourceLayer = region.kind === "city" ? null : drawingLayer(drawings, region);
+  return sourceLayer && { regionId: region.id, source: TILES_SOURCE, sourceLayer, id: region.drawingId! };
+}
+
+function setHoverState(map: MapLibreMap, { source, sourceLayer, id }: HoverTarget, hover: boolean) {
+  map.setFeatureState({ source, sourceLayer, id }, { hover });
+}
+
+/** MapLibre types property names per layer kind; `LayerUpdates` holds them as plain strings. */
+type PropertySetters = Record<"setPaintProperty" | "setLayoutProperty", (layer: string, name: string, value: unknown) => void>;
+
+function applyUpdates(map: MapLibreMap, updates: LayerUpdates) {
+  const setters = map as unknown as PropertySetters;
+  for (const [layer, { filter, paint, layout }] of Object.entries(updates)) {
+    if (filter) map.setFilter(layer, filter);
+    for (const [name, value] of Object.entries(paint ?? {})) setters.setPaintProperty(layer, name, value);
+    for (const [name, value] of Object.entries(layout ?? {})) setters.setLayoutProperty(layer, name, value);
+  }
+}
 
 addProtocol("pmtiles", new Protocol().tile);
 
@@ -115,34 +119,34 @@ const HIT_LAYERS = [
   CITY_LABEL_LAYER,
 ];
 // A zone or city is only reachable through its label or dot, drawn over the regions it lies on.
-const POINT_LAYERS = new Set([ZONE_LABEL_LAYER, CITY_LAYER, CITY_LABEL_LAYER]);
+const POINT_FAMILIES = new Set(["zones", "cities"]);
 const LISTED_LAYERS = [REGION_FILL_LAYER, ZONE_LABEL_LAYER, CITY_LAYER];
 
-/** The feature under the pointer: a zone or city label first, else the deepest region, the one drawn on top. */
-export function pickFeatureId(
-  features: readonly Pick<MapGeoJSONFeature, "properties" | "layer">[],
-): string | undefined {
-  const point = features.find((feature) => POINT_LAYERS.has(feature.layer.id));
-  const picked =
-    point ??
-    features.reduce<(typeof features)[number] | undefined>(
-      (deepest, feature) =>
-        deepest === undefined || Number(feature.properties.depth ?? 0) > Number(deepest.properties.depth ?? 0)
-          ? feature
-          : deepest,
-      undefined,
-    );
-  const id = picked?.properties.id;
-  return typeof id === "string" ? id : undefined;
+type PickedFeature = Pick<MapGeoJSONFeature, "properties" | "sourceLayer">;
+
+/** The region a tile feature shows this year: its drawing's owner. */
+function regionOf({ regions, drawings }: RegionMapProjection, { properties, sourceLayer }: PickedFeature) {
+  if (sourceLayer === undefined || typeof properties.id !== "string") return undefined;
+  const id = drawings.owners.get(sourceDrawingLayer(sourceLayer))?.get(properties.id);
+  return id === undefined ? undefined : regions.get(id);
+}
+
+/** The region under the pointer: a zone or city first, else the deepest one, the one drawn on top. */
+export function pickRegion(features: readonly PickedFeature[], projection: RegionMapProjection): Region | undefined {
+  let deepest: Region | undefined;
+  for (const feature of features) {
+    const region = regionOf(projection, feature);
+    if (!region) continue;
+    if (POINT_FAMILIES.has(DRAWING_FAMILY[region.kind])) return region;
+    if (!deepest || region.depth > deepest.depth) deepest = region;
+  }
+  return deepest;
 }
 
 const byName = (a: Region, b: Region) => a.name.localeCompare(b.name);
 
 export default function RegionMapCanvas({
-  tileset,
-  regions,
-  hiddenIds,
-  rootIds,
+  projection,
   selectedId,
   zoneId,
   initialCamera,
@@ -155,14 +159,14 @@ export default function RegionMapCanvas({
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const regionsRef = useRef(regions);
-  const hiddenIdsRef = useRef(hiddenIds);
+  const { tileset, regions, rootIds, drawings } = projection;
+  const projectionRef = useRef(projection);
   const onClickRef = useRef(onRegionClick);
   const onClearRef = useRef(onClearSelection);
   const onCameraRef = useRef(onCameraChange);
   const initialRef = useRef({ initialCamera, selectedId, zoneId, focus, homeCenter });
   const focusSeqRef = useRef(focus?.seq);
-  const hoveredRef = useRef<Region | null>(null);
+  const hoveredRef = useRef<HoverTarget | null>(null);
   const { nightMode } = useNightMode();
   const nightRef = useRef<NightState>({ enabled: nightMode });
   useEffect(() => {
@@ -172,12 +176,12 @@ export default function RegionMapCanvas({
   const [ready, setReady] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
   const [zoomLimits, setZoomLimits] = useState({ canZoomIn: true, canZoomOut: true });
-  const [visibleIds, setVisibleIds] = useState<readonly string[]>([]);
+  /** `<source layer> <drawing id>` of the features on screen, resolved to the year's regions at render. */
+  const [visible, setVisible] = useState<readonly string[]>([]);
   const { text: tooltipText, ref: tooltipRef, show: showTooltip, hide: hideTooltip } = useHoverTooltip();
 
   useEffect(() => {
-    regionsRef.current = regions;
-    hiddenIdsRef.current = hiddenIds;
+    projectionRef.current = projection;
     onClickRef.current = onRegionClick;
     onClearRef.current = onClearSelection;
     onCameraRef.current = onCameraChange;
@@ -185,12 +189,10 @@ export default function RegionMapCanvas({
 
   const depth = useMemo(() => depthColors(regions), [regions]);
   const selected = selectedId === null ? undefined : regions.get(selectedId);
-  const fillId = selectedFillId(selected, hiddenIds);
-  const dimmed = fillId !== null || (selected?.kind === "zone" && selected.boundaryStatus !== "missing");
+  const dimmed =
+    selectedFillId(selected) !== null ||
+    (selected !== undefined && DRAWING_FAMILY[selected.kind] === "zones" && selected.boundaryStatus !== "missing");
   const colors = useMemo(() => (dimmed ? greyed(depth) : depth), [dimmed, depth]);
-  const supranationalIds = useMemo(() => supranationalZoneIds(regions), [regions]);
-  const supranationalRef = useRef(supranationalIds);
-  supranationalRef.current = supranationalIds;
   const colorsRef = useRef(colors);
   colorsRef.current = colors;
   const lit = useMemo(() => backdropColors(regions), [regions]);
@@ -208,7 +210,8 @@ export default function RegionMapCanvas({
       focus: initialFocus,
       homeCenter: initialHome,
     } = initialRef.current;
-    const opening = (initialFocus?.ids ?? []).flatMap((id) => regionsRef.current.get(id) ?? []);
+    const initial = projectionRef.current;
+    const opening = (initialFocus?.ids ?? []).flatMap((id) => initial.regions.get(id) ?? []);
     let skyTimer: ReturnType<typeof setInterval> | undefined;
     const sky: Sky = { sun: sunDirectionAt(new Date()) };
     let map: MapLibreMap;
@@ -216,22 +219,20 @@ export default function RegionMapCanvas({
       map = new MapLibreMap({
         container,
         style: buildStyle({
-          hiddenIds: hiddenIdsRef.current,
           tilesetUrl: `${TILES_BASE_URL}/regions/${tileset}.pmtiles`,
           glyphsUrl: `${TILES_BASE_URL}/fonts/{fontstack}/{range}.pbf`,
+          projection: initial,
           zoneId: initialZone,
-          supranationalIds: supranationalRef.current,
           selectedId: initialSelected,
-          selectedFillId: selectedFillId(initialSelected === null ? undefined : regionsRef.current.get(initialSelected), hiddenIdsRef.current),
+          highlightIds: [],
           colors: colorsRef.current,
           backdrop: backdropRef.current,
-          zoneFill: zoneColor(initialZone, regionsRef.current),
           sun: sky.sun,
         }),
         ...(camera
           ? { center: [camera.lng, camera.lat] as [number, number], zoom: camera.zoom }
           : {
-              bounds: boundsOf(opening, regionsRef.current),
+              bounds: boundsOf(opening, initial.regions),
               fitBoundsOptions: { padding: containerFitPadding(FIT_PADDING, container), maxZoom: MAX_ZOOM },
             }),
         maxZoom: MAX_ZOOM,
@@ -250,11 +251,16 @@ export default function RegionMapCanvas({
     // Overrides MapLibre's grab/grabbing container cursor: background shows the arrow, regions the pointer.
     map.getCanvas().style.cursor = "default";
 
+    // Which style layers exist depends on the tileset only.
+    const hitLayers = existingLayers(HIT_LAYERS, initial.drawings);
+    const listedLayers = existingLayers(LISTED_LAYERS, initial.drawings);
     const setHover = (region: Region | null) => {
-      if (hoveredRef.current?.id === region?.id) return;
-      if (hoveredRef.current !== null) map.setFeatureState(featureState(hoveredRef.current), { hover: false });
-      if (region !== null) map.setFeatureState(featureState(region), { hover: true });
-      hoveredRef.current = region;
+      const next = region && hoverTarget(projectionRef.current, region);
+      const current = hoveredRef.current;
+      if (current?.regionId === next?.regionId) return;
+      if (current) setHoverState(map, current, false);
+      if (next) setHoverState(map, next, true);
+      hoveredRef.current = next;
     };
     const isOnGlobe = (point: { x: number; y: number }) => {
       const back = map.project(map.unproject([point.x, point.y]));
@@ -265,8 +271,7 @@ export default function RegionMapCanvas({
       // layer events report the region on the horizon all along the ray out to the viewport edge.
       // Such a point does not round-trip through unproject/project back onto itself.
       if (!isOnGlobe(event.point)) return undefined;
-      const id = pickFeatureId(event.features ?? []);
-      return id === undefined ? undefined : regionsRef.current.get(id);
+      return pickRegion(event.features ?? [], projectionRef.current);
     };
     const clearHover = () => {
       setHover(null);
@@ -274,13 +279,12 @@ export default function RegionMapCanvas({
       hideTooltip();
     };
     const listVisible = () => {
-      const ids = new Set<string>();
-      for (const feature of map.queryRenderedFeatures({ layers: LISTED_LAYERS })) {
-        const id = feature.properties.id;
-        if (typeof id === "string") ids.add(id);
+      const keys = new Set<string>();
+      for (const { properties, sourceLayer } of map.queryRenderedFeatures({ layers: listedLayers })) {
+        if (sourceLayer && typeof properties.id === "string") keys.add(`${sourceDrawingLayer(sourceLayer)} ${properties.id}`);
       }
-      const next = Array.from(ids).sort();
-      setVisibleIds((current) => (current.join() === next.join() ? current : next));
+      const next = Array.from(keys).sort();
+      setVisible((current) => (current.join("\n") === next.join("\n") ? current : next));
     };
 
     map.on("load", () => {
@@ -314,26 +318,26 @@ export default function RegionMapCanvas({
       const { lng, lat } = map.getCenter();
       onCameraRef.current({ lng, lat, zoom: map.getZoom() });
     });
-    map.on("click", HIT_LAYERS, (event) => {
+    map.on("click", hitLayers, (event) => {
       const region = regionAt(event);
       if (region) onClickRef.current(region);
     });
     // Layer handlers only fire over a feature: a click on the ocean or off the globe clears the selection.
     map.on("click", (event) => {
-      const features = map.queryRenderedFeatures(event.point, { layers: HIT_LAYERS });
+      const features = map.queryRenderedFeatures(event.point, { layers: hitLayers });
       if (!isOnGlobe(event.point) || features.length === 0) onClearRef.current();
     });
-    map.on("mousemove", HIT_LAYERS, (event) => {
+    map.on("mousemove", hitLayers, (event) => {
       const region = regionAt(event);
       if (!region) {
         clearHover();
         return;
       }
-      setHover(region.kind === "city" ? null : region);
+      setHover(region);
       map.getCanvas().style.cursor = "pointer";
       showTooltip(event.point.x + TOOLTIP_OFFSET, event.point.y + TOOLTIP_OFFSET, describe(region));
     });
-    map.on("mouseleave", HIT_LAYERS, clearHover);
+    map.on("mouseleave", hitLayers, clearHover);
 
     return () => {
       if (skyTimer !== undefined) clearInterval(skyTimer);
@@ -346,54 +350,51 @@ export default function RegionMapCanvas({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map) return;
-    for (const [layer, filter] of Object.entries(regionVisibilityFilters(hiddenIds ?? []))) {
-      map.setFilter(layer, filter);
-    }
-  }, [ready, hiddenIds]);
+    if (ready && map) applyUpdates(map, yearUpdates(drawings));
+  }, [ready, drawings]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map) return;
-    map.setPaintProperty(REGION_FILL_LAYER, "fill-color", fillColorExpression(colors));
-    map.setFilter(REGION_BACKDROP_LAYER, backdropFilter(backdrop));
-    map.setPaintProperty(REGION_BACKDROP_LAYER, "fill-color", fillColorExpression(backdrop));
-  }, [ready, colors, backdrop]);
+    if (ready && map) applyUpdates(map, colorUpdates(drawings, colors, backdrop));
+  }, [ready, drawings, colors, backdrop]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map) return;
-    const zone = zoneFilters(zoneId, supranationalIds);
-    map.setFilter(ZONE_FILL_LAYER, zone.fill);
-    map.setPaintProperty(ZONE_FILL_LAYER, "fill-color", zoneColor(zoneId, regions) ?? EMPTY_FILL);
-    map.setFilter(ZONE_LINE_LAYER, zone.line);
-    map.setFilter(ZONE_SUPRA_SELECTED_LAYER, zone.supraSelected);
-  }, [ready, zoneId, supranationalIds, regions]);
+    if (ready && map) applyUpdates(map, zoneUpdates(projection, zoneId));
+  }, [ready, projection, zoneId]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map) return;
-    map.setFilter(REGION_SELECTED_FILL_LAYER, idFilter(fillId));
-    map.setFilter(REGION_SELECTED_LAYER, idFilter(selectedId));
-    map.setPaintProperty(CITY_LAYER, "circle-radius", cityRadius(selectedId));
-  }, [ready, selectedId, fillId]);
+    if (ready && map) applyUpdates(map, selectionUpdates(projection, selectedId));
+  }, [ready, projection, selectedId]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map) return;
-    map.setFilter(REGION_GENRE_LAYER, idsFilter(highlightIds));
-    map.setPaintProperty(CITY_LAYER, "circle-stroke-color", cityStrokeColor(highlightIds));
-    map.setPaintProperty(CITY_LAYER, "circle-stroke-width", cityStrokeWidth(highlightIds));
-  }, [ready, highlightIds]);
+    if (ready && map) applyUpdates(map, highlightUpdates(projection, highlightIds));
+  }, [ready, projection, highlightIds]);
+
+  // A year can take the hovered region off the map, or move it to another drawing: the pointer did not leave it.
+  useEffect(() => {
+    const map = mapRef.current;
+    const hovered = hoveredRef.current;
+    if (!map || !hovered) return;
+    const region = projection.regions.get(hovered.regionId);
+    const target = region && hoverTarget(projection, region);
+    if (target?.sourceLayer === hovered.sourceLayer && target.id === hovered.id) return;
+    setHoverState(map, hovered, false);
+    hoveredRef.current = null;
+    hideTooltip();
+  }, [projection, hideTooltip]);
 
   const frameRegions = useCallback((ids: readonly string[]) => {
     const map = mapRef.current;
     if (!map) return;
-    const targets = ids.flatMap((id) => regionsRef.current.get(id) ?? []).filter((region) => region.boundaryStatus !== "missing");
+    const { regions } = projectionRef.current;
+    const targets = ids.flatMap((id) => regions.get(id) ?? []).filter((region) => region.boundaryStatus !== "missing");
     if (ids.length > 0 && targets.length === 0) return;
     const container = containerRef.current;
     const padding = container ? containerFitPadding(FIT_PADDING, container) : FIT_PADDING;
-    map.fitBounds(boundsOf(targets, regionsRef.current), { padding, maxZoom: MAX_ZOOM });
+    map.fitBounds(boundsOf(targets, regions), { padding, maxZoom: MAX_ZOOM });
   }, []);
 
   useEffect(() => {
@@ -403,26 +404,34 @@ export default function RegionMapCanvas({
     frameRegions(focus.ids);
   }, [ready, focus, frameRegions]);
 
-  const listed = useMemo(() => visibleIds.flatMap((id) => regions.get(id) ?? []).sort(byName), [visibleIds, regions]);
+  const listed = useMemo(() => {
+    const ids = new Set(
+      visible.flatMap((key) => {
+        const [layer, drawingId] = key.split(" ", 2);
+        return drawings.owners.get(layer as DrawingLayer)?.get(drawingId) ?? [];
+      }),
+    );
+    return Array.from(ids)
+      .flatMap((id) => regions.get(id) ?? [])
+      .sort(byName);
+  }, [visible, regions, drawings]);
 
   const onFocusRegion = (region: Region) => {
     const map = mapRef.current;
     if (!map || region.centroid === null) return;
     // Feature state throws until the style has loaded.
-    if (ready && region.kind !== "city") {
-      if (hoveredRef.current !== null && hoveredRef.current.id !== region.id) {
-        map.setFeatureState(featureState(hoveredRef.current), { hover: false });
-      }
-      map.setFeatureState(featureState(region), { hover: true });
-      hoveredRef.current = region;
+    const target = ready ? hoverTarget(projection, region) : null;
+    if (target) {
+      if (hoveredRef.current && hoveredRef.current.regionId !== region.id) setHoverState(map, hoveredRef.current, false);
+      setHoverState(map, target, true);
+      hoveredRef.current = target;
     }
     const point = map.project(region.centroid);
     showTooltip(point.x + TOOLTIP_OFFSET, point.y + TOOLTIP_OFFSET, describe(region));
   };
   const onBlurRegion = (region: Region) => {
-    if (ready && hoveredRef.current?.id === region.id) {
-      mapRef.current?.setFeatureState(featureState(region), { hover: false });
-    }
+    const map = mapRef.current;
+    if (ready && map && hoveredRef.current?.regionId === region.id) setHoverState(map, hoveredRef.current, false);
     hoveredRef.current = null;
     hideTooltip();
   };

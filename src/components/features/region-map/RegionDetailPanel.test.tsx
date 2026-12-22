@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import fixture from "@schemas/api/region-map.fixture.json";
+import { projectRegionMap } from "@lib/region-map-projection";
+import fixture from "@schemas/api/region-map.world.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
 import RegionDetailPanel from "./RegionDetailPanel";
 
-const index = RegionMapIndexSchema.parse(fixture);
-const france = index.regions.find((region) => region.id === "Q142") as Region;
+const france = projectRegionMap(RegionMapIndexSchema.parse(fixture), 2026).regions.get("Q142")!;
 type Lexicon = { entries: { itemId: string; uuid: string; name: string }[]; isPending: boolean; isError: boolean };
 const loaded = (...entries: Lexicon["entries"]): Lexicon => ({ entries, isPending: false, isError: false });
 let lexicon: Lexicon = { entries: [], isPending: true, isError: false };

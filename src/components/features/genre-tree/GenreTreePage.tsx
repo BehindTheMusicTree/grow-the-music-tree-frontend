@@ -53,8 +53,7 @@ import { renderPlaceLink } from "@components/features/artist/renderPlaceLink";
 import { renderSongLink } from "@components/features/song/renderSongLink";
 import { Page } from "@behindthemusictree/ui";
 import { useIsAdmin } from "@hooks/useIsAdmin";
-import { regionMapLookup } from "@lib/region-map-index";
-import { useRegionMapIndex } from "@hooks/useRegionMap";
+import { useRegionMapProjection } from "@hooks/useRegionMap";
 import { usePlaceSearchGroup } from "@components/features/search/useRegionSearchGroups";
 import { mapRegionHref } from "@lib/searchHrefs";
 import type { Region } from "@schemas/api/region-map";
@@ -248,14 +247,10 @@ function GrowSearchGroups({ query, focused, children, onSelectGenre }: GenreSear
   const router = useRouter();
   const getBackendBaseUrl = getGrowBackendBaseUrl;
   // Place data is fetched once the search box is first focused.
-  const regionIndex = useRegionMapIndex(focused);
-  const regions = useMemo(
-    () => (regionIndex.data ? regionMapLookup(regionIndex.data) : null),
-    [regionIndex.data],
-  );
+  const regionMap = useRegionMapProjection(focused);
   const places = usePlaceSearchGroup(
-    regions,
-    { ready: !regionIndex.isPending, isError: regionIndex.isError, retry: regionIndex.refetch },
+    regionMap.data?.regions ?? null,
+    { ready: !regionMap.isPending, isError: regionMap.isError, retry: regionMap.refetch },
     query,
     useCallback((region: Region) => router.push(mapRegionHref(region.id)), [router]),
   );

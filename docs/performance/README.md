@@ -12,6 +12,10 @@ The 2026-11-07 baseline targets API revision
 container image label. The public requests do not establish cold server-cache
 latency. CDN compression may vary between requests even with the same validator.
 
+## Region map
+
+[The year projection report](region-map-year-projection.md) records the cost of a year change and what remains to measure.
+
 ## Browser search profiling
 
 Follow [the search profiling procedure](search-profiling.md) to capture repeatable

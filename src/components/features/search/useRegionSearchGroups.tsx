@@ -1,19 +1,24 @@
 import { useMemo } from "react";
 import { SEARCH_QUERY_MIN_LENGTH, createNameIndex, rankNameIndex } from "@behindthemusictree/grow-core/genre-tree";
 import { searchStatus, type SearchGroup } from "@behindthemusictree/grow-ui/genre-tree";
-import type { KnownRegionKind, Region } from "@schemas/api/region-map";
+import { WORLD_ID, type Region, type RegionKind } from "@schemas/api/region-map";
 import type { RegionGenreEntry } from "./useRegionGenreIndex";
 
 const MAX_LOCAL_RESULTS = 8;
 
-const KIND_LABEL: Record<KnownRegionKind, string> = {
+const KIND_LABEL: Record<RegionKind, string> = {
   country: "Country",
-  admin_unit: "Region",
-  zone: "Zone",
+  subdivision: "Region",
+  macro_region: "Macro-region",
+  cultural_region: "Cultural region",
   city: "City",
 };
 
-const kindLabel = (kind: Region["kind"]) => (Object.hasOwn(KIND_LABEL, kind) ? KIND_LABEL[kind as KnownRegionKind] : undefined);
+/** The name of the preferred parent below the world. */
+const parentName = (region: Region, regions: ReadonlyMap<string, Region> | null) => {
+  const parent = region.parents.find(({ id }) => id !== WORLD_ID);
+  return parent && regions?.get(parent.id)?.name;
+};
 
 type Source = { ready: boolean; isError: boolean; retry?: () => void };
 
@@ -47,7 +52,7 @@ export function usePlaceSearchGroup(
         content: (
           <Option
             name={region.name}
-            detail={[kindLabel(region.kind), region.parentId ? regions?.get(region.parentId)?.name : undefined].filter(Boolean).join(" · ")}
+            detail={[KIND_LABEL[region.kind], parentName(region, regions)].filter(Boolean).join(" · ")}
           />
         ),
         onSelect: () => onSelect(region),
