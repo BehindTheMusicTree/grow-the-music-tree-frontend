@@ -15,6 +15,8 @@ inflates CPU time and makes wall time meaningless. Repeat on an idle machine.
    `RegionMapIndexSchema`.
 3. Run it with `node_modules/.bin/jiti`, with `JITI_ALIAS` mapping `@lib`, `@schemas` and `@components` to `src/`.
 
+The figures were taken before the last drawing fixes of #679 (undrawn and shared levels in `region-map-drawings.ts`).
+
 CPU time is `process.cpuUsage`, averaged over 300 year changes after 30 warm-up ones, consecutive years always
 differing. "First call" is the preparation and the first projection of a parsed snapshot, averaged over 20. Each run
 also compares depth, zones, parents and children with an unindexed reference in 1700, 1900 and 2026: no mismatch.
