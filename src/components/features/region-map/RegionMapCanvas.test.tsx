@@ -163,6 +163,7 @@ const feature = (layer: string, properties: Record<string, unknown>) => ({ layer
 beforeEach(() => {
   hoisted.instances.length = 0;
   hoisted.failConstruction = false;
+  nightModeMock = false;
 });
 afterEach(cleanup);
 
@@ -577,7 +578,6 @@ describe("RegionMapCanvas", () => {
     rerender({});
 
     expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "map" });
-    nightModeMock = false;
   });
 
   describe("sky tick", () => {
@@ -585,10 +585,7 @@ describe("RegionMapCanvas", () => {
       vi.useFakeTimers();
       nightModeMock = true;
     });
-    afterEach(() => {
-      vi.useRealTimers();
-      nightModeMock = false;
-    });
+    afterEach(() => vi.useRealTimers());
 
     it("moves the light then repaints every 10 s once loaded, and stops on unmount", async () => {
       const { unmount } = mount();
