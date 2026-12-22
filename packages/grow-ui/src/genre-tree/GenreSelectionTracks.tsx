@@ -128,7 +128,7 @@ export function GenreSelectionTracks({
     if (!hasNextPage || isFetching || isError || !sentinel) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
-        void fetchNextPage();
+        void fetchNextPage({ cancelRefetch: false });
       }
     });
     observer.observe(sentinel);
