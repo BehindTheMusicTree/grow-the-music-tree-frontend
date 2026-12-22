@@ -4,8 +4,8 @@ import {
   zV1GenresOverviewRetrieveResponse,
 } from "@behindthemusictree/grow-api";
 import { ReferenceGenreDetailedSchema, type ReferenceGenreDetailed } from "./schemas/reference-genre";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 
 import { useFetchWrapper } from "../transport/useFetchWrapper";
 import { useInvalidateAllGenrePlaylistQueries } from "./useGenrePlaylist";
@@ -155,6 +155,17 @@ export function usePrefetchGenreOverview<O extends GenreOverview = GenreOverview
   return useCallback((id: GenreUuid) => queryClient.prefetchQuery(queryOptions(id)), [queryClient, queryOptions]);
 }
 
+const latestTreeRefresh = new WeakMap<QueryClient, Promise<unknown>>();
+
+/** A newer refresh cancels the older one's refetch, whose promise then resolves early: wait for the newest. */
+async function waitForNewestTreeRefresh(queryClient: QueryClient) {
+  let awaited: Promise<unknown> | undefined;
+  while (awaited !== latestTreeRefresh.get(queryClient)) {
+    awaited = latestTreeRefresh.get(queryClient);
+    await awaited;
+  }
+}
+
 function useRefreshGenreTree() {
   const queryClient = useQueryClient();
   const invalidateAllGenrePlaylistQueries = useInvalidateAllGenrePlaylistQueries();
@@ -168,11 +179,12 @@ function useRefreshGenreTree() {
       queryClient.removeQueries({ queryKey: queryKeys.overview(deletedUuid) });
     }
     // Reference selection reads nest under `queryKeys.all`.
-    return Promise.all([
+    latestTreeRefresh.set(queryClient, Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.all }),
       ...(changedUuid ? [queryClient.invalidateQueries({ queryKey: queryKeys.detail(changedUuid) })] : []),
       invalidateAllGenrePlaylistQueries(),
-    ]);
+    ]));
+    return waitForNewestTreeRefresh(queryClient);
   };
 }
 
@@ -209,8 +221,6 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     const index = uuids.indexOf(uuid);
     return uuids.filter((_, i) => i !== index);
   });
-  const latestRefresh = useRef(0);
-  const awaitingRefresh = useRef<GenreUuid[]>([]);
 
   const { mutate, mutateAsync, isPending, formErrors } = useValidatedMutation({
     inputSchema: z.object({
@@ -228,12 +238,7 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     onMutate: ({ uuid }) => setUpdatingUuids((uuids) => [...uuids, uuid]),
     onError: (_, { uuid }) => settle(uuid),
     onSuccess: (_, { uuid }) => {
-      const refresh = ++latestRefresh.current;
-      awaitingRefresh.current.push(uuid);
-      void refreshGenreTree({ changedUuid: uuid }).finally(() => {
-        // A newer refresh cancels this one, whose promise then resolves before the tree has reloaded.
-        if (refresh === latestRefresh.current) awaitingRefresh.current.splice(0).forEach(settle);
-      });
+      void refreshGenreTree({ changedUuid: uuid }).finally(() => settle(uuid));
     },
   });
 

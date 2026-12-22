@@ -27,14 +27,16 @@ const {
 
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
+  // Stable, as in the app: refreshes are tracked per client.
+  const queryClient = {
+    invalidateQueries: invalidateQueriesMock,
+    removeQueries: removeQueriesMock,
+    prefetchQuery: prefetchQueryMock,
+  };
   return {
     ...actual,
     useQuery: (options: unknown) => useQueryMock(options),
-    useQueryClient: () => ({
-      invalidateQueries: invalidateQueriesMock,
-      removeQueries: removeQueriesMock,
-      prefetchQuery: prefetchQueryMock,
-    }),
+    useQueryClient: () => queryClient,
   };
 });
 
@@ -413,7 +415,7 @@ describe("useGenre", () => {
       succeed(g2);
       expect(result.current.updatingUuids).toEqual([g1.uuid, g2.uuid]);
 
-      // The second refetch cancels the first, which resolves early.
+      // A newer refetch cancels the older one, which resolves early.
       await act(async () => finish[0]());
       expect(result.current.updatingUuids).toEqual([g1.uuid, g2.uuid]);
       await act(async () => finish[1]());
