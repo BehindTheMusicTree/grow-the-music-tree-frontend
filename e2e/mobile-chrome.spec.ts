@@ -28,6 +28,20 @@ for (const width of [390, 640]) {
   });
 }
 
+test("/map: sheet runs under the docked player's rounded corners at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/map?genre=${ids.punk}`);
+  const panel = page.locator("[data-detail-panel] > aside");
+  const bottom = async () => {
+    const box = (await panel.boundingBox())!;
+    return Math.round(box.y + box.height);
+  };
+  await expect.poll(bottom).toBe(844 - 64);
+  // What the docked player publishes; its corner radius is 16px.
+  await page.evaluate(() => document.documentElement.style.setProperty("--mobile-player-h", "120px"));
+  await expect.poll(bottom).toBe(844 - 64 - 120 + 16);
+});
+
 test("/map: compact sheet header has no vertical padding at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/map?genre=${ids.punk}`);
