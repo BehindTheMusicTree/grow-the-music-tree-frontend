@@ -312,8 +312,10 @@ for (const path of ["/", "/map"]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(`${path}?genre=${ids.punk}`);
         await expectSheetStop(page, path, "peek");
-        // The overview inserts Links above Summary when it loads, moving the drag target.
-        await expect(page.locator("[data-detail-panel]").getByRole("button", { name: "Links", exact: true })).toBeVisible();
+        // The overview and the play counts load separately and each inserts a row above Summary.
+        const panel = page.locator("[data-detail-panel]");
+        await expect(panel.getByRole("button", { name: "Links", exact: true })).toBeVisible();
+        await expect(panel.getByRole("button", { name: /^All\s*1$/ })).toBeVisible();
       });
 
       test("taps activate the visible actions at peek", async ({ page }) => {
@@ -369,6 +371,8 @@ for (const path of ["/", "/map"]) {
         const from = await centerOf(toggle);
         await touchDrag(page, from, 10 - from.y);
         await expectSheetStop(page, path, "full");
+        // The position attribute flips before the height transition ends.
+        await expect.poll(() => panel.evaluate((el) => el.getAnimations().length)).toBe(0);
 
         const top = async () => (await toggle.boundingBox())!.y;
         const before = await top();
