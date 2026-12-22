@@ -136,6 +136,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Map: zooming and dragging stall less, as the starfield no longer queries the GPU on every frame.
 - On phones, the docked player's rounded corners show the content behind them instead of the white page background (#899).
 - Genre tree on phones: dragging the sheet no longer pays for the wheel backdrop on every frame; depends on `@behindthemusictree/genre-tree-view` `14.3.1` (BehindTheMusicTree/genre-tree-view#617, refs #870).
 - Region map: selecting World music no longer says it has no region on the map; the breadcrumb shows its World root crumb alone (#907).
