@@ -40,6 +40,12 @@ test("/map: sheet runs under the docked player's rounded corners at 390px", asyn
   // What the docked player publishes; its corner radius is 16px.
   await page.evaluate(() => document.documentElement.style.setProperty("--mobile-player-h", "120px"));
   await expect.poll(bottom).toBe(844 - 64 - 120 + 16);
+  // At the title position the header must stay above the player.
+  await page.getByRole("button", { name: "Resize panel", exact: true }).press("End");
+  await expect.poll(async () => {
+    const box = (await panel.locator("header").boundingBox())!;
+    return Math.round(box.y + box.height);
+  }).toBeLessThanOrEqual(844 - 64 - 120);
 });
 
 test("/map: compact sheet header has no vertical padding at 390px", async ({ page }) => {
