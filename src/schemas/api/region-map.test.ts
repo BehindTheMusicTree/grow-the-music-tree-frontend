@@ -106,6 +106,14 @@ describe("RegionMapIndexSchema", () => {
     expect(RegionMapIndexSchema.parse(legacy)).toEqual(RegionMapIndexSchema.parse(current));
   });
 
+  it("keeps the archive shapes of a map that carries sources: no world arrays, or canonical genres", () => {
+    const noWorldArrays = RegionMapIndexSchema.parse({ ...current, worldChildIds: undefined, worldZoneIds: undefined });
+    expect(noWorldArrays.worldChildIds).toEqual(current.regions.filter((r) => r.parentId === "world").map((r) => r.id));
+
+    const canonical = { ...current, regions: current.regions.map((region, index) => (index === 0 ? { ...region, genres: region.genres.map((genre, g) => (g === 0 ? { ...genre, relation: "canonical" } : genre)) } : region)) };
+    expect(RegionMapIndexSchema.parse(canonical).regions[0].genres[0].relation).toBe("global");
+  });
+
   it("rejects a current index whose sources is present but not a complete geography block", () => {
     for (const sources of [null, {}, { geography: null }]) {
       expect(RegionMapIndexSchema.safeParse({ ...current, sources }).success).toBe(false);
