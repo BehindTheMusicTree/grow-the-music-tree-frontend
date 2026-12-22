@@ -23,9 +23,9 @@ vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   useTrackList: () => ({ playNewTrackListFromArtist: playNewTrackListMock }),
 }));
 vi.mock("../track-list-sidebar/TrackItem", () => ({
-  default: ({ track, position, density, onPlay }: { track: { title: string }; position: number; density?: string; onPlay?: (track: unknown) => void }) => (
+  default: ({ track, density, onPlay }: { track: { title: string }; density?: string; onPlay?: (track: unknown) => void }) => (
     <div role="button" data-density={density} className="track-position-play-pause" onClick={() => onPlay?.(track)}>
-      {position}. {track.title}
+      {track.title}
     </div>
   ),
 }));
@@ -64,7 +64,7 @@ describe("ArtistSongs", () => {
     );
     renderTracks();
 
-    expect(await screen.findByRole("button", { name: "1. Song 1" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Song 1" })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("library/songs/", true, false, undefined, {
       artist: ARTIST.uuid,
       ordering: "title",
@@ -73,7 +73,7 @@ describe("ArtistSongs", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "2" }));
-    expect(await screen.findByRole("button", { name: "2. Song 2" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Song 2" })).toBeInTheDocument();
   });
 
   it("plays the artist's full list in the current ordering from the clicked track, with no list-level Play all", async () => {
@@ -85,11 +85,11 @@ describe("ArtistSongs", () => {
     });
     renderTracks();
 
-    await screen.findByRole("button", { name: "2. Good" });
+    await screen.findByRole("button", { name: "Good" });
     expect(screen.queryByRole("button", { name: "Play all" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Year" }));
-    fireEvent.click(await screen.findByRole("button", { name: "2. Good" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Good" }));
     await waitFor(() =>
       expect(playNewTrackListMock).toHaveBeenLastCalledWith(ARTIST, "reference", {
         ordering: "-albumYear",
@@ -111,7 +111,7 @@ describe("ArtistSongs", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load songs.");
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("button", { name: "1. A1" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "A1" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -136,15 +136,15 @@ describe("ArtistSongs", () => {
       renderTracks();
       await waitForRequest("title-1");
       respond("title-1", page(1, ["A1", "A2"]));
-      expect(await screen.findByRole("button", { name: "2. A2" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "A2" })).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "2" }));
       await waitForRequest("title-2");
-      expect(screen.getByRole("button", { name: "1. A1" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "A1" })).toBeInTheDocument();
       expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true");
 
       respond("title-2", page(2, ["B1", "B2"]));
-      expect(await screen.findByRole("button", { name: "3. B1" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "B1" })).toBeInTheDocument();
       expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "false");
     });
 
@@ -152,38 +152,38 @@ describe("ArtistSongs", () => {
       renderTracks();
       await waitForRequest("title-1");
       respond("title-1", page(1, ["A1", "A2"]));
-      await screen.findByRole("button", { name: "1. A1" });
+      await screen.findByRole("button", { name: "A1" });
       fireEvent.click(screen.getByRole("button", { name: "2" }));
       await waitForRequest("title-2");
       respond("title-2", page(2, ["B1", "B2"]));
-      await screen.findByRole("button", { name: "3. B1" });
+      await screen.findByRole("button", { name: "B1" });
 
       fireEvent.click(screen.getByRole("button", { name: "Year" }));
       await waitForRequest("-albumYear-1");
-      expect(screen.getByRole("button", { name: "3. B1" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "B1" })).toBeInTheDocument();
       expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true");
 
       respond("-albumYear-1", page(1, ["Y1"]));
-      expect(await screen.findByRole("button", { name: "1. Y1" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "3. B1" })).not.toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Y1" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "B1" })).not.toBeInTheDocument();
     });
 
     it("ends on the last requested page when an earlier request resolves later", async () => {
       renderTracks();
       await waitForRequest("title-1");
       respond("title-1", page(1, ["A1", "A2"]));
-      await screen.findByRole("button", { name: "1. A1" });
+      await screen.findByRole("button", { name: "A1" });
 
       fireEvent.click(screen.getByRole("button", { name: "2" }));
       fireEvent.click(screen.getByRole("button", { name: "3" }));
       await waitForRequest("title-3");
       respond("title-3", page(3, ["C1"]));
-      expect(await screen.findByRole("button", { name: "5. C1" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "C1" })).toBeInTheDocument();
 
       respond("title-2", page(2, ["B1", "B2"]));
       await waitFor(() => expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "false"));
-      expect(screen.getByRole("button", { name: "5. C1" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "3. B1" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "C1" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "B1" })).not.toBeInTheDocument();
     });
   });
 
@@ -196,8 +196,8 @@ describe("ArtistSongs", () => {
   it("hands the row's play to TrackItem through onPlay, without a capture hack on the list", async () => {
     fetchMock.mockResolvedValue({ results: [song("r1", "Good")], page: 1, pageSize: 100, totalPages: 1 });
     renderTracks();
-    expect(await screen.findByRole("button", { name: "1. Good" })).toHaveAttribute("data-density", "compact");
-    fireEvent.click(screen.getByRole("button", { name: "1. Good" }));
+    expect(await screen.findByRole("button", { name: "Good" })).toHaveAttribute("data-density", "compact");
+    fireEvent.click(screen.getByRole("button", { name: "Good" }));
     await waitFor(() =>
       expect(playNewTrackListMock).toHaveBeenCalledWith(ARTIST, "reference", { ordering: "title", startSongUuid: "r1" }),
     );
