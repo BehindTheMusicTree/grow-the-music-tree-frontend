@@ -53,11 +53,17 @@ type ArchiveRegion = z.output<typeof ArchiveRegionSchema>;
 type CurrentRegion = z.output<typeof zGrowResponseRegionMap>["regions"][number];
 
 /**
- * The relation vocabulary marks the contract generation: `canonical` was renamed `global`. Production's archive
- * carries the world arrays but lacks `inheritedOverviewItemId`, so the arrays alone would misclassify it.
+ * The API serves stored maps byte for byte, so a map without `sources` is a legacy one that predates the current
+ * contract, whatever else it carries. The relation vocabulary marks the generation too: `canonical` was renamed
+ * `global`. Production's archive carries the world arrays but lacks `inheritedOverviewItemId`, so the arrays alone
+ * would misclassify it.
  */
 function isArchive(raw: unknown): boolean {
-  const index = raw as { worldChildIds?: unknown; worldZoneIds?: unknown; regions?: unknown } | null | undefined;
+  const index = raw as
+    | { worldChildIds?: unknown; worldZoneIds?: unknown; regions?: unknown; sources?: unknown }
+    | null
+    | undefined;
+  if (index?.sources === undefined) return true;
   if (!Array.isArray(index?.worldChildIds) || !Array.isArray(index.worldZoneIds)) return true;
   return (
     Array.isArray(index.regions) &&
