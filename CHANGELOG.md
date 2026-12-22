@@ -136,6 +136,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Region map: a link with an unknown `region`, a `genre` and no camera frames the genre's regions instead of staying on the world view (#920).
 - Genre tree on phones: dragging the sheet no longer pays for the wheel backdrop on every frame; depends on `@behindthemusictree/genre-tree-view` `14.3.1` (BehindTheMusicTree/genre-tree-view#617, refs #870).
 - Region map: selecting World music no longer says it has no region on the map; the breadcrumb shows its World root crumb alone (#907).
 - Genre tree: the floating busy ring is gone; loading feedback now shows on the control that causes it (size toggle, Make pop/core, artist chip), and the tree stays on screen while it loads or refetches (#833).
