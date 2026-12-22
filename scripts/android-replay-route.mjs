@@ -5,7 +5,7 @@
 // names. Only a short list of documentation and metadata is exempt; everything else, including unknown, empty,
 // malformed or mixed input, requires the test. A package.json is exempt only when the caller has verified, from the
 // base and head contents, that the version field is the sole difference (see isVersionOnlyChange).
-const DOC_FILES = new Set(["README.md", "ARCHITECTURE.md", "CONTRIBUTING.md", "CHANGELOG.md", "AGENTS.md", "CLAUDE.md", "LICENSE"]);
+const DOC_FILES = new Set(["README.md", "ARCHITECTURE.md", "CONTRIBUTING.md", "CHANGELOG.md", "AGENTS.md", "LICENSE"]);
 const DOC_PREFIXES = [".github/skills/", "docs/"];
 // The validated phones change which results count, not what renders; the qualification counts go in the entry.
 const RELEASE_METADATA = new Set([".release-please-manifest.json", "browser/android/physical/validated-devices.json"]);
