@@ -259,6 +259,14 @@ export const regionIndex = {
   worldChildIds: ["FR", ids.formerState],
   worldZoneIds: [],
   genreHomes: { [wikidata.punk]: ["FR"] },
+  sources: {
+    geography: {
+      notice: "Outlines are combined and simplified for vector tiles; each source is credited below.",
+      databaseLicense: null,
+      dataOffer: null,
+      credits: [{ credit: "Natural Earth", license: "Public Domain", licenseUrl: null, sourceUrl: "https://www.naturalearthdata.com/", citation: null }],
+    },
+  },
 };
 RegionMapIndexSchema.parse(regionIndex);
 
