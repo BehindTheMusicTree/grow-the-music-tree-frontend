@@ -76,8 +76,6 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   floatingControlsLeading?: ReactNode;
   /** Places the zoom breadcrumb in the host layout; see GenreTreeWheelRadialPopCoreProps. */
   renderBreadcrumb?: GenreTreeWheelRadialPopCoreProps["renderBreadcrumb"];
-  /** Shows the tree's busy indicator while the data behind it is changing. */
-  busy?: boolean;
   /** Mount-only seed for the pan/zoom, replacing the initial fit. */
   defaultViewport?: GenreTreeViewport;
   /** Runtime viewport restoration request. */
@@ -115,7 +113,6 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
     sizeMetric = "songs",
     floatingControlsLeading,
     renderBreadcrumb,
-    busy,
     defaultViewport,
     viewportRestore,
     onViewportChange,
@@ -206,7 +203,6 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
       onCollapsibleRootCollapsedChange={onCollapsibleRootCollapsedChange}
       floatingControlsLeading={floatingControlsLeading}
       renderBreadcrumb={renderBreadcrumb}
-      busy={busy}
       defaultViewport={defaultViewport}
       viewportRestore={viewportRestore}
       onViewportChange={onViewportChange}

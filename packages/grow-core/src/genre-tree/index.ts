@@ -73,7 +73,7 @@ export * from "./schemas/track/minimum";
 export * from "./schemas/track-playlist-rel/without-playlist";
 
 // API domain contracts
-export { genreEndpoints, genreQueryKeys, genreSearchQueryKeys, genreUpdateMutationKey } from "./api/genres";
+export { genreEndpoints, genreQueryKeys, genreSearchQueryKeys } from "./api/genres";
 export { artistEndpoints, artistQueryKeys } from "./api/artists";
 export { genrePlaylistEndpoints, genrePlaylistQueryKeys } from "./api/genre-playlists";
 export { libraryEndpoints, libraryQueryKeys, genreSelectionTrackQueryKey } from "./api/library";

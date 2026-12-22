@@ -29,5 +29,3 @@ export const genreSelectionQueryKeys = {
   groupedCounts: (scope: GenreScope, baseUrl: string, artistUuid: string | null) =>
     [...genreSelectionRootKey, scope, baseUrl, "groupedCounts", artistUuid] as const,
 };
-
-export const genreUpdateMutationKey = ["genres", "update"] as const;

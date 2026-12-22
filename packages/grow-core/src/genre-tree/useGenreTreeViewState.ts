@@ -36,6 +36,8 @@ export interface UseGenreTreeViewStateOptions<O extends CriteriaOverview = Crite
 
 export interface UseGenreTreeViewStateResult {
   isLoading: boolean;
+  /** The artist's counts are loading; the tree stays shown and the artist filter reports it. */
+  isCountsPending: boolean;
   /** The tree failed to load and nothing is cached. `nodes` is empty, which is not "no genres". */
   isError: boolean;
   refetch: () => void;
@@ -96,7 +98,7 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   );
 
   const visible = useVisibleGenres({ scope, getBackendBaseUrl, artistUuid });
-  const { isLoading, isError, isFetching, countsByGenreId, focusUuids, edges, refetch } = visible;
+  const { isLoading, isCountsPending, isError, isFetching, countsByGenreId, focusUuids, edges, refetch } = visible;
 
   // Unaccepted roots (and their subtrees) stay hidden until an admin accepts them.
   const nodes = useMemo(() => {
@@ -157,6 +159,7 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
 
   return {
     isLoading,
+    isCountsPending,
     isError,
     refetch: () => void refetch(),
     isFetching,

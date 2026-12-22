@@ -25,6 +25,7 @@ let lastProps: ChartProps;
 let indexPending = false;
 let playback: { country: string | null; ready: boolean; error: Error | null } = { country: null, ready: true, error: null };
 let search = new URLSearchParams();
+let genreDetail: { status: "loading" | "error" | "success"; wikidataId?: string } = { status: "success", wikidataId: "Q1" };
 const pushState = vi.spyOn(window.history, "pushState");
 const replaceState = vi.spyOn(window.history, "replaceState");
 // URL writes go through the History API and start from window.location, so the rendered params must match it.
@@ -59,6 +60,11 @@ vi.mock("@hooks/useRegionMap", () => ({
 vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useArtist: () => ({ status: "idle" }),
+  useFetchGenreDetail: (id: string | null) => {
+    if (id === null) return { status: "idle" };
+    if (genreDetail.status !== "success") return { status: genreDetail.status };
+    return { status: "success", genre: { wikidataId: genreDetail.wikidataId } };
+  },
   useSong: () => ({ status: "idle" }),
   useRegionGenreLexicon: () => ({ entries: [{ itemId: "Q1", uuid: makeGenreUuid("relative"), name: "Relative" }], isPending: false, isError: false }),
 }));
@@ -159,6 +165,7 @@ afterEach(() => {
   indexPending = false;
   data = index;
   playback = { country: null, ready: true, error: null };
+  genreDetail = { status: "success", wikidataId: "Q1" };
 });
 
 describe("RegionMapView", () => {
@@ -547,6 +554,54 @@ describe("RegionMapView", () => {
   });
 
   it("says so when the open genre has no region on the map", () => {
+    setSearch("genre=" + makeGenreUuid("regional"));
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.getByRole("status")).toHaveTextContent("This genre has no region on the map.");
+  });
+
+  it("shows only the root crumb for World music", () => {
+    genreDetail = { status: "success", wikidataId: "Q205049" };
+    setSearch("genre=" + makeGenreUuid("regional"));
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(breadcrumb).getAllByRole("button")).toHaveLength(1);
+    expect(within(breadcrumb).getByRole("button", { name: "World" })).toBeInTheDocument();
+  });
+
+  it("clears World music from its root crumb", async () => {
+    genreDetail = { status: "success", wikidataId: "Q205049" };
+    setSearch("genre=" + makeGenreUuid("regional"));
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    fireEvent.click(screen.getByRole("button", { name: "World" }));
+    await flushNavigation();
+
+    expect(url(pushState.mock.lastCall!).searchParams.has("genre")).toBe(false);
+  });
+
+  it("keeps the region breadcrumb when World music is open beside a region", () => {
+    genreDetail = { status: "success", wikidataId: "Q205049" };
+    setSearch("region=Q142&genre=" + makeGenreUuid("regional"));
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(breadcrumb).getByText("France")).toBeInTheDocument();
+  });
+
+  it("waits for the genre before saying it has no region", () => {
+    genreDetail = { status: "loading" };
+    setSearch("genre=" + makeGenreUuid("regional"));
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).not.toBeInTheDocument();
+  });
+
+  it("still says so when the genre cannot be read", () => {
+    genreDetail = { status: "error" };
     setSearch("genre=" + makeGenreUuid("regional"));
     render(<RegionMapView />, { wrapper: ViewStateProvider });
 

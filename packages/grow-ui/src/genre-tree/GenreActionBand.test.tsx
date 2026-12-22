@@ -83,4 +83,11 @@ describe("GenreActionBand", () => {
     expect(toggle).toBeDisabled();
     expect(toggle).toHaveAttribute("title", "Taken");
   });
+
+  it("disables the side toggle and shows a status while its change is saved", () => {
+    render(<GenreActionBand node={node} side="core" onToggleSide={vi.fn()} toggleSidePending />);
+
+    expect(screen.getByRole("button", { name: "Make pop" })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Updating side");
+  });
 });
