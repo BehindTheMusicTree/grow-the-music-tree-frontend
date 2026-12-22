@@ -126,6 +126,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Phones: a touch tap on a playable row of the genre detail panel or on a track in the track list plays that track, and the list shows it as current; the play column is hidden there, and unplayable rows stay inert (#752).
 - Region map: the camera returns with the Region map link after a Tree visit, for the same genre, artist or song, and a copied Map link opens at its `at` camera (#822).
 - Phones: dragging the genre tree's detail sheet up covers the search field instead of hiding it, and the search keeps its query and focus (#836).
 - `/admin` renders again for signed-out visitors (HTTP 500 since `@behindthemusictree/ui` 0.34.0): depend on `@behindthemusictree/ui` `0.34.2`, which attaches a click handler only while a button is pending (#843).

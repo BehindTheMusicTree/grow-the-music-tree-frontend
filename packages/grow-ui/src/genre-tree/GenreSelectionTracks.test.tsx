@@ -40,6 +40,11 @@ import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing"
 
 const genre = makeGenreUuid("g1");
 const coverage = { coverage: "genreAndSubgenres" as const, subgenres: "regional" as const };
+// A touch tap is a pointerdown of type touch followed by its click; returns false when the click's default was prevented.
+const touchTap = (element: Element) => {
+  fireEvent.pointerDown(element, { pointerType: "touch" });
+  return fireEvent.click(element);
+};
 const makeTracks = (count: number, prefix: string) =>
   Array.from({ length: count }, (_, i) => ({ uuid: `${prefix}${i}`, title: `Song ${prefix}${i}`, artists: null }));
 const songsPage = (tracks: unknown[], { nextPage = null, total = tracks.length }: { nextPage?: string | null; total?: number | null } = {}) => ({
@@ -223,12 +228,134 @@ describe("GenreSelectionTracks", () => {
     expect(await screen.findByRole("link", { name: "A" })).toHaveAttribute("href", "/artists/x");
   });
 
-  it("does not play when the row text is clicked", async () => {
+  it("does not play when the row text is clicked with a mouse", async () => {
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
 
     renderTracks();
-    fireEvent.click(await screen.findByText("Song a0"));
+    const text = await screen.findByText("Song a0");
+    fireEvent.pointerDown(text, { pointerType: "mouse" });
+    fireEvent.click(text);
 
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
+  });
+
+  it("plays a playable row tapped on a touch screen", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(2, "a")));
+
+    renderTracks();
+    touchTap(await screen.findByText("Song a0"));
+
+    expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" });
+  });
+
+  it("plays from the title link on a touch tap without following it", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <GenreSelectionTracks
+          selection={{ genre }}
+          genreName="Jazz"
+          scope="reference"
+          getBackendBaseUrl={() => "https://b"}
+          renderSongLink={(song) => <a href={`/songs/${song.uuid}`}>{song.title}</a>}
+        />
+      </QueryClientProvider>,
+    );
+    const link = await screen.findByRole("link", { name: "Song a0" });
+    const notFollowed = touchTap(link);
+
+    expect(notFollowed).toBe(false);
+    expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" });
+  });
+
+  it("keeps artist links navigating on a touch tap", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "a0", title: "Song a0", artists: [{ name: "Band", uuid: "b1" }], youtubeVideo: { id: "v1", unplayableReason: null } }]));
+
+    renderTracks({ genre }, (artist) => <a href={`/artists/${artist.uuid}`}>{artist.name}</a>);
+    touchTap(await screen.findByRole("link", { name: "Band" }));
+
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
+  });
+
+  it("does not play an unplayable row tapped on a touch screen", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "x", title: "Blocked", artists: null, youtubeVideo: { id: "v1", unplayableReason: "private" }, musicbrainzRecordingId: null }]));
+
+    renderTracks();
+    touchTap(await screen.findByText("Blocked"));
+
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
+  });
+
+  it("does not restart the playing row on a touch tap and resumes a paused one", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValue(songsPage(makeTracks(1, "a")));
+    usePlayerMock.mockReturnValue({ playerTrackObject: { track: { id: "a0" } }, playState: PlayStates.PLAYING, handlePlayPauseAction });
+
+    const { unmount } = renderTracks();
+    touchTap(await screen.findByText("Song a0"));
+    expect(handlePlayPauseAction).not.toHaveBeenCalled();
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
+    unmount();
+
+    usePlayerMock.mockReturnValue({ playerTrackObject: { track: { id: "a0" } }, playState: PlayStates.PAUSED, handlePlayPauseAction });
+    renderTracks();
+    touchTap(await screen.findByText("Song a0"));
+    expect(handlePlayPauseAction).toHaveBeenCalledTimes(1);
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
+  });
+
+  it("hides the play column without hover but keeps its button for screen readers", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+
+    renderTracks();
+    const button = await screen.findByRole("button", { name: "Play Song a0" });
+
+    expect(button).toHaveClass("[@media(any-hover:none)]:sr-only");
+    expect(button).not.toHaveClass("[@media(pointer:coarse)]:sr-only");
+  });
+
+  it("does not prevent the title link of the playing track on a touch tap", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+    usePlayerMock.mockReturnValue({ playerTrackObject: { track: { id: "a0" } }, playState: PlayStates.PLAYING, handlePlayPauseAction });
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <GenreSelectionTracks
+          selection={{ genre }}
+          genreName="Jazz"
+          scope="reference"
+          getBackendBaseUrl={() => "https://b"}
+          renderSongLink={(song) => <a href={`/songs/${song.uuid}`}>{song.title}</a>}
+        />
+      </QueryClientProvider>,
+    );
+    const notFollowed = touchTap(await screen.findByRole("link", { name: "Song a0" }));
+
+    expect(notFollowed).toBe(true);
+    expect(handlePlayPauseAction).not.toHaveBeenCalled();
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
+  });
+
+  it("does not keep a cancelled touch from preventing the next title link click", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <GenreSelectionTracks
+          selection={{ genre }}
+          genreName="Jazz"
+          scope="reference"
+          getBackendBaseUrl={() => "https://b"}
+          renderSongLink={(song) => <a href={`/songs/${song.uuid}`}>{song.title}</a>}
+        />
+      </QueryClientProvider>,
+    );
+    const link = await screen.findByRole("link", { name: "Song a0" });
+    fireEvent.pointerDown(link, { pointerType: "touch" });
+    fireEvent.pointerCancel(link);
+    const notFollowed = fireEvent.click(link);
+
+    expect(notFollowed).toBe(true);
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
 

@@ -44,7 +44,7 @@ jobs:
         id: version
         run: echo "minimum=$(jq -er .growApi.minVersion package.json)" >> "$GITHUB_OUTPUT"
       - name: Check version through origin
-        uses: BehindTheMusicTree/github-workflows/.github/actions/check-api-version@v4.9.0
+        uses: BehindTheMusicTree/github-workflows/.github/actions/check-api-version@v6.13.0
         with:
           health_url: https://grow-api.${{ vars.DOMAIN_NAME }}/health/
           min_version: ${{ steps.version.outputs.minimum }}
