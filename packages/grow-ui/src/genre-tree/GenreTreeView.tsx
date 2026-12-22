@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
-import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, useObscuredInset, useOpenPanelInset, useSheetViewport } from "@behindthemusictree/ui";
 import { PanelExpandButton } from "./PanelExpandButton";
 import { usePhoneLandscape } from "./usePhoneLandscape";
 import InlineError from "../feedback/InlineError";
@@ -443,7 +443,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   );
   const panelRef = useRef<HTMLDivElement>(null);
   const obscuredInset = useObscuredInset(panelRef);
-  const hostPanel = { obscuredInset, onNodeStyleResolverChange: handleNodeStyleResolverChange };
+  const centeringInset = useOpenPanelInset(panelRef);
+  const hostPanel = { obscuredInset, centeringInset, onNodeStyleResolverChange: handleNodeStyleResolverChange };
 
   const nodeMetric: GenreTreeSizeMetric = isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric;
   const treeNodes = useMemo(
