@@ -116,6 +116,8 @@ interface TrackListContextType<T extends TrackBase> {
   playNextTrack: () => void;
   playPreviousTrack: () => void;
   playTrack: (trackUuid: string) => void;
+  /** Stops playback and drops the list with any playback still pending. */
+  closePlayer: () => void;
   playNewTrackListFromTrackUuid: (track: T, scope: GenreScope) => void;
   /**
    * Fetches the playlist's first tracks page and plays its first track. Rejects on fetch/parse failure.
@@ -197,7 +199,7 @@ export function TrackListProvider<T extends TrackBase>({
     id: number;
     trackUuid: string;
   } | null>(null);
-  const { loadTrackForPlayer, setOnTrackEnd, hasPlaybackFailure, playerTrackObject } = usePlayer();
+  const { loadTrackForPlayer, setOnTrackEnd, hasPlaybackFailure, playerTrackObject, stop } = usePlayer();
   const [failureClock, setFailureClock] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setFailureClock((tick) => tick + 1), 30_000);
@@ -364,6 +366,16 @@ export function TrackListProvider<T extends TrackBase>({
     },
     [dropLoadingList, clearDelayedTrackLoad, loadTrackForPlayer, trackList],
   );
+
+  const closePlayer = useCallback(() => {
+    dropLoadingList();
+    clearDelayedTrackLoad();
+    pendingAdvanceRef.current = null;
+    setAutoAdvanceScrollRequest(null);
+    setTrackList(null);
+    setSelectedTrack(null);
+    stop();
+  }, [dropLoadingList, clearDelayedTrackLoad, stop]);
 
   const playNewTrackListFromTrackUuid = useCallback(
     (track: T, scope: GenreScope) => {
@@ -820,6 +832,7 @@ export function TrackListProvider<T extends TrackBase>({
       playNextTrack,
       playPreviousTrack,
       playTrack,
+      closePlayer,
       playNewTrackListFromTrackUuid,
       playNewTrackListFromGenrePlaylist,
       playNewTrackListFromArtist,
@@ -840,6 +853,7 @@ export function TrackListProvider<T extends TrackBase>({
       playNextTrack,
       playPreviousTrack,
       playTrack,
+      closePlayer,
       playNewTrackListFromTrackUuid,
       playNewTrackListFromGenrePlaylist,
       playNewTrackListFromArtist,

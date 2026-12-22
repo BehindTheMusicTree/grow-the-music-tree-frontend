@@ -64,6 +64,7 @@ vi.mock("./PlayerControls", () => ({
 import PlayerPanel from "./PlayerPanel";
 
 const toggleTrackListSidebar = vi.fn();
+const closePlayer = vi.fn();
 const onExpand = vi.fn();
 const onCollapse = vi.fn();
 
@@ -84,6 +85,7 @@ const setupPanel = (isTrackListSidebarVisible: boolean, overrides = {}) => {
   });
   useVisibilityMock.mockReturnValue({ isTrackListSidebarVisible, toggleTrackListSidebar });
   useTrackListMock.mockReturnValue({
+    closePlayer,
     hasNextTrack: true,
     hasPreviousTrack: true,
     playNextTrack: vi.fn(),
@@ -115,12 +117,11 @@ describe("PlayerPanel", () => {
       expect(screen.queryByRole("button", { name: "Extend song list panel" })).not.toBeInTheDocument();
     });
 
-    it("stops playback from the close button", () => {
-      const stop = vi.fn();
-      setupPanel(true, { stop });
+    it("closes the player from the close button", () => {
+      setupPanel(true);
       render(<PlayerPanel />);
       fireEvent.click(screen.getByRole("button", { name: "Close player" }));
-      expect(stop).toHaveBeenCalledTimes(1);
+      expect(closePlayer).toHaveBeenCalledTimes(1);
     });
 
     it("hides the song list from the From header", () => {
@@ -253,13 +254,12 @@ describe("PlayerPanel", () => {
       expect(retryPlayback).toHaveBeenCalledTimes(1);
     });
 
-    it("stops playback from the close button", () => {
-      const stop = vi.fn();
-      setupPanel(false, { stop });
+    it("closes the player from the close button", () => {
+      setupPanel(false);
       render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Close player" }));
-      expect(stop).toHaveBeenCalledTimes(1);
+      expect(closePlayer).toHaveBeenCalledTimes(1);
       expect(onExpand).not.toHaveBeenCalled();
     });
 
@@ -319,13 +319,12 @@ describe("PlayerPanel", () => {
       expect(overlappingSiblings).toHaveLength(0);
     });
 
-    it("stops playback from the close button", () => {
-      const stop = vi.fn();
-      setupPanel(false, { stop });
+    it("closes the player from the close button", () => {
+      setupPanel(false);
       render(<PlayerPanel presentation="compact" onExpand={onExpand} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Close player" }));
-      expect(stop).toHaveBeenCalledTimes(1);
+      expect(closePlayer).toHaveBeenCalledTimes(1);
       expect(onExpand).not.toHaveBeenCalled();
     });
 
@@ -340,6 +339,7 @@ describe("PlayerPanel", () => {
     it("stays in compact when STOPPED with hasNextTrack (no flicker to mini)", () => {
       setupPanel(false, { playState: "STOPPED" });
       useTrackListMock.mockReturnValue({
+        closePlayer,
         hasNextTrack: true,
         hasPreviousTrack: false,
         playNextTrack: vi.fn(),
@@ -372,6 +372,7 @@ describe("PlayerPanel", () => {
       });
       useVisibilityMock.mockReturnValue({ isTrackListSidebarVisible: false, toggleTrackListSidebar });
       useTrackListMock.mockReturnValue({
+        closePlayer,
         hasNextTrack: true,
         hasPreviousTrack: true,
         playNextTrack: vi.fn(),
@@ -421,13 +422,12 @@ describe("PlayerPanel", () => {
       expect(onCollapse).toHaveBeenCalledTimes(1);
     });
 
-    it("close button calls stop", () => {
-      const stop = vi.fn();
-      setupPanel(false, { stop });
+    it("close button closes the player", () => {
+      setupPanel(false);
       render(<PlayerPanel presentation="expanded" onCollapse={onCollapse} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Close player" }));
-      expect(stop).toHaveBeenCalledTimes(1);
+      expect(closePlayer).toHaveBeenCalledTimes(1);
     });
 
     it("no PanelEdgeTab rendered", () => {

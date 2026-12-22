@@ -10,6 +10,7 @@ import {
   useCurrentTime,
 } from "@behindthemusictree/grow-core/player";
 import {
+  useTrackList,
   useTrackListSidebarVisibility,
   type RenderArtistLink,
   type RenderSongLink,
@@ -97,8 +98,9 @@ export default function PlayerPanel({
   renderArtistLink,
   renderSongLink,
 }: PlayerPanelProps) {
-  const { playerTrackObject, retryPlayback, stop, playState, handlePlayPauseAction } =
+  const { playerTrackObject, retryPlayback, playState, handlePlayPauseAction } =
     usePlayer();
+  const { closePlayer } = useTrackList();
   const { toggleTrackListSidebar, isTrackListSidebarVisible } =
     useTrackListSidebarVisibility();
   const [lastLoadedTrackTitle, setLastLoadedTrackTitle] = useState("");
@@ -173,9 +175,9 @@ export default function PlayerPanel({
     isMini && "flex min-w-0 flex-1 items-center gap-2",
   );
 
-  // Closing stops playback, which clears the track and hides every presentation.
+  // Closing stops playback and drops the list; with no track every presentation is hidden.
   const closeButton = playerTrackObject && (
-    <IconButton aria-label="Close player" onClick={stop} className="shrink-0">
+    <IconButton aria-label="Close player" onClick={closePlayer} className="shrink-0">
       <X aria-hidden="true" className="h-4 w-4" />
     </IconButton>
   );
