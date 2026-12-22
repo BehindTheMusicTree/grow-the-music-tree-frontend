@@ -137,6 +137,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Genre tree: a genre opened by URL is centered in the area the detail panel leaves visible (#903).
+- Genre tree: the Family section of a genre without parents (e.g. world music) collapses and expands again, chevron included; the “N children” title no longer overlaps its header. Depends on `@behindthemusictree/genre-tree-view` `14.4.1` (BehindTheMusicTree/genre-tree-view#622, #623).
+- On phones, the docked player's rounded corners show the content behind them instead of the white page background (#899).
 - Genre tree on phones: dragging the sheet no longer pays for the wheel backdrop on every frame; depends on `@behindthemusictree/genre-tree-view` `14.3.1` (BehindTheMusicTree/genre-tree-view#617, refs #870).
 - Region map: selecting World music no longer says it has no region on the map; the breadcrumb shows its World root crumb alone (#907).
 - Genre tree: the floating busy ring is gone; loading feedback now shows on the control that causes it (size toggle, Make pop/core, artist chip), and the tree stays on screen while it loads or refetches (#833).
