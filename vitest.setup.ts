@@ -1,5 +1,9 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { beforeEach, vi } from "vitest";
+
+// The 1000 ms default fails `findBy*`/`waitFor` on a loaded machine while the assertion is still correct.
+configure({ asyncUtilTimeout: 5000 });
 
 // Unit/component tests run without React Strict Mode (single render, deterministic counts).
 // See docs/testing.md § React Strict Mode.

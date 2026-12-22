@@ -64,7 +64,7 @@ describe("ArtistSongs", () => {
     );
     renderTracks();
 
-    expect(await screen.findByRole("button", { name: "1. Song 1" }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "1. Song 1" })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("library/songs/", true, false, undefined, {
       artist: ARTIST.uuid,
       ordering: "title",

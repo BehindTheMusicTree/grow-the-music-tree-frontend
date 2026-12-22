@@ -99,7 +99,7 @@ vi.mock("./playlist-tree/TreeWheelRadialPopCore", async (importOriginal) => {
   const { default: TreeWheelRadialPopCore } = await importOriginal<typeof import("./playlist-tree/TreeWheelRadialPopCore")>();
   return {
     default: (props: ComponentProps<typeof TreeWheelRadialPopCore>) => (
-      <Profiler id="tree" onRender={treeCommit}><TreeWheelRadialPopCore {...props} /></Profiler>
+      <Profiler id="tree" onRender={() => treeCommit(props.countsByGenreId)}><TreeWheelRadialPopCore {...props} /></Profiler>
     ),
   };
 });
@@ -147,6 +147,8 @@ const groupedCounts = (genreIds: string[]) => ({
 let queryClient: QueryClient;
 let overviewResponses: Map<string, Promise<Response>>;
 let fetchMock: ReturnType<typeof vi.fn>;
+// Gates the grouped counts response, so a test chooses when it lands relative to its commit baseline.
+let countsGate: Promise<void>;
 // The tree and counts also hit fetch; only overview requests count toward the deferred-cover assertions.
 const overviewRequests = () => fetchMock.mock.calls.filter(([input]) => /\/overview\/$/.test(new URL(input).pathname)).length;
 
@@ -197,6 +199,7 @@ describe("GenreTreeView with the real renderer", () => {
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
     overviewResponses = new Map();
+    countsGate = Promise.resolve();
     const storage = new Map<string, string>();
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => storage.get(key) ?? null,
@@ -209,7 +212,8 @@ describe("GenreTreeView with the real renderer", () => {
     fetchMock = vi.fn((input: string) => {
       const { pathname } = new URL(input);
       if (pathname === "/genres/tree/") return Promise.resolve(Response.json(selectionTree(playlists.map((p) => treeNode(p.criteria.uuid, p.name, null)), [])));
-      if (pathname === "/genres/selection-counts/grouped/") return Promise.resolve(Response.json(groupedCounts(playlists.map((p) => p.criteria.uuid))));
+      if (pathname === "/genres/selection-counts/") return Promise.resolve(Response.json({ genreId: new URL(input).searchParams.get("genre"), catalogueCount: 3, playableCount: 3 }));
+      if (pathname === "/genres/selection-counts/grouped/") return countsGate.then(() => Response.json(groupedCounts(playlists.map((p) => p.criteria.uuid))));
       const match = pathname.match(/^\/(?:me\/)?genres\/([^/]+)\/overview\/$/);
       if (!match) throw new Error(`Unexpected request: ${input}`);
       return overviewResponses.get(match[1]) ?? Promise.resolve(Response.json(overview(match[1], false)));
@@ -352,12 +356,17 @@ describe("GenreTreeView with the real renderer", () => {
   it("shares one deferred overview between cover and body, and clears both on refetch without committing the tree", async () => {
     const id = playlists[0].criteria.uuid;
     const resolve = deferredOverview(id);
+    let releaseCounts!: () => void;
+    countsGate = new Promise<void>((release) => { releaseCounts = release; });
     const view = render(<GenreTreeView {...coverProps} selectedGenreUuid={id} />);
     await screen.findByTestId("genre-detail-extras-skeleton");
     await waitFor(() => expect(overviewRequests()).toBe(1));
     expect(view.container.querySelector("[data-panel-cover]")).toBeNull();
     // The initial two-frame reveal commits independently of overview data.
     await waitFor(() => expect(view.container.querySelector(".gtv-wheel-container")?.closest("[aria-hidden]")).toHaveAttribute("aria-hidden", "false"));
+    // The grouped counts resize the tree when they land: release them and let them settle before the baseline.
+    releaseCounts();
+    await waitFor(() => expect(treeCommit.mock.lastCall?.[0].get(id)?.catalogueCount).toBe(3));
     const commits = treeCommit.mock.calls.length;
 
     await act(async () => { resolve(overview(id)); });
@@ -412,13 +421,6 @@ describe("GenreTreeView with the real renderer", () => {
         (query: string) =>
           ({ matches: sheetViewport && query === SHEET_VIEWPORT_QUERY, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
       );
-      const tree = fetchMock.getMockImplementation() as (input: string) => Promise<Response>;
-      fetchMock.mockImplementation((input: string) => {
-        const url = new URL(input);
-        return url.pathname === "/genres/selection-counts/"
-          ? Promise.resolve(Response.json({ genreId: url.searchParams.get("genre"), catalogueCount: 3, playableCount: 3 }))
-          : tree(input);
-      });
       render(<GenreTreeView {...coverProps} getShareUrl={() => "https://example.test/genre/rock"}
         selectedGenreUuid={makeGenreUuid("rock-criteria")} onSelectedGenreUuidChange={vi.fn()} />);
     }
