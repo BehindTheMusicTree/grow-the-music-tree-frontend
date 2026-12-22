@@ -12,6 +12,8 @@ peerDependencyRules:
     "@behindthemusictree/genre-tree-view@14.2.2>@behindthemusictree/ui": "0.38.2"
 
 overrides:
+  "@csstools/css-parser-algorithms": "4.0.3"
+  "@csstools/css-tokenizer": "4.0.3"
   "glob": "13.0.1"
   "lodash": "~4.18.0"
   "minimatch@3": "3.1.4"
