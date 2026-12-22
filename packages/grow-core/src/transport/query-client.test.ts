@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { createQueryClient, isFallbackToastable, setBackendFailureReporter } from "./query-client";
+import { createQueryClient, isFallbackToastable } from "./query-client";
+import { reportBackendFailure, setBackendFailureReporter } from "./backend-failure-reporter";
 import { AuthRequired, BackendError, BadRequestError, ClientError, InvalidInputError, NetworkError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
 import { recordBackendFailureContext } from "./backend-failure";
@@ -36,6 +37,18 @@ describe("createQueryClient failure reporting", () => {
 
     expect(report).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith({ kind: "server", code: ErrorCode.BACKEND_INTERNAL_ERROR, route: "genres/tree/", status: 500 });
+  });
+
+  it("reports the same error object once when a direct caller and a query both see it", async () => {
+    const report = vi.fn();
+    setBackendFailureReporter(report);
+    const error = backendError500();
+
+    expect(reportBackendFailure(error, "query")).toBe(true);
+    const client = createQueryClient({ onFallbackError: vi.fn() });
+    await client.fetchQuery({ queryKey: ["read"], queryFn: failingWith(error), retry: false }).catch(() => undefined);
+
+    expect(report).toHaveBeenCalledTimes(1);
   });
 
   it("reports one unexpected backend failure per failed mutation", async () => {

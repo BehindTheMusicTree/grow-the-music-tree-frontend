@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
+import { markBackendFailureReported, reportBackendFailure } from "./backend-failure-reporter";
+import { parseWithLog } from "./lib/parse-with-log";
 
 export const PlaybackContextSchema = z.object({ country: z.string().regex(/^[A-Z]{2}$/).nullable() });
 
@@ -30,6 +32,8 @@ export function PlaybackContextProvider({ children, loadContext }: {
   const current = useRef(state);
   const checkedAt = useRef(0);
   const pending = useRef<Promise<string | null> | null>(null);
+  // Queries and focus events keep refreshing during an outage, each time with a new error; it is reported once.
+  const outageReported = useRef(false);
   const refresh = useCallback((force = false): Promise<string | null> => {
     if (pending.current) return pending.current;
     if (!force && current.current.ready && Date.now() - checkedAt.current < 60_000) {
@@ -37,7 +41,7 @@ export function PlaybackContextProvider({ children, loadContext }: {
     }
     pending.current = loadContext()
       .then((raw) => {
-        const { country } = PlaybackContextSchema.parse(raw);
+        const { country } = parseWithLog(PlaybackContextSchema, raw, "playbackContext");
         const previous = current.current;
         const next = {
           country,
@@ -47,6 +51,7 @@ export function PlaybackContextProvider({ children, loadContext }: {
         };
         current.current = next;
         checkedAt.current = Date.now();
+        outageReported.current = false;
         setState(next);
         return country;
       })
@@ -57,6 +62,8 @@ export function PlaybackContextProvider({ children, loadContext }: {
         };
         current.current = next;
         setState(next);
+        if (outageReported.current) markBackendFailureReported(error);
+        else outageReported.current = reportBackendFailure(error, "query");
         throw error;
       })
       .finally(() => { pending.current = null; });
