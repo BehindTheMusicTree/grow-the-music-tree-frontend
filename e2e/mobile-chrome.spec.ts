@@ -312,6 +312,8 @@ for (const path of ["/", "/map"]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(`${path}?genre=${ids.punk}`);
         await expectSheetStop(page, path, "peek");
+        // The overview inserts Links above Summary when it loads, moving the drag target.
+        await expect(page.locator("[data-detail-panel]").getByRole("button", { name: "Links", exact: true })).toBeVisible();
       });
 
       test("taps activate the visible actions at peek", async ({ page }) => {
@@ -350,6 +352,8 @@ for (const path of ["/", "/map"]) {
 
         await dragSheet(page, grabber, 500);
         await expectSheetStop(page, path, "peek");
+        // The position attribute flips before the height transition ends.
+        await expect.poll(height).toBeCloseTo(peekHeight, 0);
         await touchDrag(page, await centerOf(toggle), 200, whileHeld(() => expect.poll(height).toBeLessThan(peekHeight)));
         await expectSheetStop(page, path, "title");
         // The body is hidden at title, so the toggle has left the accessibility tree.
