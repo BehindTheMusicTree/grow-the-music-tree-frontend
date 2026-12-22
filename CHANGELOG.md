@@ -138,6 +138,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Genre tree: a genre opened by URL is centered in the area the detail panel leaves visible (#903).
 - Region map: a link with an unknown `region`, a `genre` and no camera frames the genre's regions instead of staying on the world view (#920).
 - Genre tree: the Family section of a genre without parents (e.g. world music) collapses and expands again, chevron included; the “N children” title no longer overlaps its header. Depends on `@behindthemusictree/genre-tree-view` `14.4.1` (BehindTheMusicTree/genre-tree-view#622, #623).
 - On phones, the docked player's rounded corners show the content behind them instead of the white page background (#899).
@@ -159,7 +160,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/admin` renders again for signed-out visitors (HTTP 500 since `@behindthemusictree/ui` 0.34.0): depend on `@behindthemusictree/ui` `0.34.2`, which attaches a click handler only while a button is pending (#843).
 - Sentry: API contract mismatches (a 400 from a query, a 400 from a mutation without field errors, a response that fails its schema) are reported with their paths and codes, not their values; form validation errors are not reported (#815).
 - Genre tree: going from the region map back to the tree keeps the World subtree choice, the zoomed genre and the viewport.
-- Phones: the compact portrait genre detail sheet has no vertical header padding around its handle and title, on the tree and the map; the landscape phone sheet keeps it.
+- Phones: every compact portrait detail sheet (genre, artist, song, region, tradition), on the tree and the map, shares one header: the title and action circles sit at the top under the handle, the actions and Close are grouped as circles, and the handle ends where the panel's rounded corner ends. The landscape phone sheet keeps the library padding. All five sheets offer “Extend panel” in that header on phones, and in landscape an extended sheet uses the full width instead of half. Depends on `@behindthemusictree/ui` 0.41.0 (BehindTheMusicTree/ui#150, BehindTheMusicTree/ui#155, #878).
 - CI: the image build logs in to Docker Hub before pulling the Buildx builder and the node base image, so staging and prod deploys no longer fail on Docker Hub's anonymous pull rate limit (#817).
 - Sentry: unexpected backend failures (5xx, and `BAC5000` without a response) from queries and mutations are now reported, with their route model and status only; handled errors are not reported.
 - Reads retry a transient failure before showing an error; a 404, an expired session, an invalid input or a response that breaks its schema is not retried. Playback and search requests keep their own retry policy (#814).

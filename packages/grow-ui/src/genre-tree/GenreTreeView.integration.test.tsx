@@ -417,12 +417,12 @@ describe("GenreTreeView with the real renderer", () => {
   describe("genre header actions", () => {
     let matchMediaSpy: MockInstance<typeof window.matchMedia>;
 
-    function renderRock(sheetViewport: boolean) {
+    function renderRock(sheetViewport: boolean, placement?: "regions") {
       matchMediaSpy = vi.spyOn(window, "matchMedia").mockImplementation(
         (query: string) =>
           ({ matches: sheetViewport && query === SHEET_VIEWPORT_QUERY, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
       );
-      render(<GenreTreeView {...coverProps} getShareUrl={() => "https://example.test/genre/rock"}
+      render(<GenreTreeView {...coverProps} placement={placement} getShareUrl={() => "https://example.test/genre/rock"}
         selectedGenreUuid={makeGenreUuid("rock-criteria")} onSelectedGenreUuidChange={vi.fn()} />);
     }
 
@@ -481,6 +481,14 @@ describe("GenreTreeView with the real renderer", () => {
       const shrink = within(header).getByRole("button", { name: "Shrink panel" });
       expect(shrink).toHaveClass("group");
       expect(shrink.parentElement).toBe(within(header).getByRole("button", { name: "Close" }).parentElement);
+    });
+
+    it("mobile: the regions placement offers a single Extend panel, in the header group", async () => {
+      renderRock(true, "regions");
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const extend = await within(header).findByRole("button", { name: "Extend panel" });
+      expect(screen.getAllByRole("button", { name: "Extend panel" })).toHaveLength(1);
+      expect(extend.parentElement).toBe(within(header).getByRole("button", { name: "Close" }).parentElement);
     });
 
     it("desktop: Genre and Share stay in the action band, not the title row", async () => {
