@@ -376,6 +376,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Bump `vite` to 7.3.8, `cross-spawn` to 7.1.2 and the `postcss` copy pinned by Next 15 to 8.5.23 for published advisories.
+- Clear the remaining dependency advisories: raise or add overrides for `ws`, `parse5`, `semver`, `terser`, `postcss-selector-parser`, `minimatch` (9 and 10 move to 11, which has the only patched releases) and `glob` (13 to 14).
 
 ## [3.22.1] - 2026-11-25
 
