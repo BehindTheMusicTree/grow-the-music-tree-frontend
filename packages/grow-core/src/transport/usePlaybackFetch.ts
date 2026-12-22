@@ -30,10 +30,12 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
     expectBinary: boolean,
   ) => {
     const perform = async (retryContextChange: boolean): Promise<T | null> => {
+      // An explicit play has no retry left on its final attempt, so a changed context is reported, not cancelled silently.
+      const staleError = () => (adoptRefreshed && !retryContextChange ? new PlaybackCountryMismatch() : stale());
       let requestContext = { key: playback.key, country: playback.country };
       await playback.refresh();
       if (adoptRefreshed) requestContext = playback.snapshot();
-      if (!playback.isCurrent(requestContext.key)) throw stale();
+      if (!playback.isCurrent(requestContext.key)) throw staleError();
       try {
         const result = await request<T>(
           backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary,
@@ -42,12 +44,12 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
             if (playback.key !== null && responseCountry !== null && responseCountry !== (requestContext.country ?? "unknown")) {
               await playback.refresh(true);
               if (playback.isCurrent(requestContext.key)) throw new PlaybackCountryMismatch();
-              throw stale();
+              throw staleError();
             }
-            if (!playback.isCurrent(requestContext.key)) throw stale();
+            if (!playback.isCurrent(requestContext.key)) throw staleError();
           },
         );
-        if (!playback.isCurrent(requestContext.key)) throw stale();
+        if (!playback.isCurrent(requestContext.key)) throw staleError();
         return result;
       } catch (error) {
         if (retryContextChange && error instanceof DOMException && error.name === "AbortError"
