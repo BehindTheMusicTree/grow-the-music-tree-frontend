@@ -56,6 +56,7 @@ function fixtureStyle(hiddenIds: string[], selectedFillId: string | null = null,
     backdrop: new Map(),
     zoneFill: null,
     sun: [1, 0, 0],
+    nightMode: false,
   });
   return {
     version: 8,

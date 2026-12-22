@@ -36,6 +36,7 @@ import {
   boundsOf,
   cityStrokeColor,
   cityStrokeWidth,
+  atmosphereLight,
   idsFilter,
   REGION_GENRE_LAYER,
   MOON_LAYER,
@@ -59,7 +60,7 @@ import { createNightLayer, type NightState } from "./nightLayer";
 import { useNightMode } from "@contexts/NightModeProvider";
 import { createStarfieldLayer } from "./starfieldLayer";
 import { createSunLayer } from "./sunLayer";
-import { sunDirectionAt, sunLightPosition, type Sky } from "./sun";
+import { sunDirectionAt, type Sky } from "./sun";
 import type { Camera } from "./useRegionMapUrlState";
 
 /** Asks the map to fly to a region, or to the world when `id` is null; `seq` makes a repeated request a new one. */
@@ -227,6 +228,7 @@ export default function RegionMapCanvas({
           backdrop: backdropRef.current,
           zoneFill: zoneColor(initialZone, regionsRef.current),
           sun: sky.sun,
+          nightMode: nightRef.current.enabled,
         }),
         ...(camera
           ? { center: [camera.lng, camera.lat] as [number, number], zoom: camera.zoom }
@@ -297,7 +299,7 @@ export default function RegionMapCanvas({
       map.addLayer(createNightLayer(sky, nightRef.current), MOON_LAYER);
       skyTimer = setInterval(() => {
         sky.sun = sunDirectionAt(new Date());
-        map.setLight({ anchor: "map", position: sunLightPosition(sky.sun) });
+        map.setLight(atmosphereLight(sky.sun, nightRef.current.enabled));
         map.triggerRepaint();
       }, SKY_TICK_MS);
     });
@@ -385,6 +387,10 @@ export default function RegionMapCanvas({
     map.setPaintProperty(CITY_LAYER, "circle-stroke-color", cityStrokeColor(highlightIds));
     map.setPaintProperty(CITY_LAYER, "circle-stroke-width", cityStrokeWidth(highlightIds));
   }, [ready, highlightIds]);
+
+  useEffect(() => {
+    if (ready) mapRef.current?.setLight(atmosphereLight(sunDirectionAt(new Date()), nightMode));
+  }, [ready, nightMode]);
 
   const frameRegions = useCallback((ids: readonly string[]) => {
     const map = mapRef.current;
