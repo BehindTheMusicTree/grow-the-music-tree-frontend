@@ -2,13 +2,19 @@ import { renderHook } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { GenreUuidSchema } from "./schemas/ids";
 import { GenreCatalogueCountsSchema } from "./schemas/genre-music";
+import { genreSelectionQueryKeys } from "./api/genres/queryKeys";
 import { useGenreSelectionCounts, useGenreSelectionTree, useGenrePlayCounts, useGenrePlayCountsState, useGroupedGenreSelectionCounts } from "./useGenreSelection";
 
 type QueryContext = { signal: AbortSignal };
 const { fetch, session, treeQuery, playbackQuery } = vi.hoisted(() => ({
   fetch: vi.fn(),
   treeQuery: vi.fn<(options: { enabled: boolean; queryFn: (ctx: QueryContext) => unknown }) => void>(),
-  playbackQuery: vi.fn<(options: { enabled: boolean; queryKey: unknown[]; queryFn: (request: ReturnType<typeof vi.fn>, ctx: QueryContext) => unknown }) => void>(),
+  playbackQuery: vi.fn<(options: {
+    enabled: boolean;
+    queryKey: unknown[];
+    queryFn: (request: ReturnType<typeof vi.fn>, ctx: QueryContext) => unknown;
+    placeholderData?: (previous: unknown, previousQuery: { queryKey: unknown[] } | undefined) => unknown;
+  }) => void>(),
   session: { sessionRestored: false, session: { accessToken: "token" } },
 }));
 vi.mock("../auth/SessionContext", () => ({ useSession: () => session }));
@@ -60,6 +66,19 @@ it("requests selection counts with genre filters and grouped counts only after a
     genre, artist, coverage: "genre_and_subgenres", subgenres: "all",
   }, false);
   expect(fetch).toHaveBeenCalledWith("genres/selection-counts/grouped/", true, false, context, { artist }, false);
+});
+
+it("keeps the previous grouped counts of the same artist across a tree revision only", () => {
+  renderHook(() => useGroupedGenreSelectionCounts(options, artist, "r2"));
+  const { placeholderData } = playbackQuery.mock.lastCall![0];
+  const previous = { results: [] };
+  const queryFor = (artistUuid: string | null, revision: string) => ({
+    queryKey: [...genreSelectionQueryKeys.groupedCounts("reference", "https://grow.test", artistUuid), revision, "FR"],
+  });
+
+  expect(placeholderData!(previous, queryFor(artist, "r1"))).toBe(previous);
+  expect(placeholderData!(previous, queryFor(null, "r1"))).toBeUndefined();
+  expect(placeholderData!(undefined, queryFor(artist, "r1"))).toBeUndefined();
 });
 
 it("reads each offered coverage's playable count, never the catalogue's", () => {
