@@ -78,6 +78,17 @@ docker run -p 3000:3000 -e PORT=3000 grow-the-music-tree-frontend
 
 The `@behindthemusictree/*` packages are public on npmjs, so the build needs no registry token or build secret.
 
+## 5a. Grow API health monitoring
+
+[`api-public-health.yml`](../.github/workflows/api-public-health.yml) checks `https://grow-api.<domain>/health/` every 6 hours, and on demand with **Run workflow**, from a GitHub-hosted runner.
+
+| Route | Accepted responses |
+| --- | --- |
+| Origin (`APP_ORIGIN_IP`) | `200` |
+| Public (through Cloudflare) | `200`, or `403` with `cf-mitigated: challenge` |
+
+Cloudflare Bot Fight Mode challenges GitHub runner IPs on proxied hostnames, and no Cloudflare rule can exempt them, so a challenge is expected on the public route. It is produced at the edge: a challenged run does not prove that Cloudflare can reach the origin (`521`/`522` errors stay hidden).
+
 ## 6. Summary
 
 - **Staging**: Push to `develop` → GitHub Actions builds the `staging` image, Coolify deploys it.
