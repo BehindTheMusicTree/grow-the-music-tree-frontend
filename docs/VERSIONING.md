@@ -30,7 +30,9 @@ Promoting this setup to `main` deploys production and requires separate authoriz
 5. Check the shared release workflow. It validates the version and changelog and
    creates the matching tag on the versioned `main` commit. Do not create, move,
    or delete tags manually.
-6. Open the required `main` → `develop` back-merge PR.
+6. Open the required `main` → `develop` back-merge PR. First back-merge the API's `main`
+   into its `develop` and let staging deploy it: otherwise staging does not contain the
+   stable release's commit and the staging contract check fails.
 
 The release workflow creates a tag only; it does not publish a package or create a
 GitHub Release. Provision the release App and tag protections using the organization
