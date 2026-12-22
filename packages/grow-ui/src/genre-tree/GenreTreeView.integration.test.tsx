@@ -99,7 +99,7 @@ vi.mock("./playlist-tree/TreeWheelRadialPopCore", async (importOriginal) => {
   const { default: TreeWheelRadialPopCore } = await importOriginal<typeof import("./playlist-tree/TreeWheelRadialPopCore")>();
   return {
     default: (props: ComponentProps<typeof TreeWheelRadialPopCore>) => (
-      <Profiler id="tree" onRender={treeCommit}><TreeWheelRadialPopCore {...props} /></Profiler>
+      <Profiler id="tree" onRender={() => treeCommit(props.countsByGenreId)}><TreeWheelRadialPopCore {...props} /></Profiler>
     ),
   };
 });
@@ -212,6 +212,7 @@ describe("GenreTreeView with the real renderer", () => {
     fetchMock = vi.fn((input: string) => {
       const { pathname } = new URL(input);
       if (pathname === "/genres/tree/") return Promise.resolve(Response.json(selectionTree(playlists.map((p) => treeNode(p.criteria.uuid, p.name, null)), [])));
+      if (pathname === "/genres/selection-counts/") return Promise.resolve(Response.json({ genreId: new URL(input).searchParams.get("genre"), catalogueCount: 3, playableCount: 3 }));
       if (pathname === "/genres/selection-counts/grouped/") return countsGate.then(() => Response.json(groupedCounts(playlists.map((p) => p.criteria.uuid))));
       const match = pathname.match(/^\/(?:me\/)?genres\/([^/]+)\/overview\/$/);
       if (!match) throw new Error(`Unexpected request: ${input}`);
@@ -365,7 +366,7 @@ describe("GenreTreeView with the real renderer", () => {
     await waitFor(() => expect(view.container.querySelector(".gtv-wheel-container")?.closest("[aria-hidden]")).toHaveAttribute("aria-hidden", "false"));
     // The grouped counts resize the tree when they land: release them and let them settle before the baseline.
     releaseCounts();
-    await waitFor(() => expect(queryClient.isFetching({ predicate: (q) => !q.queryKey.includes("overview") })).toBe(0));
+    await waitFor(() => expect(treeCommit.mock.lastCall?.[0].get(id)?.catalogueCount).toBe(3));
     const commits = treeCommit.mock.calls.length;
 
     await act(async () => { resolve(overview(id)); });
@@ -420,13 +421,6 @@ describe("GenreTreeView with the real renderer", () => {
         (query: string) =>
           ({ matches: sheetViewport && query === SHEET_VIEWPORT_QUERY, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
       );
-      const tree = fetchMock.getMockImplementation() as (input: string) => Promise<Response>;
-      fetchMock.mockImplementation((input: string) => {
-        const url = new URL(input);
-        return url.pathname === "/genres/selection-counts/"
-          ? Promise.resolve(Response.json({ genreId: url.searchParams.get("genre"), catalogueCount: 3, playableCount: 3 }))
-          : tree(input);
-      });
       render(<GenreTreeView {...coverProps} getShareUrl={() => "https://example.test/genre/rock"}
         selectedGenreUuid={makeGenreUuid("rock-criteria")} onSelectedGenreUuidChange={vi.fn()} />);
     }
