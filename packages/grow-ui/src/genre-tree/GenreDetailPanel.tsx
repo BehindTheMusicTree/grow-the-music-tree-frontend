@@ -14,7 +14,6 @@ import {
   type InfoPanelChild,
 } from "@behindthemusictree/genre-tree-view";
 import { DetailPanel, Skeleton, useSheetViewport } from "@behindthemusictree/ui";
-import { PanelExpandButton } from "./PanelExpandButton";
 import InlineError from "../feedback/InlineError";
 
 import {
@@ -193,7 +192,6 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
     title: detail.name,
     headerAccent: { background: view.fill, color: view.textColor },
     headerActions,
-    headerActionGroup: sheetViewport ? { surface: `color-mix(in srgb, ${view.fill} 88%, white)`, foreground: view.textColor, gap: "15px" } : undefined,
     aside: expanded ? ancestors : undefined,
     content: <>
       <GenreInfoPanelBody<O>
@@ -225,10 +223,10 @@ export function GenreDetailPanel<O extends CriteriaOverview>({
     band: { onZoomIn, shareUrl, shareTarget: shareUrl ? shareTarget : undefined },
   });
   return (
-    <GenreOverviewDetailPanel genreUuid={panel.name ? GenreUuidSchema.parse(genreUuid) : null} scope={scope} getBackendBaseUrl={getBackendBaseUrl} criteriaOverviewSchema={extras?.criteriaOverviewSchema} side="left" title={panel.title} headerAccent={panel.headerAccent} headerActionGroup={panel.headerActionGroup}
+    <GenreOverviewDetailPanel genreUuid={panel.name ? GenreUuidSchema.parse(genreUuid) : null} scope={scope} getBackendBaseUrl={getBackendBaseUrl} criteriaOverviewSchema={extras?.criteriaOverviewSchema} side="left" title={panel.title} headerAccent={panel.headerAccent}
       onClose={onClose} collapsed={collapsed} expanded={expanded}
       onExpandedChange={onExpandedChange} edgeTab={edgeTab} aside={panel.aside} titleInSearch={titleInSearch}
-      headerActions={<>{panel.headerActions}{onExpandedChange ? <PanelExpandButton expanded={expanded === true} onToggle={() => onExpandedChange(!expanded)} grouped={panel.headerActionGroup !== undefined} inheritColor={false} /> : undefined}</>}
+      headerActions={panel.headerActions}
     >
       {panel.content}
     </GenreOverviewDetailPanel>

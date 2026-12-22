@@ -52,7 +52,7 @@ export default function AppContent({ children }: { children: ReactNode }) {
               "[&_[data-detail-panel][data-sheet-position=title]>aside]:pb-[var(--mobile-player-overlap,0px)]",
               "[&_.gtv-wheel-floating-controls]:!bottom-[calc(0.75rem+var(--mobile-player-overlap,0px))]",
               "[&_[data-page^=admin]]:!pb-[calc(var(--layout-gutter)+var(--mobile-player-overlap,0px))]",
-              "phone-landscape:[--layout-sheet-peek:50%] phone-landscape:[&_[data-detail-panel]]:!left-0 phone-landscape:[&_[data-detail-panel]]:!right-auto phone-landscape:[&_[data-detail-panel]]:!w-1/2 phone-landscape:[&_[data-detail-panel]]:!pb-0",
+              "phone-landscape:[--layout-sheet-peek:50%] phone-landscape:[&_[data-detail-panel]]:!left-0 phone-landscape:[&_[data-detail-panel][data-expanded=false]]:!right-auto phone-landscape:[&_[data-detail-panel][data-expanded=false]]:!w-1/2 phone-landscape:[&_[data-detail-panel]]:!pb-0",
 
               activePopup && "pointer-events-none blur-sm",
             )}

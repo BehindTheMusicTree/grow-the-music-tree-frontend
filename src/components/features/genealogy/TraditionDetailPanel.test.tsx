@@ -6,12 +6,15 @@ import TraditionDetailPanel from "./TraditionDetailPanel";
 
 const data = GenealogySchema.parse(fixture);
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function renderPanel(wikidataId: string) {
-  const handlers = { onSelect: vi.fn(), onClose: vi.fn(), onOpenInTree: vi.fn(), onCollapsedChange: vi.fn() };
+  const handlers = { onSelect: vi.fn(), onClose: vi.fn(), onOpenInTree: vi.fn(), onCollapsedChange: vi.fn(), onExpandedChange: vi.fn() };
   const tradition = data.traditions.find((entry) => entry.wikidataId === wikidataId)!;
-  render(<TraditionDetailPanel data={data} tradition={tradition} collapsed={false} {...handlers} />);
+  render(<TraditionDetailPanel data={data} tradition={tradition} collapsed={false} expanded={false} {...handlers} />);
   return { tradition, ...handlers };
 }
 
@@ -26,6 +29,14 @@ describe("TraditionDetailPanel", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("extends from the header below md", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+    const { onExpandedChange } = renderPanel(data.traditions[0].wikidataId);
+
+    fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
+    expect(onExpandedChange).toHaveBeenCalledWith(true);
   });
 
   it("hides through its edge tab and closes on Escape", () => {

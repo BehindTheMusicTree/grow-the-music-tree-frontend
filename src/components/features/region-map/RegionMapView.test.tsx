@@ -89,8 +89,9 @@ vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
       <button onClick={() => onSelectGenre({ uuid: makeGenreUuid("relative") })}>Open song genre</button>
     </section>
   ),
-  GenreDetailPanel: ({ genreUuid, onClose, onSelectGenre, collapsed, edgeTab, extras }: { extras?: { renderGenreDetailExtras?: (overview: { uuid: string }) => React.ReactNode }; genreUuid: string; onClose: () => void; onSelectGenre: (uuid: string) => void; collapsed: boolean; edgeTab: { edge: { label: string; onClick: () => void } | null; center: { label: string; onClick: () => void } | null } }) => (
-    <section aria-label="Genre detail" data-collapsed={String(collapsed)}>
+  GenreDetailPanel: ({ genreUuid, onClose, onSelectGenre, collapsed, expanded, onExpandedChange, edgeTab, extras }: { expanded?: boolean; onExpandedChange?: (expanded: boolean) => void; extras?: { renderGenreDetailExtras?: (overview: { uuid: string }) => React.ReactNode }; genreUuid: string; onClose: () => void; onSelectGenre: (uuid: string) => void; collapsed: boolean; edgeTab: { edge: { label: string; onClick: () => void } | null; center: { label: string; onClick: () => void } | null } }) => (
+    <section aria-label="Genre detail" data-collapsed={String(collapsed)} data-expanded={String(expanded)}>
+      <button onClick={() => onExpandedChange?.(true)}>Extend genre</button>
       {genreUuid}<button onClick={onClose}>Close genre</button>
       {extras?.renderGenreDetailExtras?.({ uuid: genreUuid })}
       <button onClick={() => onSelectGenre(makeGenreUuid("relative"))}>Relative</button>
@@ -263,6 +264,19 @@ describe("RegionMapView", () => {
     const params = url(pushState.mock.calls.at(-1)!).searchParams;
     expect(params.has("about")).toBe(false);
     expect(params.get("at")).toBe("2.5,46,5");
+  });
+
+  it("starts compact again when another genre is selected", async () => {
+    setSearch(`genre=${makeGenreUuid("rock")}`);
+    const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
+    const panel = () => screen.getByRole("region", { name: "Genre detail" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Extend genre" }));
+    expect(panel()).toHaveAttribute("data-expanded", "true");
+
+    setSearch(`genre=${makeGenreUuid("relative")}`);
+    rerender(<RegionMapView />);
+    expect(panel()).toHaveAttribute("data-expanded", "false");
   });
 
   it("opening About collapses an expanded tracklist", () => {
