@@ -76,6 +76,17 @@ for (const path of ["/map", "/genealogy"]) {
   });
 }
 
+test("/admin: the page keeps its end clear of the docked player at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin");
+  const content = page.locator('[data-page="admin"]');
+  const padding = () => content.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+  await expect(content).toBeVisible();
+  const resting = await padding();
+  await page.evaluate(() => document.documentElement.style.setProperty("--mobile-player-h", "120px"));
+  await expect.poll(padding).toBe(resting + 16);
+});
+
 test("/map: compact sheet header has no vertical padding at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/map?genre=${ids.punk}`);
