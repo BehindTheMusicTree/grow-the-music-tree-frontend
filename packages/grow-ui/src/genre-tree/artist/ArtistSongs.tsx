@@ -92,7 +92,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
             {data.results.map((song) => (
               <li key={song.uuid}>
                 <TrackItem
-                  density="compact"
+                  showAlbum
                   track={song}
                   renderArtistLink={renderArtistLink}
                   renderSongLink={renderSongLink}
