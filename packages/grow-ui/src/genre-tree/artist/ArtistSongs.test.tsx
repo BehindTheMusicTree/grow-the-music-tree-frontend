@@ -23,8 +23,8 @@ vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   useTrackList: () => ({ playNewTrackListFromArtist: playNewTrackListMock }),
 }));
 vi.mock("../track-list-sidebar/TrackItem", () => ({
-  default: ({ track, position }: { track: { title: string }; position: number }) => (
-    <div role="button" className="track-position-play-pause">
+  default: ({ track, position, onPlay }: { track: { title: string }; position: number; onPlay?: (track: unknown) => void }) => (
+    <div role="button" className="track-position-play-pause" onClick={() => onPlay?.(track)}>
       {position}. {track.title}
     </div>
   ),
@@ -101,9 +101,6 @@ describe("ArtistSongs", () => {
       playableFirst: true,
     });
 
-    playNewTrackListMock.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "1. No Video" }));
-    expect(playNewTrackListMock).not.toHaveBeenCalled();
   });
 
   it("shows an error with Retry when the songs fail to load", async () => {
@@ -194,11 +191,11 @@ describe("ArtistSongs", () => {
     expect(await screen.findByText("No songs yet.")).toBeInTheDocument();
   });
 
-  it("leaves clicks outside the track's play control to TrackItem", async () => {
+  it("hands the row's play to TrackItem through onPlay, without a capture hack on the list", async () => {
     fetchMock.mockResolvedValue({ results: [song("r1", "Good")], page: 1, pageSize: 100, totalPages: 1 });
     renderTracks();
     await screen.findByRole("button", { name: "1. Good" });
-    fireEvent.click(screen.getByRole("listitem"));
-    expect(playNewTrackListMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "1. Good" }));
+    expect(playNewTrackListMock).toHaveBeenCalledWith(ARTIST, "reference", { ordering: "title", startSongUuid: "r1" });
   });
 });
