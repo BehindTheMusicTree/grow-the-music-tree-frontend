@@ -10,8 +10,8 @@ catalogs:
       specifier: 12.18.0
       version: 12.18.0
     '@behindthemusictree/genre-tree-view':
-      specifier: 14.3.0
-      version: 14.3.0
+      specifier: 14.3.1
+      version: 14.3.1
     '@behindthemusictree/ui':
       specifier: 0.39.0
       version: 0.39.0
@@ -302,7 +302,7 @@ importers:
     dependencies:
       '@behindthemusictree/genre-tree-view':
         specifier: 'catalog:'
-        version: 14.3.0(@behindthemusictree/ui@0.39.0(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+        version: 14.3.1(@behindthemusictree/ui@0.39.0(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -517,8 +517,8 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@behindthemusictree/genre-tree-view@14.3.0':
-    resolution: {integrity: sha512-uTOfLxwMcC2qB9EDp2stUkiiC51qkwgVPv9SKmNmCxXhAdA66wjKm84oImrflEhd3iv1dx40YIO/Che+Wumx+A==}
+  '@behindthemusictree/genre-tree-view@14.3.1':
+    resolution: {integrity: sha512-vXhOpdCFsIjN/5KQujwNmrVjdkPIZZcm0HcROpMNMItzgzohlIqTTsWwW8WrXlNEGsfjI9vLxUh1BbjGwKba0w==}
     peerDependencies:
       '@behindthemusictree/ui': ^0.32.0
       react: '>=18.0.0'
@@ -4844,7 +4844,7 @@ snapshots:
       react: 19.1.0
       react-dom: 19.1.0(react@19.1.0)
 
-  '@behindthemusictree/genre-tree-view@14.3.0(@behindthemusictree/ui@0.39.0(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
+  '@behindthemusictree/genre-tree-view@14.3.1(@behindthemusictree/ui@0.39.0(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
     dependencies:
       '@behindthemusictree/ui': 0.39.0(@behindthemusictree/brand@12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       d3: 7.9.0
