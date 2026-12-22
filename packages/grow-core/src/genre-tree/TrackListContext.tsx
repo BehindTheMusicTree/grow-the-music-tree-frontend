@@ -49,13 +49,9 @@ const TRACKS_PAGE_SIZE = 100;
 const AUTO_LOAD_REMAINING_TRACKS = 10;
 // Keep each blocked embed visible long enough for the row reposition and dim state to register.
 const AUTO_SKIP_DELAY_MS = 1_000;
-// A stale playback context retries once with no delay, as playback queries do; other failures follow
-// readRetry's transient budget with exponential backoff (1 s, 2 s, 4 s).
+// Transient page failures follow readRetry's budget with exponential backoff from this base (1 s, 2 s, 4 s).
+// A stale playback context has its own single immediate retry, as playback queries do.
 const PAGE_RETRY_BASE_DELAY_MS = 1_000;
-const shouldRetryPage = (failures: number, error: Error) =>
-  isStalePlaybackRetryable(error) ? failures < 1 : readRetry(failures, error);
-const pageRetryDelayMs = (failures: number, error: Error) =>
-  isStalePlaybackRetryable(error) ? 0 : PAGE_RETRY_BASE_DELAY_MS * 2 ** failures;
 
 // `nextPage` is a page number for playlist, artist and catalogue origins and a cursor for genre selections.
 function requirePageNumber(nextPage: number | string): number {
@@ -640,12 +636,21 @@ export function TrackListProvider<T extends TrackBase>({
     const observer = new QueryObserver<GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T>>(queryClient, {
       queryKey: ["genre-tracks-page", originKeyOf(origin), requestedPage],
       queryFn: async () => {
-        for (let failures = 0; ; failures++) {
+        let staleRetried = false;
+        let transientFailures = 0;
+        for (;;) {
           try {
             return await fetchRequestedPage(pageFetchersRef.current);
           } catch (error) {
-            if (loadObserverRef.current !== observer || !(error instanceof Error) || !shouldRetryPage(failures, error)) throw error;
-            await new Promise((resolve) => setTimeout(resolve, pageRetryDelayMs(failures, error)));
+            if (loadObserverRef.current !== observer || !(error instanceof Error)) throw error;
+            if (isStalePlaybackRetryable(error)) {
+              if (staleRetried) throw error;
+              staleRetried = true;
+            } else {
+              if (!readRetry(transientFailures, error)) throw error;
+              await new Promise((resolve) => setTimeout(resolve, PAGE_RETRY_BASE_DELAY_MS * 2 ** transientFailures));
+              transientFailures++;
+            }
             // The list was replaced while waiting: its observer is destroyed, so stop without another request.
             if (loadObserverRef.current !== observer) throw error;
           }

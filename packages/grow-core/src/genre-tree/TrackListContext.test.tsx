@@ -1116,6 +1116,32 @@ describe("TrackListContext", () => {
       }
     });
 
+    it("retries a stale playback context after a transient failure on the same page", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock
+          .mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR))
+          .mockRejectedValueOnce(new PlaybackCountryMismatch())
+          .mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
+        let load!: Promise<void>;
+        act(() => {
+          load = result.current.loadMore();
+        });
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(7000);
+          await load;
+        });
+
+        expect(result.current.trackList?.tracks).toHaveLength(21);
+        expect(onFallbackError).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("does not retry a page that is not found", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(20), { next: true }));
