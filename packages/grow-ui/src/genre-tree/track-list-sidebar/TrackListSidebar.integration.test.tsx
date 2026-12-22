@@ -8,6 +8,7 @@ import {
   useTrackList,
 } from "@behindthemusictree/grow-core/genre-tree";
 import { render } from "../../test-utils";
+import ArtistActionBand from "../artist/ArtistActionBand";
 import PlayerControls from "../PlayerControls";
 import TrackListSidebar from "./TrackListSidebar";
 
@@ -78,6 +79,11 @@ function Start() {
   );
 }
 
+function Close() {
+  const { closePlayer } = useTrackList();
+  return <button onClick={closePlayer}>close</button>;
+}
+
 const row = (title: string) => screen.getAllByRole("listitem").find((item) => within(item).queryByText(title))!;
 const clickRow = (title: string) => fireEvent.click(within(row(title)).getByText(String(titles.indexOf(title) + 1)));
 const waitForAudio = (title: string) => waitFor(() => expect(audios.at(-1)!.src).toBe(uuidOf(title)));
@@ -108,6 +114,10 @@ describe("TrackListSidebar selection", () => {
             <Start />
             <TrackListSidebar />
             <PlayerControls />
+            <Close />
+            <section aria-label="Artist">
+              <ArtistActionBand artist={{ uuid: "ar", name: "A", playableTracksCount: titles.length }} />
+            </section>
           </TrackListProvider>
         </TrackListSidebarVisibilityProvider>
       </PlayerProvider>,
@@ -142,6 +152,14 @@ describe("TrackListSidebar selection", () => {
     await waitForAudio("Two");
     fireEvent.click(screen.getByRole("button", { name: "Next track" }));
     await expectPlaying("Three");
+  });
+
+  it("plays the same artist again after a close", async () => {
+    fireEvent.click(screen.getByText("close"));
+    const audiosBeforePlay = audios.length;
+    fireEvent.click(within(screen.getByRole("region", { name: "Artist" })).getByRole("button", { name: /Play/ }));
+    await waitFor(() => expect(audios.length).toBeGreaterThan(audiosBeforePlay));
+    await expectPlaying("One");
   });
 
   it("goes to the preceding row on Previous", async () => {
