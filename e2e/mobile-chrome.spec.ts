@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { installApi } from "./support/api";
 import { ids, names } from "./support/fixtures";
 import { dragSheet, expectSheetPosition } from "./support/touch";
+import genealogy from "../src/schemas/api/genealogy.fixture.json";
 
 test.beforeEach(async ({ page }) => {
   await installApi(page);
@@ -59,6 +60,21 @@ test("/: tree floating controls stay above the docked player at 390px", async ({
     return Math.round(box.y + box.height);
   }).toBeLessThanOrEqual(844 - 64 - 120);
 });
+
+for (const path of ["/map", "/genealogy"]) {
+  test(`${path}: zoom controls stay above the docked player at 390px`, async ({ page }) => {
+    await page.route(/\/api\/grow-proxy\/genealogy\/?$/, (route) => route.fulfill({ json: genealogy }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const controls = page.getByRole("group", { name: "Zoom controls" });
+    await expect(controls).toBeVisible();
+    await page.evaluate(() => document.documentElement.style.setProperty("--mobile-player-h", "120px"));
+    await expect.poll(async () => {
+      const box = (await controls.boundingBox())!;
+      return Math.round(box.y + box.height);
+    }).toBeLessThanOrEqual(844 - 64 - 120);
+  });
+}
 
 test("/map: compact sheet header has no vertical padding at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
