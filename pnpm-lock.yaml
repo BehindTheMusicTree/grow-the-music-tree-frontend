@@ -44,8 +44,8 @@ importers:
         specifier: 'catalog:'
         version: 12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@behindthemusictree/grow-api':
-        specifier: 19.0.0-next.4
-        version: 19.0.0-next.4(zod@4.6.7)
+        specifier: 19.0.0-next.5
+        version: 19.0.0-next.5(zod@4.6.7)
       '@behindthemusictree/grow-core':
         specifier: workspace:*
         version: link:packages/grow-core
@@ -247,8 +247,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@behindthemusictree/grow-api':
-        specifier: 19.0.0-next.4
-        version: 19.0.0-next.4(zod@4.6.7)
+        specifier: 19.0.0-next.5
+        version: 19.0.0-next.5(zod@4.6.7)
       '@tanstack/react-query':
         specifier: ^5.72.2
         version: 5.72.2(react@19.1.0)
@@ -524,8 +524,8 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@behindthemusictree/grow-api@19.0.0-next.4':
-    resolution: {integrity: sha512-0qcLUnBU7NFfOTh+LabM4ZRtEkWik/M9p+PQN1pRHpX/Rglr2gCQ/YpvLZBV385lukXlHnCwpo/7wnxQmNBVmQ==}
+  '@behindthemusictree/grow-api@19.0.0-next.5':
+    resolution: {integrity: sha512-ixzMiGAIAiSplWGn6E1M9tdBTGQD1rjXc4X8juxwj855+Ic9ZC9LLvEzQSaZe0xtRuxbId6sjDx6aKNILhoEDQ==}
     peerDependencies:
       zod: ^4.6.0
 
@@ -4852,7 +4852,7 @@ snapshots:
       react-dom: 19.1.0(react@19.1.0)
       react-icons: 5.7.0(react@19.1.0)
 
-  '@behindthemusictree/grow-api@19.0.0-next.4(zod@4.6.7)':
+  '@behindthemusictree/grow-api@19.0.0-next.5(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 
