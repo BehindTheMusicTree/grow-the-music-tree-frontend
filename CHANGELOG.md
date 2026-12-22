@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).
 - CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
 - Depend on `@behindthemusictree/grow-api` `19.0.0-next.5`, which matches the staging API: parent references of the dated region graph lose `startYear` and `endYear`, and regions gain a required `kind` (BehindTheMusicTree/grow-the-music-tree-api#933). Nothing in Grow read them.
 - Releases: `pnpm grow-api:resolve` replaces the grow API client prerelease with the stable release that contains the same API commit, and `main` refuses any remaining prerelease before the production build.
@@ -136,6 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Genre tree: the Family section of a genre without parents (e.g. world music) collapses and expands again, chevron included; the “N children” title no longer overlaps its header. Depends on `@behindthemusictree/genre-tree-view` `14.4.1` (BehindTheMusicTree/genre-tree-view#622, #623).
 - On phones, the docked player's rounded corners show the content behind them instead of the white page background (#899).
 - Genre tree on phones: dragging the sheet no longer pays for the wheel backdrop on every frame; depends on `@behindthemusictree/genre-tree-view` `14.3.1` (BehindTheMusicTree/genre-tree-view#617, refs #870).
 - Region map: selecting World music no longer says it has no region on the map; the breadcrumb shows its World root crumb alone (#907).

@@ -3,13 +3,13 @@ packages:
 
 catalog:
   "@behindthemusictree/brand": 12.18.0
-  "@behindthemusictree/genre-tree-view": "14.3.1"
+  "@behindthemusictree/genre-tree-view": "14.4.1"
   "@behindthemusictree/ui": 0.39.0
 
 peerDependencyRules:
   allowedVersions:
     # The tree view does not use UI's removed sheetTitleStop prop; Grow covers the combination in browser tests.
-    "@behindthemusictree/genre-tree-view@14.3.1>@behindthemusictree/ui": "0.39.0"
+    "@behindthemusictree/genre-tree-view@14.4.1>@behindthemusictree/ui": "0.39.0"
 
 overrides:
   "@csstools/css-parser-algorithms@<4.0.3": "^4.0.3"
