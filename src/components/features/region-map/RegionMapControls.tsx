@@ -15,7 +15,7 @@ export function RegionMapControls({ canZoomIn, canZoomOut, onZoomIn, onZoomOut, 
   return (
     <div
       className={cn(
-        "absolute bottom-3 right-3 z-10 flex flex-col items-end gap-2 transition-[right] duration-200 md:flex-row motion-reduce:transition-none",
+        "absolute bottom-[calc(0.75rem+var(--mobile-player-overlap,0px))] right-3 z-10 flex flex-col items-end gap-2 transition-[right] duration-200 md:flex-row motion-reduce:transition-none",
         // Clears an open right detail panel or the mobile sheet; :has() reads the panel's own state, which lives in each page.
         // Class names must stay literal so Tailwind's scanner can see them.
         "group-has-[[data-detail-panel][data-side=right]:not([data-collapsed=true])]:md:right-[calc(var(--layout-detail-panel-w)+0.75rem)]",
