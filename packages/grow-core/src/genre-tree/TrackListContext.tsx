@@ -632,6 +632,8 @@ export function TrackListProvider<T extends TrackBase>({
             ? fetchers.fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
             : fetchers.fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid),
       enabled: false,
+      // A retry paused in a hidden tab would hold the in-flight guard; the failure is reported at once, as before the observer.
+      retry: false,
       gcTime: 0,
       networkMode: "always",
     });
@@ -655,6 +657,10 @@ export function TrackListProvider<T extends TrackBase>({
             ? new TrackList(tracks, origin, total, page.nextPage)
             : new TrackListFromCriteriaPlaylist(tracks, origin, total, requireNumberedNextPage(page.nextPage));
       });
+    } catch (error) {
+      // Also covers a pending advance that joined this load: its own loadMore returned early without failing.
+      if (pendingAdvanceRef.current?.origin === origin) pendingAdvanceRef.current = null;
+      throw error;
     } finally {
       observer.destroy();
       if (loadObserverRef.current === observer) loadObserverRef.current = null;
@@ -737,11 +743,7 @@ export function TrackListProvider<T extends TrackBase>({
     } else if (trackList.nextPage === null) {
       pendingAdvanceRef.current = null;
     } else {
-      // Dropping the pending advance stops a failing load from re-running on every effect pass.
-      loadMore().catch((error) => {
-        if (pendingAdvanceRef.current === pending) pendingAdvanceRef.current = null;
-        console.error("Failed to load more tracks:", error);
-      });
+      loadMore().catch((error) => console.error("Failed to load more tracks:", error));
     }
   }, [
     trackList,

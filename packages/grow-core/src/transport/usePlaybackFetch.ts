@@ -48,6 +48,10 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
         if (!playback.isCurrent(requestContext.key)) throw stale();
         return result;
       } catch (error) {
+        // A cancellation always changes the key; an AbortError under the current key is a mismatch that the refresh did not settle.
+        if (error instanceof DOMException && error.name === "AbortError" && playback.isCurrent(requestContext.key)) {
+          throw new Error("Playback country did not settle after a refresh");
+        }
         if (retryContextChange && error instanceof DOMException && error.name === "AbortError"
           && !playback.isCurrent(requestContext.key)) {
           return perform(false);

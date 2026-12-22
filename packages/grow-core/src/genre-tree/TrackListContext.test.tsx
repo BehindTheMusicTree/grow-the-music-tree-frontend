@@ -1073,6 +1073,27 @@ describe("TrackListContext", () => {
       expect(onFallbackError).not.toHaveBeenCalled();
     });
 
+    it("does not hold the in-flight guard while a retry is paused in a hidden tab", async () => {
+      queryClient.setDefaultOptions({ queries: { retry: readRetry } });
+      focusManager.setFocused(false);
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+        await act(async () => {
+          await expect(result.current.loadMore()).rejects.toThrow();
+        });
+        fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
+        await act(async () => {
+          await result.current.loadMore();
+        });
+
+        expect(result.current.trackList?.tracks).toHaveLength(21);
+      } finally {
+        focusManager.setFocused(undefined);
+      }
+    });
+
     it("releases the in-flight guard when the fetch fails", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(20), { next: true }));
@@ -1138,6 +1159,34 @@ describe("TrackListContext", () => {
       try {
         rerender();
         expect(result.current.loadMore).toBe(loadMore);
+      } finally {
+        Object.assign(playbackFetch, { unstable: false });
+      }
+    });
+
+    it("drops a pending advance that joined an automatic load which then fails", async () => {
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(15), { next: true }));
+      let rejectPage: (error: unknown) => void = () => undefined;
+      fetchMock.mockImplementationOnce(() => new Promise((_, reject) => {
+        rejectPage = reject;
+      }));
+      act(() => {
+        result.current.toTrackAtPosition(5);
+      });
+      act(() => {
+        result.current.toTrackAtPosition(14);
+      });
+      act(() => {
+        result.current.playNextTrack();
+      });
+      await act(async () => {
+        rejectPage(new Error("offline"));
+      });
+      Object.assign(playbackFetch, { unstable: true });
+      try {
+        rerender();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
       } finally {
         Object.assign(playbackFetch, { unstable: false });
       }

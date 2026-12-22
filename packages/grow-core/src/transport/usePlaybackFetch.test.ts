@@ -75,7 +75,7 @@ describe("usePlaybackFetch", () => {
       return { results: [] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchBound(endpoint, true, false)).rejects.toMatchObject({ name: "AbortError" });
+    await expect(result.current.fetchBound(endpoint, true, false)).rejects.toThrow("Playback country did not settle");
     expect(playbackState.refresh).toHaveBeenCalledWith(true);
   });
 
