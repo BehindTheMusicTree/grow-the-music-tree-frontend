@@ -294,7 +294,7 @@ describe("TrackItem", () => {
   });
 
   it.each(["compact", "comfortable"] as const)("highlights the current title of a playable %s row on its surface", (density) => {
-    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } }, loadTrackForPlayer });
+    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } } });
     const { container } = render(<TrackItem track={makeTrack()} position={1} density={density} />);
 
     expect(screen.getByText("My Song").closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
@@ -303,7 +303,7 @@ describe("TrackItem", () => {
   });
 
   it("does not highlight a current track that fails to play", () => {
-    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" }, loadError: true }, loadTrackForPlayer });
+    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" }, loadError: true } });
     const { container } = render(<TrackItem track={makeTrack()} position={1} />);
 
     expect(screen.getByText("My Song").closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
