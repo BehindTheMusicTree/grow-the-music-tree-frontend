@@ -107,7 +107,7 @@ Flag in review: `console.log` or debug code left in; deep relative imports where
 
 Before working on `src/**/*.ts` or `src/**/*.tsx`, read `.agents/rules/api-responses.md`.
 Before working on `src/**/*.tsx` or `src/**/*.css`, read `.agents/rules/spacing.md`.
-Claude `paths:` metadata is not a Codex loader. Graphify can be used when installed and useful.
+Graphify can be used when installed and useful.
 
 ## This is NOT the Next.js you know
 
