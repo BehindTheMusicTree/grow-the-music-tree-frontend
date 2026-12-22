@@ -532,7 +532,7 @@ describe("GenreSelectionTracks", () => {
     expect(screen.queryByText("Private video")).not.toBeInTheDocument();
     expect(button.querySelector(".track-placeholder-icon")).toBeInTheDocument();
     expect(button).toHaveClass("opacity-40");
-    expect(button.closest(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(button.closest(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
     fireEvent.click(button);
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
@@ -563,7 +563,7 @@ describe("GenreSelectionTracks", () => {
   });
 
   it("renders the leading, actions and toolbar slots around each song", async () => {
-    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(2, "a")));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(2, "a").map((song) => ({ ...song, genre: { uuid: "g", name: "House" } }))));
 
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -582,6 +582,9 @@ describe("GenreSelectionTracks", () => {
     expect(screen.getByRole("button", { name: "Link tracks" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Select Song a1 #1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlink Song a1" })).toBeInTheDocument();
+    // On a narrow list, the selection control takes the genre column: the genre follows the artist.
+    expect(screen.getByText("Song a1").closest(".track-item")?.querySelector(".genre-name-container")).toHaveClass("hidden");
+    expect(screen.getByText("Song a1").closest(".track-item")?.querySelector(".inline-genre-name")).toHaveTextContent("House");
   });
 
   it("renders no slot content by default", async () => {
@@ -603,6 +606,5 @@ describe("GenreSelectionTracks", () => {
 
     expect(current.closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
     expect(other.closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
-    expect(other.closest(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
   });
 });

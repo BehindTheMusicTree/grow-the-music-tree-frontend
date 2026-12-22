@@ -23,8 +23,8 @@ vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   useTrackList: () => ({ playNewTrackListFromArtist: playNewTrackListMock }),
 }));
 vi.mock("../track-list-sidebar/TrackItem", () => ({
-  default: ({ track, density, onPlay }: { track: { title: string }; density?: string; onPlay?: (track: unknown) => void }) => (
-    <div role="button" data-density={density} className="track-position-play-pause" onClick={() => onPlay?.(track)}>
+  default: ({ track, showAlbum, onPlay }: { track: { title: string }; showAlbum?: boolean; onPlay?: (track: unknown) => void }) => (
+    <div role="button" data-show-album={showAlbum} className="track-position-play-pause" onClick={() => onPlay?.(track)}>
       {track.title}
     </div>
   ),
@@ -196,7 +196,7 @@ describe("ArtistSongs", () => {
   it("hands the row's play to TrackItem through onPlay, without a capture hack on the list", async () => {
     fetchMock.mockResolvedValue({ results: [song("r1", "Good")], page: 1, pageSize: 100, totalPages: 1 });
     renderTracks();
-    expect(await screen.findByRole("button", { name: "Good" })).toHaveAttribute("data-density", "compact");
+    expect(await screen.findByRole("button", { name: "Good" })).toHaveAttribute("data-show-album", "true");
     fireEvent.click(screen.getByRole("button", { name: "Good" }));
     await waitFor(() =>
       expect(playNewTrackListMock).toHaveBeenCalledWith(ARTIST, "reference", { ordering: "title", startSongUuid: "r1" }),

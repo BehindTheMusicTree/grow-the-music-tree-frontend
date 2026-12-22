@@ -45,7 +45,7 @@ export type GenreSelectionTracksProps = GenreSelectionTracksSlots & {
 };
 
 /**
- * Lists the selection's catalogue (unplayable songs included, greyed out) page by page. Playing a row queues the
+ * Lists the selection's catalogue (unplayable songs included) page by page. Playing a row queues the
  * selection's playable songs from that row, through the same selection endpoint that serves the list.
  */
 export function GenreSelectionTracks({
@@ -141,7 +141,6 @@ export function GenreSelectionTracks({
             return (
               <li key={track.uuid}>
                 <TrackRow
-                  density="compact"
                   uuid={track.uuid}
                   label={artistNames ? `${track.title} — ${artistNames}` : track.title}
                   isCurrent={isCurrent}
@@ -160,7 +159,8 @@ export function GenreSelectionTracks({
                     )
                   }
                   artists={track.artists?.length ? <ArtistNames artists={track.artists} renderArtistLink={renderArtistLink} /> : null}
-                  column={track.album?.name}
+                  album={track.album?.name ?? null}
+                  genreName={track.genre?.name}
                   leading={renderSongLeading?.(track, index)}
                   actions={renderSongActions?.(track)}
                 />
