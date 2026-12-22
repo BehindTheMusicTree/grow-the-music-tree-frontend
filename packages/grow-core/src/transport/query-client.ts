@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { classifyBackendFailure, type BackendFailure, type FailureSource } from "./backend-failure";
+import type { FailureSource } from "./backend-failure";
+import { reportBackendFailure } from "./backend-failure-reporter";
 import { AUTH_DETAIL_ERROR_CODES, ErrorCode } from "./app-errors/app-error-codes";
 import { AuthRequired, BackendError, BadRequestError, ClientError, NetworkError, isNotFoundError } from "./app-errors/app-error";
 import { markBackendUnreachable } from "./backend-reachability";
@@ -22,25 +23,6 @@ export const isFallbackToastable = (error: unknown, source: FailureSource): bool
   return true;
 };
 
-export type BackendFailureReporter = (failure: BackendFailure) => void;
-
-// The app installs its reporter (Sentry) once at startup; queries that fail before that are not reported.
-let activeReporter: BackendFailureReporter | undefined;
-
-export const setBackendFailureReporter = (reporter: BackendFailureReporter | undefined) => {
-  activeReporter = reporter;
-};
-
-const reportFailure = (error: unknown, source: FailureSource) => {
-  const failure = classifyBackendFailure(error, source);
-  if (!failure || !activeReporter) return;
-  try {
-    activeReporter(failure);
-  } catch {
-    // Reporting must never replace the error the query or mutation is rejecting with.
-  }
-};
-
 // An aborted call says nothing about the backend, so only a real network failure shows the offline banner.
 const markUnreachableIfNetwork = (error: unknown) => {
   if (error instanceof NetworkError && error.code !== ErrorCode.NETWORK_ABORT_ERROR) markBackendUnreachable();
@@ -50,7 +32,7 @@ export const createQueryClient = ({ onFallbackError }: { onFallbackError: Fallba
   new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
-        reportFailure(error, "query");
+        reportBackendFailure(error, "query");
         markUnreachableIfNetwork(error);
         // A query nobody watches (a prefetch, or a stale entry after the user moved on) must not toast.
         if (hasInlineErrorDisplay(query.meta) || query.getObserversCount() === 0) return;
@@ -59,7 +41,7 @@ export const createQueryClient = ({ onFallbackError }: { onFallbackError: Fallba
     }),
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, mutation) => {
-        reportFailure(error, "mutation");
+        reportBackendFailure(error, "mutation");
         markUnreachableIfNetwork(error);
         if (hasInlineErrorDisplay(mutation.meta)) return;
         if (isFallbackToastable(error, "mutation")) onFallbackError(error, "mutation");

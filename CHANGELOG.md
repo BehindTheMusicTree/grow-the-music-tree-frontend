@@ -131,6 +131,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sentry: unexpected backend failures outside React Query are reported once: player song load, playback context (once per outage), list restore after a country change, and the raw `fetch` mutations (artist recovery, genre undo). Every backend 5xx, including 501 and 520–524, is now a `BackendError` (#877).
 - Region map: a map without `sources` is read as a legacy archive, so the region map loads while staging still serves maps without the geography credits. Depend on `@behindthemusictree/grow-api` `19.0.0-next.4`, which requires `sources` on current maps (#862).
 - CI: the scheduled Grow API health check requires a healthy origin and accepts Cloudflare's challenge of GitHub runners on the public route, instead of failing on every run (#754).
 - Tracklist: clicking a track selects that track instead of the one below it, so no spinner stays stuck and autoplay, Next and Previous continue from the right track. A click made while another list is loading is no longer overridden when that list arrives (#880).
