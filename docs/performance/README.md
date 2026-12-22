@@ -12,6 +12,11 @@ The 2026-11-07 baseline targets API revision
 container image label. The public requests do not establish cold server-cache
 latency. CDN compression may vary between requests even with the same validator.
 
+## Map smoothness profiling
+
+Follow [the map profiling procedure](map-profiling.md) to measure stutter while
+zooming and dragging the region map.
+
 ## Browser search profiling
 
 Follow [the search profiling procedure](search-profiling.md) to capture repeatable
