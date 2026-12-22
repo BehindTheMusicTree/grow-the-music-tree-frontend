@@ -35,11 +35,13 @@ export default function TrackPositionPlayPause({
   const isPlaying = isThisTrack && isConfirmedPlayable && playState === PlayStates.PLAYING;
   const isPaused = isThisTrack && isConfirmedPlayable && playState === PlayStates.PAUSED;
   const isCurrentTrackActive = isPlaying || isPaused;
+  // The click pauses a playing track even before playback is confirmed, so the label must say so.
+  const isPauseAction = isThisTrack && playState === PlayStates.PLAYING;
 
   return (
     <button
       type="button"
-      aria-label={`${isPlaying ? "Pause" : "Play"} ${label}`}
+      aria-label={`${isPauseAction ? "Pause" : "Play"} ${label}`}
       className={`track-position-play-pause relative flex items-center justify-center gap-2 cursor-pointer ${className}`}
       onClick={handlePlayPauseClick}
     >

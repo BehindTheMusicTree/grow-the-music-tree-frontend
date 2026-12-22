@@ -109,6 +109,27 @@ describe("TrackPositionPlayPause", () => {
     expect(container.querySelector(".track-position-play-pause__bars")).toBeNull();
   });
 
+  it("labels the button as pause while the current track plays before playback is confirmed", () => {
+    usePlayerMock.mockReturnValue({
+      playerTrackObject: { track: { id: "track-1" } },
+      playbackConfirmedTrackId: null,
+      playState: PlayStates.PLAYING,
+    });
+
+    render(
+      <TrackPositionPlayPause
+        position={3}
+        uuid="track-1"
+        label="My Song"
+        className="w-16"
+        isSelected
+        handlePlayPauseClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Pause My Song" })).toBeInTheDocument();
+  });
+
   it("shows a spinner for a selected row while its player load has not reached the media object", () => {
     usePlayerMock.mockReturnValue({
       playerTrackObject: null,
