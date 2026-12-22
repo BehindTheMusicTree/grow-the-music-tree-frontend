@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { installApi } from "./support/api";
-import { ids, names } from "./support/fixtures";
-import { dragSheet, expectSheetPosition } from "./support/touch";
+import { ids, names, selectionSongsPage, song } from "./support/fixtures";
+import { dragSheet, expectSheetPosition, touchDrag } from "./support/touch";
 import genealogy from "../src/schemas/api/genealogy.fixture.json";
 
 test.beforeEach(async ({ page }) => {
@@ -222,6 +222,35 @@ test("/: account menu stays open when the tree finishes loading after the panel 
   }
 });
 
+async function expectSheetStop(page: Page, path: string, position: "title" | "peek" | "full") {
+  const panel = page.locator("[data-detail-panel]");
+  await expectSheetPosition(page, position);
+  expect(new URL(page.url()).searchParams.get("genre")).toBe(ids.punk);
+  await expect(panel.getByRole("heading", { name: names.punk, exact: true })).toBeVisible();
+  const body = panel.locator("[data-panel-content]");
+  if (position === "title") {
+    await expect(body).toBeHidden();
+    expect(await body.getByRole("button", { includeHidden: true }).first().evaluate((button) => {
+      (button as HTMLButtonElement).focus();
+      return document.activeElement === button;
+    })).toBe(false);
+  } else {
+    await expect(body).toBeVisible();
+  }
+  if (path === "/map") {
+    // Tiles are stubbed, so check the measured inset consumed by the map controls.
+    await expect.poll(() => panel.evaluate((el) => {
+      const inset = parseFloat(getComputedStyle(el).getPropertyValue("--region-sheet-inset"));
+      return Math.abs(inset - el.getBoundingClientRect().height);
+    })).toBeLessThanOrEqual(1);
+  }
+}
+
+async function centerOf(locator: Locator) {
+  const box = (await locator.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 for (const path of ["/", "/map"]) {
   for (const width of [390, 640]) {
     test.describe(`${path} touch sheet at ${width}px`, () => {
@@ -233,28 +262,7 @@ for (const path of ["/", "/map"]) {
         await page.goto(`${path}?genre=${ids.punk}`);
         const panel = page.locator("[data-detail-panel]");
         const grabber = panel.getByRole("button", { name: "Resize panel", exact: true });
-        const stop = async (position: "title" | "peek" | "full") => {
-          await expectSheetPosition(page, position);
-          expect(new URL(page.url()).searchParams.get("genre")).toBe(ids.punk);
-          await expect(panel.getByRole("heading", { name: names.punk, exact: true })).toBeVisible();
-          const body = panel.locator("[data-panel-content]");
-          if (position === "title") {
-            await expect(body).toBeHidden();
-            expect(await body.getByRole("button", { includeHidden: true }).first().evaluate((button) => {
-              (button as HTMLButtonElement).focus();
-              return document.activeElement === button;
-            })).toBe(false);
-          } else {
-            await expect(body).toBeVisible();
-          }
-          if (path === "/map") {
-            // Tiles are stubbed, so check the measured inset consumed by the map controls.
-            await expect.poll(() => panel.evaluate((el) => {
-              const inset = parseFloat(getComputedStyle(el).getPropertyValue("--region-sheet-inset"));
-              return Math.abs(inset - el.getBoundingClientRect().height);
-            })).toBeLessThanOrEqual(1);
-          }
-        };
+        const stop = (position: "title" | "peek" | "full") => expectSheetStop(page, path, position);
 
         await stop("peek");
         const peekHeight = (await panel.boundingBox())!.height;
@@ -276,6 +284,94 @@ for (const path of ["/", "/map"]) {
         await expect(page.locator("[data-detail-panel][data-collapsed=false]")).toHaveCount(0);
         await page.goBack();
         await stop("peek");
+      });
+    });
+  }
+}
+
+const longSongsPage = {
+  ...selectionSongsPage,
+  overallTotal: 40,
+  pageSize: 100,
+  results: Array.from({ length: 40 }, (_, index) => ({
+    ...song,
+    uuid: `00000000-0000-4000-9000-${String(index).padStart(12, "0")}`,
+    title: `${song.title} ${index + 1}`,
+  })),
+};
+
+for (const path of ["/", "/map"]) {
+  for (const width of [390, 640]) {
+    test.describe(`${path} touch sheet body at ${width}px`, () => {
+      test.use({ hasTouch: true });
+      test.describe.configure({ timeout: 90_000 });
+
+      test.beforeEach(async ({ page }) => {
+        await page.route(/\/api\/grow-proxy\/library\/songs\/selection\/?(\?.*)?$/, (route) =>
+          route.fulfill({ json: longSongsPage }));
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(`${path}?genre=${ids.punk}`);
+        await expectSheetStop(page, path, "peek");
+      });
+
+      test("taps activate the visible actions at peek", async ({ page }) => {
+        const panel = page.locator("[data-detail-panel]");
+        for (const name of ["Links", "Summary"]) {
+          const toggle = panel.getByRole("button", { name, exact: true });
+          await expect(toggle).toBeInViewport({ ratio: 1 });
+          const expanded = await toggle.getAttribute("aria-expanded");
+          await toggle.tap();
+          await expect(toggle).not.toHaveAttribute("aria-expanded", expanded!);
+          await expectSheetPosition(page, "peek");
+        }
+      });
+
+      test("drags up to full and down to title without activating the action under the finger", async ({ page }) => {
+        const panel = page.locator("[data-detail-panel]");
+        const grabber = panel.getByRole("button", { name: "Resize panel", exact: true });
+        const toggle = panel.getByRole("button", { name: "Summary", exact: true });
+        const expanded = (await toggle.getAttribute("aria-expanded"))!;
+        const peekHeight = (await panel.boundingBox())!.height;
+        const height = async () => (await panel.boundingBox())!.height;
+        const expectUntouched = async () => {
+          await expect(toggle).toHaveAttribute("aria-expanded", expanded);
+          await expect(toggle).not.toBeFocused();
+        };
+        const whileHeld = (moved: () => Promise<void>) => async () => {
+          await moved();
+          await expectSheetPosition(page, "peek");
+          await expectUntouched();
+        };
+
+        const from = await centerOf(toggle);
+        await touchDrag(page, from, 10 - from.y, whileHeld(() => expect.poll(height).toBeGreaterThan(peekHeight)));
+        await expectSheetStop(page, path, "full");
+        await expectUntouched();
+
+        await dragSheet(page, grabber, 500);
+        await expectSheetStop(page, path, "peek");
+        await touchDrag(page, await centerOf(toggle), 200, whileHeld(() => expect.poll(height).toBeLessThan(peekHeight)));
+        await expectSheetStop(page, path, "title");
+        // The body is hidden at title, so the toggle has left the accessibility tree.
+        await expect(panel.getByRole("button", { name: "Summary", exact: true, includeHidden: true }))
+          .toHaveAttribute("aria-expanded", expanded);
+      });
+
+      test("scrolls an overflowing list at full instead of moving the sheet", async ({ page }) => {
+        const panel = page.locator("[data-detail-panel]");
+        const lastSong = panel.getByRole("link", { name: `${song.title} 40`, exact: true });
+        await expect(lastSong).toBeAttached();
+        const toggle = panel.getByRole("button", { name: "Summary", exact: true });
+        const from = await centerOf(toggle);
+        await touchDrag(page, from, 10 - from.y);
+        await expectSheetStop(page, path, "full");
+
+        const top = async () => (await toggle.boundingBox())!.y;
+        const before = await top();
+        const box = (await panel.locator("[data-panel-content]").boundingBox())!;
+        await touchDrag(page, { x: box.x + box.width / 2, y: box.y + box.height - 40 }, -300);
+        await expect.poll(top).toBeLessThan(before - 100);
+        await expectSheetStop(page, path, "full");
       });
     });
   }
