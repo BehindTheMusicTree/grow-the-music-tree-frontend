@@ -83,6 +83,23 @@ describe("WheelBackdrop", () => {
     expect(radiusOf()).toBeGreaterThan(before);
   });
 
+  it("keeps an invisible rect around everything it draws, whatever the radius (Layerize cost, grow#870)", () => {
+    const { backdrop, emit } = renderBackdrop();
+    const expectContained = () => {
+      const rect = backdrop.querySelector(".gtv-wheel-backdrop-rotor")!.firstElementChild!;
+      const radius = Number(/A([\d.]+) /.exec(backdrop.querySelector(".gtv-wheel-backdrop-sector")!.getAttribute("d")!)![1]);
+      const box = (name: string) => Number(rect.getAttribute(name));
+      expect(rect.tagName.toLowerCase()).toBe("rect");
+      expect(rect.getAttribute("fill")).toBe("transparent");
+      for (const axis of ["x", "y"]) expect(box(axis)).toBeLessThan(-radius);
+      for (const [axis, size] of [["x", "width"], ["y", "height"]]) expect(box(axis) + box(size)).toBeGreaterThan(radius);
+      return radius;
+    };
+    const before = expectContained();
+    emit({ x: 0, y: 0, k: 0.05 });
+    expect(expectContained()).toBeGreaterThan(before);
+  });
+
   it("cuts underground rings out of their sector and draws them with their own fill", () => {
     const { backdrop } = renderBackdrop({
       sectors: [
