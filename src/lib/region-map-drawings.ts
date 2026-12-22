@@ -66,9 +66,9 @@ function hasSubdivision(region: Region, regions: ReadonlyMap<string, Region>, ma
   return false;
 }
 
-/** Through undrawn levels too: those have nothing of their own to show. */
+/** Through levels with nothing of their own to show: undrawn, or sharing the region's drawing. */
 const hasDrawnSubdivision = (region: Region, regions: ReadonlyMap<string, Region>) =>
-  hasSubdivision(region, regions, (child) => child.drawingId !== null);
+  hasSubdivision(region, regions, (child) => child.drawingId !== null && child.drawingId !== region.drawingId);
 
 /** A shared drawing shows one region: the one it is named after, else the highest, else the first id. */
 function ownersOf(regions: ReadonlyMap<string, Region>, layerOf: (region: Region) => DrawingLayer) {

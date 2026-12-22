@@ -90,11 +90,14 @@ describe("a year other than buildYear", () => {
     expect(drawingsAt(1800, source).openBand).toEqual(["country"]);
   });
 
-  it("follows subdivisions through an undrawn level", () => {
+  it.each([
+    ["an undrawn level", null],
+    ["a level sharing the region's drawing", "country"],
+  ])("follows subdivisions through %s", (_, levelDrawingId) => {
     const through = (from?: number) =>
       graphOf({
         country: { kind: "country" },
-        level: { parents: [["country", "political"]], drawingId: null },
+        level: { parents: [["country", "political"]], drawingId: levelDrawingId },
         part: { parents: [["level", "political"]], from },
       });
 
