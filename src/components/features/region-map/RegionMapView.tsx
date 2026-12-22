@@ -106,6 +106,11 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   // Only a well-formed uuid can be shared or looked up in the lexicon; the panel itself says when a genre is not found.
   const genreUuid = state.genre === null ? null : GenreUuidSchema.safeParse(state.genre).data ?? null;
   const selectedExists = selected !== undefined;
+  // Keyed on what is shown, so another selection starts compact.
+  const panelKey = state.genre !== null ? `genre:${state.genre}` : selected ? `region:${selected.id}` : null;
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const expanded = panelKey !== null && expandedKey === panelKey;
+  const onExpandedChange = (on: boolean) => setExpandedKey(on ? panelKey : null);
   useEffect(() => {
     if (selectedId === null) lastFlown.current = null;
     else if (selectedExists && selectedId !== lastFlown.current) flyTo([selectedId]);
@@ -290,6 +295,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
             shareUrl={typeof window === "undefined" ? undefined : window.location.href}
             shareTarget={genreUuid === null ? undefined : { kind: "genre", genreUuid, name: "Genre", scope: "reference", artistUuid: null }}
             collapsed={collapsed}
+            expanded={expanded}
+            onExpandedChange={onExpandedChange}
             edgeTab={collapseEdgeTab(collapsed, setCollapsed)}
             extras={{
               renderGenreDetailExtras: isAdmin ? (overview) => <GenreHistory genreUuid={overview.uuid} /> : undefined,
@@ -319,6 +326,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
             region={selected}
             collapsed={collapsed}
             onCollapsedChange={setCollapsed}
+            expanded={expanded}
+            onExpandedChange={onExpandedChange}
             onSelectGenre={(genre) => { setCollapsed(false); update({ genre }); }}
             onZoomTo={(region) => flyTo([region.id])}
             onClose={clearSelection}

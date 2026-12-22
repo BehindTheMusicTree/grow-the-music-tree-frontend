@@ -17,6 +17,8 @@ type Props = {
   onClose: () => void;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
 };
 
 export default function RegionDetailPanel({
@@ -26,6 +28,8 @@ export default function RegionDetailPanel({
   onClose,
   collapsed,
   onCollapsedChange,
+  expanded,
+  onExpandedChange,
 }: Props) {
   const { overviewId, uuid, failed } = useRegionOverview(region);
   const edgeTab = collapseEdgeTab(collapsed, onCollapsedChange);
@@ -34,7 +38,7 @@ export default function RegionDetailPanel({
 
   if (overviewId === null && !uuid) {
     return (
-      <DetailPanel titleInSearch title={region.name} onClose={onClose} side="left" collapsed={collapsed} edgeTab={edgeTab}>
+      <DetailPanel titleInSearch title={region.name} onClose={onClose} side="left" collapsed={collapsed} expanded={expanded} onExpandedChange={onExpandedChange} edgeTab={edgeTab}>
         {onZoomIn && (
           <PanelBleed>
             <ActionBand>
@@ -62,7 +66,7 @@ export default function RegionDetailPanel({
 
   if (!uuid) {
     return (
-      <DetailPanel titleInSearch title={region.name} onClose={onClose} side="left" collapsed={collapsed} edgeTab={edgeTab}>
+      <DetailPanel titleInSearch title={region.name} onClose={onClose} side="left" collapsed={collapsed} expanded={expanded} onExpandedChange={onExpandedChange} edgeTab={edgeTab}>
         {boundaryNote}
         {failed ? (
           <p role="alert" className="text-red-600">
@@ -84,6 +88,8 @@ export default function RegionDetailPanel({
       onClose={onClose}
       onSelectGenre={onSelectGenre}
       collapsed={collapsed}
+      expanded={expanded}
+      onExpandedChange={onExpandedChange}
       edgeTab={edgeTab}
       extras={boundaryNote ? { renderGenreDetailExtras: () => boundaryNote } : undefined}
     />

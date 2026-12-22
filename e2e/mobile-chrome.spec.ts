@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import genealogy from "../src/schemas/api/genealogy.fixture.json";
 import { installApi } from "./support/api";
 import { ids, names, selectionSongsPage, song } from "./support/fixtures";
 import { dragSheet, expectSheetPosition, touchDrag } from "./support/touch";
-import genealogy from "../src/schemas/api/genealogy.fixture.json";
 
 test.beforeEach(async ({ page }) => {
   await installApi(page);
@@ -87,15 +87,46 @@ test("/admin: the page keeps its end clear of the docked player at 390px", async
   await expect.poll(padding).toBe(resting + 16);
 });
 
-test("/map: compact sheet header has no vertical padding at 390px", async ({ page }) => {
+for (const { kind, query, title, disks } of [
+  { kind: "genre", query: `genre=${ids.punk}`, title: names.punk, disks: 4 },
+  { kind: "artist", query: `artist=${ids.artist}`, title: names.artist, disks: 2 },
+]) {
+  test(`/map: ${kind} sheet header and its actions sit at the top at 390px, and extend`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/map?genre=${ids.punk}`);
+  await page.goto(`/map?${query}`);
   const handle = page.getByRole("button", { name: "Resize panel", exact: true });
   const header = page.locator("[data-detail-panel]", { has: handle }).locator("header");
   await expect(handle).toHaveAttribute("aria-expanded", "false");
   await expect(header).toHaveCSS("padding-top", "0px");
   await expect(header).toHaveCSS("padding-bottom", "0px");
-});
+  const headerBox = (await header.boundingBox())!;
+  const titleBox = (await header.getByRole("heading", { name: title, exact: true }).boundingBox())!;
+  expect(titleBox.y - headerBox.y).toBeLessThan(2);
+  const curve = await handle.evaluate((el) => {
+    const aside = el.parentElement!;
+    return {
+      radius: parseFloat(getComputedStyle(aside).borderTopLeftRadius),
+      handleBottom: el.getBoundingClientRect().bottom,
+      asideTop: aside.getBoundingClientRect().top,
+    };
+  });
+  expect(curve.handleBottom - curve.asideTop).toBeCloseTo(curve.radius, 0);
+  const actions = header.locator("[data-action-circle-group] > button");
+  await expect(actions).toHaveCount(disks);
+  for (const action of await actions.all()) {
+    const actionBox = (await action.boundingBox())!;
+    expect(actionBox.height).toBe(44);
+    const disk = (await action.locator("> span").boundingBox())!;
+    expect(disk.y - headerBox.y).toBeLessThan(2);
+  }
+  // Expanding removes the handle, so the panel is no longer found through it.
+  const panel = page.locator("[data-detail-panel]");
+  await panel.getByRole("button", { name: "Extend panel", exact: true }).click();
+  await expect(panel).toHaveAttribute("data-expanded", "true");
+  await panel.getByRole("button", { name: "Shrink panel", exact: true }).click();
+  await expect(panel).toHaveAttribute("data-expanded", "false");
+  });
+}
 
 test("/map: landscape phone sheet keeps the library header padding below md", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 667, height: 375 }, hasTouch: true });
@@ -288,6 +319,17 @@ for (const path of ["/", "/map"]) {
     });
   }
 }
+
+test("/genealogy: an expanded tradition keeps its Close button below the account button", async ({ page }) => {
+  await page.route(/\/api\/grow-proxy\/genealogy\/?(\?.*)?$/, (route) => route.fulfill({ json: genealogy }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/genealogy?tradition=${genealogy.traditions[0].wikidataId}`);
+  const panel = page.getByRole("complementary", { name: genealogy.traditions[0].label });
+  await panel.getByRole("button", { name: "Extend panel" }).click();
+  // A click fails when another element, here the account button, sits on top of the target.
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page).toHaveURL((url) => !url.searchParams.has("tradition"));
+});
 
 const longSongsPage = {
   ...selectionSongsPage,
