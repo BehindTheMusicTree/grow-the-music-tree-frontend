@@ -568,14 +568,22 @@ describe("RegionMapCanvas", () => {
   });
 
   describe("sky tick", () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
+    beforeEach(() => {
+      vi.useFakeTimers();
+      nightModeMock = true;
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      nightModeMock = false;
+    });
 
     it("moves the light then repaints every 10 s once loaded, and stops on unmount", async () => {
       const { unmount } = mount();
       const map = fakeMap();
       await act(() => map.emit("load"));
-      expect(map.calls.setLight).toBeUndefined();
+      expect(map.calls.setLight).toHaveLength(1);
+      map.calls.setLight.length = 0;
+      map.calls.order.length = 0;
 
       act(() => {
         vi.advanceTimersByTime(10_000);

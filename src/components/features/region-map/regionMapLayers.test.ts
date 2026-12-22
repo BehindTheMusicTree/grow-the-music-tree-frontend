@@ -280,15 +280,22 @@ describe("buildStyle", () => {
       backdrop: new Map([["Q142", "#abcdef"]]),
       zoneFill: null,
       sun: SUN,
+      nightMode: true,
       ...overrides,
     });
   const layer = (id: string, built = style()) =>
     built.layers.find((candidate) => candidate.id === id) as { filter?: unknown; paint?: unknown; layout?: unknown };
 
-  it("lights the atmosphere from the sun, anchored to the map", () => {
+  it("lights the atmosphere from the sun in night mode", () => {
     const built = style();
 
     expect(built.light).toEqual({ anchor: "map", position: sunLightPosition(SUN) });
+  });
+
+  it("lights the atmosphere from the camera outside night mode, so no side of the globe is darker", () => {
+    const built = style({ nightMode: false });
+
+    expect(built.light).toEqual({ anchor: "viewport", position: [1, 0, 180] });
   });
 
   it("is a globe with an atmosphere, fed by one pmtiles vector source", () => {
