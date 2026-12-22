@@ -395,7 +395,7 @@ describe("useGenre", () => {
       expect(invalidateQueriesMock).toHaveBeenCalled();
     });
 
-    it("keeps each genre in updatingUuids from its PUT until its own refetch finishes or its PUT fails", async () => {
+    it("keeps each genre in updatingUuids from its PUT until the newest refetch finishes or its PUT fails", async () => {
       const { result } = renderHook(() => useUpdateGenre("reference", getBackendBaseUrl));
       const { onMutate, onSuccess, onError } = useValidatedMutationMock.mock.calls[0][0];
       const [g1, g2, g3] = ["g1", "g2", "g3"].map((id) => ({ uuid: makeGenreUuid(id), data: {} }));
@@ -413,8 +413,9 @@ describe("useGenre", () => {
       succeed(g2);
       expect(result.current.updatingUuids).toEqual([g1.uuid, g2.uuid]);
 
+      // The second refetch cancels the first, which resolves early.
       await act(async () => finish[0]());
-      expect(result.current.updatingUuids).toEqual([g2.uuid]);
+      expect(result.current.updatingUuids).toEqual([g1.uuid, g2.uuid]);
       await act(async () => finish[1]());
       expect(result.current.updatingUuids).toEqual([]);
     });

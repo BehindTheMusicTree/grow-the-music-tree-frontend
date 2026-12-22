@@ -5,7 +5,7 @@ import {
 } from "@behindthemusictree/grow-api";
 import { ReferenceGenreDetailedSchema, type ReferenceGenreDetailed } from "./schemas/reference-genre";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { useFetchWrapper } from "../transport/useFetchWrapper";
 import { useInvalidateAllGenrePlaylistQueries } from "./useGenrePlaylist";
@@ -209,6 +209,8 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     const index = uuids.indexOf(uuid);
     return uuids.filter((_, i) => i !== index);
   });
+  const latestRefresh = useRef(0);
+  const awaitingRefresh = useRef<GenreUuid[]>([]);
 
   const { mutate, mutateAsync, isPending, formErrors } = useValidatedMutation({
     inputSchema: z.object({
@@ -226,7 +228,12 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     onMutate: ({ uuid }) => setUpdatingUuids((uuids) => [...uuids, uuid]),
     onError: (_, { uuid }) => settle(uuid),
     onSuccess: (_, { uuid }) => {
-      void refreshGenreTree({ changedUuid: uuid }).finally(() => settle(uuid));
+      const refresh = ++latestRefresh.current;
+      awaitingRefresh.current.push(uuid);
+      void refreshGenreTree({ changedUuid: uuid }).finally(() => {
+        // A newer refresh cancels this one, whose promise then resolves before the tree has reloaded.
+        if (refresh === latestRefresh.current) awaitingRefresh.current.splice(0).forEach(settle);
+      });
     },
   });
 
