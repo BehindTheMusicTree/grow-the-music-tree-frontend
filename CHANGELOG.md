@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.2.2](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.2.1...v14.2.2) (2026-12-22)
+
+
+### Performance Improvements
+
+* **pop-core:** paint nodes and links without transforms or filters ([#611](https://github.com/BehindTheMusicTree/genre-tree-view/issues/611)) ([f7e167e](https://github.com/BehindTheMusicTree/genre-tree-view/commit/f7e167e263c8704a92e9e8f21c87d687a2cc79a3))
+
 ## [14.2.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.2.0...v14.2.1) (2026-12-22)
 
 
