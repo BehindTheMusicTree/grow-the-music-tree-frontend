@@ -109,14 +109,13 @@ export type PlayArtistOptions = { ordering: ArtistSongsOrdering; startSongUuid?:
 interface TrackListContextType<T extends TrackBase> {
   trackList: TrackList<T> | null;
   selectedTrack: T | null;
-  setSelectedTrack: (track: T | null) => void;
   autoAdvanceScrollRequest: { id: number; trackUuid: string } | null;
   runtimeUnplayableTrackIds: ReadonlySet<string>;
   hasNextTrack: boolean;
   hasPreviousTrack: boolean;
   playNextTrack: () => void;
   playPreviousTrack: () => void;
-  toTrackAtPosition: (position: number) => void;
+  playTrack: (trackUuid: string) => void;
   playNewTrackListFromTrackUuid: (track: T, scope: GenreScope) => void;
   /**
    * Fetches the playlist's first tracks page and plays its first track. Rejects on fetch/parse failure.
@@ -346,15 +345,20 @@ export function TrackListProvider<T extends TrackBase>({
     return () => setOnTrackEnd(null);
   }, [advanceAfterTrackEnd, trackList, selectedTrack, setOnTrackEnd]);
 
-  const toTrackAtPosition = useCallback(
-    (position: number) => {
-      if (trackList && position >= 0 && position < trackList.tracks.length) {
-        clearDelayedTrackLoad();
-        setAutoAdvanceScrollRequest(null);
-        setSelectedTrack(trackList.tracks[position]);
-      }
+  const playTrack = useCallback(
+    (trackUuid: string) => {
+      const track = trackList?.tracks.find((candidate) => candidate.uuid === trackUuid);
+      if (!track) return;
+      // The latest action wins over a list still loading; its superseded request never resets the flag itself.
+      latestPlayRequestRef.current++;
+      startingPlaybackRef.current = false;
+      clearDelayedTrackLoad();
+      pendingAdvanceRef.current = null;
+      setAutoAdvanceScrollRequest(null);
+      setSelectedTrack(track);
+      loadTrackForPlayer(track.uuid);
     },
-    [clearDelayedTrackLoad, trackList],
+    [clearDelayedTrackLoad, loadTrackForPlayer, trackList],
   );
 
   const playNewTrackListFromTrackUuid = useCallback(
@@ -804,14 +808,13 @@ export function TrackListProvider<T extends TrackBase>({
     () => ({
       trackList: trackList,
       selectedTrack,
-      setSelectedTrack,
       autoAdvanceScrollRequest,
       runtimeUnplayableTrackIds,
       hasNextTrack,
       hasPreviousTrack,
       playNextTrack,
       playPreviousTrack,
-      toTrackAtPosition,
+      playTrack,
       playNewTrackListFromTrackUuid,
       playNewTrackListFromGenrePlaylist,
       playNewTrackListFromArtist,
@@ -831,7 +834,7 @@ export function TrackListProvider<T extends TrackBase>({
       hasPreviousTrack,
       playNextTrack,
       playPreviousTrack,
-      toTrackAtPosition,
+      playTrack,
       playNewTrackListFromTrackUuid,
       playNewTrackListFromGenrePlaylist,
       playNewTrackListFromArtist,

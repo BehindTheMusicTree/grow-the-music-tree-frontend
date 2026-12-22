@@ -57,20 +57,17 @@ function makeTrack(overrides: Record<string, unknown> = {}) {
 
 describe("TrackItem", () => {
   const handlePlayPauseAction = vi.fn();
-  const toTrackAtPosition = vi.fn();
-  const loadTrackForPlayer = vi.fn();
+  const playTrack = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     usePlayerMock.mockReturnValue({
       handlePlayPauseAction,
       playerTrackObject: null,
-      loadTrackForPlayer,
     });
     useTrackListMock.mockReturnValue({
-      trackList: { origin: { scope: "reference" } },
       selectedTrack: null,
-      toTrackAtPosition,
+      playTrack,
     });
   });
 
@@ -84,9 +81,8 @@ describe("TrackItem", () => {
 
   it("passes selected state to the track status so it can show a pending spinner", () => {
     useTrackListMock.mockReturnValue({
-      trackList: { origin: { scope: "reference" } },
       selectedTrack: makeTrack(),
-      toTrackAtPosition,
+      playTrack,
     });
 
     render(<TrackItem track={makeTrack()} position={1} />);
@@ -127,7 +123,6 @@ describe("TrackItem", () => {
     fireEvent.click(screen.getByRole("link", { name: "Artist One" }));
 
     expect(navigate).toHaveBeenCalledWith("/artists/artist-1");
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
   });
 
   it("renders artists as plain text without renderArtistLink", () => {
@@ -177,37 +172,20 @@ describe("TrackItem", () => {
     usePlayerMock.mockReturnValue({
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
-      loadTrackForPlayer,
     });
 
     render(<TrackItem track={makeTrack()} position={1} />);
     fireEvent.click(screen.getByText("play-pause"));
 
     expect(handlePlayPauseAction).toHaveBeenCalled();
-    expect(toTrackAtPosition).not.toHaveBeenCalled();
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+    expect(playTrack).not.toHaveBeenCalled();
   });
 
-  it("loads a new track when scope is set and it is not the current track", () => {
+  it("plays a track of the list when it is not the current track", () => {
     render(<TrackItem track={makeTrack()} position={2} />);
     fireEvent.click(screen.getByText("play-pause"));
 
-    expect(toTrackAtPosition).toHaveBeenCalledWith(2);
-    expect(loadTrackForPlayer).toHaveBeenCalledWith("track-1");
-    expect(handlePlayPauseAction).not.toHaveBeenCalled();
-  });
-
-  it("does nothing when scope is null and it is not the current track", () => {
-    useTrackListMock.mockReturnValue({
-      trackList: null,
-      toTrackAtPosition,
-    });
-
-    render(<TrackItem track={makeTrack()} position={2} />);
-    fireEvent.click(screen.getByText("play-pause"));
-
-    expect(toTrackAtPosition).not.toHaveBeenCalled();
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+    expect(playTrack).toHaveBeenCalledWith("track-1");
     expect(handlePlayPauseAction).not.toHaveBeenCalled();
   });
 
@@ -215,8 +193,7 @@ describe("TrackItem", () => {
     render(<TrackItem track={makeTrack()} position={2} />);
     touchTap(screen.getByText("My Song"));
 
-    expect(toTrackAtPosition).toHaveBeenCalledWith(2);
-    expect(loadTrackForPlayer).toHaveBeenCalledWith("track-1");
+    expect(playTrack).toHaveBeenCalledWith("track-1");
   });
 
   it("ignores a mouse click on the title", () => {
@@ -225,8 +202,7 @@ describe("TrackItem", () => {
     fireEvent.pointerDown(title, { pointerType: "mouse" });
     fireEvent.click(title);
 
-    expect(toTrackAtPosition).not.toHaveBeenCalled();
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+    expect(playTrack).not.toHaveBeenCalled();
   });
 
   it("plays through onPlay instead of selecting in the active list, on a tap or on the play control", () => {
@@ -237,16 +213,14 @@ describe("TrackItem", () => {
 
     expect(onPlay).toHaveBeenCalledTimes(2);
     expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ uuid: "track-1" }));
-    expect(toTrackAtPosition).not.toHaveBeenCalled();
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+    expect(playTrack).not.toHaveBeenCalled();
   });
 
   it("does not play on a touch tap of an unplayable track", () => {
     render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} position={3} />);
     touchTap(screen.getByText("My Song"));
 
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
-    expect(toTrackAtPosition).not.toHaveBeenCalled();
+    expect(playTrack).not.toHaveBeenCalled();
   });
 
   it("keeps artist links navigating on a touch tap", () => {
@@ -255,7 +229,6 @@ describe("TrackItem", () => {
     touchTap(screen.getByRole("link", { name: "Artist One" }));
 
     expect(navigate).toHaveBeenCalledWith("Artist One");
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
   });
 
   it("does not restart the playing track on a touch tap and resumes a paused one", () => {
@@ -263,7 +236,6 @@ describe("TrackItem", () => {
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
       playState: PlayStates.PLAYING,
-      loadTrackForPlayer,
     });
     const { unmount } = render(<TrackItem track={makeTrack()} position={2} />);
     touchTap(screen.getByText("My Song"));
@@ -274,7 +246,6 @@ describe("TrackItem", () => {
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
       playState: PlayStates.PAUSED,
-      loadTrackForPlayer,
     });
     render(<TrackItem track={makeTrack()} position={2} />);
     touchTap(screen.getByText("My Song"));
@@ -288,7 +259,6 @@ describe("TrackItem", () => {
     expect(screen.queryByText("Embedding disabled")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "play-pause" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("3"));
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
   });
 
   it("greys out a song without a video without showing the availability reason", () => {

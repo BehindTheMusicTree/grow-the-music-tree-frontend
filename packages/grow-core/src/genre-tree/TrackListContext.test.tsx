@@ -1281,7 +1281,7 @@ describe("TrackListContext", () => {
 
       fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
       await act(async () => {
-        result.current.toTrackAtPosition(5);
+        result.current.playTrack("t5");
       });
 
       expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -1294,7 +1294,7 @@ describe("TrackListContext", () => {
       Object.assign(playbackFetch, { unstable: true, fail: true, attempts: 0, rerender: () => rerender() });
       try {
         act(() => {
-          result.current.toTrackAtPosition(5);
+          result.current.playTrack("t5");
         });
         await act(async () => {
           await new Promise((resolve) => setTimeout(resolve, 50));
@@ -1334,10 +1334,10 @@ describe("TrackListContext", () => {
       }));
       fetchMock.mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
       act(() => {
-        result.current.toTrackAtPosition(5);
+        result.current.playTrack("t5");
       });
       act(() => {
-        result.current.toTrackAtPosition(14);
+        result.current.playTrack("t14");
       });
       act(() => {
         result.current.playNextTrack();
@@ -1355,17 +1355,6 @@ describe("TrackListContext", () => {
       } finally {
         Object.assign(playbackFetch, { unstable: false });
       }
-    });
-
-    it("ignores a selected track that isn't in the list", async () => {
-      const { result } = renderHook(() => useTrackList(), { wrapper });
-      await playGenre(result, makePage(makeTracks(15), { next: true }));
-
-      act(() => {
-        result.current.setSelectedTrack(makeTrack("elsewhere", "Elsewhere"));
-      });
-
-      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     it("logs when the automatic load fails", async () => {
@@ -1388,57 +1377,71 @@ describe("TrackListContext", () => {
     });
   });
 
-  describe("toTrackAtPosition", () => {
-    it("selects the track at a valid position", async () => {
+  describe("playTrack", () => {
+    it("selects and loads the given track of the list", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       const trackA = makeTrack("a", "Track A");
       const trackB = makeTrack("b", "Track B");
-
       await playGenre(result, makePage([trackA, trackB]));
 
       act(() => {
-        result.current.toTrackAtPosition(1);
+        result.current.playTrack("b");
       });
 
       expect(result.current.selectedTrack).toEqual(trackB);
+      expect(loadTrackForPlayerMock).toHaveBeenLastCalledWith("b");
     });
 
-    it("does nothing for an out-of-bounds position", () => {
+    it("does nothing for a track that isn't in the list", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
-      const track = makeTrack("a", "Track A");
+      const trackA = makeTrack("a", "Track A");
+      await playGenre(result, makePage([trackA]));
+      loadTrackForPlayerMock.mockClear();
 
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(track, "reference");
-      });
-      act(() => {
-        result.current.toTrackAtPosition(5);
+        result.current.playTrack("elsewhere");
       });
 
-      expect(result.current.selectedTrack).toEqual(track);
-    });
-
-    it("does nothing for a negative position", () => {
-      const { result } = renderHook(() => useTrackList(), { wrapper });
-      const track = makeTrack("a", "Track A");
-
-      act(() => {
-        result.current.playNewTrackListFromTrackUuid(track, "reference");
-      });
-      act(() => {
-        result.current.toTrackAtPosition(-1);
-      });
-
-      expect(result.current.selectedTrack).toEqual(track);
+      expect(result.current.selectedTrack).toEqual(trackA);
+      expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
     });
 
     it("does nothing when there is no current track list", () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
+      loadTrackForPlayerMock.mockClear();
 
       act(() => {
-        result.current.toTrackAtPosition(0);
+        result.current.playTrack("a");
       });
 
       expect(result.current.selectedTrack).toBeNull();
+      expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
+    });
+
+    it("drops a list that is still loading", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(2)));
+      const slow = deferred<unknown>();
+      fetchMock.mockReturnValueOnce(slow.promise);
+      let pending!: Promise<void>;
+      act(() => {
+        pending = result.current.playNewTrackListFromGenrePlaylist(
+          { uuid: makeGenrePlaylistUuid("slow"), name: "Slow" },
+          "reference",
+        );
+      });
+
+      act(() => {
+        result.current.playTrack("t1");
+      });
+      await act(async () => {
+        slow.resolve(makePage(makeTracks(1, "slow")));
+        await pending;
+      });
+
+      expect(result.current.trackList?.origin.uuid).toBe(makeGenrePlaylistUuid("p1"));
+      expect(result.current.selectedTrack?.uuid).toBe("t1");
+      expect(loadTrackForPlayerMock).toHaveBeenLastCalledWith("t1");
     });
   });
 
@@ -1469,7 +1472,7 @@ describe("TrackListContext", () => {
         await result.current.loadMore();
       });
       act(() => {
-        result.current.toTrackAtPosition(21);
+        result.current.playTrack("u1");
       });
       const updated = makeTrack("u1", "Updated");
 
