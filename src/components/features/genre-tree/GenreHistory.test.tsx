@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, within } from "@testing-library/react";
+import { render, screen, cleanup, within, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { z } from "zod";
+import { BackendError, ErrorCode, createQueryClient } from "@behindthemusictree/grow-core/transport";
 import GenreHistory from "./GenreHistory";
 
 const fetchMock = vi.fn();
 
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/grow-core/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()),
   useFetchWrapper: () => ({ fetch: fetchMock }),
   useQueryWithParse: ({
     queryFn,
@@ -44,6 +46,27 @@ describe("GenreHistory", () => {
   afterEach(() => {
     cleanup();
     fetchMock.mockReset();
+  });
+
+  it("shows one inline error with Retry and no fallback toast when the history fails", async () => {
+    const onFallbackError = vi.fn();
+    const client = createQueryClient({ onFallbackError });
+    client.setDefaultOptions({ queries: { retry: false } });
+    fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+    render(
+      <QueryClientProvider client={client}>
+        <GenreHistory genreUuid={GENRE_UUID} />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load modifications.");
+    expect(onFallbackError).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce([entry({ action: "created" })]);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByRole("listitem")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("lists entries in the order the API returns them (newest first) with human labels", async () => {

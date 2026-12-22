@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, fireEvent, act } from "@testing-library/react";
+import { screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { render } from "../test-utils";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 
-const { useTrackListMock, usePlayerMock, showPopupMock, playbackMock } = vi.hoisted(() => ({
-  showPopupMock: vi.fn(),
+const { useTrackListMock, usePlayerMock, playbackMock } = vi.hoisted(() => ({
   playbackMock: vi.fn(),
   useTrackListMock: vi.fn(),
   usePlayerMock: vi.fn(),
@@ -23,11 +22,6 @@ vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
   usePlaybackContext: playbackMock,
 }));
 
-vi.mock("../popup/InternalErrorPopup", () => ({ default: () => null }));
-vi.mock("@behindthemusictree/grow-core/popup", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  usePopup: () => ({ showPopup: showPopupMock }),
-}));
 vi.mock("@behindthemusictree/grow-core/auth", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useSession: () => ({ session: { accessToken: "token" }, sessionRestored: true }),
@@ -35,6 +29,7 @@ vi.mock("@behindthemusictree/grow-core/auth", async (importOriginal) => ({
 
 import { GenreSelectionTracks } from "./GenreSelectionTracks";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
+import { BackendError, ErrorCode } from "@behindthemusictree/grow-core/transport";
 import type { GenreSelection, RenderArtistLink } from "@behindthemusictree/grow-core/genre-tree";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 
@@ -113,6 +108,7 @@ describe("GenreSelectionTracks", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Play Song b0" }));
 
     expect(fetchGenreSelectionTracksPage).toHaveBeenNthCalledWith(2, { genre }, "catalogue", { cursor: "CUR2" });
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalled());
     expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "b0" });
   });
 
@@ -124,6 +120,7 @@ describe("GenreSelectionTracks", () => {
     fireEvent.click(screen.getByRole("button", { name: "Play Song regional0" }));
 
     expect(fetchGenreSelectionTracksPage).toHaveBeenCalledWith({ genre, selection: coverage }, "catalogue", {});
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalled());
     expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith(
       { genre, selection: coverage }, "reference", { label: "Jazz", startSongUuid: "regional0" },
     );
@@ -168,6 +165,28 @@ describe("GenreSelectionTracks", () => {
     expect(await screen.findByRole("button", { name: "Play Song b0" })).toBeInTheDocument();
   });
 
+  it("does not re-request a failed next page while its sentinel stays visible, and Retry loads that page", async () => {
+    fetchGenreSelectionTracksPage
+      .mockResolvedValueOnce(songsPage(makeTracks(2, "a"), { nextPage: "CUR2", total: 250 }))
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(songsPage(makeTracks(2, "b"), { total: 250 }));
+
+    renderTracks();
+    await screen.findByRole("button", { name: "Play Song a1" });
+    const observedBeforeFailure = observe.mock.calls.length;
+
+    await act(async () => {
+      observerCallback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load more tracks.");
+    await act(async () => {});
+    expect(observe).toHaveBeenCalledTimes(observedBeforeFailure);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Play Song b0" })).toBeInTheDocument();
+    expect(fetchGenreSelectionTracksPage).toHaveBeenLastCalledWith({ genre }, "catalogue", expect.objectContaining({ cursor: "CUR2" }));
+  });
+
   it("lists and queues an artist's songs in the genre by title", async () => {
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "x")));
     const selection = { genre, artistUuid: "a1", selection: { coverage: "genreAndSubgenres" as const, subgenres: "regional" as const } };
@@ -177,6 +196,7 @@ describe("GenreSelectionTracks", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Play Song x0" }));
 
     expect(fetchGenreSelectionTracksPage).toHaveBeenCalledWith(selection, "catalogue", { ordering: "title" });
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalled());
     expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith(selection, "reference", {
       label: "Jazz", ordering: "title", startSongUuid: "x0",
     });
@@ -203,21 +223,137 @@ describe("GenreSelectionTracks", () => {
     expect(await screen.findByRole("button", { name: "Play Song a0" })).toBeInTheDocument();
   });
 
-  it("logs and shows an error popup when queueing fails", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const failure = new Error("boom");
-    playNewTrackListFromGenreSelection.mockRejectedValueOnce(failure);
+  it("refreshes the loaded list, not the next page, when a refetch fails", async () => {
+    fetchGenreSelectionTracksPage
+      .mockResolvedValueOnce(songsPage(makeTracks(1, "a")))
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(songsPage(makeTracks(1, "b")));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <GenreSelectionTracks selection={{ genre }} genreName="Jazz" scope="reference" getBackendBaseUrl={() => "https://b"} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("button", { name: "Play Song a0" });
+
+    await act(async () => {
+      await queryClient.refetchQueries();
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't refresh tracks.");
+    expect(screen.queryByText("Couldn't load more tracks.")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Play Song b0" })).toBeInTheDocument();
+    expect(fetchGenreSelectionTracksPage).toHaveBeenCalledTimes(3);
+  });
+
+  it("starts playback while offline instead of waiting for reconnection", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "x")));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <GenreSelectionTracks selection={{ genre }} genreName="Jazz" scope="reference" getBackendBaseUrl={() => "https://b"} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("button", { name: "Play Song x0" });
+
+    onlineManager.setOnline(false);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Play Song x0" }));
+      await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalled());
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
+  it("does not load a next page on its own while a refresh has failed or is retrying", async () => {
+    fetchGenreSelectionTracksPage
+      .mockResolvedValueOnce(songsPage(makeTracks(1, "a"), { nextPage: "CUR2", total: 250 }))
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(songsPage(makeTracks(1, "b"), { total: 250 }));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <GenreSelectionTracks selection={{ genre }} genreName="Jazz" scope="reference" getBackendBaseUrl={() => "https://b"} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("button", { name: "Play Song a0" });
+    const observedBeforeRefresh = observe.mock.calls.length;
+
+    await act(async () => {
+      await queryClient.refetchQueries();
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't refresh tracks.");
+    await act(async () => {});
+    expect(observe).toHaveBeenCalledTimes(observedBeforeRefresh);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Play Song b0" })).toBeInTheDocument();
+    expect(fetchGenreSelectionTracksPage).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not let a queued next-page callback cancel a refresh in progress", async () => {
+    let resolveRefresh!: (page: unknown) => void;
+    fetchGenreSelectionTracksPage
+      .mockResolvedValueOnce(songsPage(makeTracks(1, "a"), { nextPage: "CUR2", total: 250 }))
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveRefresh = resolve)));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <GenreSelectionTracks selection={{ genre }} genreName="Jazz" scope="reference" getBackendBaseUrl={() => "https://b"} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("button", { name: "Play Song a0" });
+    const queuedCallback = observerCallback;
+
+    void queryClient.refetchQueries();
+    await waitFor(() => expect(fetchGenreSelectionTracksPage).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      queuedCallback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+    });
+    await act(async () => {
+      resolveRefresh(songsPage(makeTracks(1, "b"), { nextPage: "CUR2", total: 250 }));
+    });
+
+    expect(await screen.findByRole("button", { name: "Play Song b0" })).toBeInTheDocument();
+    expect(fetchGenreSelectionTracksPage).toHaveBeenCalledTimes(2);
+  });
+
+  it("plays without the blocking overlay", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "x")));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <GenreSelectionTracks selection={{ genre }} genreName="Jazz" scope="reference" getBackendBaseUrl={() => "https://b"} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Play Song x0" }));
+
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalled());
+    expect(queryClient.getMutationCache().getAll()[0]?.options.meta).toEqual({ blocking: false });
+  });
+
+  it("plays the list from its top when the start song is no longer in it", async () => {
+    playNewTrackListFromGenreSelection.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_NOT_FOUND));
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "t1", title: "Song", artists: [{ uuid: "x", name: "A" }, { uuid: "y", name: "B" }] }]));
 
     renderTracks();
-    const button = await screen.findByRole("button", { name: "Play Song — A, B" });
-    await act(async () => {
-      fireEvent.click(button);
-    });
+    fireEvent.click(await screen.findByRole("button", { name: "Play Song — A, B" }));
 
-    expect(errorSpy).toHaveBeenCalledWith("Failed to play genre tracks:", failure);
-    expect(showPopupMock).toHaveBeenCalledTimes(1);
-    errorSpy.mockRestore();
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalledTimes(2));
+    expect(playNewTrackListFromGenreSelection).toHaveBeenLastCalledWith({ genre }, "reference", { label: "Jazz" });
+  });
+
+  it("sends a failed queueing to the mutation fallback instead of a popup", async () => {
+    playNewTrackListFromGenreSelection.mockRejectedValueOnce(new Error("boom"));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "t1", title: "Song", artists: [{ uuid: "x", name: "A" }, { uuid: "y", name: "B" }] }]));
+
+    renderTracks();
+    fireEvent.click(await screen.findByRole("button", { name: "Play Song — A, B" }));
+
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("links artist names when renderArtistLink is set", async () => {
@@ -245,7 +381,7 @@ describe("GenreSelectionTracks", () => {
     renderTracks();
     touchTap(await screen.findByText("Song a0"));
 
-    expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" });
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" }));
   });
 
   it("plays from the title link on a touch tap without following it", async () => {
@@ -266,7 +402,7 @@ describe("GenreSelectionTracks", () => {
     const notFollowed = touchTap(link);
 
     expect(notFollowed).toBe(false);
-    expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" });
+    await waitFor(() => expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "a0" }));
   });
 
   it("keeps artist links navigating on a touch tap", async () => {

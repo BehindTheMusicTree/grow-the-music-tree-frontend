@@ -13,6 +13,7 @@ vi.mock("../PlaybackContext", () => ({ usePlaybackContext: () => playbackState }
 vi.mock("../usePlaybackFetch", () => ({ usePlaybackFetch: () => ({ fetchBound: playbackState.fetchBound }) }));
 
 import { usePlaybackQuery } from "./use-playback-query";
+import { PlaybackCountryMismatch } from "../playback-stale";
 
 const wrapper = ({ children }: { children: ReactNode }) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -128,6 +129,13 @@ describe("usePlaybackQuery", () => {
 
   it("retries once, with no delay, after a stale-context abort", async () => {
     playbackState.fetchBound.mockRejectedValueOnce(abort()).mockResolvedValueOnce({ ok: true });
+    const { result } = renderHook(() => useIt(), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual({ ok: true }));
+    expect(playbackState.fetchBound).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries once, with no delay, after a country mismatch that did not settle", async () => {
+    playbackState.fetchBound.mockRejectedValueOnce(new PlaybackCountryMismatch()).mockResolvedValueOnce({ ok: true });
     const { result } = renderHook(() => useIt(), { wrapper });
     await waitFor(() => expect(result.current.data).toEqual({ ok: true }));
     expect(playbackState.fetchBound).toHaveBeenCalledTimes(2);

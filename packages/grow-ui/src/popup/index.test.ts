@@ -10,7 +10,6 @@ describe("popup barrel", () => {
     expect(popup.TrackUploadPopup).toBeTypeOf("function");
     expect(popup.AuthErrorPopup).toBeTypeOf("function");
     expect(popup.InternalErrorPopup).toBeTypeOf("function");
-    expect(popup.NetworkErrorPopup).toBeTypeOf("function");
     expect(popup.AuthPopup).toBeTypeOf("function");
     expect(popup.SpotifyAuthErrorPopup).toBeTypeOf("function");
   });

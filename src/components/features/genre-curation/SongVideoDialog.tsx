@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { YOUTUBE_UNPLAYABLE_REASON_LABELS } from "@behindthemusictree/grow-core/genre-tree";
 import { BasePopup } from "@behindthemusictree/grow-ui/popup";
-import { usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
+import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 import { Button, Input, RingLoader, Select } from "@behindthemusictree/ui";
 import { useUpdateSongVideo } from "@hooks/curation/useUpdateSongVideo";
 import { BANNER_HEIGHT } from "@lib/constants/layout";
@@ -17,18 +18,21 @@ interface Props {
 }
 
 export default function SongVideoDialog({ song, onClose }: Props) {
-  const { data, isLoading } = usePlaybackQuery({
+  const { data, isLoading, isError, refetch } = usePlaybackQuery({
     queryKey: ["referenceSongs", "detail", song.uuid],
     getBackendBaseUrl: getGrowBackendBaseUrl,
     queryFn: (fetch) => fetch(`library/songs/${song.uuid}/`, true, false),
     schema: SongVideoDetailSchema,
     context: "SongVideoDialog",
+    meta: INLINE_ERROR_META,
   });
   const { mutate, isPending } = useUpdateSongVideo();
 
   return (
     <BasePopup title={`Video for ${song.title}`} topOffset={BANNER_HEIGHT} isDismissable onClose={onClose}>
-      {isLoading || !data ? (
+      {isError ? (
+        <InlineError message="Could not load this song's video." onRetry={() => void refetch()} />
+      ) : isLoading || !data ? (
         <RingLoader />
       ) : (
         <VideoForm

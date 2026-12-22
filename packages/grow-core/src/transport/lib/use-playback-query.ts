@@ -4,6 +4,7 @@ import type { PlaceholderDataFunction, QueryFunctionContext, UseQueryOptions } f
 import { useCallback } from "react";
 import { z } from "zod";
 import { usePlaybackContext } from "../PlaybackContext";
+import { isStalePlaybackRetryable } from "../playback-stale";
 import { usePlaybackFetch } from "../usePlaybackFetch";
 import { useQueryWithParse } from "./use-query-with-parse";
 
@@ -52,7 +53,7 @@ export function usePlaybackQuery<T>({
     placeholderData: scopedPlaceholder as UseQueryOptions<T, Error, T>["placeholderData"],
     enabled: typeof enabled === "function" ? (query) => playback.ready && enabled(query) : enabled && playback.ready,
     retry: (failureCount, error) =>
-      (failureCount < 1 && error instanceof DOMException && error.name === "AbortError")
+      (failureCount < 1 && isStalePlaybackRetryable(error))
       || (retry?.(failureCount, error) ?? false),
     retryDelay: 0,
   });

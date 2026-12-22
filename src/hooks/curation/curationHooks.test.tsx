@@ -28,6 +28,7 @@ vi.mock("sonner", () => ({
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
 vi.mock("@behindthemusictree/grow-core/transport", () => ({
+  INLINE_ERROR_META: { errorDisplay: "inline" },
   useFetchWrapper: () => ({ fetch: fetchMock }),
   useValidatedMutation: (options: {
     outputSchema: { parse: (value: unknown) => unknown };

@@ -142,6 +142,17 @@ describe("GenreDetailPanel", () => {
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 
+  it("offers a Retry that reloads the genre, leaving Close interactive", () => {
+    const retry = vi.fn();
+    useFetchGenreDetailMock.mockReturnValue({ status: "error", retry });
+    renderPanel();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Close" })).toBeEnabled();
+  });
+
   it("hangs the host's edge tab off the panel", () => {
     const onClick = vi.fn();
     renderPanel({ edgeTab: { edge: { label: "Hide panel", onClick }, center: null } });

@@ -22,6 +22,10 @@
       "types": "./src/auth/index.ts",
       "default": "./src/auth/index.ts"
     },
+    "./feedback": {
+      "types": "./src/feedback/index.ts",
+      "default": "./src/feedback/index.ts"
+    },
     "./genre-tree": {
       "types": "./src/genre-tree/index.ts",
       "default": "./src/genre-tree/index.ts"

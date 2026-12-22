@@ -15,6 +15,7 @@ import {
 } from "@behindthemusictree/genre-tree-view";
 import { DetailPanel, Skeleton, useSheetViewport } from "@behindthemusictree/ui";
 import { PanelExpandButton } from "./PanelExpandButton";
+import InlineError from "../feedback/InlineError";
 
 import {
   useFetchGenreDetail,
@@ -150,7 +151,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   if (result.status === "error") return {
     name: null,
     title: "Genre unavailable",
-    content: <p role="alert" className="text-body text-[var(--color-text)]">This genre could not be loaded.</p>,
+    content: <InlineError message="This genre could not be loaded." onRetry={result.retry} />,
   };
   if (!detail || !view) return {
     name: null,

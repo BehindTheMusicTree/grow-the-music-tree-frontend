@@ -9,6 +9,7 @@ import { useGenealogy } from "@hooks/useGenealogy";
 import { TRADITION_PARAM, readQueryParam } from "@lib/entityParams";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { ViewSkeleton } from "@components/ui/ViewSkeleton";
+import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 import TraditionDetailPanel from "./TraditionDetailPanel";
 
 const GenealogyChart = dynamic(() => import("./GenealogyChart"), {
@@ -20,7 +21,7 @@ export default function GenealogyView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { data, isPending, isError } = useGenealogy();
+  const { data, isPending, isError, refetch } = useGenealogy();
   const [openingQid, setOpeningQid] = useState<string | null>(null);
   const lookup = useGenreByWikidataId(openingQid, "reference", getGrowBackendBaseUrl);
 
@@ -53,19 +54,29 @@ export default function GenealogyView() {
 
   const lookedUp = lookup.data;
   const lookupFailed = lookup.isError;
+  const lookupFetching = lookup.isFetching;
   useEffect(() => {
-    if (openingQid === null || (lookedUp === undefined && !lookupFailed)) return;
+    // A Retry keeps the error from the last attempt until its own request settles.
+    if (openingQid === null || lookupFetching || (lookedUp === undefined && !lookupFailed)) return;
+    // Disarm on failure so the next selection can open; Retry re-arms this one unless another has started.
+    if (lookupFailed) {
+      setOpeningQid(null);
+      toast.error("Could not look up this tradition", {
+        action: { label: "Retry", onClick: () => setOpeningQid((current) => current ?? openingQid) },
+      });
+      return;
+    }
     setOpeningQid(null);
     if (lookedUp) router.push(`/?zoom=${lookedUp.uuid}`);
-    else toast.error(lookupFailed ? "Could not look up this tradition" : "This tradition is not in the genre tree yet");
-  }, [openingQid, lookedUp, lookupFailed, router]);
+    else toast.error("This tradition is not in the genre tree yet");
+  }, [openingQid, lookedUp, lookupFailed, lookupFetching, router]);
 
   const openInTree = (wikidataId: string) => {
     if (openingQid === null) setOpeningQid(wikidataId);
   };
 
   if (isPending) return <ViewSkeleton label="Loading genealogy" className="rounded-lg" />;
-  if (isError) return <p className="text-red-600">Could not load the genealogy.</p>;
+  if (isError) return <InlineError message="Could not load the genealogy." onRetry={() => void refetch()} />;
   if (data === null) return <p className="text-gray-700">The genealogy has not been computed yet.</p>;
   return (
     <div className="relative h-full w-full">

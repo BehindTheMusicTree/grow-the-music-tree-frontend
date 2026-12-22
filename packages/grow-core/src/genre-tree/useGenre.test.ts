@@ -426,7 +426,7 @@ describe("useGenre", () => {
 
       await mutationFn({ uuid: makeGenreUuid("g1") });
 
-      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, false, { method: "DELETE" }, undefined, false, true);
+      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, false, { method: "DELETE" }, undefined, false);
     });
 
     it("onSuccess evicts the deleted reference genre before invalidating the list and genre playlist queries", () => {

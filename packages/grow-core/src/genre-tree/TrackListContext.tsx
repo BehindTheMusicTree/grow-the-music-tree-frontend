@@ -10,11 +10,13 @@
 
 import { createContext, useState, useContext, ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import { z } from "zod";
+import { QueryObserver, useQueryClient } from "@tanstack/react-query";
 import { genreMusicQueryParams, type GenreMusicSelection } from "./lib/genre-music-selection";
 import { usePlaybackContext } from "../transport/PlaybackContext";
 import { usePlaybackFetch } from "../transport/usePlaybackFetch";
-import { usePlaybackQuery } from "../transport/lib/use-playback-query";
-import { AppError, isNotFoundError } from "../transport/app-errors/app-error";
+import { isNotFoundError } from "../transport/app-errors/app-error";
+import { readRetry } from "../transport/lib/resource-result";
+import { isStalePlaybackRetryable } from "../transport/playback-stale";
 import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { parseWithLog } from "../transport/lib/parse-with-log";
 import { TrackBase } from "./schemas/track/base";
@@ -47,6 +49,9 @@ const TRACKS_PAGE_SIZE = 100;
 const AUTO_LOAD_REMAINING_TRACKS = 10;
 // Keep each blocked embed visible long enough for the row reposition and dim state to register.
 const AUTO_SKIP_DELAY_MS = 1_000;
+// Transient page failures follow readRetry's budget with exponential backoff from this base (1 s, 2 s, 4 s).
+// A stale playback context has its own single immediate retry, as playback queries do.
+const PAGE_RETRY_BASE_DELAY_MS = 1_000;
 
 // `nextPage` is a page number for playlist, artist and catalogue origins and a cursor for genre selections.
 function requirePageNumber(nextPage: number | string): number {
@@ -78,42 +83,19 @@ function isTrackPlayable<T extends TrackBase>(
   );
 }
 
-/**
- * The tracks request failed and the global connectivity popup (or a newer request replacing this one) already
- * accounts for it; callers must not show a second popup.
- */
-export class TracksFailureAlreadyReportedError extends Error {
-  constructor() {
-    super("Genre playlist tracks request failed; the failure was already reported globally");
-    this.name = "TracksFailureAlreadyReportedError";
-  }
-}
-
-export function useListTracks<T>(
-  scope: GenreScope | null,
-  getBackendBaseUrl: () => string,
-  schema: z.ZodType<T, unknown>,
-  listEndpoint: (page: number) => string,
-  listQueryKey: (page: number) => readonly unknown[],
-  page = 1,
-  pageSize: number | string = 50,
-) {
-  if (scope != null) assertReferenceScope(scope);
-
-  return usePlaybackQuery({
-    getBackendBaseUrl,
-    queryKey: listQueryKey(page),
-    queryFn: async (fetchBound) => {
-      if (scope == null) return null;
-      return fetchBound(listEndpoint(page), true, false, {}, { page, pageSize });
-    },
-    schema: PaginatedResponseSchema(schema),
-    context: "useListTracks",
-    enabled: scope != null,
-  });
-}
-
 export type GenrePlaylistTracksPage<T> = { tracks: T[]; total: number; nextPage: number | null };
+
+// Keys a page by the playing list it belongs to, so replaying identical criteria never reuses an old page.
+const originKeys = new WeakMap<object, number>();
+let nextOriginKey = 0;
+const originKeyOf = (origin: object) => {
+  let key = originKeys.get(origin);
+  if (key === undefined) {
+    key = ++nextOriginKey;
+    originKeys.set(origin, key);
+  }
+  return key;
+};
 
 /** `total` is null unless the request asked for it; `nextPage` is the continuation cursor. */
 export type GenreSelectionTracksPage<T> = { tracks: T[]; total: number | null; nextPage: string | null };
@@ -209,6 +191,7 @@ export function TrackListProvider<T extends TrackBase>({
   getBackendBaseUrl,
   schema,
 }: TrackListProviderProps<T>) {
+  const queryClient = useQueryClient();
   const [trackList, setTrackList] = useState<TrackList<T> | null>(null);
   const [selectedTrack, setSelectedTrack] = useState<T | null>(null);
   const [autoAdvanceScrollRequest, setAutoAdvanceScrollRequest] = useState<{
@@ -236,6 +219,15 @@ export function TrackListProvider<T extends TrackBase>({
   const autoAdvanceScrollRequestIdRef = useRef(0);
   const delayedTrackLoadRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadingOriginRef = useRef<TrackListOriginFromCriteriaPlaylist | TrackListOriginFromArtist | TrackListOriginFromGenreCatalogue | TrackListOriginFromGenreSelection | null>(null);
+  const loadObserverRef = useRef<QueryObserver<GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T>> | null>(null);
+  // Destroying the observer of a replaced list keeps its late failure from toasting over the new one.
+  useEffect(
+    () => () => {
+      loadObserverRef.current?.destroy();
+      loadObserverRef.current = null;
+    },
+    [trackList?.origin],
+  );
   const pendingAdvanceRef = useRef<{
     trackId: string;
     origin: TrackList<T>["origin"];
@@ -269,15 +261,7 @@ export function TrackListProvider<T extends TrackBase>({
       assertReferenceScope(scope);
       const endpoint = genrePlaylistEndpoints.reference.tracks(uuid);
       const params = { page, pageSize: TRACKS_PAGE_SIZE, ...(from && { from }), ...genreMusicQueryParams(selection), ...(artistUuid && { artist: artistUuid }) };
-      let response: unknown;
-      try {
-        response = await (page === 1 ? fetchLatest : fetchBound)(endpoint, true, false, {}, params, false, !!from);
-      } catch (error) {
-        // fetch-wrapper already reported a failed first-page read to the user; callers must not raise a second popup.
-        if (error instanceof AppError && !from) throw new TracksFailureAlreadyReportedError();
-        throw error;
-      }
-      if (response === null && !from) throw new TracksFailureAlreadyReportedError();
+      const response = await (page === 1 ? fetchLatest : fetchBound)(endpoint, true, false, {}, params, false);
       const parsed = parseWithLog(pageSchema, response, "fetchGenrePlaylistTracksPage");
       return {
         tracks: parsed.results.map((rel) => rel.track as T),
@@ -309,8 +293,6 @@ export function TrackListProvider<T extends TrackBase>({
         {},
         params,
         false,
-        // A start song that isn't playable 404s; surface it as a rejection, not the global error.
-        page === 1 && !!origin.from,
       );
       const parsed = parseWithLog(cataloguePageSchema, response, "fetchCatalogueTracksPage");
       return { tracks: parsed.results, total: parsed.overallTotal, nextPage: parsed.next ? parsed.page + 1 : null };
@@ -489,8 +471,6 @@ export function TrackListProvider<T extends TrackBase>({
         {},
         params,
         false,
-        // A start song that isn't playable 404s; surface it as a rejection, not the global error.
-        isFirstPage && !!options.from,
       );
       const parsed = parseWithLog(genreSelectionPageSchema, response, "fetchGenreSelectionTracksPage");
       if (options.withTotal && parsed.overallTotal === null) throw new Error("Genre selection response has no total");
@@ -631,6 +611,13 @@ export function TrackListProvider<T extends TrackBase>({
     setSelectedTrack((prev) => (prev?.uuid === track.uuid ? track : prev));
   }, []);
 
+  // loadMore reads the fetchers through a ref so its identity survives playback refreshes: a changed loadMore
+  // re-runs every automatic caller (auto-load, pending advance, sidebar sentinel) after each failed refresh.
+  const pageFetchersRef = useRef({ fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage });
+  useEffect(() => {
+    pageFetchersRef.current = { fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage };
+  }, [fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage]);
+
   const loadMore = useCallback(async () => {
     if (!trackList || trackList.nextPage === null) return;
     const origin = trackList.origin;
@@ -639,13 +626,48 @@ export function TrackListProvider<T extends TrackBase>({
 
     const requestedPage = trackList.nextPage;
     loadingOriginRef.current = origin;
+    const fetchRequestedPage = (fetchers: typeof pageFetchersRef.current) =>
+      origin instanceof TrackListOriginFromGenreSelection
+        ? fetchers.fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, cursor: requireCursor(requestedPage) })
+        : origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue
+          ? fetchers.fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
+          : fetchers.fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid);
+    // The observer puts the page in the query cache, so a terminal failure reaches the shared fallback notifier.
+    const observer = new QueryObserver<GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T>>(queryClient, {
+      queryKey: ["genre-tracks-page", originKeyOf(origin), requestedPage],
+      queryFn: async () => {
+        let staleRetried = false;
+        let transientFailures = 0;
+        for (;;) {
+          try {
+            return await fetchRequestedPage(pageFetchersRef.current);
+          } catch (error) {
+            if (loadObserverRef.current !== observer || !(error instanceof Error)) throw error;
+            if (isStalePlaybackRetryable(error)) {
+              if (staleRetried) throw error;
+              staleRetried = true;
+            } else {
+              if (!readRetry(transientFailures, error)) throw error;
+              await new Promise((resolve) => setTimeout(resolve, PAGE_RETRY_BASE_DELAY_MS * 2 ** transientFailures));
+              transientFailures++;
+            }
+            // The list was replaced while waiting: its observer is destroyed, so stop without another request.
+            if (loadObserverRef.current !== observer) throw error;
+          }
+        }
+      },
+      enabled: false,
+      // TanStack's retryer pauses in a hidden tab and would hold the in-flight guard, so retries run in queryFn.
+      retry: false,
+      gcTime: 0,
+      networkMode: "always",
+    });
+    loadObserverRef.current = observer;
     try {
-      const page: GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T> =
-        origin instanceof TrackListOriginFromGenreSelection
-          ? await fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, cursor: requireCursor(requestedPage) })
-          : (origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue)
-            ? await fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
-            : await fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid);
+      // A subscribed observer is what lets the query cache report a failure; destroy() releases it.
+      observer.subscribe(() => undefined);
+      const { data: page } = await observer.refetch({ throwOnError: true, cancelRefetch: false });
+      if (page === undefined) return;
       setTrackList((prev) => {
         // A stale loadMore closure can refetch a page that was already appended.
         if (prev?.origin !== origin || prev.nextPage !== requestedPage) return prev;
@@ -660,10 +682,16 @@ export function TrackListProvider<T extends TrackBase>({
             ? new TrackList(tracks, origin, total, page.nextPage)
             : new TrackListFromCriteriaPlaylist(tracks, origin, total, requireNumberedNextPage(page.nextPage));
       });
+    } catch (error) {
+      // Also covers a pending advance that joined this load: its own loadMore returned early without failing.
+      if (pendingAdvanceRef.current?.origin === origin) pendingAdvanceRef.current = null;
+      throw error;
     } finally {
+      observer.destroy();
+      if (loadObserverRef.current === observer) loadObserverRef.current = null;
       if (loadingOriginRef.current === origin) loadingOriginRef.current = null;
     }
-  }, [trackList, fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage]);
+  }, [trackList, queryClient]);
 
   const selectedTrackIndex = trackList?.tracks.findIndex((track) => track.uuid === selectedTrack?.uuid) ?? -1;
   const nextTrack =
@@ -694,9 +722,10 @@ export function TrackListProvider<T extends TrackBase>({
     }
     if (trackList.nextPage === null) return;
 
-    pendingAdvanceRef.current = { trackId: selectedTrack.uuid, origin: trackList.origin, delayLoad: false };
+    const origin = trackList.origin;
+    pendingAdvanceRef.current = { trackId: selectedTrack.uuid, origin, delayLoad: false };
     loadMore().catch((error) => {
-      pendingAdvanceRef.current = null;
+      if (pendingAdvanceRef.current?.origin === origin) pendingAdvanceRef.current = null;
       console.error("Failed to load more tracks:", error);
     });
   }, [clearDelayedTrackLoad, trackList, loadMore, loadTrackForPlayer, nextTrack, selectedTrack, selectedTrackIndex]);
@@ -754,12 +783,21 @@ export function TrackListProvider<T extends TrackBase>({
 
   useEffect(() => clearDelayedTrackLoad, [clearDelayedTrackLoad]);
 
+  // A failed auto-load is not replayed when only the callbacks change (a failed playback refresh re-renders them);
+  // a track change retries it.
+  const failedAutoLoadRef = useRef<{ origin: unknown; page: number | string; trackUuid: string } | null>(null);
   useEffect(() => {
     if (!trackList || trackList.nextPage === null || !selectedTrack) return;
     const index = trackList.tracks.findIndex((track) => track.uuid === selectedTrack.uuid);
-    if (index !== -1 && trackList.tracks.length - index <= AUTO_LOAD_REMAINING_TRACKS) {
-      loadMore().catch((error) => console.error("Failed to load more tracks:", error));
-    }
+    if (index === -1 || trackList.tracks.length - index > AUTO_LOAD_REMAINING_TRACKS) return;
+    const { origin, nextPage } = trackList;
+    const trackUuid = selectedTrack.uuid;
+    const failed = failedAutoLoadRef.current;
+    if (failed?.origin === origin && failed.page === nextPage && failed.trackUuid === trackUuid) return;
+    loadMore().catch((error) => {
+      failedAutoLoadRef.current = { origin, page: nextPage, trackUuid };
+      console.error("Failed to load more tracks:", error);
+    });
   }, [trackList, selectedTrack, loadMore]);
 
   const value = useMemo(

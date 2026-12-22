@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import InlineError from "../../feedback/InlineError";
 import { Pause, Play } from "lucide-react";
 import { ActionBand, ActionButton, FieldList, PANEL_LABEL_CLASS, PanelBleed, PanelSection, Skeleton } from "@behindthemusictree/ui";
 import { PlayStates, usePlayer } from "@behindthemusictree/grow-core/player";
@@ -50,7 +51,7 @@ function SongHistory({ uuid, getBackendBaseUrl }: { uuid: string; getBackendBase
   const history = useSongHistory(uuid, getBackendBaseUrl, open);
   let body: ReactNode = null;
   if (history.status === "loading") body = <Skeleton className="h-10" aria-busy="true" />;
-  else if (history.status === "error") body = <p className="text-red-600">Could not load the history.</p>;
+  else if (history.status === "error") body = <InlineError message="Could not load the history." onRetry={history.retry} />;
   else if (history.status === "success")
     body =
       history.entries.length === 0 ? (

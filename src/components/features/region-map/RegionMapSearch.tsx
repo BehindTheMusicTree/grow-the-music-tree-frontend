@@ -34,7 +34,7 @@ export default function RegionMapSearch({ index, regions, onPick, onPickArtist, 
   const [focused, setFocused] = useState(false);
   const lexicon = useRegionLexicon(focused);
   const entries = useRegionGenreIndex(index, lexicon.entries);
-  const source = { ready: !lexicon.isPending, isError: lexicon.isError };
+  const source = { ready: !lexicon.isPending, isError: lexicon.isError, retry: lexicon.retry };
   const lexiconUuids = useMemo(() => new Set(entries.map((entry) => entry.genre.uuid)), [entries]);
 
   const genreDetail = useFetchGenreDetail(selectedGenreUuid, "reference", getGrowBackendBaseUrl);

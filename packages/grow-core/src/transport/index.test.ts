@@ -7,7 +7,7 @@ describe("transport barrel", () => {
     expect(transport.AppError).toBeDefined();
     expect(transport.fetchWrapper).toBeTypeOf("function");
     expect(transport.useFetchWrapper).toBeTypeOf("function");
-    expect(transport.queryClient).toBeDefined();
+    expect(transport.createQueryClient).toBeTypeOf("function");
     expect(transport.buildBackendBaseUrl).toBeTypeOf("function");
     expect(transport.ConnectivityErrorProvider).toBeTypeOf("function");
     expect(transport.useConnectivityError).toBeTypeOf("function");

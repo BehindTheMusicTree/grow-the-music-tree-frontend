@@ -22,10 +22,8 @@ function makeRenderers(): ConnectivityErrorPopupRenderers & Record<string, Retur
   return {
     renderAuthPopup: vi.fn(() => <div>auth-popup</div>),
     renderSpotifyOnlyAuthPopup: vi.fn(() => <div>spotify-only-auth-popup</div>),
-    renderInternalErrorPopup: vi.fn(() => <div>internal-error-popup</div>),
     renderSpotifyAuthErrorPopup: vi.fn(() => <div>spotify-auth-error-popup</div>),
     renderGoogleAuthErrorPopup: vi.fn(() => <div>google-auth-error-popup</div>),
-    renderNetworkErrorPopup: vi.fn(() => <div>network-error-popup</div>),
   };
 }
 
@@ -75,21 +73,19 @@ describe("useConnectivityErrorPopup", () => {
     setError(new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED));
 
     expect(renderers.renderAuthPopup).toHaveBeenCalledTimes(1);
-    expect(renderers.renderInternalErrorPopup).not.toHaveBeenCalled();
   });
 
-  it("routes AuthRequired to renderInternalErrorPopup instead of dropping it silently on a route that does not require auth", () => {
-    const { renderers, setError } = setupHarness({ routeRequiresAuth: false });
+  it("opens no popup for AuthRequired on a route that does not require auth", () => {
+    const { renderers, setError, getPopupCtx } = setupHarness({ routeRequiresAuth: false });
 
     setError(new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED));
 
-    expect(renderers.renderInternalErrorPopup).toHaveBeenCalledTimes(1);
-    expect(renderers.renderInternalErrorPopup).toHaveBeenCalledWith(ErrorCode.BACKEND_UNAUTHORIZED, { onClose: expect.any(Function) });
     expect(renderers.renderAuthPopup).not.toHaveBeenCalled();
+    expect(getPopupCtx().activePopup).toBeNull();
   });
 
   it("hides the popup once the connectivity error clears", () => {
-    const { setError, getPopupCtx } = setupHarness({ routeRequiresAuth: false });
+    const { setError, getPopupCtx } = setupHarness({ routeRequiresAuth: true });
 
     setError(new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED));
     expect(getPopupCtx().activePopup).not.toBeNull();
@@ -139,29 +135,20 @@ describe("useConnectivityErrorPopup", () => {
     expect(getPopupCtx().activePopup).toBeNull();
   });
 
-  it("routes a plain BadRequestError to renderInternalErrorPopup", () => {
-    const { renderers, setError } = setupHarness();
+  it.each([
+    ["a BadRequestError", new BadRequestError(ErrorCode.BACKEND_BAD_REQUEST)],
+    ["a ServiceError", new ServiceError(ErrorCode.SERVICE_INTERNAL_ERROR)],
+    ["a NetworkError", new NetworkError(ErrorCode.NETWORK_ERROR)],
+  ])("opens no popup for %s", (_name, error) => {
+    const { renderers, setError, getPopupCtx } = setupHarness({ routeRequiresAuth: true, routeRequiresSpotify: true });
 
-    setError(new BadRequestError(ErrorCode.BACKEND_BAD_REQUEST));
+    setError(error);
 
-    expect(renderers.renderInternalErrorPopup).toHaveBeenCalledWith(ErrorCode.BACKEND_BAD_REQUEST, { onClose: expect.any(Function) });
-  });
-
-  it("routes a plain ServiceError to renderInternalErrorPopup", () => {
-    const { renderers, setError } = setupHarness();
-
-    setError(new ServiceError(ErrorCode.SERVICE_INTERNAL_ERROR));
-
-    expect(renderers.renderInternalErrorPopup).toHaveBeenCalledWith(ErrorCode.SERVICE_INTERNAL_ERROR, { onClose: expect.any(Function) });
-  });
-
-  it("routes NetworkError to renderNetworkErrorPopup", () => {
-    const { renderers, setError } = setupHarness();
-
-    setError(new NetworkError(ErrorCode.NETWORK_ERROR));
-
-    expect(renderers.renderNetworkErrorPopup).toHaveBeenCalledTimes(1);
-    expect(renderers.renderNetworkErrorPopup).toHaveBeenCalledWith(ErrorCode.NETWORK_ERROR, { onClose: expect.any(Function) });
+    expect(getPopupCtx().activePopup).toBeNull();
+    expect(renderers.renderAuthPopup).not.toHaveBeenCalled();
+    expect(renderers.renderSpotifyOnlyAuthPopup).not.toHaveBeenCalled();
+    expect(renderers.renderSpotifyAuthErrorPopup).not.toHaveBeenCalled();
+    expect(renderers.renderGoogleAuthErrorPopup).not.toHaveBeenCalled();
   });
 
   it("does not redisplay the popup when the same error class repeats and is not in the always-redisplay list", () => {
@@ -180,50 +167,19 @@ describe("useConnectivityErrorPopup", () => {
     setError(new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED));
     expect(renderers.renderAuthPopup).toHaveBeenCalledTimes(1);
 
-    setError(new BadRequestError(ErrorCode.BACKEND_BAD_REQUEST));
-    expect(renderers.renderInternalErrorPopup).toHaveBeenCalledWith(ErrorCode.BACKEND_BAD_REQUEST, { onClose: expect.any(Function) });
+    setError(new BackendError(ErrorCode.BACKEND_GOOGLE_AUTHENTICATION_ERROR));
+    expect(renderers.renderGoogleAuthErrorPopup).toHaveBeenCalledTimes(1);
   });
 
-  it("does not redisplay the popup when the same always-redisplay-listed error class repeats", () => {
-    const { renderers, setError } = setupHarness();
-
-    setError(new NetworkError(ErrorCode.NETWORK_ERROR));
-    expect(renderers.renderNetworkErrorPopup).toHaveBeenCalledTimes(1);
-
-    setError(new NetworkError(ErrorCode.NETWORK_ERROR));
-    expect(renderers.renderNetworkErrorPopup).toHaveBeenCalledTimes(1);
-  });
-
-  it("hides an internal error popup when its onClose is called", () => {
+  it("hides a Google auth popup when its onClose is called", () => {
     const { renderers, setError, getPopupCtx } = setupHarness();
 
-    setError(new ServiceError(ErrorCode.SERVICE_INTERNAL_ERROR));
+    setError(new BackendError(ErrorCode.BACKEND_GOOGLE_AUTHENTICATION_ERROR));
     expect(getPopupCtx().activePopup).not.toBeNull();
 
-    const onClose = vi.mocked(renderers.renderInternalErrorPopup).mock.calls[0][1].onClose;
+    const onClose = vi.mocked(renderers.renderGoogleAuthErrorPopup).mock.calls[0][0].onClose;
     act(() => onClose());
     expect(getPopupCtx().activePopup).toBeNull();
-  });
-
-  it("hides a network error popup when its onClose is called", () => {
-    const { renderers, setError, getPopupCtx } = setupHarness();
-
-    setError(new NetworkError(ErrorCode.NETWORK_ERROR));
-    const onClose = vi.mocked(renderers.renderNetworkErrorPopup).mock.calls[0][1].onClose;
-    act(() => onClose());
-    expect(getPopupCtx().activePopup).toBeNull();
-  });
-
-  it("redisplays a network error popup after it was closed and a new one occurs", () => {
-    const { renderers, setError, getPopupCtx } = setupHarness();
-
-    setError(new NetworkError(ErrorCode.NETWORK_ERROR));
-    const onClose = vi.mocked(renderers.renderNetworkErrorPopup).mock.calls[0][1].onClose;
-    act(() => onClose());
-
-    setError(new NetworkError(ErrorCode.NETWORK_ERROR));
-    expect(renderers.renderNetworkErrorPopup).toHaveBeenCalledTimes(2);
-    expect(getPopupCtx().activePopup).not.toBeNull();
   });
 });
 

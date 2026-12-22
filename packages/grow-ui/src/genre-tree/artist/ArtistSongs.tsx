@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { keepPreviousData } from "@tanstack/react-query";
+import { keepPreviousData, useMutation } from "@tanstack/react-query";
 import { Pagination, PanelSection, Skeleton } from "@behindthemusictree/ui";
 import {
   SongDetailedSchema,
@@ -11,7 +11,8 @@ import {
   type RenderSongLink,
   type SongDetailed,
 } from "@behindthemusictree/grow-core/genre-tree";
-import { PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, PaginatedResponseSchema, usePlaybackQuery } from "@behindthemusictree/grow-core/transport";
+import InlineError from "../../feedback/InlineError";
 import TrackItem from "../track-list-sidebar/TrackItem";
 
 const SongPageSchema = PaginatedResponseSchema(SongDetailedSchema);
@@ -46,25 +47,22 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
     schema: SongPageSchema,
     placeholderData: keepPreviousData,
     context: "ArtistSongs",
+    meta: INLINE_ERROR_META,
   });
 
-  const play = (startSongUuid?: string) =>
-    playNewTrackListFromArtist({ uuid: artist.uuid, name: artist.name }, "reference", {
-      ordering,
-      startSongUuid,
-    });
+  const playMutation = useMutation({
+    mutationFn: (startSongUuid: string) =>
+      playNewTrackListFromArtist({ uuid: artist.uuid, name: artist.name }, "reference", { ordering, startSongUuid }),
+    meta: { blocking: false },
+    networkMode: "always",
+  });
 
   return (
     <PanelSection title="Songs">
       {isPending ? (
         <Skeleton className="h-14" aria-busy="true" />
       ) : isError ? (
-        <p role="alert" className="text-red-600">
-          Could not load songs.{" "}
-          <button type="button" className="underline" onClick={() => void refetch()}>
-            Retry
-          </button>
-        </p>
+        <InlineError message="Could not load songs." onRetry={() => void refetch()} />
       ) : data.results.length === 0 ? (
         <p className="text-[var(--color-text-muted)]">No songs yet.</p>
       ) : (
@@ -98,7 +96,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
                   position={(data.page - 1) * data.pageSize + index + 1}
                   renderArtistLink={renderArtistLink}
                   renderSongLink={renderSongLink}
-                  onPlay={(track) => void play(track.uuid)}
+                  onPlay={(track) => playMutation.mutate(track.uuid)}
                 />
               </li>
             ))}

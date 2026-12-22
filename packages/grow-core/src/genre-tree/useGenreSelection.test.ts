@@ -56,11 +56,10 @@ it("requests selection counts with genre filters and grouped counts only after a
   ]);
   expect(playbackQuery.mock.calls.map(([query]) => query.enabled)).toEqual([false, false, true, true]);
   for (const [query] of playbackQuery.mock.calls.slice(2)) query.queryFn(fetch, context);
-  // Counts report their failure locally (panel or tree failed + Retry); the global popup must not cover that.
   expect(fetch).toHaveBeenCalledWith("genres/selection-counts/", true, false, context, {
     genre, artist, coverage: "genre_and_subgenres", subgenres: "all",
-  }, false, true);
-  expect(fetch).toHaveBeenCalledWith("genres/selection-counts/grouped/", true, false, context, { artist }, false, true);
+  }, false);
+  expect(fetch).toHaveBeenCalledWith("genres/selection-counts/grouped/", true, false, context, { artist }, false);
 });
 
 it("reads each offered coverage's playable count, never the catalogue's", () => {

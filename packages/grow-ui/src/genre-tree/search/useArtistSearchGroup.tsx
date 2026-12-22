@@ -33,6 +33,7 @@ export function useArtistSearchGroup(
       onSelect: () => onSelect(artist),
     })),
     status: searchStatus(search, search.artists.length, "artists"),
+    onRetry: search.isError ? search.retry : undefined,
     loading: search.pending,
   };
 }

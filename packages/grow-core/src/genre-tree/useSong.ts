@@ -1,6 +1,7 @@
 "use client";
 
 import { usePlaybackQuery } from "../transport/lib/use-playback-query";
+import { INLINE_ERROR_META } from "../transport/lib/inline-error-meta";
 import { readRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
 import { ReferenceSongSchema } from "./schemas/reference-song";
 import type { SongDetailed } from "./schemas/song/detailed";
@@ -16,7 +17,7 @@ export function useSong(uuid: string | null, getBackendBaseUrl: () => string): U
   // grow-api answers 400 to a malformed uuid; treat it as not found, and never put a raw URL value in the path.
   const id = toSongUuid(uuid);
   const isUuid = id !== null;
-  const { data, isPending, error } = usePlaybackQuery({
+  const { data, isPending, error, refetch } = usePlaybackQuery({
     getBackendBaseUrl,
     queryKey: libraryQueryKeys.reference.songs.detail(id),
     queryFn: (fetchBound, { signal }) =>
@@ -25,8 +26,9 @@ export function useSong(uuid: string | null, getBackendBaseUrl: () => string): U
     enabled: isUuid,
     retry: readRetry,
     context: "useSong",
+    meta: INLINE_ERROR_META,
   });
 
-  const result = toResourceResult({ id: uuid, isValidId: isUuid, data, error, isPending });
+  const result = toResourceResult({ id: uuid, isValidId: isUuid, data, error, isPending, refetch });
   return result.status === "success" ? { status: "success", song: result.data } : result;
 }

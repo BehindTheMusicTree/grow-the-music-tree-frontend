@@ -7,6 +7,7 @@ const fetchMock = vi.fn();
 const playNewTrackListMock = vi.fn();
 
 vi.mock("@behindthemusictree/grow-core/transport", () => ({
+  INLINE_ERROR_META: { errorDisplay: "inline" },
   PaginatedResponseSchema: () => null,
   usePlaybackQuery: ({ queryKey, queryFn, placeholderData }: {
     queryKey: unknown[];
@@ -89,10 +90,12 @@ describe("ArtistSongs", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Year" }));
     fireEvent.click(await screen.findByRole("button", { name: "2. Good" }));
-    expect(playNewTrackListMock).toHaveBeenLastCalledWith(ARTIST, "reference", {
-      ordering: "-albumYear",
-      startSongUuid: "r2",
-    });
+    await waitFor(() =>
+      expect(playNewTrackListMock).toHaveBeenLastCalledWith(ARTIST, "reference", {
+        ordering: "-albumYear",
+        startSongUuid: "r2",
+      }),
+    );
     expect(fetchMock).toHaveBeenLastCalledWith("library/songs/", true, false, undefined, {
       artist: ARTIST.uuid,
       ordering: "-albumYear",
@@ -195,6 +198,8 @@ describe("ArtistSongs", () => {
     renderTracks();
     await screen.findByRole("button", { name: "1. Good" });
     fireEvent.click(screen.getByRole("button", { name: "1. Good" }));
-    expect(playNewTrackListMock).toHaveBeenCalledWith(ARTIST, "reference", { ordering: "title", startSongUuid: "r1" });
+    await waitFor(() =>
+      expect(playNewTrackListMock).toHaveBeenCalledWith(ARTIST, "reference", { ordering: "title", startSongUuid: "r1" }),
+    );
   });
 });

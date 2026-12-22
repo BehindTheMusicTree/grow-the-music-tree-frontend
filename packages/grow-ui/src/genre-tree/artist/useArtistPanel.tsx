@@ -1,6 +1,7 @@
 "use client";
 
 import { EntityPanelSkeleton } from "../EntityPanelSkeleton";
+import InlineError from "../../feedback/InlineError";
 import {
   useArtist,
   type RenderArtistLink,
@@ -70,7 +71,7 @@ export function useArtistPanel({
       return {
         ...panel,
         title: "Artist",
-        content: <p className="text-red-600">Could not load this artist.</p>,
+        content: <InlineError message="Could not load this artist." onRetry={result.retry} />,
       };
     case "success": {
       const { artist } = result;

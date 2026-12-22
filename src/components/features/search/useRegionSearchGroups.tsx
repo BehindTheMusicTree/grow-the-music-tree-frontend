@@ -15,7 +15,7 @@ const KIND_LABEL: Record<KnownRegionKind, string> = {
 
 const kindLabel = (kind: Region["kind"]) => (Object.hasOwn(KIND_LABEL, kind) ? KIND_LABEL[kind as KnownRegionKind] : undefined);
 
-type Source = { ready: boolean; isError: boolean };
+type Source = { ready: boolean; isError: boolean; retry?: () => void };
 
 const Option = ({ name, detail }: { name: string; detail?: string }) => (
   <span className="flex min-w-0 flex-col">
@@ -41,6 +41,7 @@ export function usePlaceSearchGroup(
       label: "Places",
       loading: !source.ready && !source.isError,
       status: searchStatus({ isError: source.isError, settled: source.ready }, hits.length, "places"),
+      onRetry: source.isError ? source.retry : undefined,
       items: hits.map((region) => ({
         key: region.id,
         content: (
@@ -52,7 +53,7 @@ export function usePlaceSearchGroup(
         onSelect: () => onSelect(region),
       })),
     };
-  }, [query, regions, index, source.ready, source.isError, onSelect]);
+  }, [query, regions, index, source.ready, source.isError, source.retry, onSelect]);
 }
 
 const SHOWN_REGIONS = 2;
@@ -78,6 +79,7 @@ export function useRegionGenreSearchGroup(
       label: "Genres",
       loading: !source.ready && !source.isError,
       status: searchStatus({ isError: source.isError, settled: source.ready }, hits.length, "genres"),
+      onRetry: source.isError ? source.retry : undefined,
       items: hits.map((entry) => ({
         key: entry.genre.uuid,
         content: (
@@ -89,5 +91,5 @@ export function useRegionGenreSearchGroup(
         onSelect: () => onSelect(entry),
       })),
     };
-  }, [query, index, source.ready, source.isError, onSelect]);
+  }, [query, index, source.ready, source.isError, source.retry, onSelect]);
 }

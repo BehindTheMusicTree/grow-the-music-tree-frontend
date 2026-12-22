@@ -3,10 +3,11 @@
 import { useCallback } from "react";
 import { useConnectivityError } from "../connectivity-error-context";
 import { useSession } from "../../auth/SessionContext";
-import { BackendError, AuthRequired, ConnectivityError, NetworkError, isNotFoundError } from "../app-errors/app-error";
+import { BackendError, AuthRequired } from "../app-errors/app-error";
+import { markBackendReachable } from "../backend-reachability";
 import { fetchWrapper as rawFetch } from "../fetch-wrapper";
 import { createAppErrorFromErrorCode } from "../app-errors/app-error-factory";
-import { AUTH_DETAIL_ERROR_CODES, ErrorCode } from "../app-errors/app-error-codes";
+import { ErrorCode } from "../app-errors/app-error-codes";
 
 export type ResponseHook = (response: Response) => void | Promise<void>;
 
@@ -15,28 +16,17 @@ export type ResponseHook = (response: Response) => void | Promise<void>;
  * building, with an optional per-request `onResponse` hook. Knows nothing about playback.
  */
 export const useBackendRequest = (getBackendBaseUrl: () => string) => {
-  const { setConnectivityError, clearConnectivityError } = useConnectivityError();
+  const { setConnectivityError } = useConnectivityError();
   const { clearSession, session, sessionRestored } = useSession();
 
-  const handleError = useCallback((error: Error, isRead: boolean) => {
-    if (error instanceof ConnectivityError) {
-      if (error instanceof BackendError && AUTH_DETAIL_ERROR_CODES.includes(error.code)) {
-        throw error;
-      }
-      // A missing resource is the reader's state to show, not a connectivity failure. A write that
-      // hits a 404 is unexpected, so it still raises the popup.
-      if (isRead && isNotFoundError(error)) {
-        throw error;
-      }
-      if (error instanceof AuthRequired) {
-        clearSession();
-      }
+  // Only auth failures reach the global connectivity state. Every other error is returned to its caller,
+  // which renders it in place. fetchWrapper rethrows regardless, so this handler only sets state.
+  const handleAuthError = useCallback((error: Error) => {
+    if (error instanceof AuthRequired) {
+      clearSession();
       setConnectivityError(error);
-      if (error instanceof BackendError && error.code === ErrorCode.BACKEND_SPOTIFY_AUTHORIZATION_REQUIRED) {
-        throw error;
-      }
-    } else {
-      throw error;
+    } else if (error instanceof BackendError && error.code === ErrorCode.BACKEND_SPOTIFY_AUTHORIZATION_REQUIRED) {
+      setConnectivityError(error);
     }
   }, [clearSession, setConnectivityError]);
 
@@ -52,20 +42,18 @@ export const useBackendRequest = (getBackendBaseUrl: () => string) => {
     options: RequestInit = {},
     queryParams?: Record<string, string | number | boolean>,
     expectBinary: boolean = false,
-    skipGlobalError: boolean = false,
     onResponse?: ResponseHook,
   ) => {
-    const isRead = (options.method ?? "GET").toUpperCase() === "GET";
     const baseUrl = getBackendBaseUrl().replace(/\/+$/, "");
     const endpointPath = String(backendEndpointOrUrl);
     if (fromBackend && endpointPath.startsWith("/")) {
       throw new Error(`Endpoint path must be relative (no leading slash). Got: "${endpointPath}".`);
     }
     const url = fromBackend ? (endpointPath ? `${baseUrl}/${endpointPath}` : baseUrl) : backendEndpointOrUrl;
-    // A backend response proves the backend is reachable, so it dismisses a pending network error.
+    // A backend response proves the backend is reachable, so it dismisses the offline banner.
     // A third-party response says nothing about the backend.
     const handleResponse: ResponseHook = (response) => {
-      if (fromBackend) clearConnectivityError({ onlyIf: NetworkError });
+      if (fromBackend) markBackendReachable();
       return onResponse?.(response);
     };
     return rawFetch<T>(
@@ -75,12 +63,12 @@ export const useBackendRequest = (getBackendBaseUrl: () => string) => {
       session?.accessToken || undefined,
       queryParams,
       handleMissingRequiredSession,
-      skipGlobalError ? undefined : (error: Error) => handleError(error, isRead),
+      handleAuthError,
       expectBinary,
       baseUrl,
       handleResponse,
     );
-  }, [session?.accessToken, handleError, getBackendBaseUrl, sessionRestored, setConnectivityError, clearConnectivityError]);
+  }, [session?.accessToken, handleAuthError, getBackendBaseUrl, sessionRestored, setConnectivityError]);
 
   return { request };
 };

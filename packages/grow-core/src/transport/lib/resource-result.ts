@@ -9,7 +9,7 @@ export const readRetry = (failureCount: number, error: Error) =>
 export type ResourceResult<T> =
   | { status: "idle" }
   | { status: "not-found" }
-  | { status: "error" }
+  | { status: "error"; retry: () => void }
   | { status: "loading" }
   | { status: "success"; data: T };
 
@@ -17,16 +17,17 @@ export type ResourceResult<T> =
  * Maps a single-resource query to the state a panel renders. `isValidId: false` means the id can't
  * name a resource (e.g. a malformed uuid from the URL), so it is not found without a request.
  */
-export function toResourceResult<T>({ id, isValidId, data, error, isPending }: {
+export function toResourceResult<T>({ id, isValidId, data, error, isPending, refetch }: {
   id: string | null;
   isValidId: boolean;
   data: T | undefined;
   error: Error | null;
   isPending: boolean;
+  refetch: () => void;
 }): ResourceResult<T> {
   if (id === null) return { status: "idle" };
   if (!isValidId || isNotFoundError(error)) return { status: "not-found" };
-  if (error) return { status: "error" };
+  if (error) return { status: "error", retry: refetch };
   if (isPending || data === undefined) return { status: "loading" };
   return { status: "success", data };
 }

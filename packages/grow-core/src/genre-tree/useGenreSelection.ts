@@ -12,6 +12,7 @@ import {
 } from "@behindthemusictree/grow-api";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useFetchWrapper } from "../transport/useFetchWrapper";
+import { INLINE_ERROR_META } from "../transport/lib/inline-error-meta";
 import { usePlaybackQuery } from "../transport/lib/use-playback-query";
 import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
 import { genreEndpoints } from "./api/genres/endpoints";
@@ -39,6 +40,7 @@ export function useGenreSelectionTree({ scope, getBackendBaseUrl }: GenreSelecti
     queryFn: ({ signal }) => fetch(genreEndpoints.tree(), true, false, { signal }),
     schema: zV1GenresTreeRetrieveResponse,
     context: "useGenreSelectionTree",
+    meta: INLINE_ERROR_META,
     enabled: true,
   });
 }
@@ -53,10 +55,11 @@ export function useGenreSelectionCounts(
     queryKey: genreSelectionQueryKeys.counts(scope, getBackendBaseUrl(), selection),
     queryFn: (fetchBound, { signal }) => {
       if (!selection) throw new Error("Missing genre selection");
-      return fetchBound(genreEndpoints.selectionCounts(), true, false, { signal }, genreSelectionParams(selection), false, true);
+      return fetchBound(genreEndpoints.selectionCounts(), true, false, { signal }, genreSelectionParams(selection), false);
     },
     schema: zV1GenresSelectionCountsRetrieveResponse,
     context: "useGenreSelectionCounts",
+    meta: INLINE_ERROR_META,
     enabled: selection !== null,
   });
 }
@@ -71,10 +74,11 @@ export function useGroupedGenreSelectionCounts(
     getBackendBaseUrl,
     queryKey: [...genreSelectionQueryKeys.groupedCounts(scope, getBackendBaseUrl(), artistUuid), revision],
     queryFn: (fetchBound, { signal }) => fetchBound(
-      genreEndpoints.groupedSelectionCounts(), true, false, { signal }, artistUuid ? { artist: artistUuid } : undefined, false, true,
+      genreEndpoints.groupedSelectionCounts(), true, false, { signal }, artistUuid ? { artist: artistUuid } : undefined, false,
     ),
     schema: zV1GenresSelectionCountsGroupedRetrieveResponse,
     context: "useGroupedGenreSelectionCounts",
+    meta: INLINE_ERROR_META,
     enabled: revision !== null,
   });
 }

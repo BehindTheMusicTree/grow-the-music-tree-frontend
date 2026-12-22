@@ -10,6 +10,7 @@ const RESULT_LIMIT = 8;
 export interface UseArtistSearchResult {
   artists: ArtistSearchResult[];
   isError: boolean;
+  retry: () => void;
   /** True once the debounced query has caught up with the typed one and its fetch has finished. */
   settled: boolean;
   /** True from the first typed character past the minimum until results arrive or the search fails; covers the debounce. */
@@ -17,7 +18,7 @@ export interface UseArtistSearchResult {
 }
 
 export function useArtistSearch(getBackendBaseUrl: () => string, text: string): UseArtistSearchResult {
-  const { results, isError, settled, pending } = useRemoteSearch(getBackendBaseUrl, {
+  const { results, isError, settled, pending, retry } = useRemoteSearch(getBackendBaseUrl, {
     queryKey: artistQueryKeys.search,
     endpoint: artistEndpoints.search(),
     params: (q) => ({ q, limit: RESULT_LIMIT }),
@@ -25,5 +26,5 @@ export function useArtistSearch(getBackendBaseUrl: () => string, text: string): 
     context: "useArtistSearch",
     text,
   });
-  return { artists: results, isError, settled, pending };
+  return { artists: results, isError, settled, pending, retry };
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { ReactNode, useCallback } from "react";
+import { ReactNode, useCallback, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient, useFetchWrapper, usePlaybackFetch, ConnectivityErrorProvider, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
+import { createQueryClient, useFetchWrapper, usePlaybackFetch, ConnectivityErrorProvider, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
 import { SessionProvider } from "@behindthemusictree/grow-core/auth";
 import { SessionProvider as AuthSessionProvider } from "next-auth/react";
 import { TrackNounProvider } from "@behindthemusictree/grow-core/track-noun";
@@ -17,6 +17,7 @@ import {
 } from "@behindthemusictree/grow-core/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { toPlayerTrack } from "@lib/player-track";
+import { notifyBackendFailure } from "@lib/backend-error-toast";
 
 interface ProvidersProps {
   children: NonNullable<ReactNode>;
@@ -80,6 +81,7 @@ function AppProviders({ children }: ProvidersProps) {
 }
 
 export default function Providers({ children }: ProvidersProps) {
+  const [queryClient] = useState(() => createQueryClient({ onFallbackError: notifyBackendFailure }));
   return (
     <AuthSessionProvider>
       <QueryClientProvider client={queryClient}>

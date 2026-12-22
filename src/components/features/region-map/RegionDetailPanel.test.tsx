@@ -102,6 +102,18 @@ describe("RegionDetailPanel", () => {
     expect(screen.getByRole("alert").textContent).toBe(`The music genre covering ${france.name} could not be loaded.`);
   });
 
+  it("offers a Retry for a regional genre whose lexicon failed, instead of calling it unavailable", () => {
+    const retry = vi.fn();
+    lexicon = { entries: [], isPending: false, isError: true, retry } as Lexicon;
+    const region: Region = { ...withOverview(null), genres: [{ itemId: "Q3121396", relation: "regional" }] };
+    render(<RegionDetailPanel {...props} region={region} />);
+
+    expect(screen.getByText("Genre Q3121396 could not be loaded.")).toBeInTheDocument();
+    expect(screen.queryByText("Genre Q3121396 is unavailable.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
   it("reports an overview genre the API does not know", () => {
     lexicon = loaded();
     render(<RegionDetailPanel {...props} region={withOverview("Q672134")} />);

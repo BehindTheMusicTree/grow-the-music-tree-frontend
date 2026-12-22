@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { FaPlay, FaPause } from "react-icons/fa";
 import { PanelSection, RingLoader, Skeleton } from "@behindthemusictree/ui";
 
-import { usePlaybackContext } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, isNotFoundError, isStalePlaybackRetryable, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
+import InlineError from "../feedback/InlineError";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
-import { usePopup } from "@behindthemusictree/grow-core/popup";
-import InternalErrorPopup from "../popup/InternalErrorPopup";
-import { AppError, ErrorCode } from "@behindthemusictree/grow-core/transport";
 import {
-  genreSelectionTrackQueryKey, TracksFailureAlreadyReportedError, useTrackList,
+  genreSelectionTrackQueryKey, useTrackList,
   type GenreScope, type GenreSelection, type GenreSelectionOrdering,
 } from "@behindthemusictree/grow-core/genre-tree";
 import { isSong, songUnplayableReason, type TrackBase } from "@behindthemusictree/grow-core/genre-tree";
@@ -101,14 +99,13 @@ export function GenreSelectionTracks({
 }: GenreSelectionTracksProps) {
   const { fetchGenreSelectionTracksPage, playNewTrackListFromGenreSelection } = useTrackList();
   const { playerTrackObject, playState, handlePlayPauseAction } = usePlayer();
-  const { showPopup } = usePopup();
   const trackNoun = useTrackNoun();
   const genreName = selectedGenreName ?? "Genre";
   const ordering = selection.artistUuid ? ARTIST_ORDERING : undefined;
 
   const playback = usePlaybackContext();
 
-  const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
+  const { data, isPending, isError, isFetchNextPageError, isFetching, refetch, hasNextPage, fetchNextPage } = useInfiniteQuery({
     queryKey: [
       ...genreSelectionTrackQueryKey(scope, getBackendBaseUrl(), selection, "catalogue", ordering),
       ...(playback.key ? [playback.key] : []),
@@ -117,35 +114,47 @@ export function GenreSelectionTracks({
     initialPageParam: "",
     getNextPageParam: (lastPage) => lastPage.nextPage ?? undefined,
     enabled: playback.ready,
-    retry: (failureCount, error) => failureCount < 1 && error instanceof DOMException && error.name === "AbortError",
+    retry: (failureCount, error) => failureCount < 1 && isStalePlaybackRetryable(error),
     retryDelay: 0,
+    meta: INLINE_ERROR_META,
   });
 
   // State, not a ref object: PanelSection unmounts its body when collapsed, so the observer must
   // re-attach when the sentinel remounts.
   const [sentinel, setSentinel] = useState<HTMLLIElement | null>(null);
+  // Nothing loads on its own while a request runs or the list is in error: a failed page leaves the sentinel
+  // visible, and observing it again would re-request that page in a loop, or cancel a refresh in progress.
   useEffect(() => {
-    if (!hasNextPage || isFetchingNextPage || !sentinel) return;
+    if (!hasNextPage || isFetching || isError || !sentinel) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
-        void fetchNextPage();
+        void fetchNextPage({ cancelRefetch: false });
       }
     });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, sentinel]);
+  }, [hasNextPage, isFetching, isError, fetchNextPage, sentinel]);
 
   const pages = data?.pages ?? [];
   const tracks = pages.flatMap((page) => page.tracks);
   const total = pages[0]?.total ?? undefined;
 
-  const play = (startSongUuid: string) => {
-    playNewTrackListFromGenreSelection(selection, scope, { label: genreName, ordering, startSongUuid }).catch((error) => {
-      console.error("Failed to play genre tracks:", error);
-      if (error instanceof TracksFailureAlreadyReportedError) return;
-      showPopup(<InternalErrorPopup errorCode={error instanceof AppError ? error.code : ErrorCode.CLIENT_UNKNOWN} />);
-    });
-  };
+  // A user action: a failure reaches the mutation fallback toast once. It starts even offline, so a click never waits
+  // for reconnection, when the user may have left the panel.
+  const playMutation = useMutation({
+    mutationFn: async (startSongUuid: string) => {
+      try {
+        await playNewTrackListFromGenreSelection(selection, scope, { label: genreName, ordering, startSongUuid });
+      } catch (error) {
+        // The start song left the list after it was rendered: play the list from its top instead.
+        if (!isNotFoundError(error)) throw error;
+        await playNewTrackListFromGenreSelection(selection, scope, { label: genreName, ordering });
+      }
+    },
+    meta: { blocking: false },
+    networkMode: "always",
+  });
+  const play = (startSongUuid: string) => playMutation.mutate(startSongUuid);
 
   return (
     <PanelSection title={`${capitalize(trackNoun.plural)}${total !== undefined ? ` (${total})` : ""}`}>
@@ -154,12 +163,7 @@ export function GenreSelectionTracks({
       {isPending ? (
         <Skeleton className="h-4 w-3/4" aria-busy="true" />
       ) : isError && tracks.length === 0 ? (
-        <p role="alert">
-          Couldn&apos;t load {trackNoun.plural}.{" "}
-          <button type="button" className="underline" onClick={() => void refetch()}>
-            Retry
-          </button>
-        </p>
+        <InlineError message={`Couldn't load ${trackNoun.plural}.`} onRetry={() => void refetch()} />
       ) : tracks.length === 0 ? (
         <p>—</p>
       ) : (
@@ -252,6 +256,11 @@ export function GenreSelectionTracks({
           {hasNextPage && <li ref={setSentinel} aria-hidden="true" className="h-4" />}
         </ul>
       )}
+      {isError && tracks.length > 0 && (isFetchNextPageError ? (
+        <InlineError message={`Couldn't load more ${trackNoun.plural}.`} onRetry={() => void fetchNextPage()} />
+      ) : (
+        <InlineError message={`Couldn't refresh ${trackNoun.plural}.`} onRetry={() => void refetch()} />
+      ))}
       </div>
     </PanelSection>
   );

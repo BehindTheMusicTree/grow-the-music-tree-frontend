@@ -22,6 +22,7 @@ vi.mock("./fetch-wrapper", () => ({
 }));
 
 import { usePlaybackFetch } from "./usePlaybackFetch";
+import { PlaybackCountryMismatch } from "./playback-stale";
 
 describe("usePlaybackFetch", () => {
   beforeEach(() => {
@@ -46,6 +47,25 @@ describe("usePlaybackFetch", () => {
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
     await expect(result.current.fetchLatest("library/songs/", true, false))
       .resolves.toEqual({ results: ["new"] });
+    expect(rawFetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports a play whose retry also sees a country change, instead of cancelling it silently", async () => {
+    playbackState.key = "FR:1";
+    playbackState.country = "FR";
+    playbackState.isCurrent.mockImplementation((...args: unknown[]) => args[0] === playbackState.key);
+    rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
+      playbackState.key = "AL:2";
+      playbackState.country = "AL";
+      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
+    }).mockImplementationOnce(async (...args: unknown[]) => {
+      playbackState.key = "FR:3";
+      playbackState.country = "FR";
+      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
+      return { results: [] };
+    });
+    const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
+    await expect(result.current.fetchLatest("library/songs/", true, false)).rejects.toBeInstanceOf(PlaybackCountryMismatch);
     expect(rawFetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -75,7 +95,7 @@ describe("usePlaybackFetch", () => {
       return { results: [] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchBound(endpoint, true, false)).rejects.toMatchObject({ name: "AbortError" });
+    await expect(result.current.fetchBound(endpoint, true, false)).rejects.toBeInstanceOf(PlaybackCountryMismatch);
     expect(playbackState.refresh).toHaveBeenCalledWith(true);
   });
 

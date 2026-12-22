@@ -63,7 +63,8 @@ describe("useSongHistory", () => {
       entries,
     });
 
-    useQueryWithParseMock.mockReturnValue({ data: undefined, isPending: false, error: new Error("boom") });
-    expect(renderHook(() => useSongHistory(uuid, getBackendBaseUrl, true)).result.current).toEqual({ status: "error" });
+    const refetch = vi.fn();
+    useQueryWithParseMock.mockReturnValue({ data: undefined, isPending: false, error: new Error("boom"), refetch });
+    expect(renderHook(() => useSongHistory(uuid, getBackendBaseUrl, true)).result.current).toEqual({ status: "error", retry: refetch });
   });
 });

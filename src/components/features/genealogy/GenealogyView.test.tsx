@@ -1,23 +1,35 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { toast } from "sonner";
 import fixture from "@schemas/api/genealogy.fixture.json";
 import { GenealogySchema } from "@schemas/api/genealogy";
 import GenealogyView from "./GenealogyView";
 
 const mocks = vi.hoisted(() => ({
-  genealogy: { data: undefined as unknown, isPending: true, isError: false },
+  genealogy: { data: undefined as unknown, isPending: true, isError: false } as {
+    data: unknown;
+    isPending: boolean;
+    isError: boolean;
+    refetch?: () => void;
+  },
   chartLoading: false,
+  query: "",
+  lookup: { data: undefined as unknown, isPending: false, isError: false, refetch: () => {} },
+  requestedQid: null as string | null,
 }));
 
 vi.mock("@hooks/useGenealogy", () => ({ useGenealogy: () => mocks.genealogy }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/genealogy",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mocks.query),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
-  useGenreByWikidataId: () => ({ data: undefined, isPending: false, isError: false }),
+  useGenreByWikidataId: (qid: string | null) => {
+    mocks.requestedQid = qid;
+    return qid === null ? { data: undefined, isPending: false, isError: false, refetch: () => {} } : mocks.lookup;
+  },
 }));
 vi.mock("next/dynamic", () => ({
   default: (_load: unknown, options?: { loading?: () => unknown }) =>
@@ -33,6 +45,8 @@ afterEach(() => {
   cleanup();
   mocks.genealogy = { data: undefined, isPending: true, isError: false };
   mocks.chartLoading = false;
+  mocks.query = "";
+  mocks.lookup = { data: undefined, isPending: false, isError: false, refetch: () => {} };
 });
 
 describe("GenealogyView", () => {
@@ -63,5 +77,51 @@ describe("GenealogyView", () => {
     render(<GenealogyView />);
     expect(screen.queryByRole("region", { name: "Loading genealogy" })).toBeNull();
     expect(screen.getByText("Could not load the genealogy.")).toBeInTheDocument();
+  });
+
+  it("retries the genealogy load from the inline error", () => {
+    const refetch = vi.fn();
+    mocks.genealogy = { data: undefined, isPending: false, isError: true, refetch };
+    render(<GenealogyView />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("disarms a failed lookup and offers a Retry on the toast that re-arms the same tradition", () => {
+    const data = GenealogySchema.parse(fixture);
+    const tradition = data.traditions[0].wikidataId;
+    mocks.genealogy = { data, isPending: false, isError: false };
+    mocks.query = `tradition=${tradition}`;
+    mocks.lookup = { data: undefined, isPending: false, isError: true, refetch: () => {} };
+    render(<GenealogyView />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open in genre tree" }));
+
+    expect(mocks.requestedQid).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not look up this tradition",
+      expect.objectContaining({ action: expect.objectContaining({ label: "Retry" }) }),
+    );
+    const options = vi.mocked(toast.error).mock.lastCall?.[1] as unknown as { action: { onClick: () => void } };
+    mocks.lookup = { data: undefined, isPending: true, isError: false, refetch: () => {} };
+    act(() => options.action.onClick());
+    expect(mocks.requestedQid).toBe(tradition);
+  });
+
+  it("keeps a Retry armed while its lookup is still fetching", () => {
+    const data = GenealogySchema.parse(fixture);
+    const tradition = data.traditions[0].wikidataId;
+    mocks.genealogy = { data, isPending: false, isError: false };
+    mocks.query = `tradition=${tradition}`;
+    mocks.lookup = { data: undefined, isPending: false, isError: true, isFetching: true, refetch: () => {} } as typeof mocks.lookup;
+    vi.mocked(toast.error).mockClear();
+    render(<GenealogyView />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open in genre tree" }));
+
+    expect(mocks.requestedQid).toBe(tradition);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

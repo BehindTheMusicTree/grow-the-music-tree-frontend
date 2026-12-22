@@ -80,6 +80,11 @@ export default function SearchBox({
         trailingActionBreakpoint={trailingActionBreakpoint}
         inputClassName="focus-visible:ring-0"
       />
+      {groups.some((group) => group.onRetry) && (
+        <button type="button" className="text-body text-[var(--color-primary)] underline" onClick={() => groups.forEach((group) => group.onRetry?.())}>
+          Retry search
+        </button>
+      )}
     </div>
   );
 }
