@@ -90,7 +90,12 @@ async function capture(url: string, output: string) {
       .getByRole("list", { name: "Regions on the map" })
       .getByRole("listitem")
       .first()
-      .waitFor({ state: "attached", timeout: 60_000 });
+      .waitFor({ state: "attached", timeout: 60_000 })
+      .catch((error: unknown) => {
+        // The recorded failures explain the empty list better than the timeout does.
+        assertMapLoaded();
+        throw error;
+      });
     await page.waitForTimeout(LOAD_MS);
     assertMapLoaded();
     const renderer = await page.evaluate(() => {
