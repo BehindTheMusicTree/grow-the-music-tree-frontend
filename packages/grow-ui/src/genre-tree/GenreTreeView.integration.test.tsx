@@ -147,6 +147,8 @@ const groupedCounts = (genreIds: string[]) => ({
 let queryClient: QueryClient;
 let overviewResponses: Map<string, Promise<Response>>;
 let fetchMock: ReturnType<typeof vi.fn>;
+// Gates the grouped counts response, so a test chooses when it lands relative to its commit baseline.
+let countsGate: Promise<void>;
 // The tree and counts also hit fetch; only overview requests count toward the deferred-cover assertions.
 const overviewRequests = () => fetchMock.mock.calls.filter(([input]) => /\/overview\/$/.test(new URL(input).pathname)).length;
 
@@ -197,6 +199,7 @@ describe("GenreTreeView with the real renderer", () => {
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
     overviewResponses = new Map();
+    countsGate = Promise.resolve();
     const storage = new Map<string, string>();
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => storage.get(key) ?? null,
@@ -209,7 +212,7 @@ describe("GenreTreeView with the real renderer", () => {
     fetchMock = vi.fn((input: string) => {
       const { pathname } = new URL(input);
       if (pathname === "/genres/tree/") return Promise.resolve(Response.json(selectionTree(playlists.map((p) => treeNode(p.criteria.uuid, p.name, null)), [])));
-      if (pathname === "/genres/selection-counts/grouped/") return Promise.resolve(Response.json(groupedCounts(playlists.map((p) => p.criteria.uuid))));
+      if (pathname === "/genres/selection-counts/grouped/") return countsGate.then(() => Response.json(groupedCounts(playlists.map((p) => p.criteria.uuid))));
       const match = pathname.match(/^\/(?:me\/)?genres\/([^/]+)\/overview\/$/);
       if (!match) throw new Error(`Unexpected request: ${input}`);
       return overviewResponses.get(match[1]) ?? Promise.resolve(Response.json(overview(match[1], false)));
@@ -352,12 +355,17 @@ describe("GenreTreeView with the real renderer", () => {
   it("shares one deferred overview between cover and body, and clears both on refetch without committing the tree", async () => {
     const id = playlists[0].criteria.uuid;
     const resolve = deferredOverview(id);
+    let releaseCounts!: () => void;
+    countsGate = new Promise<void>((release) => { releaseCounts = release; });
     const view = render(<GenreTreeView {...coverProps} selectedGenreUuid={id} />);
     await screen.findByTestId("genre-detail-extras-skeleton");
     await waitFor(() => expect(overviewRequests()).toBe(1));
     expect(view.container.querySelector("[data-panel-cover]")).toBeNull();
     // The initial two-frame reveal commits independently of overview data.
     await waitFor(() => expect(view.container.querySelector(".gtv-wheel-container")?.closest("[aria-hidden]")).toHaveAttribute("aria-hidden", "false"));
+    // The grouped counts resize the tree when they land: release them and let them settle before the baseline.
+    releaseCounts();
+    await waitFor(() => expect(queryClient.isFetching({ predicate: (q) => !q.queryKey.includes("overview") })).toBe(0));
     const commits = treeCommit.mock.calls.length;
 
     await act(async () => { resolve(overview(id)); });
