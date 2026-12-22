@@ -74,7 +74,7 @@ describe("TrackPositionPlayPause", () => {
     expect(pauseAction).toBeInTheDocument();
   });
 
-  it("shows the track number instead of bars for a different current track", () => {
+  it("shows the music note instead of bars for a different current track", () => {
     usePlayerMock.mockReturnValue({
       playerTrackObject: { track: { id: "another-track" } },
       playState: PlayStates.PLAYING,
@@ -97,7 +97,6 @@ describe("TrackPositionPlayPause", () => {
 
     const { container } = render(
       <TrackPositionPlayPause
-       
         uuid="track-1"
         label="My Song"
         className="w-16"
@@ -119,7 +118,6 @@ describe("TrackPositionPlayPause", () => {
 
     render(
       <TrackPositionPlayPause
-       
         uuid="track-1"
         label="My Song"
         className="w-16"
@@ -141,7 +139,6 @@ describe("TrackPositionPlayPause", () => {
 
     render(
       <TrackPositionPlayPause
-       
         uuid="track-1"
         label="My Song"
         className="w-16"
