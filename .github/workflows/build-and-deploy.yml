@@ -123,6 +123,40 @@ jobs:
     timeout-minutes: 15
     environment: STAGING
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Read the grow-api client source
+        id: grow-api
+        run: |
+          source_commit="$(node scripts/grow-api-release.mjs source)"
+          echo "source_commit=$source_commit" >> "$GITHUB_OUTPUT"
+
+      - name: Require staging origin
+        env:
+          ORIGIN_IP: ${{ vars.APP_ORIGIN_IP }}
+        run: test -n "$ORIGIN_IP" || { echo '::error::APP_ORIGIN_IP is required'; exit 1; }
+
+      - name: Require staging grow-api to serve the pinned client's contract
+        uses: BehindTheMusicTree/github-workflows/.github/actions/check-api-contract@v7.0.0
+        with:
+          health_url: https://grow-api-staging.${{ vars.DOMAIN_NAME }}/health/
+          source_commit: ${{ steps.grow-api.outputs.source_commit }}
+          github_token: ${{ github.token }}
+          origin_ip: ${{ vars.APP_ORIGIN_IP }}
+
       - name: Trigger gtmt-front deploy
         uses: BehindTheMusicTree/github-workflows/.github/actions/trigger-coolify-deploy@v4.4.0
         with:
