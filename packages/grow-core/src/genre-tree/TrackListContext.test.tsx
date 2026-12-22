@@ -44,7 +44,7 @@ vi.mock("./TrackListSidebarVisibilityContext", () => ({
   useTrackListSidebarVisibility: () => ({ showTrackListSidebar: showTrackListSidebarMock }),
 }));
 
-import { TrackListProvider, useTrackList, useListTracks } from "./TrackListContext";
+import { TrackListProvider, useTrackList } from "./TrackListContext";
 import type { TrackBase } from "./schemas/track/base";
 import { TrackListOriginType } from "./models/TrackListOriginType";
 import { makeGenrePlaylistUuid, makeGenreUuid } from "./testing";
@@ -55,8 +55,6 @@ import { BackendError } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
-const listEndpoint = (page: number) => `tracks/?page=${page}`;
-const listQueryKey = (page: number) => ["tracks", "list", page] as const;
 const schema = z.custom<TrackBase>();
 
 function makeTrack(uuid: string, title: string, overrides: Partial<TrackBase> = {}): TrackBase {
@@ -1180,39 +1178,6 @@ describe("TrackListContext", () => {
 
       expect(result.current.trackList).toBeNull();
       expect(result.current.selectedTrack).toBeNull();
-    });
-  });
-
-  describe("useListTracks", () => {
-    it("is disabled and skips fetching when scope is null", async () => {
-      renderHook(() => useListTracks(null, getBackendBaseUrl, schema, listEndpoint, listQueryKey));
-      const { enabled, queryFn } = useQueryWithParseMock.mock.calls[0][0];
-
-      expect(enabled).toBe(false);
-      await expect(queryFn()).resolves.toBeNull();
-    });
-
-    it("is always enabled for the reference scope and fetches the endpoint", async () => {
-      fetchMock.mockResolvedValue({ results: [] });
-      renderHook(() => useListTracks("reference", getBackendBaseUrl, schema, listEndpoint, listQueryKey, 2, 25));
-      const { enabled, queryFn, queryKey } = useQueryWithParseMock.mock.calls[0][0];
-
-      expect(enabled).toBe(true);
-      expect(queryKey).toEqual(["tracks", "list", 2]);
-
-      await queryFn();
-      expect(fetchMock).toHaveBeenCalledWith("tracks/?page=2", true, false, {}, { page: 2, pageSize: 25 });
-    });
-
-    it("enables the reference scope without a session", () => {
-      useSessionMock.mockReturnValue({ session: null, sessionRestored: false });
-      renderHook(() => useListTracks("reference", getBackendBaseUrl, schema, listEndpoint, listQueryKey));
-      expect(useQueryWithParseMock.mock.calls[0][0].enabled).toBe(true);
-    });
-
-    it("disables a null scope", () => {
-      renderHook(() => useListTracks(null, getBackendBaseUrl, schema, listEndpoint, listQueryKey));
-      expect(useQueryWithParseMock.mock.calls[0][0].enabled).toBe(false);
     });
   });
 });

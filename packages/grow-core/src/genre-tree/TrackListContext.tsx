@@ -13,7 +13,6 @@ import { z } from "zod";
 import { genreMusicQueryParams, type GenreMusicSelection } from "./lib/genre-music-selection";
 import { usePlaybackContext } from "../transport/PlaybackContext";
 import { usePlaybackFetch } from "../transport/usePlaybackFetch";
-import { usePlaybackQuery } from "../transport/lib/use-playback-query";
 import { isNotFoundError } from "../transport/app-errors/app-error";
 import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { parseWithLog } from "../transport/lib/parse-with-log";
@@ -76,30 +75,6 @@ function isTrackPlayable<T extends TrackBase>(
       (!track.youtubeVideo || !hasPlaybackFailure(track.youtubeVideo.id))
     ))
   );
-}
-
-export function useListTracks<T>(
-  scope: GenreScope | null,
-  getBackendBaseUrl: () => string,
-  schema: z.ZodType<T, unknown>,
-  listEndpoint: (page: number) => string,
-  listQueryKey: (page: number) => readonly unknown[],
-  page = 1,
-  pageSize: number | string = 50,
-) {
-  if (scope != null) assertReferenceScope(scope);
-
-  return usePlaybackQuery({
-    getBackendBaseUrl,
-    queryKey: listQueryKey(page),
-    queryFn: async (fetchBound) => {
-      if (scope == null) return null;
-      return fetchBound(listEndpoint(page), true, false, {}, { page, pageSize });
-    },
-    schema: PaginatedResponseSchema(schema),
-    context: "useListTracks",
-    enabled: scope != null,
-  });
 }
 
 export type GenrePlaylistTracksPage<T> = { tracks: T[]; total: number; nextPage: number | null };

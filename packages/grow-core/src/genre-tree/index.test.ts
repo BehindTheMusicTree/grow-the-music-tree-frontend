@@ -21,7 +21,6 @@ describe("genre-tree barrel", () => {
 
   it("re-exports playback/track-list plumbing", () => {
     expect(genreTree.TrackListProvider).toBeTypeOf("function");
-    expect(genreTree.useListTracks).toBeTypeOf("function");
     expect(genreTree.useTrackList).toBeTypeOf("function");
     expect(genreTree.TrackListSidebarVisibilityProvider).toBeTypeOf("function");
     expect(genreTree.useTrackListSidebarVisibility).toBeTypeOf("function");
