@@ -10,6 +10,7 @@
 
 import { createContext, useState, useContext, ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import { z } from "zod";
+import { QueryObserver, useQueryClient } from "@tanstack/react-query";
 import { genreMusicQueryParams, type GenreMusicSelection } from "./lib/genre-music-selection";
 import { usePlaybackContext } from "../transport/PlaybackContext";
 import { usePlaybackFetch } from "../transport/usePlaybackFetch";
@@ -78,6 +79,18 @@ function isTrackPlayable<T extends TrackBase>(
 }
 
 export type GenrePlaylistTracksPage<T> = { tracks: T[]; total: number; nextPage: number | null };
+
+// Keys a page by the playing list it belongs to, so replaying identical criteria never reuses an old page.
+const originKeys = new WeakMap<object, number>();
+let nextOriginKey = 0;
+const originKeyOf = (origin: object) => {
+  let key = originKeys.get(origin);
+  if (key === undefined) {
+    key = ++nextOriginKey;
+    originKeys.set(origin, key);
+  }
+  return key;
+};
 
 /** `total` is null unless the request asked for it; `nextPage` is the continuation cursor. */
 export type GenreSelectionTracksPage<T> = { tracks: T[]; total: number | null; nextPage: string | null };
@@ -173,6 +186,7 @@ export function TrackListProvider<T extends TrackBase>({
   getBackendBaseUrl,
   schema,
 }: TrackListProviderProps<T>) {
+  const queryClient = useQueryClient();
   const [trackList, setTrackList] = useState<TrackList<T> | null>(null);
   const [selectedTrack, setSelectedTrack] = useState<T | null>(null);
   const [autoAdvanceScrollRequest, setAutoAdvanceScrollRequest] = useState<{
@@ -591,13 +605,24 @@ export function TrackListProvider<T extends TrackBase>({
 
     const requestedPage = trackList.nextPage;
     loadingOriginRef.current = origin;
-    try {
-      const page: GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T> =
+    // The observer puts the page in the query cache, so a terminal failure reaches the shared fallback notifier.
+    const observer = new QueryObserver<GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T>>(queryClient, {
+      queryKey: ["genre-tracks-page", originKeyOf(origin), requestedPage],
+      queryFn: () =>
         origin instanceof TrackListOriginFromGenreSelection
-          ? await fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, cursor: requireCursor(requestedPage) })
-          : (origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue)
-            ? await fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
-            : await fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid);
+          ? fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, cursor: requireCursor(requestedPage) })
+          : origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue
+            ? fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
+            : fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid),
+      enabled: false,
+      gcTime: 0,
+      networkMode: "always",
+    });
+    try {
+      // A subscribed observer is what lets the query cache report a failure; destroy() releases it.
+      observer.subscribe(() => undefined);
+      const { data: page } = await observer.refetch({ throwOnError: true, cancelRefetch: false });
+      if (page === undefined) return;
       setTrackList((prev) => {
         // A stale loadMore closure can refetch a page that was already appended.
         if (prev?.origin !== origin || prev.nextPage !== requestedPage) return prev;
@@ -613,9 +638,10 @@ export function TrackListProvider<T extends TrackBase>({
             : new TrackListFromCriteriaPlaylist(tracks, origin, total, requireNumberedNextPage(page.nextPage));
       });
     } finally {
+      observer.destroy();
       if (loadingOriginRef.current === origin) loadingOriginRef.current = null;
     }
-  }, [trackList, fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage]);
+  }, [trackList, queryClient, fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage]);
 
   const selectedTrackIndex = trackList?.tracks.findIndex((track) => track.uuid === selectedTrack?.uuid) ?? -1;
   const nextTrack =
@@ -646,9 +672,10 @@ export function TrackListProvider<T extends TrackBase>({
     }
     if (trackList.nextPage === null) return;
 
-    pendingAdvanceRef.current = { trackId: selectedTrack.uuid, origin: trackList.origin, delayLoad: false };
+    const origin = trackList.origin;
+    pendingAdvanceRef.current = { trackId: selectedTrack.uuid, origin, delayLoad: false };
     loadMore().catch((error) => {
-      pendingAdvanceRef.current = null;
+      if (pendingAdvanceRef.current?.origin === origin) pendingAdvanceRef.current = null;
       console.error("Failed to load more tracks:", error);
     });
   }, [clearDelayedTrackLoad, trackList, loadMore, loadTrackForPlayer, nextTrack, selectedTrack, selectedTrackIndex]);

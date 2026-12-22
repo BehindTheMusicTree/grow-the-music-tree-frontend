@@ -1,7 +1,8 @@
 "use client";
 
 import { PanelSection, Skeleton } from "@behindthemusictree/ui";
-import { useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-core/transport";
+import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 import { GenreHistorySchema, type GenreHistoryEntry } from "@schemas/api/genre-history";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 
@@ -34,11 +35,12 @@ function describeEntry({ action, oldValue, newValue }: GenreHistoryEntry): strin
 
 export default function GenreHistory({ genreUuid }: { genreUuid: string }) {
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
-  const { data: entries, isPending, isError } = useQueryWithParse({
+  const { data: entries, isPending, isError, refetch, isFetching } = useQueryWithParse({
     queryKey: ["referenceGenres", "history", genreUuid],
     queryFn: () => fetch(`genres/${genreUuid}/history/`, true, false),
     schema: GenreHistorySchema,
     context: "GenreHistory",
+    meta: INLINE_ERROR_META,
   });
 
   return (
@@ -47,7 +49,7 @@ export default function GenreHistory({ genreUuid }: { genreUuid: string }) {
         {isPending ? (
           <Skeleton className="h-4 w-3/4" />
         ) : isError ? (
-          <p className="text-red-600">Could not load modifications.</p>
+          <InlineError message="Could not load modifications." onRetry={() => void refetch()} retrying={isFetching} />
         ) : entries.length === 0 ? (
           <p>—</p>
         ) : (

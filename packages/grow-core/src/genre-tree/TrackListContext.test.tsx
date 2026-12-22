@@ -1,8 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import type { ReactNode } from "react";
 import type { GenreUuid } from "./schemas/ids";
+import { createQueryClient } from "../transport/query-client";
+import { NetworkError } from "../transport/app-errors/app-error";
 
 const {
   fetchMock,
@@ -123,11 +126,16 @@ async function playGenre(result: RenderedTrackList, page: ReturnType<typeof make
   });
 }
 
+let queryClient: QueryClient;
+const onFallbackError = vi.fn();
+
 function wrapper({ children }: { children: ReactNode }) {
   return (
-    <TrackListProvider getBackendBaseUrl={getBackendBaseUrl} schema={schema}>
-      {children}
-    </TrackListProvider>
+    <QueryClientProvider client={queryClient}>
+      <TrackListProvider getBackendBaseUrl={getBackendBaseUrl} schema={schema}>
+        {children}
+      </TrackListProvider>
+    </QueryClientProvider>
   );
 }
 
@@ -137,6 +145,8 @@ describe("TrackListContext", () => {
     playback.key = null;
     useSessionMock.mockReturnValue({ session: { accessToken: "token" }, sessionRestored: true });
     useQueryWithParseMock.mockReturnValue({ data: undefined });
+    queryClient = createQueryClient({ onFallbackError });
+    queryClient.setDefaultOptions({ queries: { retry: false } });
   });
 
   describe("useTrackList", () => {
@@ -1000,6 +1010,31 @@ describe("TrackListContext", () => {
       });
 
       expect(result.current.trackList?.tracks).toEqual([other]);
+    });
+
+    it("reports a terminal page failure once and keeps the list", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(20), { next: true }));
+      fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+
+      await act(async () => {
+        await expect(result.current.loadMore()).rejects.toThrow();
+      });
+
+      expect(onFallbackError).toHaveBeenCalledTimes(1);
+      expect(result.current.trackList?.tracks).toHaveLength(20);
+    });
+
+    it("does not toast a network failure, the offline banner owns it", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(20), { next: true }));
+      fetchMock.mockRejectedValueOnce(new NetworkError(ErrorCode.NETWORK_OFFLINE));
+
+      await act(async () => {
+        await expect(result.current.loadMore()).rejects.toThrow();
+      });
+
+      expect(onFallbackError).not.toHaveBeenCalled();
     });
 
     it("releases the in-flight guard when the fetch fails", async () => {
