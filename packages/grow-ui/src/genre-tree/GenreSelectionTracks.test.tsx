@@ -521,7 +521,7 @@ describe("GenreSelectionTracks", () => {
     expect(await screen.findByRole("button", { name: "Play Song a0" })).toBeEnabled();
   });
 
-  it("grays an unplayable row and keeps its position, without showing its reason", async () => {
+  it("grays an unplayable row and keeps its music note, without showing its reason", async () => {
     fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "x", title: "Blocked", artists: null, youtubeVideo: { id: "v1", unplayableReason: "private" }, musicbrainzRecordingId: null }]));
 
     renderTracks();
@@ -530,7 +530,7 @@ describe("GenreSelectionTracks", () => {
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByText("Private video")).not.toBeInTheDocument();
-    expect(button).toHaveTextContent("1");
+    expect(button.querySelector(".track-placeholder-icon")).toBeInTheDocument();
     expect(button.closest(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
     fireEvent.click(button);
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();

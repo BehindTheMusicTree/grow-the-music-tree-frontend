@@ -143,7 +143,6 @@ export function GenreSelectionTracks({
                 <TrackRow
                   density="compact"
                   uuid={track.uuid}
-                  position={index + 1}
                   label={artistNames ? `${track.title} — ${artistNames}` : track.title}
                   isCurrent={isCurrent}
                   isUnplayable={isUnplayable}
