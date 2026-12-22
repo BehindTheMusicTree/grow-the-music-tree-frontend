@@ -590,14 +590,17 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   }
   const isPanelShown = activePanel !== null && (selectedGenreUuid !== null || isTreeReady);
 
+  // DetailPanel adds its own Shrink tab only once shown, and this panel stays collapsed until the tree is ready.
   const detailTab =
     placement === "regions" && activePanel?.onExpandedChange
-      ? {
-          edge: isCollapsed ? null : { label: "Hide panel", onClick: () => changeCollapsed(true) },
-          center: isCollapsed
-            ? { label: "Show panel", onClick: () => changeCollapsed(false) }
-            : { label: "Extend panel", onClick: () => activePanel.onExpandedChange?.(true) },
-        }
+      ? activePanel.expanded
+        ? { edge: { label: "Shrink panel", onClick: () => activePanel.onExpandedChange?.(false) }, center: null }
+        : {
+            edge: isCollapsed ? null : { label: "Hide panel", onClick: () => changeCollapsed(true) },
+            center: isCollapsed
+              ? { label: "Show panel", onClick: () => changeCollapsed(false) }
+              : { label: "Extend panel", onClick: () => activePanel.onExpandedChange?.(true) },
+          }
       : undefined;
 
   const renderArtistFilter = () => {
