@@ -330,6 +330,8 @@ nav.gtv-wheel-breadcrumb {
   margin-top: 0;
   padding: 0;
   padding-bottom: calc(var(--gtv-mini-node-label-height, 0px) + 0.125rem);
+  /* The children column's title box: its line plus its bottom margin. */
+  --gtv-mini-children-title-height: calc(0.6875rem * 1.5 + 0.25rem);
 }
 
 /* Room for the parent's label, which wraps above its dot: its measured height (one line box until
@@ -342,7 +344,7 @@ nav.gtv-wheel-breadcrumb {
    reserve whichever of that title and the parent's label is taller. */
 .gtv-info-panel-mini-tree:has(> .gtv-info-panel-mini-tree-parent):has(.gtv-info-panel-children-list > li:nth-child(3)) {
   padding-top: max(
-    calc(0.6875rem * 1.5 + 0.25rem),
+    var(--gtv-mini-children-title-height),
     calc(var(--gtv-mini-parent-label-height, calc(var(--gtv-mini-parent-font-size) * 1.15)) + 0.125rem)
   );
 }
@@ -352,6 +354,12 @@ nav.gtv-wheel-breadcrumb {
    panel's left edge. */
 .gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)) {
   justify-content: center;
+}
+
+/* Without a parent nothing else reserves room above the children, so their absolute title would
+   cover the section header and swallow its clicks. */
+.gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)):has(.gtv-info-panel-children-list) {
+  padding-top: var(--gtv-mini-children-title-height);
 }
 
 .gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)) > .gtv-info-panel-mini-tree-children {
