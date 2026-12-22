@@ -582,6 +582,8 @@ describe("GenreSelectionTracks", () => {
     expect(screen.getByRole("button", { name: "Link tracks" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Select Song a1 #1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlink Song a1" })).toBeInTheDocument();
+    // The genre column gives way to the selection control on a narrow list.
+    expect(screen.getByText("Song a1").closest(".track-item")?.querySelector(".genre-name-container")).toHaveClass("hidden");
   });
 
   it("renders no slot content by default", async () => {

@@ -58,7 +58,7 @@ export default function TrackRow({
       onClickCapture={rowTap.onClickCapture}
     >
       {leading && (
-        <span data-row-tap-ignore className="contents">
+        <span data-row-tap-ignore className="flex shrink-0 items-center px-1">
           {leading}
         </span>
       )}
@@ -94,7 +94,10 @@ export default function TrackRow({
         </div>
       )}
       {/* Kept when empty so that the columns of the rows stay aligned. */}
-      <div className="genre-name-container flex w-[21.6%] min-w-0 shrink-0 items-center justify-start">
+      {/* A row with a selection control leaves the title no room for this column on a narrow list. */}
+      <div
+        className={`genre-name-container w-[21.6%] min-w-0 shrink-0 items-center justify-start ${leading ? "hidden [@container(min-width:40rem)]:flex" : "flex"}`}
+      >
         {genreName && (
           <div className="genre-name max-w-full whitespace-normal break-words p-1 text-caption font-bold">{genreName}</div>
         )}
