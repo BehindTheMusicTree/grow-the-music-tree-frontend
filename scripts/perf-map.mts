@@ -8,7 +8,7 @@ type Frames = { frames: number[]; longTasks: number[] };
 type ProbeWindow = Window & { __mapPerf: { frames: [number, number][]; longTasks: [number, number][] } };
 
 const SETTLE_MS = 1500;
-const LOAD_MS = 9000;
+const LOAD_MS = 3000;
 const SLOW_FRAME_MS = 50;
 
 export function summarizeFrames({ frames, longTasks }: Frames) {
@@ -69,10 +69,29 @@ async function capture(url: string, output: string) {
         list.getEntries().forEach((entry) => record.longTasks.push([entry.startTime, entry.duration])),
       ).observe({ type: "longtask" });
     });
+    const failures: string[] = [];
+    let tileResponses = 0;
+    page.on("pageerror", (error) => failures.push(error.message));
+    page.on("requestfailed", (request) => {
+      // MapLibre aborts the requests of tiles that leave the view.
+      const reason = request.failure()?.errorText;
+      if (request.url().includes(".pmtiles") && reason !== "net::ERR_ABORTED") failures.push(`${reason}: ${request.url()}`);
+    });
+    page.on("response", (response) => {
+      if (!response.url().includes(".pmtiles")) return;
+      if (response.ok()) tileResponses++;
+      else failures.push(`HTTP ${response.status()}: ${response.url()}`);
+    });
+    const assertMapLoaded = () => {
+      if (failures.length > 0) throw new Error(`The page failed, timings are meaningless: ${failures.join("; ")}`);
+      if (tileResponses === 0) throw new Error("No map tile was loaded");
+    };
     await page.goto(url);
     const canvas = page.locator("canvas.maplibregl-canvas");
     await canvas.waitFor({ timeout: 60_000 });
+    await page.waitForLoadState("networkidle", { timeout: 60_000 });
     await page.waitForTimeout(LOAD_MS);
+    assertMapLoaded();
     const renderer = await page.evaluate(() => {
       const gl = document.createElement("canvas").getContext("webgl2");
       const info = gl?.getExtension("WEBGL_debug_renderer_info");
@@ -111,6 +130,7 @@ async function capture(url: string, output: string) {
       }, start);
       steps.push({ name, moveMs: Math.round(moved - start), ...summarizeFrames(recorded) });
     }
+    assertMapLoaded();
     const { profile } = await cdp.send("Profiler.stop");
     await writeFile(path.join(output, "main-thread.cpuprofile"), JSON.stringify(profile));
     await page.screenshot({ path: path.join(output, "end.png") });
