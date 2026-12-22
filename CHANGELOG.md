@@ -132,6 +132,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Region map: selecting World music no longer says it has no region on the map; the breadcrumb shows its World root crumb alone (#907).
 - Genre tree: the first selection with the detail panel closed centers the node in the area the opening panel leaves visible, above the mobile sheet or beside the desktop panel (#882).
 - Sentry: unexpected backend failures outside React Query are reported once: player song load, playback context (once per outage), list restore after a country change, and the raw `fetch` mutations (artist recovery, genre undo). Every backend 5xx, including 501 and 520–524, is now a `BackendError` (#877).
 - Region map: a map without `sources` is read as a legacy archive, so the region map loads while staging still serves maps without the geography credits. Depend on `@behindthemusictree/grow-api` `19.0.0-next.4`, which requires `sources` on current maps (#862).
