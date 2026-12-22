@@ -29,7 +29,14 @@ vi.mock("../TrackPositionPlayPause", () => ({
 }));
 
 import TrackItem from "./TrackItem";
+import { PlayStates } from "@behindthemusictree/grow-core/player";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
+
+// A touch tap is a pointerdown of type touch followed by its click; returns false when the click's default was prevented.
+function touchTap(element: Element) {
+  fireEvent.pointerDown(element, { pointerType: "touch" });
+  return fireEvent.click(element);
+}
 
 function makeTrack(overrides: Record<string, unknown> = {}) {
   return {
@@ -50,20 +57,17 @@ function makeTrack(overrides: Record<string, unknown> = {}) {
 
 describe("TrackItem", () => {
   const handlePlayPauseAction = vi.fn();
-  const toTrackAtPosition = vi.fn();
-  const loadTrackForPlayer = vi.fn();
+  const playTrack = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     usePlayerMock.mockReturnValue({
       handlePlayPauseAction,
       playerTrackObject: null,
-      loadTrackForPlayer,
     });
     useTrackListMock.mockReturnValue({
-      trackList: { origin: { scope: "reference" } },
       selectedTrack: null,
-      toTrackAtPosition,
+      playTrack,
     });
   });
 
@@ -77,9 +81,8 @@ describe("TrackItem", () => {
 
   it("passes selected state to the track status so it can show a pending spinner", () => {
     useTrackListMock.mockReturnValue({
-      trackList: { origin: { scope: "reference" } },
       selectedTrack: makeTrack(),
-      toTrackAtPosition,
+      playTrack,
     });
 
     render(<TrackItem track={makeTrack()} position={1} />);
@@ -120,7 +123,6 @@ describe("TrackItem", () => {
     fireEvent.click(screen.getByRole("link", { name: "Artist One" }));
 
     expect(navigate).toHaveBeenCalledWith("/artists/artist-1");
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
   });
 
   it("renders artists as plain text without renderArtistLink", () => {
@@ -170,54 +172,101 @@ describe("TrackItem", () => {
     usePlayerMock.mockReturnValue({
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
-      loadTrackForPlayer,
     });
 
     render(<TrackItem track={makeTrack()} position={1} />);
     fireEvent.click(screen.getByText("play-pause"));
 
     expect(handlePlayPauseAction).toHaveBeenCalled();
-    expect(toTrackAtPosition).not.toHaveBeenCalled();
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+    expect(playTrack).not.toHaveBeenCalled();
   });
 
-  it("loads a new track when scope is set and it is not the current track", () => {
+  it("plays a track of the list when it is not the current track", () => {
     render(<TrackItem track={makeTrack()} position={2} />);
     fireEvent.click(screen.getByText("play-pause"));
 
-    expect(toTrackAtPosition).toHaveBeenCalledWith(2);
-    expect(loadTrackForPlayer).toHaveBeenCalledWith("track-1");
+    expect(playTrack).toHaveBeenCalledWith("track-1");
     expect(handlePlayPauseAction).not.toHaveBeenCalled();
   });
 
-  it("does nothing when scope is null and it is not the current track", () => {
-    useTrackListMock.mockReturnValue({
-      trackList: null,
-      toTrackAtPosition,
+  it("loads a track tapped on a touch screen when the list is active", () => {
+    render(<TrackItem track={makeTrack()} position={2} />);
+    touchTap(screen.getByText("My Song"));
+
+    expect(playTrack).toHaveBeenCalledWith("track-1");
+  });
+
+  it("ignores a mouse click on the title", () => {
+    render(<TrackItem track={makeTrack()} position={2} />);
+    const title = screen.getByText("My Song");
+    fireEvent.pointerDown(title, { pointerType: "mouse" });
+    fireEvent.click(title);
+
+    expect(playTrack).not.toHaveBeenCalled();
+  });
+
+  it("plays through onPlay instead of selecting in the active list, on a tap or on the play control", () => {
+    const onPlay = vi.fn();
+    render(<TrackItem track={makeTrack()} position={2} onPlay={onPlay} />);
+    touchTap(screen.getByText("My Song"));
+    fireEvent.click(screen.getByText("play-pause"));
+
+    expect(onPlay).toHaveBeenCalledTimes(2);
+    expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ uuid: "track-1" }));
+    expect(playTrack).not.toHaveBeenCalled();
+  });
+
+  it("does not play on a touch tap of an unplayable track", () => {
+    render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} position={3} />);
+    touchTap(screen.getByText("My Song"));
+
+    expect(playTrack).not.toHaveBeenCalled();
+  });
+
+  it("keeps artist links navigating on a touch tap", () => {
+    const navigate = vi.fn();
+    render(<TrackItem track={makeTrack()} position={2} renderArtistLink={(artist) => <a href="#" onClick={(e) => { e.preventDefault(); navigate(artist.name); }}>{artist.name}</a>} />);
+    touchTap(screen.getByRole("link", { name: "Artist One" }));
+
+    expect(navigate).toHaveBeenCalledWith("Artist One");
+  });
+
+  it("does not restart the playing track on a touch tap and resumes a paused one", () => {
+    usePlayerMock.mockReturnValue({
+      handlePlayPauseAction,
+      playerTrackObject: { track: { id: "track-1" } },
+      playState: PlayStates.PLAYING,
     });
-
-    render(<TrackItem track={makeTrack()} position={2} />);
-    fireEvent.click(screen.getByText("play-pause"));
-
-    expect(toTrackAtPosition).not.toHaveBeenCalled();
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
+    const { unmount } = render(<TrackItem track={makeTrack()} position={2} />);
+    touchTap(screen.getByText("My Song"));
     expect(handlePlayPauseAction).not.toHaveBeenCalled();
+    unmount();
+
+    usePlayerMock.mockReturnValue({
+      handlePlayPauseAction,
+      playerTrackObject: { track: { id: "track-1" } },
+      playState: PlayStates.PAUSED,
+    });
+    render(<TrackItem track={makeTrack()} position={2} />);
+    touchTap(screen.getByText("My Song"));
+    expect(handlePlayPauseAction).toHaveBeenCalledTimes(1);
   });
 
   it("greys out an unplayable track without showing the reason or a play control", () => {
     const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} position={3} />);
 
-    expect(container.querySelector(".track-item")).toHaveClass("opacity-50");
+    expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
     expect(screen.queryByText("Embedding disabled")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "play-pause" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("3"));
-    expect(loadTrackForPlayer).not.toHaveBeenCalled();
   });
 
   it("greys out a song without a video without showing the availability reason", () => {
     const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: null, musicbrainzRecordingId: null })} position={2} />);
 
-    expect(container.querySelector(".track-item")).toHaveClass("opacity-50");
+    expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
     expect(screen.queryByText("No video available")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "play-pause" })).not.toBeInTheDocument();
   });
@@ -242,5 +291,29 @@ describe("TrackItem", () => {
     render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: null }, musicbrainzRecordingId: null })} position={1} />);
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("scopes the hover play control to its own row, not to any `group` ancestor", () => {
+    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: null });
+    const { container } = render(<TrackItem track={makeTrack()} position={1} />);
+
+    expect(container.querySelector(".track-item")).toHaveClass("group/row");
+  });
+
+  it.each(["compact", "comfortable"] as const)("highlights the current title of a playable %s row on its surface", (density) => {
+    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } } });
+    const { container } = render(<TrackItem track={makeTrack()} position={1} density={density} />);
+
+    expect(screen.getByText("My Song").closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
+    expect(container.querySelector(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(screen.getByText("Rock")).toBeInTheDocument();
+  });
+
+  it("does not highlight a current track that fails to play", () => {
+    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" }, loadError: true } });
+    const { container } = render(<TrackItem track={makeTrack()} position={1} />);
+
+    expect(screen.getByText("My Song").closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
+    expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
   });
 });

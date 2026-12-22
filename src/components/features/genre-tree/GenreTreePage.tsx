@@ -45,7 +45,7 @@ import {
   useGenreTreeUrlState,
 } from "@hooks/useGenreTreeUrlState";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
-import { useTreeViewState } from "@contexts/TreeViewStateProvider";
+import { useViewState } from "@contexts/ViewStateProvider";
 import AboutContent from "@components/features/about/AboutContent";
 import GenreHistory from "@components/features/genre-tree/GenreHistory";
 import { renderArtistLink } from "@components/features/artist/renderArtistLink";
@@ -255,7 +255,7 @@ function GrowSearchGroups({ query, focused, children, onSelectGenre }: GenreSear
   );
   const places = usePlaceSearchGroup(
     regions,
-    { ready: !regionIndex.isPending, isError: regionIndex.isError },
+    { ready: !regionIndex.isPending, isError: regionIndex.isError, retry: regionIndex.refetch },
     query,
     useCallback((region: Region) => router.push(mapRegionHref(region.id)), [router]),
   );
@@ -292,7 +292,7 @@ function GenreTreePageContent() {
     onViewportChange,
     onWorldSubtreeToggle,
   } = useGenreTreeUrlState();
-  const { worldSubtreeExpanded, setWorldSubtreeExpanded, rememberFraming } = useTreeViewState();
+  const { worldSubtreeExpanded, setWorldSubtreeExpanded, rememberFraming } = useViewState();
 
   // Only the Tree URL writes this memory: Map reads it on the link back, so a cleared param must clear it here too.
   useEffect(() => {

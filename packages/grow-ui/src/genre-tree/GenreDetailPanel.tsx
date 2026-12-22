@@ -13,8 +13,9 @@ import {
   type GenreTreeNode,
   type InfoPanelChild,
 } from "@behindthemusictree/genre-tree-view";
-import { DetailPanel, IconButton, Skeleton } from "@behindthemusictree/ui";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { DetailPanel, Skeleton, useSheetViewport } from "@behindthemusictree/ui";
+import { PanelExpandButton } from "./PanelExpandButton";
+import InlineError from "../feedback/InlineError";
 
 import {
   useFetchGenreDetail,
@@ -31,6 +32,8 @@ import {
 
 import { GenreOverviewDetailPanel } from "./GenreOverviewDetailPanel";
 import { GenreInfoPanelBody, type GenreInfoPanelBodyProps } from "./GenreInfoPanelBody";
+import GenrePlayActions from "./GenrePlayActions";
+import ShareActionButton from "./ShareActionButton";
 import { RegionGlobeIcon } from "./RegionGlobeIcon";
 import type { GenreTreeShareTarget } from "./share";
 import { useGenreSelectionPlayback, type GenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
@@ -96,6 +99,7 @@ type GenreDetailContentOptions<O extends CriteriaOverview> = {
 export function useGenreDetailContent<O extends CriteriaOverview>({
   genreUuid, scope, getBackendBaseUrl, onSelectGenre, extras, band, playback: hostPlayback, trailing, expanded, treeStyles,
 }: GenreDetailContentOptions<O>) {
+  const sheetViewport = useSheetViewport();
   const result = useFetchGenreDetail(genreUuid, scope, getBackendBaseUrl);
   const detail = result.status === "success" ? result.genre : undefined;
   const defaultPlayback = useGenreSelectionPlayback({ scope, artist: extras?.artist });
@@ -147,7 +151,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   if (result.status === "error") return {
     name: null,
     title: "Genre unavailable",
-    content: <p role="alert" className="text-body text-[var(--color-text)]">This genre could not be loaded.</p>,
+    content: <InlineError message="This genre could not be loaded." onRetry={result.retry} />,
   };
   if (!detail || !view) return {
     name: null,
@@ -175,10 +179,21 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
     <GenreNodeAncestryGraph currentId={view.node.id} {...view.referenceAncestry} onSelectNode={selectGenre} />
   );
 
+  const shareTarget = band?.shareTarget?.kind === "genre" ? { ...band.shareTarget, name: detail.name } : band?.shareTarget;
+  // Below md the title row carries Share and the genre-only play; the band keeps the rest.
+  const headerActions = sheetViewport ? (
+    <>
+      {playCounts.counts && <GenrePlayActions genre={{ uuid: detail.uuid as GenreUuid, name: detail.name }} detail={playCounts.counts} isOverview={detail.isOverview} playback={playback} placement="header" />}
+      {shareTarget && band?.shareUrl && <ShareActionButton target={shareTarget} url={band.shareUrl} placement="header" />}
+    </>
+  ) : undefined;
+
   return {
     name: detail.name,
     title: detail.name,
     headerAccent: { background: view.fill, color: view.textColor },
+    headerActions,
+    headerActionGroup: sheetViewport ? { surface: `color-mix(in srgb, ${view.fill} 88%, white)`, foreground: view.textColor, gap: "15px" } : undefined,
     aside: expanded ? ancestors : undefined,
     content: <>
       <GenreInfoPanelBody<O>
@@ -186,13 +201,14 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
         genreUuid={detail.uuid as GenreUuid}
         playDetail={playCounts.counts}
         isOverview={detail.isOverview}
+        playPlacement={sheetViewport ? "remaining" : "all"}
         playUnavailable={playCounts.failed ? { onRetry: playCounts.retry } : null}
         selection={catalogueCounts ? defaultGenreMusicSelection(catalogueCounts) : undefined}
         wikidataId={detail.wikidataId}
         scope={scope}
         getBackendBaseUrl={getBackendBaseUrl}
         playback={playback}
-        band={{ node: view.node, ...band, shareTarget: band?.shareTarget?.kind === "genre" ? { ...band.shareTarget, name: detail.name } : band?.shareTarget }}
+        band={{ node: view.node, ...band, shareTarget: sheetViewport ? undefined : shareTarget, shareUrl: sheetViewport ? undefined : band?.shareUrl }}
         extras={{ ...extras, imageInCover: true }}
       />
       {trailing}
@@ -209,12 +225,10 @@ export function GenreDetailPanel<O extends CriteriaOverview>({
     band: { onZoomIn, shareUrl, shareTarget: shareUrl ? shareTarget : undefined },
   });
   return (
-    <GenreOverviewDetailPanel genreUuid={panel.name ? GenreUuidSchema.parse(genreUuid) : null} scope={scope} getBackendBaseUrl={getBackendBaseUrl} criteriaOverviewSchema={extras?.criteriaOverviewSchema} side="left" title={panel.title} headerAccent={panel.headerAccent}
+    <GenreOverviewDetailPanel genreUuid={panel.name ? GenreUuidSchema.parse(genreUuid) : null} scope={scope} getBackendBaseUrl={getBackendBaseUrl} criteriaOverviewSchema={extras?.criteriaOverviewSchema} side="left" title={panel.title} headerAccent={panel.headerAccent} headerActionGroup={panel.headerActionGroup}
       onClose={onClose} collapsed={collapsed} expanded={expanded}
       onExpandedChange={onExpandedChange} edgeTab={edgeTab} aside={panel.aside} titleInSearch={titleInSearch}
-      headerActions={onExpandedChange ? <IconButton aria-label={expanded ? "Shrink panel" : "Extend panel"} onClick={() => onExpandedChange(!expanded)}>
-        {expanded ? <Minimize2 aria-hidden="true" className="h-4 w-4" /> : <Maximize2 aria-hidden="true" className="h-4 w-4" />}
-      </IconButton> : undefined}
+      headerActions={<>{panel.headerActions}{onExpandedChange ? <PanelExpandButton expanded={expanded === true} onToggle={() => onExpandedChange(!expanded)} grouped={panel.headerActionGroup !== undefined} inheritColor={false} /> : undefined}</>}
     >
       {panel.content}
     </GenreOverviewDetailPanel>

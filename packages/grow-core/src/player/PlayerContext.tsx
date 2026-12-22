@@ -24,6 +24,7 @@
 import { createContext, useContext, useState, ReactNode, useRef, useEffect, useCallback, useMemo } from "react";
 import { PlaybackFailures } from "./PlaybackFailures";
 import { usePlaybackContext } from "../transport/PlaybackContext";
+import { reportBackendFailure } from "../transport/backend-failure-reporter";
 import { PlayStates } from "./PlayStates";
 import { MediaController, AudioMediaController, YoutubeMediaController } from "./MediaController";
 import { loadYoutubeIframeApi } from "./youtubeIframeApi";
@@ -344,6 +345,8 @@ export function PlayerProvider({ children, loadTrack }: PlayerProviderProps) {
           return track.kind === "youtube" ? loadYoutubeTrack(track) : loadAudioTrack(track);
         })
         .catch((error) => {
+          // Before the guard: a superseded load is still a backend failure.
+          reportBackendFailure(error, "query");
           if (request !== generation.current) return;
           setPlaybackConfirmedTrackId(null);
           setPlayState(PlayStates.STOPPED);

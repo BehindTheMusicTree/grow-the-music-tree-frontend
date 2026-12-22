@@ -22,6 +22,7 @@ vi.mock("./fetch-wrapper", () => ({
 }));
 
 import { usePlaybackFetch } from "./usePlaybackFetch";
+import { PlaybackCountryMismatch } from "./playback-stale";
 
 describe("usePlaybackFetch", () => {
   beforeEach(() => {
@@ -49,6 +50,25 @@ describe("usePlaybackFetch", () => {
     expect(rawFetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("reports a play whose retry also sees a country change, instead of cancelling it silently", async () => {
+    playbackState.key = "FR:1";
+    playbackState.country = "FR";
+    playbackState.isCurrent.mockImplementation((...args: unknown[]) => args[0] === playbackState.key);
+    rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
+      playbackState.key = "AL:2";
+      playbackState.country = "AL";
+      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
+    }).mockImplementationOnce(async (...args: unknown[]) => {
+      playbackState.key = "FR:3";
+      playbackState.country = "FR";
+      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
+      return { results: [] };
+    });
+    const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
+    await expect(result.current.fetchLatest("library/songs/", true, false)).rejects.toBeInstanceOf(PlaybackCountryMismatch);
+    expect(rawFetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("uses the refreshed context for an explicit play request", async () => {
     playbackState.key = "FR:1";
     playbackState.country = "FR";
@@ -67,7 +87,7 @@ describe("usePlaybackFetch", () => {
       .resolves.toEqual({ results: ["new"] });
   });
 
-  it.each(["library/songs/", "genre-playlists/example/tracks/", "me/genre-playlists/example/tracks/"])("discards a changed-country response from %s", async (endpoint) => {
+  it.each(["library/songs/", "genre-playlists/example/tracks/"])("discards a changed-country response from %s", async (endpoint) => {
     playbackState.key = "FR:1";
     playbackState.country = "FR";
     rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
@@ -75,7 +95,7 @@ describe("usePlaybackFetch", () => {
       return { results: [] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchBound(endpoint, true, false)).rejects.toMatchObject({ name: "AbortError" });
+    await expect(result.current.fetchBound(endpoint, true, false)).rejects.toBeInstanceOf(PlaybackCountryMismatch);
     expect(playbackState.refresh).toHaveBeenCalledWith(true);
   });
 

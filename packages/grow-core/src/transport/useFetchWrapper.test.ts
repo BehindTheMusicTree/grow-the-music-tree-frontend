@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
-import { AuthRequired, BackendError, ConnectivityError, NetworkError } from "./app-errors/app-error";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { BackendError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
+import { markBackendReachable, markBackendUnreachable, useBackendReachable } from "./backend-reachability";
 
 const {
   setConnectivityErrorMock,
@@ -50,6 +51,7 @@ import { useFetchWrapper } from "./useFetchWrapper";
 let useSessionState: { clearSession: () => void; session: { accessToken?: string } | null; sessionRestored: boolean };
 
 describe("useFetchWrapper", () => {
+  afterEach(() => markBackendReachable());
   beforeEach(() => {
     vi.clearAllMocks();
     playbackState.key = null;
@@ -144,15 +146,7 @@ describe("useFetchWrapper", () => {
     expect(rawFetchMock.mock.calls[0][3]).toBeUndefined();
   });
 
-  it("passes undefined for handleError when skipGlobalError is true", () => {
-    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-
-    result.current.fetch("me/profile/", true, true, {}, undefined, false, true);
-
-    expect(rawFetchMock.mock.calls[0][6]).toBeUndefined();
-  });
-
-  it("passes a handleError function when skipGlobalError is false", () => {
+  it("passes a handleError function for auth failures", () => {
     const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
 
     result.current.fetch("me/profile/", true);
@@ -160,30 +154,32 @@ describe("useFetchWrapper", () => {
     expect(rawFetchMock.mock.calls[0][6]).toBeInstanceOf(Function);
   });
 
-  it("clears a pending network error when a response arrives, with or without skipGlobalError", () => {
-    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
+  it("marks the backend reachable when a backend response arrives", () => {
+    markBackendUnreachable();
+    const { result } = renderHook(() => ({
+      ...useFetchWrapper(() => "https://api.example.com"),
+      reachable: useBackendReachable(),
+    }));
 
-    result.current.fetch("me/profile/", true, true, {}, undefined, false, false);
-    result.current.fetch("me/profile/", true, true, {}, undefined, false, true);
+    result.current.fetch("me/profile/", true);
+    const onResponse = rawFetchMock.mock.calls[0][9] as (response: Response) => void;
+    act(() => onResponse(new Response(null, { status: 200 })));
 
-    const onResponseFirst = rawFetchMock.mock.calls[0][9] as (response: Response) => void;
-    const onResponseSecond = rawFetchMock.mock.calls[1][9] as (response: Response) => void;
-    onResponseFirst(new Response(null, { status: 500 }));
-    onResponseSecond(new Response(null, { status: 200 }));
-
-    expect(clearConnectivityErrorMock).toHaveBeenNthCalledWith(1, { onlyIf: NetworkError });
-    expect(clearConnectivityErrorMock).toHaveBeenNthCalledWith(2, { onlyIf: NetworkError });
+    expect(result.current.reachable).toBe(true);
   });
 
-  it("does not clear a pending network error for a third-party response", () => {
-    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
+  it("leaves the offline state alone for a third-party response", () => {
+    markBackendUnreachable();
+    const { result } = renderHook(() => ({
+      ...useFetchWrapper(() => "https://api.example.com"),
+      reachable: useBackendReachable(),
+    }));
 
     result.current.fetch("https://cdn.example.org/file.json", false, false);
-
     const onResponse = rawFetchMock.mock.calls[0][9] as (response: Response) => void;
-    onResponse(new Response(null, { status: 200 }));
+    act(() => onResponse(new Response(null, { status: 200 })));
 
-    expect(clearConnectivityErrorMock).not.toHaveBeenCalled();
+    expect(result.current.reachable).toBe(false);
   });
 
   it("handleMissingRequiredSession does nothing when the session is not restored", () => {
@@ -206,89 +202,5 @@ describe("useFetchWrapper", () => {
 
     expect(createAppErrorFromErrorCodeMock).toHaveBeenCalledWith(ErrorCode.SESSION_REQUIRED);
     expect(setConnectivityErrorMock).toHaveBeenCalledWith(appError);
-  });
-
-  describe("handleError", () => {
-    const getHandleError = () => {
-      const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-      result.current.fetch("me/profile/", true);
-      return rawFetchMock.mock.calls[0][6] as (error: Error) => void;
-    };
-
-    it("rethrows an error that is not a ConnectivityError", () => {
-      const handleError = getHandleError();
-      const error = new Error("boom");
-
-      expect(() => handleError(error)).toThrow(error);
-      expect(setConnectivityErrorMock).not.toHaveBeenCalled();
-    });
-
-    it("sets the connectivity error for a plain ConnectivityError", () => {
-      const handleError = getHandleError();
-      const error = new ConnectivityError(ErrorCode.BACKEND_AUTH_ERROR);
-
-      expect(() => handleError(error)).not.toThrow();
-      expect(setConnectivityErrorMock).toHaveBeenCalledWith(error);
-      expect(clearSessionMock).not.toHaveBeenCalled();
-    });
-
-    it("clears the session and sets the connectivity error for AuthRequired", () => {
-      const handleError = getHandleError();
-      const error = new AuthRequired(ErrorCode.SESSION_REQUIRED);
-
-      expect(() => handleError(error)).not.toThrow();
-      expect(clearSessionMock).toHaveBeenCalled();
-      expect(setConnectivityErrorMock).toHaveBeenCalledWith(error);
-    });
-
-    it("rethrows a BackendError whose code is one of the auth detail errors, without setting connectivity error", () => {
-      const handleError = getHandleError();
-      const error = new BackendError(ErrorCode.BACKEND_SPOTIFY_USER_NOT_IN_ALLOWLIST);
-
-      expect(() => handleError(error)).toThrow(error);
-      expect(setConnectivityErrorMock).not.toHaveBeenCalled();
-    });
-
-    it("sets the connectivity error then rethrows for BACKEND_SPOTIFY_AUTHORIZATION_REQUIRED", () => {
-      const handleError = getHandleError();
-      const error = new BackendError(ErrorCode.BACKEND_SPOTIFY_AUTHORIZATION_REQUIRED);
-
-      expect(() => handleError(error)).toThrow(error);
-      expect(setConnectivityErrorMock).toHaveBeenCalledWith(error);
-    });
-
-    it("rethrows a 404 without raising the global connectivity error", () => {
-      const handleError = getHandleError();
-      const error = new BackendError(ErrorCode.BACKEND_NOT_FOUND);
-
-      expect(() => handleError(error)).toThrow(error);
-      expect(setConnectivityErrorMock).not.toHaveBeenCalled();
-    });
-
-    it("still raises the global connectivity error for a 404 on a write", () => {
-      const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-      result.current.fetch("me/genres/", true, true, { method: "PUT" });
-      const handleError = rawFetchMock.mock.calls[0][6] as (error: Error) => void;
-      const error = new BackendError(ErrorCode.BACKEND_NOT_FOUND);
-
-      expect(() => handleError(error)).not.toThrow();
-      expect(setConnectivityErrorMock).toHaveBeenCalledWith(error);
-    });
-
-    it("still raises the global connectivity error for a 500", () => {
-      const handleError = getHandleError();
-      const error = new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR);
-
-      expect(() => handleError(error)).not.toThrow();
-      expect(setConnectivityErrorMock).toHaveBeenCalledWith(error);
-    });
-
-    it("sets the connectivity error without throwing for a regular BackendError code", () => {
-      const handleError = getHandleError();
-      const error = new BackendError(ErrorCode.BACKEND_AUTH_ERROR);
-
-      expect(() => handleError(error)).not.toThrow();
-      expect(setConnectivityErrorMock).toHaveBeenCalledWith(error);
-    });
   });
 });

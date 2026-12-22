@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Releases: `pnpm grow-api:resolve` replaces the grow API client prerelease with the stable release that contains the same API commit, and `main` refuses any remaining prerelease before the production build.
+- Shared links preview the Grow logo as a crop-safe 1200×630 card, with absolute URLs from `NEXT_PUBLIC_GROW_SITE_ORIGIN` (#840).
 - On phones, drag a tree or map detail panel between title-only, peek, and full height without clearing the selection. Reopening starts at peek (#798).
 - Sentry: events carry their environment (`staging` on `develop`, `production` on `main`) and the build commit as release, both required while Sentry is active (#737).
 - Home screen: Grow is added with its full-colour mark on black (Apple touch icon and web manifest, `home-*.png` from `/brand` `12.17.0`, #788).
@@ -77,6 +79,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Track rows share one component across the genre and artist panels and the tracklist, with the same position play control, current-track title and non-playable style (muted surface). The genre panel's separate hover play button and ring loader are gone; it now shows position numbers. The play icon now appears only on the hovered row, not on every row while the pointer is anywhere in the page (#886).
+- Backend failures are scoped (#734, #765): a read area shows its own error with Retry, a failed write or unopted query gets one toast, a network failure shows an offline banner that the next backend response clears, and auth keeps its popups. Only terminal failures reach Sentry.
+- Test suite: genre tree integration tests wait for the grouped selection counts to commit before sampling, and Vitest wait budgets are widened, so local runs under CPU load stop failing on timing.
 - Genre tree: `@behindthemusictree/genre-tree-view` `14.0.1` reduces the work needed to fit the wheel and place labels on first render.
 - Grow actions show pending feedback on their own control instead of the page-wide overlay, and a second activation is ignored while a write is in flight. Only tree-restructuring writes (create, rename, reparent, alias, set root, exclude, delete) and the full-list or full-text writes (essential songs, genre summary) keep the blocking overlay. Move and Unlink popups cannot be closed while their write is pending. Depends on `@behindthemusictree/ui` `0.34.0` (`Button` `pending`).
 - Genre tree: the World subtree fold is the collapsible root of `@behindthemusictree/genre-tree-view` `14.0.0`. Collapsing it clears a selected or zoomed descendant in place, without a history entry.
@@ -108,10 +113,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Jobs that run on a runner declare a literal `timeout-minutes`, so a hung job is cancelled within a bound; no job or trigger changes.
 - Depend on `@behindthemusictree/app-kit` and `@behindthemusictree/app-kit-ui` `48.1.0` (from 47.0.1), `@behindthemusictree/grow-api` `0.1.0-next.43` (from next.30) and `@behindthemusictree/ui` `0.29.0` (from 0.28.4), which the app-kit-ui peer requires.
 - The tree's `zoom` link parameter takes genre UUIDs only; links carrying a playlist UUID no longer focus a genre.
+- End-to-end runs start the standalone server through `scripts/serve-standalone.mjs`, which copies its static assets and fails without a build; a server already on port 3100 now fails the run instead of being reused.
 
 ### Removed
 
+- **Breaking** (internal packages, no release): `ConnectivityErrorPopupRenderers` loses two renderers, the `NetworkErrorPopup` components are gone, the `queryClient` singleton gives way to `createQueryClient({ onFallbackError })`, `skipGlobalError` and `TracksFailureAlreadyReportedError` are removed.
 - Unused `FormPopup` and `SyncButton` (no callers).
+- Pipeline run telemetry no longer accepts the retired `legacy_silver` variant or the `building_wikidata_silver` stage (#783). The Grow API drops both (its migration clears stored telemetry that carried them); the panel and history schemas follow.
 - **Genre tree**: the outline view is gone; the tree always renders pop-core. `ViewModeToggle`, `GenreTreeViewModeProvider` and the view mode URL handling (dropping `view` and `zoom` on a mode change) are deleted (#702).
 - The region detail panel on the map no longer shows the « Focus » button (the tree view keeps it). `RegionDetailPanel` stops passing `onZoomIn` to `GenreDetailPanel`.
 - Removed the `PR Description Workflow` section of `CONTRIBUTING.md` and the matching `AGENTS.md` rule: the shared `create-pr` skill is the only source for pull request descriptions.
@@ -123,9 +131,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Genre tree: the floating busy ring is gone; loading feedback now shows on the control that causes it (size toggle, Make pop/core, artist chip), and the tree stays on screen while it loads or refetches.
+- Genre tree: the floating busy ring is gone; loading feedback now shows on the control that causes it (size toggle, Make pop/core, artist chip), and the tree stays on screen while it loads or refetches (#833).
+- Sentry: unexpected backend failures outside React Query are reported once: player song load, playback context (once per outage), list restore after a country change, and the raw `fetch` mutations (artist recovery, genre undo). Every backend 5xx, including 501 and 520–524, is now a `BackendError` (#877).
+- Region map: a map without `sources` is read as a legacy archive, so the region map loads while staging still serves maps without the geography credits. Depend on `@behindthemusictree/grow-api` `19.0.0-next.4`, which requires `sources` on current maps (#862).
+- CI: the scheduled Grow API health check requires a healthy origin and accepts Cloudflare's challenge of GitHub runners on the public route, instead of failing on every run (#754).
+- Tracklist: clicking a track selects that track instead of the one below it, so no spinner stays stuck and autoplay, Next and Previous continue from the right track. A click made while another list is loading is no longer overridden when that list arrives (#880).
+- Player: Next and Previous pressed while another list is loading are no longer overridden when that list arrives (#888).
+- Player: closing the player cancels playback still pending (a loading list, the next page, a delayed skip), so it no longer restarts by itself. Play on the same artist or genre works again after a close (#892).
+- Failed reads recover once the backend answers again, with the area's Retry on its own error (#868).
+- Region map: a late song-list error for the previously selected region no longer blocks the newly selected region (#672).
+- Phones: a touch tap on a playable row of the genre detail panel or on a track in the track list plays that track, and the list shows it as current; the play column is hidden there, and unplayable rows stay inert (#752).
+- Region map: the camera returns with the Region map link after a Tree visit, for the same genre, artist or song, and a copied Map link opens at its `at` camera (#822).
+- Phones: dragging the genre tree's detail sheet up covers the search field instead of hiding it, and the search keeps its query and focus (#836).
+- `/admin` renders again for signed-out visitors (HTTP 500 since `@behindthemusictree/ui` 0.34.0): depend on `@behindthemusictree/ui` `0.34.2`, which attaches a click handler only while a button is pending (#843).
 - Sentry: API contract mismatches (a 400 from a query, a 400 from a mutation without field errors, a response that fails its schema) are reported with their paths and codes, not their values; form validation errors are not reported (#815).
 - Genre tree: going from the region map back to the tree keeps the World subtree choice, the zoomed genre and the viewport.
+- Phones: the compact portrait genre detail sheet has no vertical header padding around its handle and title, on the tree and the map; the landscape phone sheet keeps it.
 - CI: the image build logs in to Docker Hub before pulling the Buildx builder and the node base image, so staging and prod deploys no longer fail on Docker Hub's anonymous pull rate limit (#817).
 - Sentry: unexpected backend failures (5xx, and `BAC5000` without a response) from queries and mutations are now reported, with their route model and status only; handled errors are not reported.
 - Reads retry a transient failure before showing an error; a 404, an expired session, an invalid input or a response that breaks its schema is not retried. Playback and search requests keep their own retry policy (#814).

@@ -45,12 +45,12 @@ function SetConnectivityError() {
   return null;
 }
 
-describe("AppContent surfaces an AuthRequired error on a route that doesn't require auth", () => {
+describe("AppContent on a route that doesn't require auth", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("shows an error popup instead of silently dropping it", () => {
+  it("opens no popup for an AuthRequired error", () => {
     pathnameRef.current = "/";
 
     act(() => {
@@ -66,6 +66,6 @@ describe("AppContent surfaces an AuthRequired error on a route that doesn't requ
       );
     });
 
-    expect(screen.getByText("Internal Error")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

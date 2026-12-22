@@ -36,18 +36,18 @@ it("requests the reference genre tree without a session", () => {
   expect(fetch).toHaveBeenCalledWith("genres/tree/", true, false, context);
 });
 
-it("refuses a forced personal scope before any request, even with a session", () => {
+it("refuses an invalid scope before any request, even with a session", () => {
   session.sessionRestored = true;
   treeQuery.mockClear();
   playbackQuery.mockClear();
   fetch.mockClear();
-  const personal = { ...options, scope: "me" as const };
+  const invalid = { ...options, scope: "invalid" as const };
   // @ts-expect-error genre selection only exists on the reference scope
-  expect(() => renderHook(() => useGenreSelectionTree(personal))).toThrow(/reference scope/);
+  expect(() => renderHook(() => useGenreSelectionTree(invalid))).toThrow(/reference scope/);
   // @ts-expect-error genre selection only exists on the reference scope
-  expect(() => renderHook(() => useGenreSelectionCounts(personal, null))).toThrow(/reference scope/);
+  expect(() => renderHook(() => useGenreSelectionCounts(invalid, null))).toThrow(/reference scope/);
   // @ts-expect-error genre selection only exists on the reference scope
-  expect(() => renderHook(() => useGroupedGenreSelectionCounts(personal, artist, "r1"))).toThrow(/reference scope/);
+  expect(() => renderHook(() => useGroupedGenreSelectionCounts(invalid, artist, "r1"))).toThrow(/reference scope/);
   expect(treeQuery).not.toHaveBeenCalled();
   expect(playbackQuery).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
@@ -62,11 +62,10 @@ it("requests selection counts with genre filters and grouped counts only after a
   ]);
   expect(playbackQuery.mock.calls.map(([query]) => query.enabled)).toEqual([false, false, true, true]);
   for (const [query] of playbackQuery.mock.calls.slice(2)) query.queryFn(fetch, context);
-  // Counts report their failure locally (panel or tree failed + Retry); the global popup must not cover that.
   expect(fetch).toHaveBeenCalledWith("genres/selection-counts/", true, false, context, {
     genre, artist, coverage: "genre_and_subgenres", subgenres: "all",
-  }, false, true);
-  expect(fetch).toHaveBeenCalledWith("genres/selection-counts/grouped/", true, false, context, { artist }, false, true);
+  }, false);
+  expect(fetch).toHaveBeenCalledWith("genres/selection-counts/grouped/", true, false, context, { artist }, false);
 });
 
 it("keeps the previous grouped counts of the same artist across a tree revision only", () => {

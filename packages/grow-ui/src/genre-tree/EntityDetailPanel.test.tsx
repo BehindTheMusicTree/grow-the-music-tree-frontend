@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { screen, cleanup, fireEvent } from "@testing-library/react";
+import { render } from "../test-utils";
 import { EntityDetailPanel, type EntityDetailPanelProps } from "./EntityDetailPanel";
 
 type Result = { status: string; song?: unknown; artist?: unknown };
@@ -59,7 +60,7 @@ function renderPanel(props: Entities = {}, treeNavigation?: Pick<TreeNavigation,
   const onSelectGenre = vi.fn();
   render(
     <EntityDetailPanel
-      scope="me"
+      scope="reference"
       getBackendBaseUrl={() => "/api"}
       songUuid={null}
       artistUuid={null}

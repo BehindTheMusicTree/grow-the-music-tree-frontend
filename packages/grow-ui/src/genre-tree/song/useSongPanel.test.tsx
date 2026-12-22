@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { useSongPanel } from "./useSongPanel";
 
-type SongResult = { status: string; song?: unknown };
+type SongResult = { status: string; song?: unknown; retry?: () => void };
 const { useSongMock, playNewTrackListFromTrackUuidMock, handlePlayPauseActionMock, playerState } = vi.hoisted(() => ({
   useSongMock: vi.fn<(uuid: string | null) => SongResult>(),
   playNewTrackListFromTrackUuidMock: vi.fn(),
@@ -39,7 +39,7 @@ const alt = { uuid: "gp-alt", name: "Alternative rock" };
 function Harness({ uuid, onSelectGenre = vi.fn(), genrePath = [rock, alt] }: { uuid: string | null; onSelectGenre?: (g: unknown) => void; genrePath?: unknown[] }) {
   const panel = useSongPanel({
     uuid,
-    scope: "me",
+    scope: "reference",
     getBackendBaseUrl: () => "/api",
     renderArtistLink: ({ name }) => name,
     getGenrePath: () => genrePath as never,
@@ -80,6 +80,16 @@ describe("useSongPanel", () => {
     expect(screen.getByRole("region", { name: "Song" })).toHaveTextContent("Could not load this song.");
   });
 
+  it("retries the song load from the error state", () => {
+    const retry = vi.fn();
+    useSongMock.mockReturnValue({ status: "error", retry });
+    render(<Harness uuid={UUID} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the song's details titled by its name", () => {
     useSongMock.mockReturnValue({ status: "success", song });
     render(<Harness uuid={UUID} />);
@@ -116,7 +126,7 @@ describe("useSongPanel", () => {
     useSongMock.mockReturnValue({ status: "success", song });
     render(<Harness uuid={UUID} />);
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
-    expect(playNewTrackListFromTrackUuidMock).toHaveBeenCalledWith(song, "me");
+    expect(playNewTrackListFromTrackUuidMock).toHaveBeenCalledWith(song, "reference");
 
     cleanup();
     playerState.value = { playerTrackObject: { track: { id: UUID } }, playState: "PLAYING" };
@@ -143,7 +153,7 @@ describe("useSongPanel", () => {
     function NoTree() {
       const panel = useSongPanel({
         uuid: UUID,
-        scope: "me",
+        scope: "reference",
         getBackendBaseUrl: () => "/api",
         renderArtistLink: ({ name }) => name,
         onSelectGenre,

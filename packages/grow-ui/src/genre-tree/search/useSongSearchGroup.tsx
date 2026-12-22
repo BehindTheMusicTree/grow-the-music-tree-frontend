@@ -32,6 +32,7 @@ export function useSongSearchGroup(
       onSelect: () => onSelect(song),
     })),
     status: searchStatus(search, search.songs.length, "songs"),
+    onRetry: search.isError ? search.retry : undefined,
     loading: search.pending,
   };
 }

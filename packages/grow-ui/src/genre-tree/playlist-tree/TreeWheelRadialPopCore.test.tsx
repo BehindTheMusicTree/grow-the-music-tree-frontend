@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { act } from "@testing-library/react";
 import { render } from "../../test-utils";
 
 const {
@@ -205,11 +206,12 @@ describe("GenrePlaylistTreeWheelRadialPopCore", () => {
       expect(playGenreMock).not.toHaveBeenCalled();
     });
 
-    it("plays the node's genre with its default coverage", () => {
+    it("plays the node's genre with its default coverage", async () => {
       renderWheelRadialPopCore();
 
       wheelProps().onPlayPause(ROCK);
 
+      await vi.waitFor(() => expect(playGenreMock).toHaveBeenCalled());
       expect(playGenreMock).toHaveBeenCalledWith(
         { genre: ROCK, selection: { coverage: "genreAndSubgenres", subgenres: "global" } },
         "reference",
@@ -217,15 +219,16 @@ describe("GenrePlaylistTreeWheelRadialPopCore", () => {
       );
     });
 
-    it("logs an error when loading the tracks fails", async () => {
+    it("hands a failed load to the mutation fallback without logging it", async () => {
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const error = new Error("boom");
-      playGenreMock.mockRejectedValueOnce(error);
+      playGenreMock.mockRejectedValueOnce(new Error("boom"));
       renderWheelRadialPopCore();
 
-      wheelProps().onPlayPause(ROCK);
-
-      await vi.waitFor(() => expect(errorSpy).toHaveBeenCalledWith("Failed to load genre tracks:", error));
+      await act(async () => {
+        wheelProps().onPlayPause(ROCK);
+      });
+      await vi.waitFor(() => expect(playGenreMock).toHaveBeenCalledTimes(1));
+      expect(errorSpy).not.toHaveBeenCalled();
       errorSpy.mockRestore();
     });
   });

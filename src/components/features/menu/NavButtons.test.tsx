@@ -4,11 +4,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { useEffect } from "react";
 import NavButtons from "./NavButtons";
 import { NightModeProvider } from "@contexts/NightModeProvider";
-import { TreeViewStateProvider, useTreeViewState, type TreeFraming } from "@contexts/TreeViewStateProvider";
+import { ViewStateProvider, useViewState, type MapSnapshot, type TreeFraming } from "@contexts/ViewStateProvider";
 
 function RememberFraming({ framing }: { framing: TreeFraming }) {
-  const { rememberFraming } = useTreeViewState();
+  const { rememberFraming } = useViewState();
   useEffect(() => rememberFraming(framing), [framing, rememberFraming]);
+  return null;
+}
+
+function RememberMapSnapshot({ snapshot }: { snapshot: MapSnapshot }) {
+  const { rememberMapSnapshot } = useViewState();
+  useEffect(() => rememberMapSnapshot(snapshot), [snapshot, rememberMapSnapshot]);
   return null;
 }
 
@@ -31,9 +37,9 @@ vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api", getAudio
 function renderHeader() {
   render(
     <NightModeProvider>
-      <TreeViewStateProvider>
+      <ViewStateProvider>
         <NavButtons />
-      </TreeViewStateProvider>
+      </ViewStateProvider>
     </NightModeProvider>,
   );
 }
@@ -60,10 +66,10 @@ describe("NavButtons", () => {
     searchParams = new URLSearchParams("genre=abc&region=Q1");
     render(
       <NightModeProvider>
-        <TreeViewStateProvider>
+        <ViewStateProvider>
           <RememberFraming framing={{ view: "12.0,34.0,1.50", zoom: "rock" }} />
           <NavButtons />
-        </TreeViewStateProvider>
+        </ViewStateProvider>
       </NightModeProvider>,
     );
 
@@ -73,15 +79,42 @@ describe("NavButtons", () => {
     );
   });
 
+  it("restores the remembered map camera on the link to the map, for the same selection only", () => {
+    const snapshot = { at: "2,46,3", genre: "abc", artist: null, song: null };
+    pathname = "/";
+    searchParams = new URLSearchParams("genre=abc");
+    const { unmount } = render(
+      <NightModeProvider>
+        <ViewStateProvider>
+          <RememberMapSnapshot snapshot={snapshot} />
+          <NavButtons />
+        </ViewStateProvider>
+      </NightModeProvider>,
+    );
+    expect(screen.getByRole("link", { name: "Region map" })).toHaveAttribute("href", "/map?genre=abc&at=2%2C46%2C3");
+    unmount();
+
+    searchParams = new URLSearchParams("genre=other");
+    render(
+      <NightModeProvider>
+        <ViewStateProvider>
+          <RememberMapSnapshot snapshot={snapshot} />
+          <NavButtons />
+        </ViewStateProvider>
+      </NightModeProvider>,
+    );
+    expect(screen.getByRole("link", { name: "Region map" })).toHaveAttribute("href", "/map?genre=other");
+  });
+
   it("leaves the tree's own Tree link without the remembered framing", () => {
     pathname = "/";
     searchParams = new URLSearchParams("genre=abc");
     render(
       <NightModeProvider>
-        <TreeViewStateProvider>
+        <ViewStateProvider>
           <RememberFraming framing={{ view: "12.0,34.0,1.50", zoom: "rock" }} />
           <NavButtons />
-        </TreeViewStateProvider>
+        </ViewStateProvider>
       </NightModeProvider>,
     );
 
@@ -232,9 +265,9 @@ describe("NavButtons", () => {
     suspendSearchParams = true;
     const html = renderToStaticMarkup(
       <NightModeProvider>
-        <TreeViewStateProvider>
+        <ViewStateProvider>
           <NavButtons />
-        </TreeViewStateProvider>
+        </ViewStateProvider>
       </NightModeProvider>,
     );
 

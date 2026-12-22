@@ -4,13 +4,6 @@ import type { GenreScope } from "../../lib/reference-scope";
 import type { GenreSelection } from "../../lib/genre-selection";
 
 export const genreQueryKeys = {
-  me: {
-    all: ["genres"] as const,
-    list: (page: number) => ["genres", "list", page] as const,
-    detail: (id: GenreUuid) => ["genres", "detail", id] as const,
-    byWikidataId: (qid: string) => ["genres", "byWikidataId", qid] as const,
-    overview: (id: GenreUuid) => ["genres", "overview", id] as const,
-  },
   reference: {
     all: ["referenceGenres"] as const,
     list: (page: number) => ["referenceGenres", "list", page] as const,
@@ -36,5 +29,3 @@ export const genreSelectionQueryKeys = {
   groupedCounts: (scope: GenreScope, baseUrl: string, artistUuid: string | null) =>
     [...genreSelectionRootKey, scope, baseUrl, "groupedCounts", artistUuid] as const,
 };
-
-export const genreUpdateMutationKey = ["genres", "update"] as const;

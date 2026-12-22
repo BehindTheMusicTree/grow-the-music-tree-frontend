@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from "vitest";
 import { Profiler, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SessionProvider } from "@behindthemusictree/grow-core/auth";
 import { ConnectivityErrorProvider } from "@behindthemusictree/grow-core/transport";
 import type { CriteriaOverview } from "@behindthemusictree/grow-core/genre-tree";
 import { TrackNounProvider } from "@behindthemusictree/grow-core/track-noun";
-import { screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
+import { screen, fireEvent, cleanup, waitFor, act, within } from "@testing-library/react";
+import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import { render as renderWithDefaults } from "../test-utils";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 import { GenreTreeView } from "./GenreTreeView";
@@ -98,7 +99,7 @@ vi.mock("./playlist-tree/TreeWheelRadialPopCore", async (importOriginal) => {
   const { default: TreeWheelRadialPopCore } = await importOriginal<typeof import("./playlist-tree/TreeWheelRadialPopCore")>();
   return {
     default: (props: ComponentProps<typeof TreeWheelRadialPopCore>) => (
-      <Profiler id="tree" onRender={treeCommit}><TreeWheelRadialPopCore {...props} /></Profiler>
+      <Profiler id="tree" onRender={() => treeCommit(props.countsByGenreId)}><TreeWheelRadialPopCore {...props} /></Profiler>
     ),
   };
 });
@@ -146,6 +147,8 @@ const groupedCounts = (genreIds: string[]) => ({
 let queryClient: QueryClient;
 let overviewResponses: Map<string, Promise<Response>>;
 let fetchMock: ReturnType<typeof vi.fn>;
+// Gates the grouped counts response, so a test chooses when it lands relative to its commit baseline.
+let countsGate: Promise<void>;
 // The tree and counts also hit fetch; only overview requests count toward the deferred-cover assertions.
 const overviewRequests = () => fetchMock.mock.calls.filter(([input]) => /\/overview\/$/.test(new URL(input).pathname)).length;
 
@@ -196,6 +199,7 @@ describe("GenreTreeView with the real renderer", () => {
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
     overviewResponses = new Map();
+    countsGate = Promise.resolve();
     const storage = new Map<string, string>();
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => storage.get(key) ?? null,
@@ -208,7 +212,8 @@ describe("GenreTreeView with the real renderer", () => {
     fetchMock = vi.fn((input: string) => {
       const { pathname } = new URL(input);
       if (pathname === "/genres/tree/") return Promise.resolve(Response.json(selectionTree(playlists.map((p) => treeNode(p.criteria.uuid, p.name, null)), [])));
-      if (pathname === "/genres/selection-counts/grouped/") return Promise.resolve(Response.json(groupedCounts(playlists.map((p) => p.criteria.uuid))));
+      if (pathname === "/genres/selection-counts/") return Promise.resolve(Response.json({ genreId: new URL(input).searchParams.get("genre"), catalogueCount: 3, playableCount: 3 }));
+      if (pathname === "/genres/selection-counts/grouped/") return countsGate.then(() => Response.json(groupedCounts(playlists.map((p) => p.criteria.uuid))));
       const match = pathname.match(/^\/(?:me\/)?genres\/([^/]+)\/overview\/$/);
       if (!match) throw new Error(`Unexpected request: ${input}`);
       return overviewResponses.get(match[1]) ?? Promise.resolve(Response.json(overview(match[1], false)));
@@ -221,9 +226,9 @@ describe("GenreTreeView with the real renderer", () => {
   });
   afterEach(() => { cleanup(); queryClient.clear(); localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-  it("refuses a forced personal scope before any request, even with a session", () => {
-    // @ts-expect-error GenreTreeView is reference-only: the personal scope is a type error
-    expect(() => render(<GenreTreeView {...coverProps} scope="me" selectedGenreUuid={null} />)).toThrow("Genre data requires the reference scope");
+  it("refuses an invalid scope before any request, even with a session", () => {
+    // @ts-expect-error GenreTreeView is reference-only: any other scope is a type error
+    expect(() => render(<GenreTreeView {...coverProps} scope="invalid" selectedGenreUuid={null} />)).toThrow("Genre data requires the reference scope");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -302,7 +307,7 @@ describe("GenreTreeView with the real renderer", () => {
     await waitFor(() => expect(playNewTrackListFromGenreSelectionMock).toHaveBeenCalledWith(
       selection, "reference", { label: "Shared", startSongUuid: "b0" },
     ));
-    // Queue and list read the same selection: no playlist, personal or artist route is requested.
+    // Queue and list read the same selection: no playlist or artist route is requested.
     expect(fetchMock.mock.calls.every(([input]) => !/playlist|\/me\//.test(String(input)))).toBe(true);
   });
 
@@ -351,12 +356,18 @@ describe("GenreTreeView with the real renderer", () => {
   it("shares one deferred overview between cover and body, and clears both on refetch without committing the tree", async () => {
     const id = playlists[0].criteria.uuid;
     const resolve = deferredOverview(id);
+    let releaseCounts!: () => void;
+    countsGate = new Promise<void>((release) => { releaseCounts = release; });
     const view = render(<GenreTreeView {...coverProps} selectedGenreUuid={id} />);
     await screen.findByTestId("genre-detail-extras-skeleton");
     await waitFor(() => expect(overviewRequests()).toBe(1));
     expect(view.container.querySelector("[data-panel-cover]")).toBeNull();
-    // The initial two-frame reveal commits independently of overview data.
+    // Nodes are sized from the grouped counts, so the wheel waits for them.
+    expect(view.container.querySelector(".gtv-wheel-container")).toBeNull();
+    releaseCounts();
+    // The initial two-frame reveal commits independently of overview data; let it settle before the baseline.
     await waitFor(() => expect(view.container.querySelector(".gtv-wheel-container")?.closest("[aria-hidden]")).toHaveAttribute("aria-hidden", "false"));
+    await waitFor(() => expect(treeCommit.mock.lastCall?.[0].get(id)?.catalogueCount).toBe(3));
     const commits = treeCommit.mock.calls.length;
 
     await act(async () => { resolve(overview(id)); });
@@ -401,6 +412,87 @@ describe("GenreTreeView with the real renderer", () => {
     expect(view.container.querySelector("[data-panel-cover]")).toBeNull();
     expect(screen.queryByRole("link", { name: "Mainstream Pop photographer" })).not.toBeInTheDocument();
     expect(overviewRequests()).toBe(2);
+  });
+
+  describe("genre header actions", () => {
+    let matchMediaSpy: MockInstance<typeof window.matchMedia>;
+
+    function renderRock(sheetViewport: boolean) {
+      matchMediaSpy = vi.spyOn(window, "matchMedia").mockImplementation(
+        (query: string) =>
+          ({ matches: sheetViewport && query === SHEET_VIEWPORT_QUERY, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
+      );
+      render(<GenreTreeView {...coverProps} getShareUrl={() => "https://example.test/genre/rock"}
+        selectedGenreUuid={makeGenreUuid("rock-criteria")} onSelectedGenreUuidChange={vi.fn()} />);
+    }
+
+    afterEach(() => {
+      matchMediaSpy?.mockRestore();
+    });
+
+    it("mobile: Play genre only and Share sit in the title row before Close, not in the action band", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const playGenreOnly = await within(header).findByRole("button", { name: "Play genre only" });
+      const share = within(header).getByRole("button", { name: "Share Rock" });
+      const close = within(header).getByRole("button", { name: "Close" });
+      expect(playGenreOnly.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(share.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+      const band = screen.getByRole("button", { name: /^Global/ }).closest(".genre-action-band") as HTMLElement;
+      expect(within(band).queryByRole("button", { name: "Share Rock" })).not.toBeInTheDocument();
+      expect(within(band).queryByRole("button", { name: "Play genre only" })).not.toBeInTheDocument();
+      expect(within(band).queryByRole("button", { name: /^Genre/ })).not.toBeInTheDocument();
+      expect(within(band).getByRole("button", { name: /^Global/ })).toBeInTheDocument();
+    });
+
+    it("mobile: the title-row actions reuse the band's compact circle and sit in one group 15px apart", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const playGenreOnly = await within(header).findByRole("button", { name: "Play genre only" });
+      const share = within(header).getByRole("button", { name: "Share Rock" });
+      const close = within(header).getByRole("button", { name: "Close" });
+      const group = close.parentElement!;
+      expect(group).toHaveAttribute("data-action-circle-group");
+      expect(playGenreOnly.parentElement).toBe(group);
+      expect(share.parentElement).toBe(group);
+      for (const button of [playGenreOnly, share, close]) {
+        expect(button.querySelector("span")).toHaveClass("bg-[var(--action-button-surface,var(--color-surface-muted))]");
+        expect(button).toHaveClass("group");
+      }
+      expect(group.style.getPropertyValue("--action-button-surface")).toMatch(/^color-mix\(in srgb, .+ 88%, white\)$/);
+      expect(group.style.getPropertyValue("--action-button-disk")).toBe("2rem");
+      expect(group.style.gap).toBe("calc(15px - var(--layout-touch-target) + var(--action-button-disk))");
+    });
+
+    it("mobile: Extend panel joins the same group as Close, as a circle", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const extend = await within(header).findByRole("button", { name: "Extend panel" });
+      const close = within(header).getByRole("button", { name: "Close" });
+      expect(extend.parentElement).toBe(close.parentElement);
+      expect(extend).toHaveClass("group");
+    });
+
+    it("mobile: Shrink panel keeps its circle in the group after expanding", async () => {
+      renderRock(true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      fireEvent.click(await within(header).findByRole("button", { name: "Extend panel" }));
+      const shrink = within(header).getByRole("button", { name: "Shrink panel" });
+      expect(shrink).toHaveClass("group");
+      expect(shrink.parentElement).toBe(within(header).getByRole("button", { name: "Close" }).parentElement);
+    });
+
+    it("desktop: Genre and Share stay in the action band, not the title row", async () => {
+      renderRock(false);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const band = (await screen.findByRole("button", { name: /^Genre/ })).closest(".genre-action-band") as HTMLElement;
+      expect(within(band).getByRole("button", { name: "Share Rock" })).toBeInTheDocument();
+      expect(within(header).queryByRole("button", { name: "Share Rock" })).not.toBeInTheDocument();
+      expect(within(header).queryByRole("button", { name: "Play genre only" })).not.toBeInTheDocument();
+      const extend = within(header).getByRole("button", { name: "Extend panel" });
+      expect(extend.parentElement).not.toHaveAttribute("data-action-circle-group");
+    });
   });
 
 });

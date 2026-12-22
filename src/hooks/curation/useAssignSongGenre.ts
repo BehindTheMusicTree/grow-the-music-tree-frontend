@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { editGenreSongPages, libraryQueryKeys } from "@behindthemusictree/grow-core/genre-tree";
+import { createServerFailure } from "@behindthemusictree/grow-core/transport";
 import { useCurationMutation } from "@hooks/curation/useCurationMutation";
 import {
   AssignSongGenreInputSchema,
@@ -25,6 +26,9 @@ export function useAssignSongGenre(label: string) {
       }
       if (response.status === 404) {
         throw new Error("This edit can no longer be undone.");
+      }
+      if (response.status >= 500) {
+        throw createServerFailure(response.status, "library/songs/assign-genre/undo/", "Could not undo the song genre changes.");
       }
       if (response.status !== 204) {
         throw new Error("Could not undo the song genre changes.");

@@ -38,6 +38,7 @@ These are the `NEXT_PUBLIC_*` `ARG`s declared in the [`Dockerfile`](../Dockerfil
 | ------------------------------ | ----- |
 | `NEXT_PUBLIC_CONTACT_EMAIL`    | `CONTACT_EMAIL` |
 | `NEXT_PUBLIC_TILES_BASE_URL`   | `TILES_BASE_URL` (public origin of the R2 tiles bucket, e.g. `https://tiles.<domain>`; required) |
+| `NEXT_PUBLIC_GROW_SITE_ORIGIN` | `https://grow<-staging>.<domain>`, origin of this frontend used for absolute social-preview URLs (required) |
 | `NEXT_PUBLIC_AUDIOMETA_URL`    | `https://<AUDIOMETA_FRONT_SUBDOMAIN>[-staging].<DOMAIN_NAME>` (`-staging` on `develop`) |
 | `NEXT_PUBLIC_SENTRY_IS_ACTIVE` | `true` |
 | `NEXT_PUBLIC_SENTRY_DSN`       | `SENTRY_DSN` (repository variable: the Grow front project's DSN; required while Sentry is active) |
@@ -45,6 +46,19 @@ These are the `NEXT_PUBLIC_*` `ARG`s declared in the [`Dockerfile`](../Dockerfil
 | `NEXT_PUBLIC_SENTRY_RELEASE`   | `github.sha` of the build commit; required while Sentry is active |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | `UMAMI_WEBSITE_ID` on `main`, empty elsewhere (analytics off) |
 | `NEXT_PUBLIC_UMAMI_ORIGIN`     | `UMAMI_ORIGIN` on `main`, empty elsewhere; both Umami vars must be set together |
+
+## 4a. Private source maps (Sentry)
+
+Browser source maps never reach visitors. Only the deploy build generates them, so Sentry can symbolicate minified frames, and deletes them after upload. Local, PR and other builds generate none and need no credentials.
+
+- **Repository variables** `SENTRY_ORG` and `SENTRY_PROJECT` (slugs of the Grow front Sentry project), required on `develop` and `main`.
+- **Repository secret** `SENTRY_AUTH_TOKEN`: a token limited to uploading artifacts and creating releases for that project. Rotate it in GitHub and Sentry together.
+- `build-and-deploy.yml` fails before building if a value is missing, and the Dockerfile fails if the token secret is empty. Both stop the deploy, so the previous image keeps serving.
+- The build runs `scripts/check-browser-maps.mjs` on `.next/static` and `public`. It fails if a source map file or a directive pointing at a map that is served remains. Its missing-directory failure means the output layout changed, so update the guard along with the Dockerfile.
+
+The release identity is the commit SHA (`NEXT_PUBLIC_SENTRY_RELEASE`), the same value used for the upload.
+
+**Diagnosing a minified error that stays minified:** check that the event's release equals the deployed image's SHA; then check the release's artifacts in Sentry for the frame's bundle; then run `sentry-cli sourcemaps explain <event-id>`, which reports the missing artifact or debug ID. If the build failed, read the `Check Sentry upload configuration` step or the Docker build log, not the runtime.
 
 ## 5. Local build against the Dockerfile
 
@@ -54,6 +68,7 @@ To reproduce a Coolify build locally:
 DOCKER_BUILDKIT=1 docker build \
   --build-arg NEXT_PUBLIC_CONTACT_EMAIL=you@example.com \
   --build-arg NEXT_PUBLIC_TILES_BASE_URL=https://tiles.themusictree.org \
+  --build-arg NEXT_PUBLIC_GROW_SITE_ORIGIN=https://grow-staging.themusictree.org \
   --build-arg NEXT_PUBLIC_AUDIOMETA_URL=https://audiometa-staging.themusictree.org \
   --build-arg NEXT_PUBLIC_SENTRY_IS_ACTIVE=false \
   -t grow-the-music-tree-frontend .
@@ -62,6 +77,17 @@ docker run -p 3000:3000 -e PORT=3000 grow-the-music-tree-frontend
 ```
 
 The `@behindthemusictree/*` packages are public on npmjs, so the build needs no registry token or build secret.
+
+## 5a. Grow API health monitoring
+
+[`api-public-health.yml`](../.github/workflows/api-public-health.yml) checks `https://grow-api.<domain>/health/` every 6 hours, and on demand with **Run workflow**, from a GitHub-hosted runner.
+
+| Route | Accepted responses |
+| --- | --- |
+| Origin (`APP_ORIGIN_IP`) | `200` |
+| Public (through Cloudflare) | `200`, or `403` with `cf-mitigated: challenge` |
+
+Cloudflare Bot Fight Mode challenges GitHub runner IPs on proxied hostnames, and no Cloudflare rule can exempt them, so a challenge is expected on the public route. It is produced at the edge: a challenged run does not prove that Cloudflare can reach the origin (`521`/`522` errors stay hidden).
 
 ## 6. Summary
 

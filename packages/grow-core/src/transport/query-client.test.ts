@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { queryClient, createQueryClient, setBackendFailureReporter } from "./query-client";
-import { AuthRequired, BackendError, ClientError, InvalidInputError } from "./app-errors/app-error";
+import { createQueryClient, isFallbackToastable } from "./query-client";
+import { reportBackendFailure, setBackendFailureReporter } from "./backend-failure-reporter";
+import { AuthRequired, BackendError, BadRequestError, ClientError, InvalidInputError, NetworkError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
 import { recordBackendFailureContext } from "./backend-failure";
+import { INLINE_ERROR_META } from "./lib/inline-error-meta";
 import { readRetry } from "./lib/resource-result";
 
 const failingWith = (error: Error) => () => Promise.reject(error);
@@ -14,13 +16,9 @@ const backendError500 = () => {
   return error;
 };
 
-describe("queryClient", () => {
-  it("is a QueryClient instance", () => {
-    expect(queryClient).toBeInstanceOf(QueryClient);
-  });
-
+describe("createQueryClient defaults", () => {
   it("has the expected default query options", () => {
-    const defaults = queryClient.getDefaultOptions();
+    const defaults = createQueryClient({ onFallbackError: vi.fn() }).getDefaultOptions();
 
     expect(defaults.queries?.staleTime).toBe(60 * 1000);
     expect(defaults.queries?.retry).toBe(readRetry);
@@ -33,7 +31,7 @@ describe("createQueryClient failure reporting", () => {
   it("reports one unexpected backend failure per failed query", async () => {
     const report = vi.fn();
     setBackendFailureReporter(report);
-    const client = createQueryClient();
+    const client = createQueryClient({ onFallbackError: vi.fn() });
 
     await client.fetchQuery({ queryKey: ["tree"], queryFn: failingWith(backendError500()), retry: false }).catch(() => undefined);
 
@@ -41,10 +39,22 @@ describe("createQueryClient failure reporting", () => {
     expect(report).toHaveBeenCalledWith({ kind: "server", code: ErrorCode.BACKEND_INTERNAL_ERROR, route: "genres/tree/", status: 500 });
   });
 
+  it("reports the same error object once when a direct caller and a query both see it", async () => {
+    const report = vi.fn();
+    setBackendFailureReporter(report);
+    const error = backendError500();
+
+    expect(reportBackendFailure(error, "query")).toBe(true);
+    const client = createQueryClient({ onFallbackError: vi.fn() });
+    await client.fetchQuery({ queryKey: ["read"], queryFn: failingWith(error), retry: false }).catch(() => undefined);
+
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
   it("reports one unexpected backend failure per failed mutation", async () => {
     const report = vi.fn();
     setBackendFailureReporter(report);
-    const client = createQueryClient();
+    const client = createQueryClient({ onFallbackError: vi.fn() });
 
     await client
       .getMutationCache()
@@ -58,7 +68,7 @@ describe("createQueryClient failure reporting", () => {
   it("reports a 5xx without a response as BAC5000 with no status", async () => {
     const report = vi.fn();
     setBackendFailureReporter(report);
-    const client = createQueryClient();
+    const client = createQueryClient({ onFallbackError: vi.fn() });
     const error = new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR);
 
     await client.fetchQuery({ queryKey: ["no-response"], queryFn: failingWith(error), retry: false }).catch(() => undefined);
@@ -69,7 +79,7 @@ describe("createQueryClient failure reporting", () => {
   it("does not report handled client errors", async () => {
     const report = vi.fn();
     setBackendFailureReporter(report);
-    const client = createQueryClient();
+    const client = createQueryClient({ onFallbackError: vi.fn() });
     const notFound = new BackendError(ErrorCode.BACKEND_NOT_FOUND);
     recordBackendFailureContext(notFound, { status: 404, route: "genres/:id/" });
 
@@ -85,7 +95,7 @@ describe("createQueryClient failure reporting", () => {
     setBackendFailureReporter(() => {
       throw new Error("transport down");
     });
-    const client = createQueryClient();
+    const client = createQueryClient({ onFallbackError: vi.fn() });
     const error = backendError500();
 
     await expect(client.fetchQuery({ queryKey: ["boom"], queryFn: failingWith(error), retry: false })).rejects.toBe(error);
@@ -109,7 +119,7 @@ describe("createQueryClient read retry", () => {
     const queryFn = vi.fn()
       .mockRejectedValueOnce(backendError500())
       .mockResolvedValueOnce({ genres: [] });
-    const { observer, unsubscribe } = observe(createQueryClient(), queryFn);
+    const { observer, unsubscribe } = observe(createQueryClient({ onFallbackError: vi.fn() }), queryFn);
 
     await vi.runAllTimersAsync();
 
@@ -124,7 +134,7 @@ describe("createQueryClient read retry", () => {
     ["an invalid input", () => new InvalidInputError(ErrorCode.BACKEND_INVALID_INPUT, {})],
   ])("does not retry a read that fails with %s", async (_, makeError) => {
     const queryFn = vi.fn().mockRejectedValue(makeError());
-    const { observer, unsubscribe } = observe(createQueryClient(), queryFn);
+    const { observer, unsubscribe } = observe(createQueryClient({ onFallbackError: vi.fn() }), queryFn);
 
     await vi.runAllTimersAsync();
 
@@ -137,7 +147,7 @@ describe("createQueryClient read retry", () => {
     const report = vi.fn();
     setBackendFailureReporter(report);
     const queryFn = vi.fn().mockRejectedValue(backendError500());
-    const { observer, unsubscribe } = observe(createQueryClient(), queryFn);
+    const { observer, unsubscribe } = observe(createQueryClient({ onFallbackError: vi.fn() }), queryFn);
 
     await vi.runAllTimersAsync();
 
@@ -145,5 +155,111 @@ describe("createQueryClient read retry", () => {
     expect(report).toHaveBeenCalledTimes(1);
     expect(observer.getCurrentResult().status).toBe("error");
     unsubscribe();
+  });
+});
+
+describe("createQueryClient fallback toast", () => {
+  it("never toasts an aborted call", () => {
+    const aborted = new DOMException("The operation was aborted.", "AbortError");
+
+    expect(isFallbackToastable(aborted, "query")).toBe(false);
+    expect(isFallbackToastable(aborted, "mutation")).toBe(false);
+  });
+
+  const fallbackClient = () => {
+    const onFallbackError = vi.fn();
+    return { client: createQueryClient({ onFallbackError }), onFallbackError };
+  };
+
+  // Subscribing makes the query watched, as a mounted component does.
+  const failWatched = async (client: QueryClient, error: Error, meta?: Record<string, unknown>) => {
+    const queryFn = failingWith(error);
+    const observer = new QueryObserver(client, { queryKey: ["watched"], queryFn, retry: false, meta });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await client.fetchQuery({ queryKey: ["watched"], queryFn, retry: false, meta }).catch(() => undefined);
+    unsubscribe();
+  };
+
+  const failUnwatched = (client: QueryClient, error: Error) =>
+    client.fetchQuery({ queryKey: ["unwatched"], queryFn: failingWith(error), retry: false }).catch(() => undefined);
+
+  const failMutation = (client: QueryClient, error: Error, meta?: Record<string, unknown>) =>
+    client.getMutationCache().build(client, { mutationFn: failingWith(error), meta }).execute(undefined).catch(() => undefined);
+
+  it("toasts a failed mutation once", async () => {
+    const { client, onFallbackError } = fallbackClient();
+    const error = backendError500();
+
+    await failMutation(client, error);
+
+    expect(onFallbackError).toHaveBeenCalledTimes(1);
+    expect(onFallbackError).toHaveBeenCalledWith(error, "mutation");
+  });
+
+  it("does not toast a mutation that renders its own failure", async () => {
+    const { client, onFallbackError } = fallbackClient();
+
+    await failMutation(client, backendError500(), INLINE_ERROR_META);
+
+    expect(onFallbackError).not.toHaveBeenCalled();
+  });
+
+  it("toasts a watched query once after it fails", async () => {
+    const { client, onFallbackError } = fallbackClient();
+    const error = backendError500();
+
+    await failWatched(client, error);
+
+    expect(onFallbackError).toHaveBeenCalledTimes(1);
+    expect(onFallbackError).toHaveBeenCalledWith(error, "query");
+  });
+
+  it("does not toast a query nobody watches", async () => {
+    const { client, onFallbackError } = fallbackClient();
+
+    await failUnwatched(client, backendError500());
+
+    expect(onFallbackError).not.toHaveBeenCalled();
+  });
+
+  it("does not toast a watched query that renders its own failure", async () => {
+    const { client, onFallbackError } = fallbackClient();
+
+    await failWatched(client, backendError500(), INLINE_ERROR_META);
+
+    expect(onFallbackError).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a 404", () => new BackendError(ErrorCode.BACKEND_NOT_FOUND)],
+    ["an expired session", () => new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED)],
+    ["an auth-detail error", () => new BackendError(ErrorCode.BACKEND_GOOGLE_AUTHENTICATION_ERROR)],
+    ["a network failure", () => new NetworkError(ErrorCode.NETWORK_FAILED_TO_FETCH)],
+    ["a rejected input", () => new InvalidInputError(ErrorCode.BACKEND_INVALID_INPUT, {})],
+    ["a bad request", () => new BadRequestError(ErrorCode.BACKEND_BAD_REQUEST)],
+    ["a client error", () => new ClientError(ErrorCode.CLIENT_UNKNOWN)],
+  ])("does not toast a watched query that fails with %s", async (_, makeError) => {
+    const { client, onFallbackError } = fallbackClient();
+
+    await failWatched(client, makeError());
+
+    expect(onFallbackError).not.toHaveBeenCalled();
+  });
+
+  it("toasts a mutation that returns 404, since no read is waiting on it", async () => {
+    const { client, onFallbackError } = fallbackClient();
+    const error = new BackendError(ErrorCode.BACKEND_NOT_FOUND);
+
+    await failMutation(client, error);
+
+    expect(onFallbackError).toHaveBeenCalledWith(error, "mutation");
+  });
+
+  it("does not toast an expired session from a mutation", async () => {
+    const { client, onFallbackError } = fallbackClient();
+
+    await failMutation(client, new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED));
+
+    expect(onFallbackError).not.toHaveBeenCalled();
   });
 });

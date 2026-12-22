@@ -1,16 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const { invalidateQueriesMock, clearQueryClientMock, clearSpotifyRequiredCachedMock } = vi.hoisted(() => ({
-  invalidateQueriesMock: vi.fn(),
-  clearQueryClientMock: vi.fn(),
+const { clearSpotifyRequiredCachedMock } = vi.hoisted(() => ({
   clearSpotifyRequiredCachedMock: vi.fn(),
 }));
 
-vi.mock("../transport/query-client", () => ({
-  queryClient: { invalidateQueries: invalidateQueriesMock, clear: clearQueryClientMock },
-}));
+const queryClient = new QueryClient();
+const invalidateQueriesMock = vi.spyOn(queryClient, "invalidateQueries");
+const clearQueryClientMock = vi.spyOn(queryClient, "clear");
 
 vi.mock("./spotify-required-cache", () => ({
   clearSpotifyRequiredCached: clearSpotifyRequiredCachedMock,
@@ -42,7 +41,11 @@ class MemoryStorage implements Storage {
 
 Object.defineProperty(globalThis, "localStorage", { value: new MemoryStorage(), writable: true });
 
-const wrapper = ({ children }: { children: ReactNode }) => <SessionProvider>{children}</SessionProvider>;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>
+    <SessionProvider>{children}</SessionProvider>
+  </QueryClientProvider>
+);
 
 describe("SessionContext", () => {
   beforeEach(() => {

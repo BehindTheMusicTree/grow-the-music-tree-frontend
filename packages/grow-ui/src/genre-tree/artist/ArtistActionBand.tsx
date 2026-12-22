@@ -1,6 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { ActionBand, ActionButton, PanelBleed } from "@behindthemusictree/ui";
 import { TrackListOriginType, useTrackList, type ArtistDetailed, type SongDetailed } from "@behindthemusictree/grow-core/genre-tree";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
@@ -19,14 +20,17 @@ export default function ArtistActionBand({ artist, share }: ArtistActionBandProp
   const origin = trackList?.origin;
   const isCurrent = origin?.type === TrackListOriginType.ARTIST && origin.uuid === artist.uuid;
   const playing = isCurrent && isPlaying;
+  const playMutation = useMutation({
+    mutationFn: () => playNewTrackListFromArtist({ uuid: artist.uuid, name: artist.name }, "reference", { ordering: "title" }),
+    meta: { blocking: false },
+    networkMode: "always",
+  });
   const handleClick = () => {
     if (isCurrent) {
       setIsPlaying(!isPlaying);
       return;
     }
-    playNewTrackListFromArtist({ uuid: artist.uuid, name: artist.name }, "reference", { ordering: "title" }).catch((error) => {
-      console.error("Failed to load artist tracks:", error);
-    });
+    playMutation.mutate();
   };
   return (
     <PanelBleed>

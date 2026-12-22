@@ -17,13 +17,10 @@ describe("genre-tree barrel", () => {
     expect(genreTree.projectGenrePlaylistsForArtist).toBeTypeOf("function");
     expect(genreTree.useListGenres).toBeTypeOf("function");
     expect(genreTree.useFetchGenre).toBeTypeOf("function");
-    expect(genreTree.useListGenrePlaylists).toBeTypeOf("function");
-    expect(genreTree.useFetchGenrePlaylist).toBeTypeOf("function");
   });
 
   it("re-exports playback/track-list plumbing", () => {
     expect(genreTree.TrackListProvider).toBeTypeOf("function");
-    expect(genreTree.useListTracks).toBeTypeOf("function");
     expect(genreTree.useTrackList).toBeTypeOf("function");
     expect(genreTree.TrackListSidebarVisibilityProvider).toBeTypeOf("function");
     expect(genreTree.useTrackListSidebarVisibility).toBeTypeOf("function");

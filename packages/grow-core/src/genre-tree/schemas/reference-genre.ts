@@ -68,7 +68,7 @@ export const ReferenceGenrePlaylistSchema = z.array(ReferenceGenrePlaylistRowSch
     checkGenreCounts(playlist, [index], ctx);
     checkGenreCounts(playlist.catalogue, [index, "catalogue"], ctx);
   });
-  // The tree feeds branded-id consumers shared with the me scope: re-parse into their shape once the generated contract holds.
+  // The tree feeds branded-id consumers: re-parse into their shape once the generated contract holds.
 }).transform((playlists, ctx) => {
   const branded = z.array(CriteriaPlaylistSimpleSchema).safeParse(playlists);
   if (branded.success) return branded.data;

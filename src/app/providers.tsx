@@ -1,44 +1,24 @@
 "use client";
 
-import { ReactNode, useCallback } from "react";
+import { ReactNode, useCallback, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient, useFetchWrapper, usePlaybackFetch, ConnectivityErrorProvider, Scope, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
+import { createQueryClient, useFetchWrapper, ConnectivityErrorProvider, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
 import { SessionProvider } from "@behindthemusictree/grow-core/auth";
 import { SessionProvider as AuthSessionProvider } from "next-auth/react";
 import { TrackNounProvider } from "@behindthemusictree/grow-core/track-noun";
 import { PopupProvider } from "@behindthemusictree/grow-core/popup";
-import { PlayerProvider, PlayerTrack } from "@behindthemusictree/grow-core/player";
+import { PlayerProvider } from "@behindthemusictree/grow-core/player";
 import {
   TrackListSidebarVisibilityProvider,
   TrackListProvider,
-  libraryEndpoints,
   SongDetailedSchema,
 } from "@behindthemusictree/grow-core/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
-import { toPlayerTrack } from "@lib/player-track";
+import { useLoadTrack } from "@hooks/useLoadTrack";
+import { notifyBackendFailure } from "@lib/backend-error-toast";
 
 interface ProvidersProps {
   children: NonNullable<ReactNode>;
-}
-
-// grow only plays tracks from the reference (community) tree.
-const PLAYER_SCOPE = "reference" satisfies Scope;
-
-function useLoadTrack(getBackendBaseUrl: () => string): (trackId: string) => Promise<PlayerTrack> {
-  const { fetchLatest } = usePlaybackFetch(getBackendBaseUrl);
-  const { refresh } = usePlaybackContext();
-
-  return useCallback(
-    async (trackId: string): Promise<PlayerTrack> => {
-      await refresh();
-      const response = await fetchLatest(libraryEndpoints[PLAYER_SCOPE].songs.detail(trackId), true, false);
-      if (!response) {
-        throw new Error(`Failed to load track ${trackId}`);
-      }
-      return toPlayerTrack(SongDetailedSchema.parse(response));
-    },
-    [fetchLatest, refresh],
-  );
 }
 
 function PlaybackProviders({ children }: ProvidersProps) {
@@ -79,6 +59,7 @@ function AppProviders({ children }: ProvidersProps) {
 }
 
 export default function Providers({ children }: ProvidersProps) {
+  const [queryClient] = useState(() => createQueryClient({ onFallbackError: notifyBackendFailure }));
   return (
     <AuthSessionProvider>
       <QueryClientProvider client={queryClient}>

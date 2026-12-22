@@ -6,7 +6,6 @@ import { ErrorCode } from "@behindthemusictree/grow-core/transport";
 import { BANNER_HEIGHT } from "@lib/constants/layout";
 import GenreRenamePopup from "./GenreRenamePopup";
 import ImagePopup from "./ImagePopup";
-import NetworkErrorPopup from "./NetworkErrorPopup";
 import GenreCreationPopup from "./GenreCreationPopup";
 import InternalErrorPopup from "./InternalErrorPopup";
 import InvalidInputPopup from "./InvalidInputPopup";
@@ -23,7 +22,6 @@ const genre = { uuid: makeGenreUuid("00000000-0000-0000-0000-000000000000"), nam
 const popups: Array<[string, () => React.ReactElement]> = [
   ["GenreRenamePopup", () => <GenreRenamePopup onClose={vi.fn()} genre={genre} />],
   ["ImagePopup", () => <ImagePopup imageUrl="https://example.com/image.jpg" />],
-  ["NetworkErrorPopup", () => <NetworkErrorPopup errorCode={ErrorCode.NETWORK_OFFLINE} />],
   ["GenreCreationPopup", () => <GenreCreationPopup onClose={vi.fn()} onCreated={vi.fn()} />],
   ["InternalErrorPopup", () => <InternalErrorPopup errorCode={ErrorCode.CLIENT_INTERNAL_ERROR} />],
   ["InvalidInputPopup", () => <InvalidInputPopup details={{ message: "Invalid input" }} />],

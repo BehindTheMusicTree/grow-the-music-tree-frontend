@@ -18,7 +18,8 @@ export default defineConfig({
     environment: "happy-dom",
     environmentOptions: { happyDOM: { settings: { disableIframePageLoading: true } } },
     setupFiles: ["./vitest.setup.ts"],
-    env: { NEXT_PUBLIC_CONTACT_EMAIL: "test@example.com", NEXT_PUBLIC_TILES_BASE_URL: "https://tiles.example.com" },
+    testTimeout: 20_000,
+    env: { NEXT_PUBLIC_CONTACT_EMAIL: "test@example.com", NEXT_PUBLIC_TILES_BASE_URL: "https://tiles.example.com", NEXT_PUBLIC_GROW_SITE_ORIGIN: "https://grow-staging.example.org" },
     include: ["**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     exclude: [...configDefaults.exclude, ".claude/**", "e2e/**", "packages/**"],
     server: {

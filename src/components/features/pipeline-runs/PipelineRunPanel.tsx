@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { Button, StepList } from "@behindthemusictree/ui";
-import { useFetchWrapper, useQueryWithParse, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, useFetchWrapper, useQueryWithParse, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 import { formatDuration } from "@components/features/import-runs/importedOn";
 import {
   KIND_LABELS,
@@ -169,13 +170,13 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   const router = useRouter();
   const queryClient = useQueryClient();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
-  // skipGlobalError: the wrapper would otherwise resolve a failed poll to null, ending the progress tracking.
-  const { data: request = null, refetch } = useQueryWithParse({
+  const { data: request = null, refetch, isError: pollFailed } = useQueryWithParse({
     queryKey: PIPELINE_RUN_LATEST_QUERY_KEY,
-    queryFn: () => fetch("pipeline/runs/latest/", true, false, {}, undefined, false, true),
+    queryFn: () => fetch("pipeline/runs/latest/", true, false, {}, undefined, false),
     schema: PipelineRunLatestSchema.nullable(),
     context: "PipelineRunPanel",
     initialData: initialRequest,
+    meta: INLINE_ERROR_META,
     refetchInterval: (query) => (isPipelineRunActive(query.state.data) ? POLL_INTERVAL_MS : false),
   });
   // 409 (a run is active, or the run already ended) or 400 (nothing left to curate): show the up-to-date state.
@@ -192,18 +193,18 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   const launch = useValidatedMutation({
     inputSchema: z.enum(["curation", "full", "sync"]),
     outputSchema: PipelineRunRequestSchema,
-    meta: { blocking: false },
+    meta: { blocking: false, ...INLINE_ERROR_META },
     mutationFn: (kind) =>
-      fetch("pipeline/runs/", true, false, { method: "POST", body: JSON.stringify({ kind }) }, undefined, false, true),
+      fetch("pipeline/runs/", true, false, { method: "POST", body: JSON.stringify({ kind }) }, undefined, false),
     onSuccess,
     onError,
   });
   const cancel = useValidatedMutation({
     inputSchema: z.string().uuid(),
     outputSchema: PipelineRunRequestSchema,
-    meta: { blocking: false },
+    meta: { blocking: false, ...INLINE_ERROR_META },
     mutationFn: (uuid) =>
-      fetch(`pipeline/runs/${uuid}/cancel/`, true, false, { method: "POST" }, undefined, false, true),
+      fetch(`pipeline/runs/${uuid}/cancel/`, true, false, { method: "POST" }, undefined, false),
     onSuccess,
     onError,
   });
@@ -259,6 +260,9 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
           </Button>
         )}
       </div>
+      {pollFailed && (
+        <InlineError message="Impossible de charger l'état du run." retryLabel="Réessayer" onRetry={() => void refetch()} />
+      )}
       {request && (
         <div className="flex flex-col gap-1">
           {progress !== null && (

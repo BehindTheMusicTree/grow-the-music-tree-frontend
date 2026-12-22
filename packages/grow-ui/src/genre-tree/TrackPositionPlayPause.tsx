@@ -8,6 +8,10 @@ import { PlayStates } from "@behindthemusictree/grow-core/player";
 export interface TrackPositionPlayPauseProps {
   position: number;
   uuid: string;
+  /** Names the track for the button's accessible name. */
+  label: string;
+  /** Sizes the control. */
+  className: string;
   handlePlayPauseClick: (event: React.MouseEvent) => void;
   isSelected?: boolean;
 }
@@ -15,6 +19,8 @@ export interface TrackPositionPlayPauseProps {
 export default function TrackPositionPlayPause({
   position,
   uuid,
+  label,
+  className,
   handlePlayPauseClick,
   isSelected = false,
 }: TrackPositionPlayPauseProps) {
@@ -29,14 +35,17 @@ export default function TrackPositionPlayPause({
   const isPlaying = isThisTrack && isConfirmedPlayable && playState === PlayStates.PLAYING;
   const isPaused = isThisTrack && isConfirmedPlayable && playState === PlayStates.PAUSED;
   const isCurrentTrackActive = isPlaying || isPaused;
+  // The click pauses a playing track even before playback is confirmed, so the label must say so.
+  const isPauseAction = isThisTrack && playState === PlayStates.PLAYING;
 
   return (
-    <div
-      className="track-position-play-pause relative flex items-center justify-center gap-2 text-lg w-16 cursor-pointer"
-      style={{ minWidth: "4rem", maxWidth: "4rem" }}
+    <button
+      type="button"
+      aria-label={`${isPauseAction ? "Pause" : "Play"} ${label}`}
+      className={`track-position-play-pause relative flex items-center justify-center gap-2 cursor-pointer ${className}`}
       onClick={handlePlayPauseClick}
     >
-      <div className="track-position-play-pause__status group-hover:hidden flex items-center justify-center">
+      <span className="track-position-play-pause__status [@media(hover:hover)]:group-hover/row:hidden flex items-center justify-center">
         {isAwaitingPlayback ? (
           <span className="track-position-play-pause__spinner" role="status" aria-label="Loading track" />
         ) : isCurrentTrackActive ? (
@@ -53,9 +62,9 @@ export default function TrackPositionPlayPause({
         ) : (
           position
         )}
-      </div>
-      <div
-        className={`hidden group-hover:flex items-center justify-center ${
+      </span>
+      <span
+        className={`hidden [@media(hover:hover)]:group-hover/row:flex items-center justify-center ${
           isCurrentTrackActive ? "" : "absolute inset-0"
         }`}
         aria-hidden="true"
@@ -67,7 +76,7 @@ export default function TrackPositionPlayPause({
         ) : (
           <FaPlay />
         )}
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }

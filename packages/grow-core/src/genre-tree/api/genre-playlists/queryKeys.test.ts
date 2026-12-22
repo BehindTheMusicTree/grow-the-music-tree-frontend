@@ -6,12 +6,6 @@ import { genrePlaylistQueryKeys } from "./queryKeys";
 const u = makeGenrePlaylistUuid("u");
 
 describe("genrePlaylistQueryKeys", () => {
-  it("builds me-scope keys", () => {
-    expect(genrePlaylistQueryKeys.me.list(2)).toEqual(["meGenrePlaylists", "list", 2]);
-    expect(genrePlaylistQueryKeys.me.detail(u)).toEqual(["meGenrePlaylists", u]);
-    expect(genrePlaylistQueryKeys.me.tracks(u)).toEqual(["meGenrePlaylists", u, "tracks"]);
-  });
-
   it("threads the base URL into reference-scope keys", () => {
     expect(genrePlaylistQueryKeys.reference.list("https://b", 1)).toEqual([
       "referenceGenrePlaylists",

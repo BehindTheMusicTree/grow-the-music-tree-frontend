@@ -255,6 +255,19 @@ describe("createAppErrorFromResult", () => {
     });
   });
 
+  describe.each([501, 520, 524])("status %i", (status) => {
+    it("backend: returns BACKEND_INTERNAL_ERROR", async () => {
+      const err = await createAppErrorFromResult(makeResponse(status, `${backendBaseUrl}/foo`), backendBaseUrl);
+      expect(err.code).toBe(ErrorCode.BACKEND_INTERNAL_ERROR);
+      expect(err).toBeInstanceOf(BackendError);
+    });
+
+    it("non-backend: returns SERVICE_INTERNAL_ERROR", async () => {
+      const err = await createAppErrorFromResult(makeResponse(status, "https://other.example.com/foo"), backendBaseUrl);
+      expect(err.code).toBe(ErrorCode.SERVICE_INTERNAL_ERROR);
+    });
+  });
+
   it("returns CLIENT_UNKNOWN for an unhandled status code", async () => {
     const res = makeResponse(418, `${backendBaseUrl}/foo`);
     const err = await createAppErrorFromResult(res, backendBaseUrl);

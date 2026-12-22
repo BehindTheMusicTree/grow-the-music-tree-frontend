@@ -27,6 +27,9 @@ export function createAppErrorFromErrorCode(code: ErrorCode, json?: object): App
   return new AppError(code);
 }
 
+export const backendServerErrorCode = (status: number): ErrorCode =>
+  status === 502 || status === 503 || status === 504 ? ErrorCode.BACKEND_UNAVAILABLE : ErrorCode.BACKEND_INTERNAL_ERROR;
+
 /**
  * `backendBaseUrl` is passed in by the caller (rather than read from a hardcoded app-specific
  * env var / site-urls helper) so this transport layer stays app-agnostic. Pass the same base URL
@@ -166,10 +169,10 @@ export async function createAppErrorFromResult(result: Response, backendBaseUrl?
     } else {
       return createAppErrorFromErrorCode(ErrorCode.SERVICE_INTERNAL_ERROR);
     }
-  } else if (result.status === 502 || result.status === 503 || result.status === 504) {
+  } else if (result.status >= 500 && result.status <= 599) {
     // Gateway and overload statuses (incl. the API's 503 query_timeout) mean the backend could not answer, not that the client misbehaved.
     if (isBackendError) {
-      return createAppErrorFromErrorCode(ErrorCode.BACKEND_UNAVAILABLE);
+      return createAppErrorFromErrorCode(backendServerErrorCode(result.status));
     } else {
       return createAppErrorFromErrorCode(ErrorCode.SERVICE_INTERNAL_ERROR);
     }

@@ -27,6 +27,8 @@ env:
 jobs:
   build:
     name: Build and push image
+    # The Sentry token is only handed to builds of the branches that deploy: a manual dispatch from any other ref must not receive it.
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -35,6 +37,17 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v5.0.1
+
+      - name: Setup Node.js
+        if: github.ref == 'refs/heads/main'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # Before the build, so a refused release never publishes the :prod image.
+      - name: Require a stable grow-api client
+        if: github.ref == 'refs/heads/main'
+        run: node scripts/grow-api-release.mjs check
 
       # Authenticated pulls: the Buildx builder image and the node base image come from Docker Hub, which rate-limits anonymous pulls from shared runners.
       - name: Log in to Docker Hub
@@ -63,6 +76,19 @@ jobs:
             type=raw,value=prod,enable=${{ github.ref == 'refs/heads/main' }}
             type=sha,prefix=sha-
 
+      - name: Check Sentry upload configuration
+        env:
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          for name in SENTRY_ORG SENTRY_PROJECT SENTRY_AUTH_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set: the image cannot publish private source maps, so no deploy"
+              exit 1
+            fi
+          done
+
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
@@ -72,12 +98,18 @@ jobs:
             NEXT_PUBLIC_CONTACT_EMAIL=${{ vars.CONTACT_EMAIL }}
             NEXT_PUBLIC_AUDIOMETA_URL=https://${{ vars.AUDIOMETA_FRONT_SUBDOMAIN }}${{ env.HOST_SUFFIX }}.${{ vars.DOMAIN_NAME }}
             NEXT_PUBLIC_TILES_BASE_URL=${{ vars.TILES_BASE_URL }}
+            NEXT_PUBLIC_GROW_SITE_ORIGIN=https://grow${{ env.HOST_SUFFIX }}.${{ vars.DOMAIN_NAME }}
             NEXT_PUBLIC_SENTRY_IS_ACTIVE=true
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.SENTRY_DSN }}
             NEXT_PUBLIC_SENTRY_ENVIRONMENT=${{ github.ref == 'refs/heads/main' && 'production' || (github.ref == 'refs/heads/develop' && 'staging' || '') }}
             NEXT_PUBLIC_SENTRY_RELEASE=${{ github.sha }}
             NEXT_PUBLIC_UMAMI_WEBSITE_ID=${{ github.ref == 'refs/heads/main' && vars.UMAMI_WEBSITE_ID || '' }}
             NEXT_PUBLIC_UMAMI_ORIGIN=${{ github.ref == 'refs/heads/main' && vars.UMAMI_ORIGIN || '' }}
+            SENTRY_UPLOAD=true
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -127,7 +159,7 @@ jobs:
         run: test -n "$ORIGIN_IP" || { echo '::error::APP_ORIGIN_IP is required'; exit 1; }
 
       - name: Require prod grow-api at or above the version this release needs
-        uses: BehindTheMusicTree/github-workflows/.github/actions/check-api-version@v4.9.0
+        uses: BehindTheMusicTree/github-workflows/.github/actions/check-api-version@v6.13.0
         with:
           health_url: https://grow-api.${{ vars.DOMAIN_NAME }}/health/
           min_version: ${{ steps.grow-api.outputs.min_version }}

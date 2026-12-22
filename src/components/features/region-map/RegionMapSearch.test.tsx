@@ -4,6 +4,7 @@ import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import type { GenreSearchResult, RegionGenreLexiconEntry } from "@behindthemusictree/grow-core/genre-tree";
 import fixture from "@schemas/api/region-map.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
+import { AccountHost } from "@components/features/menu/AccountHost";
 import RegionMapSearch from "./RegionMapSearch";
 
 vi.mock("@components/features/menu/UserMenu", () => ({ UserMenu: () => <button type="button">Account</button> }));
@@ -67,11 +68,13 @@ const setup = () => {
   const onPickArtist = vi.fn();
   const onPickSong = vi.fn();
   render(
-    <RegionMapSearch
+    <AccountHost>
+      <RegionMapSearch
       index={index} regions={regions} onPick={onPick} onPickArtist={onPickArtist} onPickSong={onPickSong}
       selectedRegion={undefined} selectedGenreUuid={null} selectedArtistUuid={null} selectedSongUuid={null}
       onClosePanel={vi.fn()}
-    />,
+      />
+    </AccountHost>,
   );
   return Object.assign(onPick, { onPickArtist, onPickSong });
 };
@@ -79,12 +82,14 @@ const setup = () => {
 const setupSelected = (selection: { region?: Region; genre?: string; artist?: string; song?: string }) => {
   const onClosePanel = vi.fn();
   const element = (region = selection.region, genre = selection.genre ?? null) => (
-    <RegionMapSearch
+    <AccountHost>
+      <RegionMapSearch
       index={index} regions={regions} onPick={vi.fn()} onPickArtist={vi.fn()} onPickSong={vi.fn()}
       selectedRegion={region} selectedGenreUuid={genre}
       selectedArtistUuid={selection.artist ?? null} selectedSongUuid={selection.song ?? null}
       onClosePanel={onClosePanel}
-    />
+      />
+    </AccountHost>
   );
   const { rerender } = render(element());
   return { onClosePanel, closeSelection: () => rerender(element(undefined, null)) };
@@ -126,11 +131,13 @@ describe("RegionMapSearch", () => {
     });
     const onPick = vi.fn();
     render(
-      <RegionMapSearch
+      <AccountHost>
+        <RegionMapSearch
         index={withLocal} regions={regions} onPick={onPick} onPickArtist={vi.fn()} onPickSong={vi.fn()}
         selectedRegion={undefined} selectedGenreUuid={null} selectedArtistUuid={null} selectedSongUuid={null}
         onClosePanel={vi.fn()}
-      />,
+        />
+      </AccountHost>,
     );
     fireEvent.focus(searchInput());
     fireEvent.change(searchInput(), { target: { value: "aquitaine" } });
@@ -156,11 +163,13 @@ describe("RegionMapSearch", () => {
   it("shows no kind label for a place of a kind it does not know", () => {
     const village = { ...brittany, id: "village", name: "Brocéliande", kind: "village", parentId: null };
     render(
-      <RegionMapSearch
-        index={index} regions={new Map(regions).set(village.id, village)} onPick={vi.fn()} onPickArtist={vi.fn()}
-        onPickSong={vi.fn()} selectedRegion={undefined} selectedGenreUuid={null} selectedArtistUuid={null}
-        selectedSongUuid={null} onClosePanel={vi.fn()}
-      />,
+      <AccountHost>
+        <RegionMapSearch
+          index={index} regions={new Map(regions).set(village.id, village)} onPick={vi.fn()} onPickArtist={vi.fn()}
+          onPickSong={vi.fn()} selectedRegion={undefined} selectedGenreUuid={null} selectedArtistUuid={null}
+          selectedSongUuid={null} onClosePanel={vi.fn()}
+        />
+      </AccountHost>,
     );
     fireEvent.focus(searchInput());
     fireEvent.change(searchInput(), { target: { value: "Brocéliande" } });

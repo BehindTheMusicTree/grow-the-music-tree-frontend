@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, useState, useCallback, useMemo, ReactNode, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Session } from "./Session";
-import { queryClient } from "../transport/query-client";
 import { clearSpotifyRequiredCached } from "./spotify-required-cache";
 
 interface SessionContextType {
@@ -29,6 +29,7 @@ interface SessionProviderProps {
 export function SessionProvider({ children }: SessionProviderProps) {
   const [session, setSessionState] = useState<Session>(defaultSession);
   const [sessionRestored, setSessionRestored] = useState(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const storedSession = localStorage.getItem(SESSION_STORAGE_KEY);
@@ -44,7 +45,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
       }
     }
     setSessionRestored(true);
-  }, []);
+  }, [queryClient]);
 
   const setSession = useCallback((newSession: Session) => {
     setSessionState(newSession);
@@ -56,7 +57,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
     localStorage.removeItem(SESSION_STORAGE_KEY);
     clearSpotifyRequiredCached();
     queryClient.clear();
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({ session, setSession, clearSession, sessionRestored }),

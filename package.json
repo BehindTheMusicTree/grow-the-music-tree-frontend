@@ -3,7 +3,7 @@
   "private": true,
   "version": "3.22.1",
   "growApi": {
-    "minVersion": "17.0.0"
+    "minVersion": "19.0.0"
   },
   "engines": {
     "node": ">=26 <27"
@@ -22,13 +22,15 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage && pnpm test:kit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "grow-api:check": "node scripts/grow-api-release.mjs check",
+    "grow-api:resolve": "node scripts/grow-api-release.mjs resolve"
   },
   "dependencies": {
     "@behindthemusictree/grow-core": "workspace:*",
     "@behindthemusictree/grow-ui": "workspace:*",
     "@behindthemusictree/brand": "catalog:",
-    "@behindthemusictree/grow-api": "0.1.0-next.51",
+    "@behindthemusictree/grow-api": "19.0.0-next.4",
     "@behindthemusictree/ui": "catalog:",
     "@fortawesome/fontawesome-svg-core": "6.5.2",
     "@fortawesome/free-solid-svg-icons": "6.5.2",

@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import { createServerFailure, INLINE_ERROR_META, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import {
   Button,
   Pagination,
@@ -47,11 +47,12 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
     queryKey: PIPELINE_RUN_LATEST_QUERY_KEY,
     queryFn: skipToken,
     select: isPipelineRunActive,
+    meta: INLINE_ERROR_META,
   });
   const recovery = useValidatedMutation({
     inputSchema: z.string().uuid(),
     outputSchema: PipelineRunRequestSchema,
-    meta: { blocking: false },
+    meta: { blocking: false, ...INLINE_ERROR_META },
     mutationFn: async (sourceRunUuid) => {
       const response = await fetch(`${getGrowBackendBaseUrl()}/pipeline/runs/`, {
         method: "POST",
@@ -63,6 +64,7 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
         const conflict = PipelineRunConflictSchema.safeParse(await response.json());
         if (conflict.success) throw new RecoveryRefused(conflict.data.details.message);
       }
+      if (response.status >= 500) throw createServerFailure(response.status, "pipeline/runs/");
       throw new Error(`Grow returned HTTP ${response.status}`);
     },
     onSuccess: async (updated) => {

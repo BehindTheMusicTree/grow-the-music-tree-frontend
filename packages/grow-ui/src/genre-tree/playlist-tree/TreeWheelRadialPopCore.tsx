@@ -8,6 +8,7 @@ import {
   type FocusChangeReason,
   type GenreTreeAction,
   type GenreTreeNode,
+  type GenreTreeWheelRadialPopCoreProps,
 } from "@behindthemusictree/genre-tree-view";
 
 import { usePlayer } from "@behindthemusictree/grow-core/player";
@@ -73,6 +74,8 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   sizeMetric?: GenreTreeSizeMetric;
   /** Rendered in the floating controls, beside the zoom buttons. */
   floatingControlsLeading?: ReactNode;
+  /** Places the zoom breadcrumb in the host layout; see GenreTreeWheelRadialPopCoreProps. */
+  renderBreadcrumb?: GenreTreeWheelRadialPopCoreProps["renderBreadcrumb"];
   /** Mount-only seed for the pan/zoom, replacing the initial fit. */
   defaultViewport?: GenreTreeViewport;
   /** Runtime viewport restoration request. */
@@ -109,6 +112,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
     allowWheelRotation,
     sizeMetric = "songs",
     floatingControlsLeading,
+    renderBreadcrumb,
     defaultViewport,
     viewportRestore,
     onViewportChange,
@@ -197,6 +201,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
       collapsibleRootCollapsed={collapsibleRootCollapsed}
       onCollapsibleRootCollapsedChange={onCollapsibleRootCollapsedChange}
       floatingControlsLeading={floatingControlsLeading}
+      renderBreadcrumb={renderBreadcrumb}
       defaultViewport={defaultViewport}
       viewportRestore={viewportRestore}
       onViewportChange={onViewportChange}

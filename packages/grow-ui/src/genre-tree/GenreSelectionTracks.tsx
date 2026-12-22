@@ -1,36 +1,25 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { FaPlay, FaPause } from "react-icons/fa";
-import { PanelSection, RingLoader, Skeleton } from "@behindthemusictree/ui";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { PanelSection, Skeleton } from "@behindthemusictree/ui";
 
-import { usePlaybackContext } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, isNotFoundError, isStalePlaybackRetryable, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
+import InlineError from "../feedback/InlineError";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
-import { usePopup } from "@behindthemusictree/grow-core/popup";
-import InternalErrorPopup from "../popup/InternalErrorPopup";
-import { AppError, ErrorCode } from "@behindthemusictree/grow-core/transport";
 import {
-  genreSelectionTrackQueryKey, TracksFailureAlreadyReportedError, useTrackList,
+  genreSelectionTrackQueryKey, useTrackList,
   type GenreScope, type GenreSelection, type GenreSelectionOrdering,
 } from "@behindthemusictree/grow-core/genre-tree";
 import { isSong, songUnplayableReason, type TrackBase } from "@behindthemusictree/grow-core/genre-tree";
 import { MusicBrainzRecordingLink } from "./MusicBrainzRecordingLink";
 import { ArtistNames, RenderArtistLink, type RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
 import { capitalize, useTrackNoun } from "@behindthemusictree/grow-core/track-noun";
+import TrackRow from "./TrackRow";
 
 // Artist lists are read and queued by title; the genre's own lists use the backend's order.
 const ARTIST_ORDERING: GenreSelectionOrdering = "title";
-
-// Container query on the list (arbitrary variant: Tailwind 3 core has no `@container`): once the
-// list is wide (expanded info panel), title, artist and album become columns instead of one line.
-// Class names stay literal so Tailwind's scanner sees them.
-const TEXT_CELL = "min-w-0 flex-1 truncate [@container(min-width:40rem)]:flex [@container(min-width:40rem)]:gap-2";
-const TITLE_CELL = "[@container(min-width:40rem)]:flex-[2] [@container(min-width:40rem)]:truncate";
-const COLUMN_CELL = "[@container(min-width:40rem)]:flex-1 [@container(min-width:40rem)]:truncate";
-const ALBUM_CELL = `hidden [@container(min-width:40rem)]:block ${COLUMN_CELL}`;
-const SEPARATOR = "[@container(min-width:40rem)]:hidden";
 
 export type GenreSelectionTracksSlots = {
   /** Rendered first in each row, e.g. a selection checkbox. `index` is the row's position in the loaded list. */
@@ -73,14 +62,13 @@ export function GenreSelectionTracks({
 }: GenreSelectionTracksProps) {
   const { fetchGenreSelectionTracksPage, playNewTrackListFromGenreSelection } = useTrackList();
   const { playerTrackObject, playState, handlePlayPauseAction } = usePlayer();
-  const { showPopup } = usePopup();
   const trackNoun = useTrackNoun();
   const genreName = selectedGenreName ?? "Genre";
   const ordering = selection.artistUuid ? ARTIST_ORDERING : undefined;
 
   const playback = usePlaybackContext();
 
-  const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
+  const { data, isPending, isError, isFetchNextPageError, isFetching, refetch, hasNextPage, fetchNextPage } = useInfiniteQuery({
     queryKey: [
       ...genreSelectionTrackQueryKey(scope, getBackendBaseUrl(), selection, "catalogue", ordering),
       ...(playback.key ? [playback.key] : []),
@@ -89,35 +77,47 @@ export function GenreSelectionTracks({
     initialPageParam: "",
     getNextPageParam: (lastPage) => lastPage.nextPage ?? undefined,
     enabled: playback.ready,
-    retry: (failureCount, error) => failureCount < 1 && error instanceof DOMException && error.name === "AbortError",
+    retry: (failureCount, error) => failureCount < 1 && isStalePlaybackRetryable(error),
     retryDelay: 0,
+    meta: INLINE_ERROR_META,
   });
 
   // State, not a ref object: PanelSection unmounts its body when collapsed, so the observer must
   // re-attach when the sentinel remounts.
   const [sentinel, setSentinel] = useState<HTMLLIElement | null>(null);
+  // Nothing loads on its own while a request runs or the list is in error: a failed page leaves the sentinel
+  // visible, and observing it again would re-request that page in a loop, or cancel a refresh in progress.
   useEffect(() => {
-    if (!hasNextPage || isFetchingNextPage || !sentinel) return;
+    if (!hasNextPage || isFetching || isError || !sentinel) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
-        void fetchNextPage();
+        void fetchNextPage({ cancelRefetch: false });
       }
     });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, sentinel]);
+  }, [hasNextPage, isFetching, isError, fetchNextPage, sentinel]);
 
   const pages = data?.pages ?? [];
   const tracks = pages.flatMap((page) => page.tracks);
   const total = pages[0]?.total ?? undefined;
 
-  const play = (startSongUuid: string) => {
-    playNewTrackListFromGenreSelection(selection, scope, { label: genreName, ordering, startSongUuid }).catch((error) => {
-      console.error("Failed to play genre tracks:", error);
-      if (error instanceof TracksFailureAlreadyReportedError) return;
-      showPopup(<InternalErrorPopup errorCode={error instanceof AppError ? error.code : ErrorCode.CLIENT_UNKNOWN} />);
-    });
-  };
+  // A user action: a failure reaches the mutation fallback toast once. It starts even offline, so a click never waits
+  // for reconnection, when the user may have left the panel.
+  const playMutation = useMutation({
+    mutationFn: async (startSongUuid: string) => {
+      try {
+        await playNewTrackListFromGenreSelection(selection, scope, { label: genreName, ordering, startSongUuid });
+      } catch (error) {
+        // The start song left the list after it was rendered: play the list from its top instead.
+        if (!isNotFoundError(error)) throw error;
+        await playNewTrackListFromGenreSelection(selection, scope, { label: genreName, ordering });
+      }
+    },
+    meta: { blocking: false },
+    networkMode: "always",
+  });
+  const play = (startSongUuid: string) => playMutation.mutate(startSongUuid);
 
   return (
     <PanelSection title={`${capitalize(trackNoun.plural)}${total !== undefined ? ` (${total})` : ""}`}>
@@ -126,93 +126,56 @@ export function GenreSelectionTracks({
       {isPending ? (
         <Skeleton className="h-4 w-3/4" aria-busy="true" />
       ) : isError && tracks.length === 0 ? (
-        <p role="alert">
-          Couldn&apos;t load {trackNoun.plural}.{" "}
-          <button type="button" className="underline" onClick={() => void refetch()}>
-            Retry
-          </button>
-        </p>
+        <InlineError message={`Couldn't load ${trackNoun.plural}.`} onRetry={() => void refetch()} />
       ) : tracks.length === 0 ? (
         <p>—</p>
       ) : (
         <ul className="mt-1 text-body [container-type:inline-size]" aria-label={`${genreName} ${trackNoun.plural}`}>
           {tracks.map((track, index) => {
-            const label = track.artists?.length
-              ? `${track.title} — ${track.artists.map((artist) => artist.name).join(", ")}`
-              : track.title;
+            const artistNames = track.artists?.map((artist) => artist.name).join(", ");
             const isCurrent = playerTrackObject?.track.id === track.uuid;
-            const isPlaying = isCurrent && playState === PlayStates.PLAYING;
-            const text = (
-              <span className={TEXT_CELL}>
-                <span className={TITLE_CELL}>
-                  {renderSongLink ? (
-                    renderSongLink(track)
-                  ) : isSong(track) ? (
-                    <MusicBrainzRecordingLink song={track} className="hover:underline focus-visible:underline">
-                      {track.title}
-                    </MusicBrainzRecordingLink>
-                  ) : (
-                    track.title
-                  )}
-                </span>
-                {track.artists?.length ? <span className={SEPARATOR}>{" — "}</span> : null}
-                <span className={COLUMN_CELL}>
-                  {track.artists?.length ? (
-                    <ArtistNames artists={track.artists} renderArtistLink={renderArtistLink} />
-                  ) : null}
-                </span>
-                {track.album && <span className={ALBUM_CELL}>{track.album.name}</span>}
-              </span>
-            );
-            const leading = renderSongLeading?.(track, index);
-            const actions = renderSongActions?.(track);
             const isUnplayable = playable === false || (isSong(track) && songUnplayableReason(track) !== null);
-            if (isUnplayable) {
-              return (
-                <li key={track.uuid} className="flex min-h-8 items-center gap-1 px-1 opacity-50">
-                  {leading}
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    aria-label={label}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full opacity-0 cursor-not-allowed"
-                  >
-                    <FaPlay size={10} />
-                  </button>
-                  {text}
-                  {actions}
-                </li>
-              );
-            }
+            // A playing or loading current row has nothing to start: its title link keeps its normal click.
+            const isActive = isCurrent && (playState === PlayStates.PLAYING || playState === PlayStates.LOADING);
+            const playOrToggle = () => (isCurrent ? handlePlayPauseAction() : play(track.uuid));
             return (
-              <li
-                key={track.uuid}
-                className={`group flex min-h-8 items-center gap-1 rounded px-1 hover:bg-[var(--color-neutral-100)] ${isCurrent ? "font-medium text-[var(--color-primary)]" : ""}`}
-              >
-                {leading}
-                <button
-                  type="button"
-                  aria-label={`${isPlaying ? "Pause" : "Play"} ${label}`}
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full cursor-pointer group-hover:opacity-100 focus-visible:opacity-100 ${isCurrent && playState !== PlayStates.STOPPED ? "opacity-100" : "opacity-0 [@media(pointer:coarse)]:opacity-100"}`}
-                  onClick={() => (isCurrent ? handlePlayPauseAction() : play(track.uuid))}
-                >
-                  {isCurrent && playState === PlayStates.LOADING ? (
-                    <RingLoader size={10} />
-                  ) : isPlaying ? (
-                    <FaPause size={10} />
-                  ) : (
-                    <FaPlay size={10} />
-                  )}
-                </button>
-                {text}
-                {actions}
+              <li key={track.uuid}>
+                <TrackRow
+                  density="compact"
+                  uuid={track.uuid}
+                  position={index + 1}
+                  label={artistNames ? `${track.title} — ${artistNames}` : track.title}
+                  isCurrent={isCurrent}
+                  isUnplayable={isUnplayable}
+                  onPlayPause={playOrToggle}
+                  onRowTap={isActive ? null : playOrToggle}
+                  title={
+                    renderSongLink ? (
+                      renderSongLink(track)
+                    ) : isSong(track) ? (
+                      <MusicBrainzRecordingLink song={track} className="hover:underline focus-visible:underline">
+                        {track.title}
+                      </MusicBrainzRecordingLink>
+                    ) : (
+                      track.title
+                    )
+                  }
+                  artists={track.artists?.length ? <ArtistNames artists={track.artists} renderArtistLink={renderArtistLink} /> : null}
+                  column={track.album?.name}
+                  leading={renderSongLeading?.(track, index)}
+                  actions={renderSongActions?.(track)}
+                />
               </li>
             );
           })}
           {hasNextPage && <li ref={setSentinel} aria-hidden="true" className="h-4" />}
         </ul>
       )}
+      {isError && tracks.length > 0 && (isFetchNextPageError ? (
+        <InlineError message={`Couldn't load more ${trackNoun.plural}.`} onRetry={() => void fetchNextPage()} />
+      ) : (
+        <InlineError message={`Couldn't refresh ${trackNoun.plural}.`} onRetry={() => void refetch()} />
+      ))}
       </div>
     </PanelSection>
   );

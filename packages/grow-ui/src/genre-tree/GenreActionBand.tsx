@@ -27,7 +27,7 @@ export type GenreActionBandProps = {
   onToggleSide?: () => void;
   /** When set, disables the side toggle and explains why in its tooltip. */
   toggleSideDisabledReason?: string;
-  /** When true, the side toggle shows a spinner and is disabled while its PUT is in flight. */
+  /** When true, the side toggle shows a spinner and is disabled until the tree shows the new side. */
   toggleSidePending?: boolean;
   additionalActions?: (node: GenreTreeNode) => GenreTreeAction[];
   shareTarget?: GenreTreeShareTarget;
@@ -98,7 +98,7 @@ export default function GenreActionBand({
   }
   const renderItems = (list: BandItem[]) =>
     list.map((item) => (
-      <ActionButton key={item.key} icon={item.icon} label={item.label} disabled={item.disabled} title={item.title} onClick={item.onClick} />
+      <ActionButton key={item.key} icon={item.icon} label={item.label} disabled={item.disabled} title={item.title} onClick={item.onClick} compact />
     ));
 
   if (!playActions && items.length === 0 && adminItems.length === 0 && !(shareTarget && shareUrl)) return null;

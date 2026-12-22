@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { z } from "zod";
 import { Plus } from "lucide-react";
-import { Maximize2, Minimize2 } from "lucide-react";
-import { DetailPanelSearchLayout, IconTextButton, IconButton, Button, RingLoader, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, RingLoader, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { PanelExpandButton } from "./PanelExpandButton";
 import { usePhoneLandscape } from "./usePhoneLandscape";
+import InlineError from "../feedback/InlineError";
 
 import {
   GenreTreeWheelSkeleton,
@@ -314,7 +316,9 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     onWorldSubtreeExpandedChange: worldSubtree?.onExpandedChange,
   });
 
-  const { mutate: updateGenre, isPending: isTogglingSide } = useUpdateGenre(scope, getBackendBaseUrl);
+  const { mutate: updateGenre, isPending: isSideUpdating, isRefreshing: isSideRefreshing } = useUpdateGenre(scope, getBackendBaseUrl);
+  // The selection can move to another genre before the tree shows the new side.
+  const [sideToggledUuid, setSideToggledUuid] = useState<string | null>(null);
   // The artist detail can load after the filtered counts, so use the UUID as the filter state.
   const isArtistFiltered = artistUuid !== null;
   const canSizeByViews = !isArtistFiltered;
@@ -530,9 +534,12 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             ),
       side,
       onToggleSide: canToggleSide && criteria
-        ? () => updateGenre({ uuid: criteria.uuid, data: { side: side === "pop" ? "core" : "pop" } })
+        ? () => {
+            setSideToggledUuid(criteria.uuid);
+            updateGenre({ uuid: criteria.uuid, data: { side: side === "pop" ? "core" : "pop" } });
+          }
         : undefined,
-      toggleSidePending: isTogglingSide,
+      toggleSidePending: (isSideUpdating || isSideRefreshing) && criteria?.uuid === sideToggledUuid,
       toggleSideDisabledReason: popSibling
         ? `${popSibling.name} is already the pop side of ${parentNode?.name}`
         : undefined,
@@ -558,6 +565,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     // Every panel's name lives in the search field, and the search field closes it; null leaves the field empty.
     searchName: string | null;
     headerAccent?: { background: string; color: string };
+    headerActions?: ReactNode;
+    headerActionGroup?: DetailPanelProps["headerActionGroup"];
   };
   let activePanel: ActivePanel | null = null;
   if (otherPanel) {
@@ -581,6 +590,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       onClose: clearSelection,
       searchName: genreContent.name,
       headerAccent: genreContent.headerAccent,
+      headerActions: genreContent.headerActions,
+      headerActionGroup: genreContent.headerActionGroup,
     };
   }
   const isPanelShown = activePanel !== null && (selectedGenreUuid !== null || isTreeReady);
@@ -605,25 +616,18 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
 
   const expandButton =
     placement === "default" && activePanel?.onExpandedChange ? (
-      <IconButton
-        aria-label={activePanel.expanded ? "Shrink panel" : "Extend panel"}
-        style={activePanel.headerAccent && { color: "inherit" }}
-        onClick={() => activePanel.onExpandedChange?.(!activePanel.expanded)}
-      >
-        {activePanel.expanded ? (
-          <Minimize2 aria-hidden="true" className="h-4 w-4" />
-        ) : (
-          <Maximize2 aria-hidden="true" className="h-4 w-4" />
-        )}
-      </IconButton>
+      <PanelExpandButton
+        expanded={activePanel.expanded}
+        onToggle={() => activePanel.onExpandedChange?.(!activePanel.expanded)}
+        grouped={activePanel.headerActionGroup !== undefined}
+        inheritColor={activePanel.headerAccent !== undefined}
+      />
     ) : null;
 
   const renderArtistFilter = () => {
     if (isLoading || !filterArtist) return null;
     return (
-      <span
-        className="inline-flex items-center overflow-hidden rounded-full bg-[var(--color-neutral-100)] text-body"
-      >
+      <span className="inline-flex items-center overflow-hidden rounded-full bg-[var(--color-neutral-100)] text-body">
         <button
           type="button"
           className="py-1 pl-3 pr-2 [@media(pointer:coarse)]:min-h-[var(--layout-touch-target)] hover:underline"
@@ -654,7 +658,12 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
 
   // Below md, or in phone landscape, DetailPanel's header carries the title and Close, so the search field stays empty.
   const phoneLandscape = usePhoneLandscape();
-  const titleInSearch = !useSheetViewport() && !phoneLandscape;
+  const sheetViewport = useSheetViewport();
+  const titleInSearch = !sheetViewport && !phoneLandscape;
+  // Sheet viewports host the zoom breadcrumb under the search row, so it moves with the search and stays under the sheet.
+  // Landscape phones keep the breadcrumb in the tree: their search row does not stack above the sheet.
+  const showBreadcrumbSlot = placement === "regions" && sheetViewport && !phoneLandscape && Boolean(focus.focusGenreUuid && focus.onFocusGenreChange);
+  const [breadcrumbSlot, setBreadcrumbSlot] = useState<HTMLDivElement | null>(null);
   const actions = (
     <>
       {!isLoading && !isError && (
@@ -720,13 +729,15 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       className={[
         "genre-tree-view relative flex flex-col h-full",
         placement === "regions" && REGIONS_CLASS,
+        // The actions row comes earlier in the DOM at z-30; the sheet needs z-30 too so it paints over the row while it moves.
+        !phoneLandscape && "max-md:[&_[data-detail-panel][data-sheet-position]]:z-30",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
       <div
-        data-panel-search
+        data-panel-search={phoneLandscape ? "" : undefined}
         className={`actions-container absolute z-30 flex items-center gap-2 ${
           placement === "regions"
             ? [
@@ -738,6 +749,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
         }`}
       >
         {actions}
+        {showBreadcrumbSlot && <div ref={setBreadcrumbSlot} className="flex w-full justify-center" />}
       </div>
       {!isLoading && !isError && filterArtist && (
         <div
@@ -753,12 +765,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
           {isLoading ? (
             <GenreTreeViewSkeleton />
           ) : isError ? (
-            <p role="alert" className="m-auto text-center">
-              Couldn&apos;t load the genre tree.{" "}
-              <button type="button" className="underline" onClick={refetch}>
-                Retry
-              </button>
-            </p>
+            <InlineError message="Couldn't load the genre tree." onRetry={refetch} className="m-auto" />
           ) : !canShowPopCore ? (
             <p role="alert" className="m-auto text-center">
               {NO_POP_ROOT_MESSAGE}
@@ -789,6 +796,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                   readOnly={readOnly}
                   allowWheelRotation={allowWheelRotation}
                   sizeMetric={isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric}
+                  renderBreadcrumb={breadcrumbSlot ? (breadcrumb) => createPortal(breadcrumb, breadcrumbSlot) : undefined}
                   floatingControlsLeading={
                     floatingControlsLeading || canSizeByViews || hasWorldSubtree ? (
                       <div className="flex items-center gap-2">
@@ -819,8 +827,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             title={activePanel?.title ?? ""}
             cover={activePanel?.cover}
             titleInSearch={!isLoading && !isError}
-            headerAccent={activePanel?.headerAccent}
-            headerActions={expandButton}
+            headerAccent={activePanel?.headerAccent} headerActionGroup={activePanel?.headerActionGroup}
+            headerActions={activePanel?.headerActions ? <>{activePanel.headerActions}{expandButton}</> : expandButton}
             onClose={activePanel?.onClose ?? noop}
             collapsed={isCollapsed || !isPanelShown}
             expanded={activePanel?.expanded}

@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, within } from "@testing-library/react";
+import { screen, cleanup, within, fireEvent } from "@testing-library/react";
+import { render } from "../../test-utils";
 import { useState } from "react";
 import { useArtistPanel } from "./useArtistPanel";
 
-type ArtistResult = { status: string; artist?: unknown };
+type ArtistResult = { status: string; artist?: unknown; retry?: () => void };
 const { useArtistMock } = vi.hoisted(() => ({ useArtistMock: vi.fn<(uuid: string | null) => ArtistResult>() }));
 
 vi.mock("../../../../grow-core/src/genre-tree/useArtist", () => ({ useArtist: (uuid: string | null) => useArtistMock(uuid) }));
@@ -95,6 +96,16 @@ describe("useArtistPanel", () => {
     render(<Harness uuid={UUID} />);
 
     expect(screen.getByRole("region", { name: "Artist" })).toHaveTextContent("Could not load this artist.");
+  });
+
+  it("retries the artist load from the error state", () => {
+    const retry = vi.fn();
+    useArtistMock.mockReturnValue({ status: "error", retry });
+    render(<Harness uuid={UUID} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it("shows the artist with the discography as extra content", () => {

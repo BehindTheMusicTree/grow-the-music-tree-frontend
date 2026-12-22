@@ -4,10 +4,8 @@ import { ReactNode, useEffect, useRef } from "react";
 import {
   AuthRequired,
   BackendError,
-  BadRequestError,
   ClientError,
   ConnectivityError,
-  NetworkError,
   ServiceError,
 } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
@@ -17,11 +15,8 @@ import { AUTH_POPUP_TYPE, usePopup } from "./PopupContext";
 export interface ConnectivityErrorPopupRenderers {
   renderAuthPopup: () => ReactNode;
   renderSpotifyOnlyAuthPopup: () => ReactNode;
-  /** `onClose` clears the connectivity error, which hides the popup. */
-  renderInternalErrorPopup: (errorCode: ErrorCode, params: { onClose: () => void }) => ReactNode;
   renderSpotifyAuthErrorPopup: (params: { message: string; errorCode: ErrorCode; onClose: () => void }) => ReactNode;
   renderGoogleAuthErrorPopup: (params: { message: string; onClose: () => void }) => ReactNode;
-  renderNetworkErrorPopup: (errorCode: ErrorCode, params: { onClose: () => void }) => ReactNode;
 }
 
 export interface UseConnectivityErrorPopupOptions {
@@ -31,7 +26,7 @@ export interface UseConnectivityErrorPopupOptions {
   renderers: ConnectivityErrorPopupRenderers;
 }
 
-const ALWAYS_REDISPLAY_ON_REPEAT = [NetworkError, BackendError, ClientError, ServiceError];
+const ALWAYS_REDISPLAY_ON_REPEAT = [BackendError, ClientError, ServiceError];
 
 /**
  * Classifies the shared connectivity-error state into the right popup and shows it. Consuming apps
@@ -61,7 +56,6 @@ export function useConnectivityErrorPopup({
     }
 
     const error = connectivityError;
-    const onClose = () => clearConnectivityError();
     const isSpotifyAllowlistOrAuthError =
       error instanceof BackendError &&
       [ErrorCode.BACKEND_SPOTIFY_USER_NOT_IN_ALLOWLIST, ErrorCode.BACKEND_SPOTIFY_AUTHENTICATION_ERROR].includes(
@@ -116,18 +110,6 @@ export function useConnectivityErrorPopup({
         ].includes(error.code)
       ) {
         popup = renderer.renderGoogleAuthErrorPopup({ message: error.message, onClose: () => hidePopup() });
-      } else if (
-        error instanceof BadRequestError ||
-        error instanceof BackendError ||
-        error instanceof ServiceError ||
-        error instanceof AuthRequired
-      ) {
-        // AuthRequired reaches here when the route doesn't require a session (e.g. a public
-        // reference page) or is the account page, so the AuthPopup branch above didn't fire —
-        // an unexpected 401 on those routes still needs to surface, not be dropped silently.
-        popup = renderer.renderInternalErrorPopup(error.code, { onClose });
-      } else if (error instanceof NetworkError) {
-        popup = renderer.renderNetworkErrorPopup(error.code, { onClose });
       }
 
       if (popup) {

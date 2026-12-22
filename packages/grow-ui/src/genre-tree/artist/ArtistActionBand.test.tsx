@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { render } from "../../test-utils";
 import { TrackListOriginType } from "@behindthemusictree/grow-core/genre-tree";
 import ArtistActionBand from "./ArtistActionBand";
 
@@ -27,10 +28,10 @@ describe("ArtistActionBand", () => {
     state.isPlaying = false;
   });
 
-  it("plays the artist's songs and shows their count", () => {
+  it("plays the artist's songs and shows their count", async () => {
     render(<ArtistActionBand artist={artist} />);
     fireEvent.click(screen.getByRole("button", { name: /^Play7/ }));
-    expect(playMock).toHaveBeenCalledWith({ uuid: "a1", name: "Band" }, "reference", { ordering: "title" });
+    await waitFor(() => expect(playMock).toHaveBeenCalledWith({ uuid: "a1", name: "Band" }, "reference", { ordering: "title" }));
   });
 
   it("disables Play when the artist has no playable song", () => {

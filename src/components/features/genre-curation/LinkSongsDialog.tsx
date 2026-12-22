@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BasePopup } from "@behindthemusictree/grow-ui/popup";
-import { useFetchWrapper } from "@behindthemusictree/grow-core/transport";
+import { INLINE_ERROR_META, useFetchWrapper } from "@behindthemusictree/grow-core/transport";
+import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 import { useSongSearch } from "@behindthemusictree/grow-core/genre-tree";
 import { Checkbox, Input, RingLoader } from "@behindthemusictree/ui";
 import { useAssignSongGenre } from "@hooks/curation/useAssignSongGenre";
@@ -53,6 +54,7 @@ export default function LinkSongsDialog({ genre, onClose }: { genre: CuratedGenr
   const suggestions = useQuery({
     queryKey: ["referenceSongs", "linkSuggestions", genre.uuid],
     enabled: tab === "suggested",
+    meta: INLINE_ERROR_META,
     queryFn: async () =>
       LinkSuggestionsSchema.parse(await fetch(`genres/${genre.uuid}/link-suggestions/`, true, false)),
   });
@@ -116,6 +118,10 @@ export default function LinkSongsDialog({ genre, onClose }: { genre: CuratedGenr
           </div>
         )}
         {loading && <RingLoader />}
+        {tab === "suggested" && suggestions.isError && (
+          <InlineError message="Could not load suggestions." onRetry={() => void suggestions.refetch()} />
+        )}
+        {tab === "search" && search.isError && <InlineError message="Could not load search results." onRetry={search.retry} />}
         <ul className="max-h-72 overflow-y-auto">
           {candidates.map((candidate) => (
             <CandidateRow

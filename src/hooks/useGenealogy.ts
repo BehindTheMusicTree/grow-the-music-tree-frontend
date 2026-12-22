@@ -1,6 +1,6 @@
 "use client";
 
-import { AppError, ErrorCode, useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-core/transport";
+import { AppError, ErrorCode, INLINE_ERROR_META, useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-core/transport";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { GenealogySchema } from "@schemas/api/genealogy";
 
@@ -11,13 +11,14 @@ export function useGenealogy() {
     queryKey: ["genealogy"],
     queryFn: async () => {
       try {
-        return await fetch("genealogy/", true, false, {}, undefined, false, true);
+        return await fetch("genealogy/", true, false, {}, undefined, false);
       } catch (error) {
         if (error instanceof AppError && error.code === ErrorCode.BACKEND_NOT_FOUND) return null;
         throw error;
       }
     },
     schema: GenealogySchema.nullable(),
+    meta: INLINE_ERROR_META,
     context: "useGenealogy",
   });
 }

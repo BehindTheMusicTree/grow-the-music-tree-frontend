@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import { ActionButton } from "@behindthemusictree/ui";
+import { ActionButton, useSheetViewport } from "@behindthemusictree/ui";
 import {
   genreMusicCount,
   genreMusicSelectionKey,
@@ -52,17 +52,25 @@ function playOptions(detail: GenrePlayDetail, isOverview: boolean): PlayOption[]
     : [...direct, inclusive("All", "map", "all")];
 }
 
+/** "header" is the genre-only play as a compact icon in the title row; "remaining" leaves it out of the band. */
+export type GenrePlayPlacement = "all" | "header" | "remaining";
+
 type GenrePlayActionsProps = {
   genre: PlayableGenre;
   detail: GenrePlayDetail;
   isOverview: boolean;
   playback: GenreSelectionPlayback;
+  placement?: GenrePlayPlacement;
 };
 
 /** Play buttons for a genre, each with the number of playable songs it covers; an empty one stays visible but disabled. */
-export default function GenrePlayActions({ genre, detail, isOverview, playback }: GenrePlayActionsProps) {
+export default function GenrePlayActions({ genre, detail, isOverview, playback, placement = "all" }: GenrePlayActionsProps) {
   const { isPlaying, setIsPlaying } = usePlayer();
-  const options = playOptions(detail, isOverview);
+  // Below md the count is shown only to assistive tech, so the visual change does not drop the song count from the name.
+  const sheetViewport = useSheetViewport();
+  const options = playOptions(detail, isOverview).filter(
+    (option) => placement === "all" || (placement === "header") === (option.key === "direct"),
+  );
   return (
     <>
       {options.map((option) => {
@@ -70,21 +78,38 @@ export default function GenrePlayActions({ genre, detail, isOverview, playback }
           playback.playing?.uuid === genre.uuid &&
           (option.selection === undefined || playback.playing.selectionKey === "" || playback.playing.selectionKey === genreMusicSelectionKey(option.selection).join());
         const playing = isCurrent && isPlaying;
+        const onPlay = () => {
+          if (isCurrent) {
+            setIsPlaying(!isPlaying);
+            return;
+          }
+          void playback.play(genre, option.selection);
+        };
+        if (placement === "header") {
+          return (
+            <ActionButton
+              key={option.key}
+              icon={playing ? <Pause aria-hidden="true" className="w-5 h-5" /> : <PlayIcon kind={option.icon} />}
+              label={playing ? "Pause genre only" : "Play genre only"}
+              iconOnly
+              compact
+              title={option.count === 0 ? "No playable songs" : `${option.count} songs`}
+              disabled={option.count === 0}
+              onClick={onPlay}
+            />
+          );
+        }
         return (
           <ActionButton
             key={option.key}
             icon={playing ? <Pause aria-hidden="true" className="w-5 h-5" /> : <PlayIcon kind={option.icon} />}
             label={playing ? "Pause" : option.label}
-            caption={String(option.count)}
+            caption={sheetViewport ? undefined : String(option.count)}
+            aria-label={sheetViewport ? `${playing ? "Pause" : option.label} ${option.count}` : undefined}
+            compact
             disabled={option.count === 0}
             title={option.count === 0 ? "No playable songs" : undefined}
-            onClick={() => {
-              if (isCurrent) {
-                setIsPlaying(!isPlaying);
-                return;
-              }
-              void playback.play(genre, option.selection);
-            }}
+            onClick={onPlay}
           />
         );
       })}

@@ -1,8 +1,12 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
+import { QueryClientProvider, focusManager, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import type { ReactNode } from "react";
 import type { GenreUuid } from "./schemas/ids";
+import { createQueryClient } from "../transport/query-client";
+import { readRetry } from "../transport/lib/resource-result";
+import { NetworkError } from "../transport/app-errors/app-error";
 
 const {
   fetchMock,
@@ -11,21 +15,37 @@ const {
   loadTrackForPlayerMock,
   setOnTrackEndMock,
   showTrackListSidebarMock,
+  stopMock,
+  playbackFetch,
 } =
   vi.hoisted(() => ({
     fetchMock: vi.fn(),
+    playbackFetch: { unstable: false, fail: false, attempts: 0, rerender: null as null | (() => void) },
     useSessionMock: vi.fn(),
     useQueryWithParseMock: vi.fn(),
     loadTrackForPlayerMock: vi.fn(),
     setOnTrackEndMock: vi.fn(),
     showTrackListSidebarMock: vi.fn(),
+    stopMock: vi.fn(),
   }));
 
 vi.mock("../transport/useFetchWrapper", () => ({
   useFetchWrapper: () => ({ fetch: fetchMock }),
 }));
 vi.mock("../transport/usePlaybackFetch", () => ({
-  usePlaybackFetch: () => ({ fetchBound: fetchMock, fetchLatest: fetchMock }),
+  usePlaybackFetch: () => {
+    if (!playbackFetch.unstable) return { fetchBound: fetchMock, fetchLatest: fetchMock };
+    // A fresh fetchBound per render, as the real hook gives after a playback state change.
+    const fetchBound = (...args: unknown[]) => {
+      playbackFetch.attempts += 1;
+      if (!playbackFetch.fail || playbackFetch.attempts > 20) return fetchMock(...args);
+      // The playback state lands after the failed load has settled, as its setState does in the app.
+      const failure = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Unable to check playback location")), 0));
+      failure.catch(() => setTimeout(() => playbackFetch.rerender?.(), 0));
+      return failure;
+    };
+    return { fetchBound, fetchLatest: fetchBound };
+  },
 }));
 
 vi.mock("../auth/SessionContext", () => ({
@@ -37,14 +57,14 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 vi.mock("../player/PlayerContext", () => ({
-  usePlayer: () => ({ loadTrackForPlayer: loadTrackForPlayerMock, setOnTrackEnd: setOnTrackEndMock, hasPlaybackFailure: () => false, playerTrackObject: null }),
+  usePlayer: () => ({ loadTrackForPlayer: loadTrackForPlayerMock, setOnTrackEnd: setOnTrackEndMock, hasPlaybackFailure: () => false, playerTrackObject: null, stop: stopMock }),
 }));
 
 vi.mock("./TrackListSidebarVisibilityContext", () => ({
   useTrackListSidebarVisibility: () => ({ showTrackListSidebar: showTrackListSidebarMock }),
 }));
 
-import { TrackListProvider, useTrackList, useListTracks, TracksFailureAlreadyReportedError } from "./TrackListContext";
+import { TrackListProvider, useTrackList } from "./TrackListContext";
 import type { TrackBase } from "./schemas/track/base";
 import { TrackListOriginType } from "./models/TrackListOriginType";
 import { makeGenrePlaylistUuid, makeGenreUuid } from "./testing";
@@ -53,10 +73,11 @@ const playback = vi.hoisted(() => ({ key: null as string | null, ready: true, sn
 vi.mock("../transport/PlaybackContext", () => ({ usePlaybackContext: () => playback }));
 import { BackendError } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
+import { PlaybackCountryMismatch } from "../transport/playback-stale";
+import { recordBackendFailureContext } from "../transport/backend-failure";
+import { setBackendFailureReporter } from "../transport/backend-failure-reporter";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
-const listEndpoint = (page: number) => `tracks/?page=${page}`;
-const listQueryKey = (page: number) => ["tracks", "list", page] as const;
 const schema = z.custom<TrackBase>();
 
 function makeTrack(uuid: string, title: string, overrides: Partial<TrackBase> = {}): TrackBase {
@@ -118,27 +139,55 @@ function deferred<T>() {
 
 const genrePlaylist = { uuid: makeGenrePlaylistUuid("p1"), name: "My Playlist" };
 
-async function playGenre(result: RenderedTrackList, page: ReturnType<typeof makePage>, scope: "me" | "reference" = "me") {
+async function playGenre(result: RenderedTrackList, page: ReturnType<typeof makePage>, scope: "reference" = "reference") {
   fetchMock.mockResolvedValueOnce(page);
   await act(async () => {
     await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, scope);
   });
 }
 
+/** Starts a list whose first page is held back; the returned function delivers it. */
+function startSlowList(result: RenderedTrackList) {
+  const slow = deferred<unknown>();
+  fetchMock.mockReturnValueOnce(slow.promise);
+  let pending!: Promise<void>;
+  act(() => {
+    pending = result.current.playNewTrackListFromGenrePlaylist(
+      { uuid: makeGenrePlaylistUuid("slow"), name: "Slow" },
+      "reference",
+    );
+  });
+  return async () => {
+    await act(async () => {
+      slow.resolve(makePage(makeTracks(1, "slow")));
+      await pending;
+    });
+  };
+}
+
+let queryClient: QueryClient;
+const onFallbackError = vi.fn();
+
 function wrapper({ children }: { children: ReactNode }) {
   return (
-    <TrackListProvider getBackendBaseUrl={getBackendBaseUrl} schema={schema}>
-      {children}
-    </TrackListProvider>
+    <QueryClientProvider client={queryClient}>
+      <TrackListProvider getBackendBaseUrl={getBackendBaseUrl} schema={schema}>
+        {children}
+      </TrackListProvider>
+    </QueryClientProvider>
   );
 }
 
 describe("TrackListContext", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Unconsumed `mockXxxOnce` values would leak into the next test; clearAllMocks keeps them.
+    fetchMock.mockReset();
     playback.key = null;
     useSessionMock.mockReturnValue({ session: { accessToken: "token" }, sessionRestored: true });
     useQueryWithParseMock.mockReturnValue({ data: undefined });
+    queryClient = createQueryClient({ onFallbackError });
+    queryClient.setDefaultOptions({ queries: { retry: false } });
   });
 
   describe("useTrackList", () => {
@@ -162,7 +211,7 @@ describe("TrackListContext", () => {
       const track = makeTrack("t1", "Song One");
 
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(track, "me");
+        result.current.playNewTrackListFromTrackUuid(track, "reference");
       });
 
       expect(result.current.selectedTrack).toEqual(track);
@@ -170,31 +219,34 @@ describe("TrackListContext", () => {
       expect(showTrackListSidebarMock).toHaveBeenCalled();
       expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t1");
     });
-  });
 
-  it("rejects with TracksFailureAlreadyReportedError when the request resolved to null after a global error", async () => {
-    const { result } = renderHook(() => useTrackList(), { wrapper });
-    fetchMock.mockResolvedValueOnce(null);
-    await act(async () => {
-      await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me")).rejects.toBeInstanceOf(TracksFailureAlreadyReportedError);
+    it("rejects an invalid scope before replacing the list or loading the track", () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      const current = result.current.trackList;
+      loadTrackForPlayerMock.mockClear();
+
+      expect(() => act(() => {
+        result.current.playNewTrackListFromTrackUuid(makeTrack("t2", "Song Two"), "invalid" as never);
+      })).toThrow(/reference scope/);
+      expect(result.current.trackList).toBe(current);
+      expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
     });
   });
 
-  it("rejects with TracksFailureAlreadyReportedError when the request rejected with a reported AppError", async () => {
+  it("rejects with the typed AppError when the first-page request fails", async () => {
     const { result } = renderHook(() => useTrackList(), { wrapper });
-    fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_UNAUTHORIZED));
+    const failure = new BackendError(ErrorCode.BACKEND_UNAUTHORIZED);
+    fetchMock.mockRejectedValueOnce(failure);
     await act(async () => {
-      await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me")).rejects.toBeInstanceOf(TracksFailureAlreadyReportedError);
+      await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference")).rejects.toBe(failure);
     });
   });
 
-  it("keeps a schema failure distinct from an already-reported failure when starting from a song", async () => {
+  it("rejects when the first-page response is empty instead of playing nothing", async () => {
     const { result } = renderHook(() => useTrackList(), { wrapper });
     fetchMock.mockResolvedValueOnce(null);
     await act(async () => {
-      const error = await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { startSongUuid: "s1" }).catch((e: unknown) => e);
-      expect(error).toBeInstanceOf(Error);
-      expect(error).not.toBeInstanceOf(TracksFailureAlreadyReportedError);
+      await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference")).rejects.toThrow();
     });
   });
 
@@ -205,7 +257,7 @@ describe("TrackListContext", () => {
     let resolve!: (page: ReturnType<typeof makePage>) => void;
     fetchMock.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
     let request!: Promise<void>;
-    act(() => { request = result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me"); });
+    act(() => { request = result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference"); });
     playback.key = "AL:2";
     rerender();
     expect(result.current.trackList).toBeNull();
@@ -227,9 +279,9 @@ describe("TrackListContext", () => {
     rerender();
     await waitFor(() => expect(result.current.selectedTrack?.title).toBe("Refreshed"));
     expect(result.current.trackList?.tracks.map((track) => track.uuid)).toEqual(["t1", "t2"]);
-    expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, true, {}, {
+    expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, false, {}, {
       page: 1, pageSize: 100, from: "t1",
-    }, false, true);
+    }, false);
   });
 
   it("restarts at the list head when the selected anchor becomes blocked", async () => {
@@ -241,17 +293,127 @@ describe("TrackListContext", () => {
     playback.key = "AL:2";
     rerender();
     await waitFor(() => expect(result.current.selectedTrack?.uuid).toBe("t2"));
-    expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, true, {}, { page: 1, pageSize: 100 }, false, false);
+    expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, false, {}, { page: 1, pageSize: 100 }, false);
   });
 
   it("keeps a single audio track listed across country changes", async () => {
     playback.key = "FR:1";
     const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
-    act(() => result.current.playNewTrackListFromTrackUuid(makeTrack("audio", "Audio"), "me"));
+    act(() => result.current.playNewTrackListFromTrackUuid(makeTrack("audio", "Audio"), "reference"));
     playback.key = "AL:2";
     rerender();
     await waitFor(() => expect(result.current.selectedTrack?.uuid).toBe("audio"));
     expect(loadTrackForPlayerMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe("reporting a failed restore after a country change", () => {
+    const report = vi.fn();
+
+    beforeEach(() => {
+      setBackendFailureReporter(report);
+      playback.key = "FR:1";
+    });
+    afterEach(() => setBackendFailureReporter(undefined));
+
+    const unavailable = () => {
+      const error = new BackendError(ErrorCode.BACKEND_UNAVAILABLE);
+      recordBackendFailureContext(error, { status: 503, route: "library/songs/" });
+      return error;
+    };
+
+    const origins: [string, (result: RenderedTrackList) => Promise<unknown>][] = [
+      ["genre playlist", (result) => playGenre(result, makePage(makeTracks(1)))],
+      ["artist", async (result) => {
+        fetchMock.mockResolvedValueOnce(makeArtistPage(makeTracks(1)));
+        await act(() => result.current.playNewTrackListFromArtist({ uuid: "a1", name: "Artist" }, "reference", { ordering: "title" }));
+      }],
+      ["genre selection", async (result) => {
+        fetchMock.mockResolvedValueOnce({ ...makeArtistPage(makeTracks(1)), next: null });
+        await act(() => result.current.playNewTrackListFromGenreSelection({ genre: makeGenreUuid("g1") }, "reference", { label: "Jazz" }));
+      }],
+      ["genre catalogue", async (result) => {
+        fetchMock.mockResolvedValueOnce(makeArtistPage(makeTracks(1)));
+        await act(() => result.current.playNewTrackListFromGenreCatalogue({ uuid: makeGenreUuid("g1"), name: "Jazz" }, "reference"));
+      }],
+    ];
+
+    async function changeCountryAfter(start: (result: RenderedTrackList) => Promise<unknown>, ...responses: unknown[]) {
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await start(result);
+      fetchMock.mockClear();
+      for (const response of responses) {
+        if (response instanceof Error) fetchMock.mockRejectedValueOnce(response);
+        else fetchMock.mockResolvedValueOnce(response);
+      }
+      await act(async () => {
+        playback.key = "AL:2";
+        rerender();
+      });
+      return result;
+    }
+
+    it.each(origins)("reports a failed %s restore once", async (_origin, start) => {
+      const failure = unavailable();
+      await changeCountryAfter(start, failure);
+      await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
+      expect(report).toHaveBeenCalledWith(expect.objectContaining({ kind: "server", status: 503 }));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(origins)("reports only the failure of the %s head replay after a missing anchor", async (_origin, start) => {
+      const failure = unavailable();
+      await changeCountryAfter(start, new BackendError(ErrorCode.BACKEND_NOT_FOUND), failure);
+      await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
+      expect(report).toHaveBeenCalledWith(expect.objectContaining({ kind: "server", status: 503 }));
+    });
+
+    it.each(origins)("reports nothing when the %s head replay succeeds", async (_origin, start) => {
+      const result = await changeCountryAfter(start, new BackendError(ErrorCode.BACKEND_NOT_FOUND), {
+        ...makePage(makeTracks(1)),
+        ...(_origin === "genre playlist" ? {} : { results: makeTracks(1) }),
+        next: null,
+      });
+      await waitFor(() => expect(result.current.selectedTrack?.uuid).toBe("t0"));
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    const song = () => makeTrack("audio", "Audio", { youtubeVideo: { id: "v1" }, youtubeUnplayableReason: null } as unknown as Partial<TrackBase>);
+    const playSong = async (result: RenderedTrackList) => {
+      act(() => result.current.playNewTrackListFromTrackUuid(song(), "reference"));
+    };
+
+    it("reports a failed single-track refresh once", async () => {
+      await changeCountryAfter(playSong, unavailable());
+      await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
+    });
+
+    it("reports a single-track refresh that another play supersedes", async () => {
+      const refresh = deferred<never>();
+      fetchMock.mockReturnValue(refresh.promise);
+      const result = await changeCountryAfter(playSong);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      act(() => result.current.playNewTrackListFromTrackUuid(makeTrack("other", "Other"), "reference"));
+      await act(async () => refresh.reject(unavailable()));
+      expect(report).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["genre playlist", (actions: ReturnType<typeof useTrackList>) => actions.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference")],
+      ["artist", (actions: ReturnType<typeof useTrackList>) => actions.playNewTrackListFromArtist({ uuid: "a1", name: "Artist" }, "reference", { ordering: "title" })],
+      ["genre selection", (actions: ReturnType<typeof useTrackList>) => actions.playNewTrackListFromGenreSelection({ genre: makeGenreUuid("g1") }, "reference", { label: "Jazz" })],
+    ])("reports a %s play that fails after another play superseded it", async (_name, play) => {
+      const page = deferred<never>();
+      fetchMock.mockReturnValueOnce(page.promise);
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      let request!: Promise<unknown>;
+      act(() => { request = play(result.current); });
+      act(() => result.current.playNewTrackListFromTrackUuid(makeTrack("other", "Other"), "reference"));
+      await act(async () => {
+        page.reject(unavailable());
+        await request;
+      });
+      expect(report).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("track navigation", () => {
@@ -289,6 +451,86 @@ describe("TrackListContext", () => {
       expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t1");
     });
 
+    it.each([
+      { button: "Next", play: "playNextTrack", expected: "t2" },
+      { button: "Previous", play: "playPreviousTrack", expected: "t0" },
+    ] as const)("drops a list that is still loading on $button", async ({ play, expected }) => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(3)));
+      act(() => result.current.playTrack("t1"));
+      const deliverSlowList = startSlowList(result);
+
+      act(() => result.current[play]());
+      await deliverSlowList();
+
+      expect(result.current.trackList?.origin.uuid).toBe(makeGenrePlaylistUuid("p1"));
+      expect(result.current.selectedTrack?.uuid).toBe(expected);
+      expect(loadTrackForPlayerMock).toHaveBeenLastCalledWith(expected);
+    });
+
+    it("drops a list that is still loading on Next while it waits for the next page", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      const page = deferred<ReturnType<typeof makePage>>();
+      fetchMock.mockResolvedValueOnce(makePage(makeTracks(1), { next: true, total: 2 })).mockReturnValueOnce(page.promise);
+      await act(async () => { await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference"); });
+      const deliverSlowList = startSlowList(result);
+
+      act(() => result.current.playNextTrack());
+      await deliverSlowList();
+
+      expect(result.current.trackList?.origin.uuid).toBe(makeGenrePlaylistUuid("p1"));
+      expect(result.current.selectedTrack?.uuid).toBe("t0");
+
+      await act(async () => { page.resolve(makePage([makeTrack("t1", "Next")], { page: 2, total: 2 })); await page.promise; });
+      expect(result.current.selectedTrack?.uuid).toBe("t1");
+      expect(loadTrackForPlayerMock).toHaveBeenLastCalledWith("t1");
+    });
+
+    it("restores the current list when the country changes after Next dropped a loading one", async () => {
+      playback.key = "FR:1";
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(3)));
+      const deliverSlowList = startSlowList(result);
+      act(() => result.current.playNextTrack());
+
+      fetchMock.mockResolvedValueOnce(makePage([makeTrack("t1", "Refreshed")]));
+      playback.key = "AL:2";
+      rerender();
+      await deliverSlowList();
+
+      await waitFor(() => expect(result.current.selectedTrack?.title).toBe("Refreshed"));
+      expect(result.current.trackList?.origin.uuid).toBe(makeGenrePlaylistUuid("p1"));
+    });
+
+    it("keeps a loading list when Next and Previous have nowhere to go", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(1)));
+      const deliverSlowList = startSlowList(result);
+
+      act(() => result.current.playNextTrack());
+      act(() => result.current.playPreviousTrack());
+      await deliverSlowList();
+
+      expect(result.current.trackList?.origin.uuid).toBe(makeGenrePlaylistUuid("slow"));
+      expect(result.current.selectedTrack?.uuid).toBe("slow0");
+      expect(loadTrackForPlayerMock).toHaveBeenLastCalledWith("slow0");
+    });
+
+    it("keeps a loading list when the current track ends", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(2)));
+      const deliverSlowList = startSlowList(result);
+      const handler = setOnTrackEndMock.mock.lastCall?.[0] as (event: { trackId: string }) => void;
+
+      act(() => handler({ trackId: "t0" }));
+      expect(result.current.selectedTrack?.uuid).toBe("t1");
+      await deliverSlowList();
+
+      expect(result.current.trackList?.origin.uuid).toBe(makeGenrePlaylistUuid("slow"));
+      expect(result.current.selectedTrack?.uuid).toBe("slow0");
+      expect(loadTrackForPlayerMock).toHaveBeenLastCalledWith("slow0");
+    });
+
     it("advances on completion and ignores stale or terminal events", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(2)));
@@ -306,12 +548,35 @@ describe("TrackListContext", () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       const page = deferred<ReturnType<typeof makePage>>();
       fetchMock.mockResolvedValueOnce(makePage(makeTracks(1), { next: true, total: 2 })).mockReturnValueOnce(page.promise);
-      await act(async () => { await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me"); });
+      await act(async () => { await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference"); });
       const handler = setOnTrackEndMock.mock.lastCall?.[0] as (event: { trackId: string }) => void;
       act(() => handler({ trackId: "t0" }));
       await act(async () => { page.resolve(makePage([makeTrack("t1", "Next")], { page: 2, total: 2 })); await page.promise; });
       expect(result.current.selectedTrack?.uuid).toBe("t1");
       expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t1");
+    });
+
+    it("keeps playing after a transient page failure at a natural track end", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        const page = deferred<unknown>();
+        fetchMock.mockResolvedValueOnce(makePage(makeTracks(1), { next: true, total: 2 })).mockReturnValueOnce(page.promise);
+        await act(async () => { await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference"); });
+        const handler = setOnTrackEndMock.mock.lastCall?.[0] as (event: { trackId: string }) => void;
+        act(() => handler({ trackId: "t0" }));
+        fetchMock.mockResolvedValueOnce(makePage([makeTrack("t1", "Next")], { page: 2, total: 2 }));
+        await act(async () => {
+          page.reject(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+
+        expect(result.current.selectedTrack?.uuid).toBe("t1");
+        expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t1");
+        expect(onFallbackError).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("requests the next row move to the top when an embedded video is skipped", async () => {
@@ -384,6 +649,81 @@ describe("TrackListContext", () => {
     });
   });
 
+  describe("closePlayer", () => {
+    type TrackEndHandler = (event: { trackId: string; error?: { code: number; message: string } }) => void;
+    const endHandler = () => setOnTrackEndMock.mock.lastCall?.[0] as TrackEndHandler;
+
+    function close(result: RenderedTrackList) {
+      loadTrackForPlayerMock.mockClear();
+      act(() => result.current.closePlayer());
+    }
+
+    function expectNothingPlaying(result: RenderedTrackList) {
+      expect(stopMock).toHaveBeenCalledOnce();
+      expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
+      expect(result.current.trackList).toBeNull();
+      expect(result.current.selectedTrack).toBeNull();
+    }
+
+    it("does not play a list that was still loading", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(3)));
+      const deliverSlowList = startSlowList(result);
+      close(result);
+      await deliverSlowList();
+      expectNothingPlaying(result);
+    });
+
+    it("does not advance when the pending next page arrives", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      const page = deferred<ReturnType<typeof makePage>>();
+      fetchMock.mockResolvedValueOnce(makePage(makeTracks(1), { next: true, total: 2 })).mockReturnValueOnce(page.promise);
+      await act(async () => { await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference"); });
+      act(() => endHandler()({ trackId: "t0" }));
+      close(result);
+      await act(async () => { page.resolve(makePage([makeTrack("t1", "Next")], { page: 2, total: 2 })); await page.promise; });
+      expectNothingPlaying(result);
+    });
+
+    it("cancels the delayed skip of a blocked video", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(3)));
+        act(() => endHandler()({ trackId: "t0", error: { code: 150, message: "Embedding disabled by the video owner" } }));
+        close(result);
+        await act(async () => vi.advanceTimersByTimeAsync(1000));
+        expectNothingPlaying(result);
+        expect(result.current.autoAdvanceScrollRequest).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not replay the closed list when the country changes", async () => {
+      playback.key = "FR:1";
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(3)));
+      close(result);
+      fetchMock.mockClear();
+      fetchMock.mockResolvedValueOnce(makePage(makeTracks(3)));
+      playback.key = "AL:2";
+      await act(async () => rerender());
+      expect(fetchMock).not.toHaveBeenCalled();
+      expectNothingPlaying(result);
+    });
+
+    it("plays again after a close", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(2)));
+      close(result);
+      await playGenre(result, makePage(makeTracks(2)));
+      expect(stopMock).toHaveBeenCalledOnce();
+      expect(result.current.trackList?.tracks).toHaveLength(2);
+      expect(loadTrackForPlayerMock).toHaveBeenCalledWith("t0");
+    });
+  });
+
   describe("playNewTrackListFromArtist", () => {
     const artist = { uuid: "a1", name: "Miles Davis" };
 
@@ -402,7 +742,6 @@ describe("TrackListContext", () => {
         false,
         {},
         { artist: "a1", playable: true, ordering: "-albumYear", page: 1, pageSize: 100 },
-        false,
         false,
       );
       expect(result.current.trackList?.tracks).toEqual(tracks);
@@ -489,20 +828,6 @@ describe("TrackListContext", () => {
       expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
     });
 
-    it("skips the global error for the first page when a start song is given", async () => {
-      const { result } = renderHook(() => useTrackList(), { wrapper });
-      fetchMock.mockResolvedValueOnce(makeArtistPage(makeTracks(1)));
-
-      await act(async () => {
-        await result.current.playNewTrackListFromArtist(artist, "reference", {
-          ordering: "title",
-          startSongUuid: "t0",
-        });
-      });
-
-      expect(fetchMock.mock.calls[0][6]).toBe(true);
-    });
-
     it("drops an artist response that arrives after a newer play request", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       const slow = deferred<unknown>();
@@ -564,12 +889,13 @@ describe("TrackListContext", () => {
       warnSpy.mockRestore();
     });
 
-    it("rejects the me scope without fetching", async () => {
+    it("rejects an invalid scope without fetching", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
 
       await act(async () => {
         await expect(
-          result.current.playNewTrackListFromArtist(artist, "me", { ordering: "title" }),
+          // @ts-expect-error invalid scope is not a genre scope
+          result.current.playNewTrackListFromArtist(artist, "invalid", { ordering: "title" }),
         ).rejects.toThrow("Artist track lists only support the reference scope");
       });
       expect(fetchMock).not.toHaveBeenCalled();
@@ -613,20 +939,20 @@ describe("TrackListContext", () => {
       expect(fetchMock).toHaveBeenLastCalledWith("library/songs/", true, false, {}, {
         genre: genre.uuid, playable: true, ordering: "title", page: 1, pageSize: 100,
         coverage: "genre_and_subgenres", subgenres: "regional",
-      }, false, false);
+      }, false);
     });
 
-    it("rejects personal scope before fetching and leaves the current list in place", async () => {
+    it("rejects an invalid scope before fetching and leaves the current list in place", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       const genre = { uuid: makeGenreUuid("g1"), name: "Jazz" };
       fetchMock.mockResolvedValueOnce(makeArtistPage(makeTracks(1)));
       await act(async () => { await result.current.playNewTrackListFromGenreCatalogue(genre, "reference"); });
       const current = result.current.trackList;
       fetchMock.mockClear();
-      // @ts-expect-error personal scope is not a genre scope
-      await expect(result.current.playNewTrackListFromGenreCatalogue(genre, "me")).rejects.toThrow("reference scope");
-      // @ts-expect-error personal scope is not a genre scope
-      await expect(result.current.playNewTrackListFromGenreSelection({ genre: genre.uuid }, "me", { label: "Jazz" })).rejects.toThrow("reference scope");
+      // @ts-expect-error invalid scope is not a genre scope
+      await expect(result.current.playNewTrackListFromGenreCatalogue(genre, "invalid")).rejects.toThrow("reference scope");
+      // @ts-expect-error invalid scope is not a genre scope
+      await expect(result.current.playNewTrackListFromGenreSelection({ genre: genre.uuid }, "invalid", { label: "Jazz" })).rejects.toThrow("reference scope");
       expect(fetchMock).not.toHaveBeenCalled();
       expect(result.current.trackList).toBe(current);
     });
@@ -690,6 +1016,16 @@ describe("TrackListContext", () => {
       expect(result.current.trackList).toBeNull();
     });
 
+    it("selects and loads the start song, so the track list shows it as current", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      fetchMock.mockResolvedValueOnce(selectionPage(makeTracks(2, "a")));
+      await act(async () => {
+        await result.current.playNewTrackListFromGenreSelection(selection, "reference", { label: "Jazz", startSongUuid: "a0" });
+      });
+      expect(result.current.selectedTrack?.uuid).toBe("a0");
+      expect(loadTrackForPlayerMock).toHaveBeenCalledWith("a0");
+    });
+
     it("rejects a start song the selection does not begin with", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       fetchMock.mockResolvedValueOnce(selectionPage(makeTracks(2, "a")));
@@ -719,10 +1055,13 @@ describe("TrackListContext", () => {
       expect(result.current.trackList?.origin).toMatchObject({ selection, artistUuid: "a1", from: "b0" });
     });
 
-    it("rejects selection parameters in personal scope", async () => {
+    it("rejects selection parameters with an invalid scope", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await act(async () => {
-        await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { selection: { coverage: "genreOnly" } })).rejects.toThrow("reference scope");
+        await expect(
+          // @ts-expect-error invalid scope is not a genre scope
+          result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "invalid", { selection: { coverage: "genreOnly" } }),
+        ).rejects.toThrow("reference scope");
       });
       expect(fetchMock).not.toHaveBeenCalled();
     });
@@ -733,7 +1072,7 @@ describe("TrackListContext", () => {
 
       await playGenre(result, makePage([trackA, trackB], { next: true, total: 250 }), "reference");
 
-      expect(fetchMock).toHaveBeenCalledWith(`genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, { page: 1, pageSize: 100 }, false, false);
+      expect(fetchMock).toHaveBeenCalledWith(`genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, { page: 1, pageSize: 100 }, false);
       expect(result.current.trackList?.tracks).toEqual([trackA, trackB]);
       expect(result.current.trackList?.total).toBe(250);
       expect(result.current.trackList?.nextPage).toBe(2);
@@ -745,9 +1084,9 @@ describe("TrackListContext", () => {
     it("fetches the me-scoped endpoint with auth and has no next page on the last page", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
 
-      await playGenre(result, makePage(makeTracks(1)), "me");
+      await playGenre(result, makePage(makeTracks(1)), "reference");
 
-      expect(fetchMock).toHaveBeenCalledWith(`me/genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, true, {}, { page: 1, pageSize: 100 }, false, false);
+      expect(fetchMock).toHaveBeenCalledWith(`genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, { page: 1, pageSize: 100 }, false);
       expect(result.current.trackList?.nextPage).toBeNull();
     });
 
@@ -759,23 +1098,23 @@ describe("TrackListContext", () => {
         .mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2, total: 250 }));
 
       await act(async () => {
-        await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { startSongUuid: "b0" });
+        await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference", { startSongUuid: "b0" });
       });
 
-      expect(fetchMock).toHaveBeenNthCalledWith(1, `me/genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, true, {}, {
+      expect(fetchMock).toHaveBeenNthCalledWith(1, `genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, {
         page: 1,
         pageSize: 100,
         from: "b0",
-      }, false, true);
+      }, false);
       expect(result.current.selectedTrack).toEqual(first[0]);
       expect(loadTrackForPlayerMock).toHaveBeenCalledWith("b0");
       // The start track is near the end of the loaded page, so auto-load fetches page 2 with the same `from`.
       expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(fetchMock).toHaveBeenLastCalledWith(`me/genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, true, {}, {
+      expect(fetchMock).toHaveBeenLastCalledWith(`genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, {
         page: 2,
         pageSize: 100,
         from: "b0",
-      }, false, true);
+      }, false);
       expect(result.current.trackList?.tracks.map((track) => track.uuid)).toEqual(["b0", "b1", "b2", "u0"]);
     });
 
@@ -785,7 +1124,7 @@ describe("TrackListContext", () => {
 
       await expect(
         act(async () => {
-          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { startSongUuid: "b0" });
+          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference", { startSongUuid: "b0" });
         }),
       ).rejects.toThrow("did not start at track b0");
 
@@ -801,7 +1140,7 @@ describe("TrackListContext", () => {
 
       await expect(
         act(async () => {
-          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me", { startSongUuid: "b0" });
+          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference", { startSongUuid: "b0" });
         }),
       ).rejects.toBe(notFound);
 
@@ -828,7 +1167,7 @@ describe("TrackListContext", () => {
       fetchMock.mockReturnValueOnce(slow.promise);
       let first!: Promise<void>;
       act(() => {
-        first = result.current.playNewTrackListFromGenrePlaylist({ uuid: makeGenrePlaylistUuid("old"), name: "Old" }, "me");
+        first = result.current.playNewTrackListFromGenrePlaylist({ uuid: makeGenrePlaylistUuid("old"), name: "Old" }, "reference");
       });
 
       await playGenre(result, makePage(makeTracks(1, "new")));
@@ -848,12 +1187,12 @@ describe("TrackListContext", () => {
       fetchMock.mockReturnValueOnce(slow.promise);
       let genrePlay!: Promise<void>;
       act(() => {
-        genrePlay = result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me");
+        genrePlay = result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference");
       });
 
       const single = makeTrack("x", "X");
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(single, "me");
+        result.current.playNewTrackListFromTrackUuid(single, "reference");
       });
       await act(async () => {
         slow.resolve(makePage(makeTracks(1)));
@@ -870,7 +1209,7 @@ describe("TrackListContext", () => {
       fetchMock.mockReturnValueOnce(slow.promise);
       let first!: Promise<void>;
       act(() => {
-        first = result.current.playNewTrackListFromGenrePlaylist({ uuid: makeGenrePlaylistUuid("old"), name: "Old" }, "me");
+        first = result.current.playNewTrackListFromGenrePlaylist({ uuid: makeGenrePlaylistUuid("old"), name: "Old" }, "reference");
       });
 
       await playGenre(result, makePage(makeTracks(1, "new")));
@@ -888,7 +1227,7 @@ describe("TrackListContext", () => {
       fetchMock.mockResolvedValueOnce({ results: "nope" });
 
       await act(async () => {
-        await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me")).rejects.toBeDefined();
+        await expect(result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference")).rejects.toBeDefined();
       });
 
       expect(result.current.trackList).toBeNull();
@@ -910,7 +1249,7 @@ describe("TrackListContext", () => {
     it("does nothing when there is no next page", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(makeTrack("a", "A"), "me");
+        result.current.playNewTrackListFromTrackUuid(makeTrack("a", "A"), "reference");
       });
 
       await act(async () => {
@@ -931,7 +1270,7 @@ describe("TrackListContext", () => {
         await result.current.loadMore();
       });
 
-      expect(fetchMock).toHaveBeenLastCalledWith(`me/genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, true, {}, { page: 2, pageSize: 100 }, false, false);
+      expect(fetchMock).toHaveBeenLastCalledWith(`genre-playlists/${makeGenrePlaylistUuid("p1")}/tracks/`, true, false, {}, { page: 2, pageSize: 100 }, false);
       expect(result.current.trackList?.tracks.map((track) => track.uuid)).toEqual([
         ...firstPage.map((track) => track.uuid),
         "u0",
@@ -992,7 +1331,7 @@ describe("TrackListContext", () => {
 
       const other = makeTrack("x", "X");
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(other, "me");
+        result.current.playNewTrackListFromTrackUuid(other, "reference");
       });
       await act(async () => {
         pending.resolve(makePage(makeTracks(1, "u"), { page: 2 }));
@@ -1002,20 +1341,223 @@ describe("TrackListContext", () => {
       expect(result.current.trackList?.tracks).toEqual([other]);
     });
 
-    it("releases the in-flight guard when the fetch fails", async () => {
+    it("retries a country mismatch once without delay, then appends the page", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(20), { next: true }));
-      fetchMock.mockRejectedValueOnce(new Error("offline"));
+      fetchMock
+        .mockRejectedValueOnce(new PlaybackCountryMismatch())
+        .mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
 
-      await act(async () => {
-        await expect(result.current.loadMore()).rejects.toThrow("offline");
-      });
-      fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
       await act(async () => {
         await result.current.loadMore();
       });
 
       expect(result.current.trackList?.tracks).toHaveLength(21);
+      expect(onFallbackError).not.toHaveBeenCalled();
+    });
+
+    it("reports a page failure once, after three retries, and keeps the list", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        const callsBefore = fetchMock.mock.calls.length;
+        const failure = new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR);
+        fetchMock.mockRejectedValueOnce(failure).mockRejectedValueOnce(failure).mockRejectedValueOnce(failure).mockRejectedValueOnce(failure);
+        let rejection: unknown;
+        const load = result.current.loadMore().catch((error: unknown) => {
+          rejection = error;
+        });
+
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+        await load;
+
+        expect(rejection).toBe(failure);
+        expect(fetchMock.mock.calls.length - callsBefore).toBe(4);
+        expect(onFallbackError).toHaveBeenCalledTimes(1);
+        expect(result.current.trackList?.tracks).toHaveLength(20);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("retries a persistent country mismatch on a page only once, like a playback query", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        const callsBefore = fetchMock.mock.calls.length;
+        fetchMock.mockRejectedValue(new PlaybackCountryMismatch());
+        let rejection: unknown;
+        const load = result.current.loadMore().catch((error: unknown) => {
+          rejection = error;
+        });
+
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+        await load;
+
+        expect(rejection).toBeInstanceOf(PlaybackCountryMismatch);
+        expect(fetchMock.mock.calls.length - callsBefore).toBe(2);
+        expect(onFallbackError).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("retries a stale playback context after a transient failure on the same page", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock
+          .mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR))
+          .mockRejectedValueOnce(new PlaybackCountryMismatch())
+          .mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
+        let load!: Promise<void>;
+        act(() => {
+          load = result.current.loadMore();
+        });
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(7000);
+          await load;
+        });
+
+        expect(result.current.trackList?.tracks).toHaveLength(21);
+        expect(onFallbackError).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not retry a page that is not found", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(20), { next: true }));
+      const callsBefore = fetchMock.mock.calls.length;
+      fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_NOT_FOUND));
+
+      await act(async () => {
+        await expect(result.current.loadMore()).rejects.toThrow();
+      });
+
+      expect(fetchMock.mock.calls.length - callsBefore).toBe(1);
+    });
+
+    it("stops retrying a page once the list was replaced", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock.mockRejectedValueOnce(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+        act(() => {
+          void result.current.loadMore().catch(() => undefined);
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+        act(() => {
+          result.current.playNewTrackListFromTrackUuid(makeTrack("x", "X"), "reference");
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+        const callsAfterReplace = fetchMock.mock.calls.length;
+
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+
+        expect(fetchMock.mock.calls.length).toBe(callsAfterReplace);
+        expect(onFallbackError).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not toast a network failure, the offline banner owns it", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock.mockRejectedValue(new NetworkError(ErrorCode.NETWORK_OFFLINE));
+        let load!: Promise<unknown>;
+        act(() => {
+          load = result.current.loadMore().catch((error: unknown) => error);
+        });
+
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+
+        expect(await load).toBeInstanceOf(NetworkError);
+        expect(onFallbackError).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not toast a page failure from a list that was replaced", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(20), { next: true }));
+      const pending = deferred<unknown>();
+      fetchMock.mockReturnValueOnce(pending.promise);
+      let load!: Promise<void>;
+      act(() => {
+        load = result.current.loadMore();
+      });
+
+      act(() => {
+        result.current.playNewTrackListFromTrackUuid(makeTrack("x", "X"), "reference");
+      });
+      await act(async () => {
+        pending.reject(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+        await expect(load).rejects.toThrow();
+      });
+
+      expect(onFallbackError).not.toHaveBeenCalled();
+    });
+
+    it("does not hold the in-flight guard while a retry is paused in a hidden tab", async () => {
+      queryClient.setDefaultOptions({ queries: { retry: readRetry } });
+      focusManager.setFocused(false);
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock.mockRejectedValue(new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR));
+        let load!: Promise<unknown>;
+        act(() => {
+          load = result.current.loadMore().catch((error: unknown) => error);
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+        expect(await load).toBeInstanceOf(BackendError);
+
+        fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
+        await act(async () => {
+          await result.current.loadMore();
+        });
+
+        expect(result.current.trackList?.tracks).toHaveLength(21);
+      } finally {
+        vi.useRealTimers();
+        focusManager.setFocused(undefined);
+      }
+    });
+
+    it("releases the in-flight guard when the fetch fails", async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = renderHook(() => useTrackList(), { wrapper });
+        await playGenre(result, makePage(makeTracks(20), { next: true }));
+        fetchMock.mockRejectedValue(new Error("offline"));
+        let load!: Promise<unknown>;
+        act(() => {
+          load = result.current.loadMore().catch((error: unknown) => error);
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
+        expect(await load).toEqual(new Error("offline"));
+
+        fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
+        await act(async () => {
+          await result.current.loadMore();
+        });
+
+        expect(result.current.trackList?.tracks).toHaveLength(21);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
@@ -1027,92 +1569,156 @@ describe("TrackListContext", () => {
 
       fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
       await act(async () => {
-        result.current.toTrackAtPosition(5);
+        result.current.playTrack("t5");
       });
 
       expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(result.current.trackList?.tracks).toHaveLength(16);
     });
 
-    it("ignores a selected track that isn't in the list", async () => {
-      const { result } = renderHook(() => useTrackList(), { wrapper });
+    it("does not retry the same auto-load page when only the playback identity changes", async () => {
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
       await playGenre(result, makePage(makeTracks(15), { next: true }));
+      Object.assign(playbackFetch, { unstable: true, fail: true, attempts: 0, rerender: () => rerender() });
+      try {
+        act(() => {
+          result.current.playTrack("t5");
+        });
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
 
+        expect(playbackFetch.attempts).toBeLessThanOrEqual(2);
+
+        Object.assign(playbackFetch, { fail: false });
+        fetchMock.mockResolvedValueOnce(makePage(makeTracks(1, "u"), { page: 2 }));
+        // The automatic load retries on its own backoff, so the page lands without a new loadMore call.
+        await waitFor(() => expect(result.current.trackList?.tracks).toHaveLength(16), { timeout: 3000 });
+      } finally {
+        Object.assign(playbackFetch, { unstable: false, fail: false, rerender: null });
+      }
+    });
+
+    it("keeps loadMore's identity when only the playback identity changes", async () => {
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(15), { next: true }));
+      const loadMore = result.current.loadMore;
+      Object.assign(playbackFetch, { unstable: true });
+      try {
+        rerender();
+        expect(result.current.loadMore).toBe(loadMore);
+      } finally {
+        Object.assign(playbackFetch, { unstable: false });
+      }
+    });
+
+    it("drops a pending advance that joined an automatic load which then fails", async () => {
+      const { result, rerender } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(15), { next: true }));
+      vi.useFakeTimers();
+      let rejectPage: (error: unknown) => void = () => undefined;
+      fetchMock.mockImplementationOnce(() => new Promise((_, reject) => {
+        rejectPage = reject;
+      }));
+      fetchMock.mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
       act(() => {
-        result.current.setSelectedTrack(makeTrack("elsewhere", "Elsewhere"));
+        result.current.playTrack("t5");
       });
-
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      act(() => {
+        result.current.playTrack("t14");
+      });
+      act(() => {
+        result.current.playNextTrack();
+      });
+      await act(async () => {
+        rejectPage(new Error("offline"));
+        await vi.advanceTimersByTimeAsync(7000);
+      });
+      vi.useRealTimers();
+      Object.assign(playbackFetch, { unstable: true });
+      const callsAfterFailure = fetchMock.mock.calls.length;
+      try {
+        rerender();
+        expect(fetchMock).toHaveBeenCalledTimes(callsAfterFailure);
+      } finally {
+        Object.assign(playbackFetch, { unstable: false });
+      }
     });
 
     it("logs when the automatic load fails", async () => {
       const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       const { result } = renderHook(() => useTrackList(), { wrapper });
       const error = new Error("offline");
-      fetchMock.mockResolvedValueOnce(makePage(makeTracks(5), { next: true })).mockRejectedValueOnce(error);
+      fetchMock.mockResolvedValueOnce(makePage(makeTracks(5), { next: true })).mockRejectedValue(error);
+      vi.useFakeTimers();
+      try {
+        await act(async () => {
+          await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "reference");
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(7000); });
 
-      await act(async () => {
-        await result.current.playNewTrackListFromGenrePlaylist(genrePlaylist, "me");
-      });
-
-      await vi.waitFor(() =>
-        expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load more tracks:", error),
-      );
-      consoleErrorSpy.mockRestore();
+        expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load more tracks:", error);
+      } finally {
+        vi.useRealTimers();
+        consoleErrorSpy.mockRestore();
+      }
     });
   });
 
-  describe("toTrackAtPosition", () => {
-    it("selects the track at a valid position", async () => {
+  describe("playTrack", () => {
+    it("selects and loads the given track of the list", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
       const trackA = makeTrack("a", "Track A");
       const trackB = makeTrack("b", "Track B");
-
       await playGenre(result, makePage([trackA, trackB]));
 
       act(() => {
-        result.current.toTrackAtPosition(1);
+        result.current.playTrack("b");
       });
 
       expect(result.current.selectedTrack).toEqual(trackB);
+      expect(loadTrackForPlayerMock).toHaveBeenLastCalledWith("b");
     });
 
-    it("does nothing for an out-of-bounds position", () => {
+    it("does nothing for a track that isn't in the list", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
-      const track = makeTrack("a", "Track A");
+      const trackA = makeTrack("a", "Track A");
+      await playGenre(result, makePage([trackA]));
+      loadTrackForPlayerMock.mockClear();
 
       act(() => {
-        result.current.playNewTrackListFromTrackUuid(track, "me");
-      });
-      act(() => {
-        result.current.toTrackAtPosition(5);
+        result.current.playTrack("elsewhere");
       });
 
-      expect(result.current.selectedTrack).toEqual(track);
-    });
-
-    it("does nothing for a negative position", () => {
-      const { result } = renderHook(() => useTrackList(), { wrapper });
-      const track = makeTrack("a", "Track A");
-
-      act(() => {
-        result.current.playNewTrackListFromTrackUuid(track, "me");
-      });
-      act(() => {
-        result.current.toTrackAtPosition(-1);
-      });
-
-      expect(result.current.selectedTrack).toEqual(track);
+      expect(result.current.selectedTrack).toEqual(trackA);
+      expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
     });
 
     it("does nothing when there is no current track list", () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
+      loadTrackForPlayerMock.mockClear();
 
       act(() => {
-        result.current.toTrackAtPosition(0);
+        result.current.playTrack("a");
       });
 
       expect(result.current.selectedTrack).toBeNull();
+      expect(loadTrackForPlayerMock).not.toHaveBeenCalled();
+    });
+
+    it("drops a list that is still loading", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(2)));
+      const deliverSlowList = startSlowList(result);
+
+      act(() => {
+        result.current.playTrack("t1");
+      });
+      await deliverSlowList();
+
+      expect(result.current.trackList?.origin.uuid).toBe(makeGenrePlaylistUuid("p1"));
+      expect(result.current.selectedTrack?.uuid).toBe("t1");
+      expect(loadTrackForPlayerMock).toHaveBeenLastCalledWith("t1");
     });
   });
 
@@ -1143,7 +1749,7 @@ describe("TrackListContext", () => {
         await result.current.loadMore();
       });
       act(() => {
-        result.current.toTrackAtPosition(21);
+        result.current.playTrack("u1");
       });
       const updated = makeTrack("u1", "Updated");
 
@@ -1178,40 +1784,6 @@ describe("TrackListContext", () => {
 
       expect(result.current.trackList).toBeNull();
       expect(result.current.selectedTrack).toBeNull();
-    });
-  });
-
-  describe("useListTracks", () => {
-    it("is disabled and skips fetching when scope is null", async () => {
-      renderHook(() => useListTracks(null, getBackendBaseUrl, schema, listEndpoint, listQueryKey));
-      const { enabled, queryFn } = useQueryWithParseMock.mock.calls[0][0];
-
-      expect(enabled).toBe(false);
-      await expect(queryFn()).resolves.toBeNull();
-    });
-
-    it("is always enabled for the reference scope and fetches the endpoint", async () => {
-      fetchMock.mockResolvedValue({ results: [] });
-      renderHook(() => useListTracks("reference", getBackendBaseUrl, schema, listEndpoint, listQueryKey, 2, 25));
-      const { enabled, queryFn, queryKey } = useQueryWithParseMock.mock.calls[0][0];
-
-      expect(enabled).toBe(true);
-      expect(queryKey).toEqual(["tracks", "list", 2]);
-
-      await queryFn();
-      expect(fetchMock).toHaveBeenCalledWith("tracks/?page=2", true, false, {}, { page: 2, pageSize: 25 });
-    });
-
-    it("gates the me scope on a restored session with an access token", () => {
-      renderHook(() => useListTracks("me", getBackendBaseUrl, schema, listEndpoint, listQueryKey));
-      expect(useQueryWithParseMock.mock.calls[0][0].enabled).toBe(true);
-    });
-
-    it("disables the me scope until the session is restored", () => {
-      useSessionMock.mockReturnValue({ session: null, sessionRestored: false });
-      renderHook(() => useListTracks("me", getBackendBaseUrl, schema, listEndpoint, listQueryKey));
-
-      expect(useQueryWithParseMock.mock.calls[0][0].enabled).toBe(false);
     });
   });
 });

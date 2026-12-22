@@ -12,6 +12,8 @@ export type SearchGroup = {
   status?: string;
   /** Shows a spinner in place of the search icon while this group resolves. */
   loading?: boolean;
+  /** Set only while this group failed; re-runs its search. */
+  onRetry?: () => void;
 };
 
 export const SEARCH_FAILED_STATUS = "Search failed";

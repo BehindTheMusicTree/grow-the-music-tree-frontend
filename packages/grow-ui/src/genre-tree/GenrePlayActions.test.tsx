@@ -54,6 +54,24 @@ describe("GenrePlayActions", () => {
     expect(screen.getByRole("button", { name: /All/ })).toBeEnabled();
   });
 
+  it("leaves the song count out of the play buttons below md", () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={makePlayback()} />);
+
+      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Genre", "Global", "Regional", "All"]);
+      expect(screen.getByRole("button", { name: "Global 6" })).toBeEnabled();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it("offers only All for a regional overview", () => {
     render(<GenrePlayActions genre={regionalGenre} detail={regionalDetail} isOverview={true} playback={makePlayback()} />);
 
@@ -79,5 +97,52 @@ describe("GenrePlayActions", () => {
     expect(setIsPlayingMock).toHaveBeenCalledWith(false);
     expect(playback.play).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /^Regional/ })).toBeEnabled();
+  });
+
+  describe("placement", () => {
+    it("header offers only the genre-only play, as an icon", () => {
+      render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={makePlayback()} placement="header" />);
+
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+      expect(screen.getByRole("button", { name: "Play genre only" })).toBeEnabled();
+    });
+
+    it("remaining leaves the genre-only play out of the band", () => {
+      render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={makePlayback()} placement="remaining" />);
+
+      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Global6", "Regional4", "All10"]);
+    });
+
+    it("header plays the genre only, and pauses it while it plays", () => {
+      const playback = makePlayback();
+      const { unmount } = render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={playback} placement="header" />);
+      fireEvent.click(screen.getByRole("button", { name: "Play genre only" }));
+      expect(playback.play).toHaveBeenCalledWith(globalGenre, { coverage: "genreOnly" });
+      unmount();
+
+      state.isPlaying = true;
+      const playing = makePlayback({ uuid: "g1", selectionKey: "" });
+      render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={playing} placement="header" />);
+      fireEvent.click(screen.getByRole("button", { name: "Pause genre only" }));
+      expect(setIsPlayingMock).toHaveBeenCalledWith(false);
+    });
+
+    it("header disables a genre without playable genre-only songs", () => {
+      render(<GenrePlayActions genre={regionalGenre} detail={regionalDetail} isOverview={false} playback={makePlayback()} placement="header" />);
+
+      expect(screen.getByRole("button", { name: "Play genre only" })).toBeDisabled();
+    });
+
+    it("header offers nothing for an overview, which has no genre-only songs", () => {
+      render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={true} playback={makePlayback()} placement="header" />);
+
+      expect(screen.queryAllByRole("button")).toHaveLength(0);
+    });
+
+    it("header offers nothing for a detail without catalogue counts", () => {
+      render(<GenrePlayActions genre={globalGenre} detail={{ tracksCount: 3 }} isOverview={false} playback={makePlayback()} placement="header" />);
+
+      expect(screen.queryAllByRole("button")).toHaveLength(0);
+    });
   });
 });

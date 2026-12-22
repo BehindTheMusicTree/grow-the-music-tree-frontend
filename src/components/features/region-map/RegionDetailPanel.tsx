@@ -1,6 +1,7 @@
 "use client";
 
 import { GenreDetailPanel } from "@behindthemusictree/grow-ui/genre-tree";
+import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 import { ActionBand, ActionButton, Button, DetailPanel, FieldList, PanelBleed } from "@behindthemusictree/ui";
 import { ZoomIn } from "lucide-react";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
@@ -99,7 +100,8 @@ function BoundaryNote({ name }: { name: string }) {
 
 function RegionGenreChoice({ itemId, onSelect }: { itemId: string; onSelect: (uuid: string) => void }) {
   const genre = useRegionLexiconEntry(itemId);
-  if (genre.isError || genre.data === null) return <li>Genre {itemId} is unavailable.</li>;
+  if (genre.isError) return <li><InlineError message={`Genre ${itemId} could not be loaded.`} onRetry={genre.retry} /></li>;
+  if (genre.data === null) return <li>Genre {itemId} is unavailable.</li>;
   if (!genre.data) return <li aria-busy>Loading genre…</li>;
   const resolved = genre.data;
   return (

@@ -37,6 +37,18 @@ describe("SearchBox", () => {
     expect(screen.getByText("No artists found. Search failed")).toBeInTheDocument();
   });
 
+  it("re-runs a failed group's search from Retry, leaving the input usable", () => {
+    const onRetry = vi.fn();
+    const groups: SearchGroup[] = [{ key: "a", items: [], status: "Search failed", onRetry }];
+    render(<Harness groups={groups} />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "zz" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry search" }));
+
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(screen.getByRole("combobox")).toBeEnabled();
+  });
+
   it("calls onClear from the clear button", () => {
     const onClear = vi.fn();
     render(<Harness groups={[]} onClear={onClear} />);

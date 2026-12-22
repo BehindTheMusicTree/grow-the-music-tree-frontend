@@ -22,6 +22,10 @@
       "types": "./src/auth/index.ts",
       "default": "./src/auth/index.ts"
     },
+    "./feedback": {
+      "types": "./src/feedback/index.ts",
+      "default": "./src/feedback/index.ts"
+    },
     "./genre-tree": {
       "types": "./src/genre-tree/index.ts",
       "default": "./src/genre-tree/index.ts"
@@ -34,7 +38,7 @@
   },
   "peerDependencies": {
     "@behindthemusictree/grow-core": "workspace:^",
-    "@behindthemusictree/ui": "^0.34.0",
+    "@behindthemusictree/ui": "^0.38.3",
     "@tanstack/react-query": ">=5.0.0",
     "next": ">=14.0.0",
     "react": ">=18.0.0",
