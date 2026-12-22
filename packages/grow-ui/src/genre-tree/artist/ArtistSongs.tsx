@@ -87,11 +87,12 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
           </div>
           <ul
             aria-busy={isPlaceholderData}
-            className="overflow-hidden mb-2 bg-zinc-950 rounded-lg transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
+            className="overflow-hidden mb-2 rounded-lg text-body [container-type:inline-size] transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
           >
             {data.results.map((song, index) => (
               <li key={song.uuid}>
                 <TrackItem
+                  density="compact"
                   track={song}
                   position={(data.page - 1) * data.pageSize + index + 1}
                   renderArtistLink={renderArtistLink}
