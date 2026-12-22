@@ -2,7 +2,7 @@
 
 Internal, code-level walkthrough of how this app is put together and why. For what the app does,
 how to build/run/deploy it, and repo conventions, see [README.md](README.md), [AGENTS.md](AGENTS.md)
-(a.k.a. `CLAUDE.md`, symlinked), and [docs/](docs/) — this file links to those rather than repeating
+and [docs/](docs/) — this file links to those rather than repeating
 them, and only covers the parts not already documented elsewhere.
 
 ## App Router layout
