@@ -86,7 +86,7 @@ export default function TrackRow({
           {title}
         </div>
         {(artists || (leading && genreName)) && (
-          <div className="flex max-w-full items-baseline gap-2 text-base text-[var(--color-text-muted)]">
+          <div className="flex w-full items-baseline gap-2 text-base text-[var(--color-text-muted)]">
             {artists && <div className="artist min-w-0 truncate">{artists}</div>}
             {leading && genreName && (
               <span className="inline-genre-name max-w-[50%] shrink-0 truncate text-caption font-bold [@container(min-width:40rem)]:hidden">
