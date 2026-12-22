@@ -10,7 +10,7 @@ import {
   type GrowResponseSelectionCount,
   type GrowResponseGroupedSelectionCount,
 } from "@behindthemusictree/grow-api";
-import type { UseQueryResult } from "@tanstack/react-query";
+import { hashKey, type UseQueryResult } from "@tanstack/react-query";
 import { useFetchWrapper } from "../transport/useFetchWrapper";
 import { INLINE_ERROR_META } from "../transport/lib/inline-error-meta";
 import { usePlaybackQuery } from "../transport/lib/use-playback-query";
@@ -70,9 +70,10 @@ export function useGroupedGenreSelectionCounts(
   revision: string | null,
 ): UseQueryResult<GrowResponseGroupedSelectionCount, Error> {
   assertReferenceScope(scope);
+  const prefix = genreSelectionQueryKeys.groupedCounts(scope, getBackendBaseUrl(), artistUuid);
   return usePlaybackQuery({
     getBackendBaseUrl,
-    queryKey: [...genreSelectionQueryKeys.groupedCounts(scope, getBackendBaseUrl(), artistUuid), revision],
+    queryKey: [...prefix, revision],
     queryFn: (fetchBound, { signal }) => fetchBound(
       genreEndpoints.groupedSelectionCounts(), true, false, { signal }, artistUuid ? { artist: artistUuid } : undefined, false,
     ),
@@ -80,6 +81,11 @@ export function useGroupedGenreSelectionCounts(
     context: "useGroupedGenreSelectionCounts",
     meta: INLINE_ERROR_META,
     enabled: revision !== null,
+    // A new tree revision keeps the previous counts of the same artist, so nodes keep their sizes while they refresh.
+    placeholderData: (previous, previousQuery) =>
+      previous !== undefined && previousQuery !== undefined && hashKey(previousQuery.queryKey.slice(0, prefix.length)) === hashKey(prefix)
+        ? previous
+        : undefined,
   });
 }
 
