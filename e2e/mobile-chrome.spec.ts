@@ -123,15 +123,15 @@ for (const { kind, query, title, disks } of [
   });
 }
 
-test("/map: landscape phone sheet keeps the library header padding below md", async ({ browser }) => {
+test("/map: landscape phone sheet keeps the compact header below md", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 667, height: 375 }, hasTouch: true });
   const page = await context.newPage();
   await installApi(page);
   await page.goto(`/map?genre=${ids.punk}`);
   const handle = page.getByRole("button", { name: "Resize panel", exact: true });
   const header = page.locator("[data-detail-panel]", { has: handle }).locator("header");
-  await expect(header).toHaveCSS("padding-top", "4px");
-  await expect(header).toHaveCSS("padding-bottom", "4px");
+  await expect(header).toHaveCSS("padding-top", "0px");
+  await expect(header).toHaveCSS("padding-bottom", "0px");
   await context.close();
 });
 
