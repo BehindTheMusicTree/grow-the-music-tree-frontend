@@ -65,8 +65,10 @@ jobs:
           path: packages/genre-tree-view/coverage/cobertura-coverage.xml
           if-no-files-found: error
 
+      # No --with-deps: the runner already has Chromium's libraries, so it only added fonts through apt,
+      # whose slow mirror could exhaust the job timeout. Linux runs use the headless shell alone.
       - if: needs.route.outputs.mode != 'skip'
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --only-shell chromium
       - if: needs.route.outputs.mode != 'skip'
         run: pnpm test:browser
 
