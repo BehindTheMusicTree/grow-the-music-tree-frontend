@@ -12,11 +12,12 @@ import {
   genreSelectionTrackQueryKey, useTrackList,
   type GenreScope, type GenreSelection, type GenreSelectionOrdering,
 } from "@behindthemusictree/grow-core/genre-tree";
-import { isSong, songUnplayableReason, type TrackBase } from "@behindthemusictree/grow-core/genre-tree";
+import { isSong, type TrackBase } from "@behindthemusictree/grow-core/genre-tree";
 import { MusicBrainzRecordingLink } from "./MusicBrainzRecordingLink";
 import { ArtistNames, RenderArtistLink, type RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
 import { capitalize, useTrackNoun } from "@behindthemusictree/grow-core/track-noun";
 import TrackRow from "./TrackRow";
+import { useIsTrackUnplayable } from "./useIsTrackUnplayable";
 
 // Artist lists are read and queued by title; the genre's own lists use the backend's order.
 const ARTIST_ORDERING: GenreSelectionOrdering = "title";
@@ -63,6 +64,7 @@ export function GenreSelectionTracks({
   const { fetchGenreSelectionTracksPage, playNewTrackListFromGenreSelection } = useTrackList();
   const { playerTrackObject, playState, handlePlayPauseAction } = usePlayer();
   const trackNoun = useTrackNoun();
+  const isTrackUnplayable = useIsTrackUnplayable();
   const genreName = selectedGenreName ?? "Genre";
   const ordering = selection.artistUuid ? ARTIST_ORDERING : undefined;
 
@@ -134,7 +136,7 @@ export function GenreSelectionTracks({
           {tracks.map((track, index) => {
             const artistNames = track.artists?.map((artist) => artist.name).join(", ");
             const isCurrent = playerTrackObject?.track.id === track.uuid;
-            const isUnplayable = playable === false || (isSong(track) && songUnplayableReason(track) !== null);
+            const isUnplayable = playable === false || isTrackUnplayable(track);
             // A playing or loading current row has nothing to start: its title link keeps its normal click.
             const isActive = isCurrent && (playState === PlayStates.PLAYING || playState === PlayStates.LOADING);
             const playOrToggle = () => (isCurrent ? handlePlayPauseAction() : play(track.uuid));

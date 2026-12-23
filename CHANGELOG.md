@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Detail panels: a song that failed to play is greyed out in the genre and artist panels, as in the tracklist (#897).
 - Phone landscape: the detail panel header is as compact as in portrait (`@behindthemusictree/ui` `0.45.2`, BehindTheMusicTree/ui#175).
 - Curation: entity fields accept a dated period id (`Q123@1918`), as the API does (#945).
 - Detail panels: the header buttons of a tinted panel no longer turn almost white when pressed or hovered (`@behindthemusictree/ui` `0.45.1`, BehindTheMusicTree/ui#168).
