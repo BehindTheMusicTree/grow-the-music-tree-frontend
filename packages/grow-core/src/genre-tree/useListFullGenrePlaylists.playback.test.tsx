@@ -5,12 +5,6 @@ import type { ReactNode } from "react";
 
 const { rawFetchMock } = vi.hoisted(() => ({ rawFetchMock: vi.fn() }));
 
-vi.mock("../transport/connectivity-error-context", () => ({
-  useConnectivityError: () => ({ setConnectivityError: vi.fn(), clearConnectivityError: vi.fn() }),
-}));
-vi.mock("../auth/SessionContext", () => ({
-  useSession: () => ({ clearSession: vi.fn(), session: null, sessionRestored: true }),
-}));
 vi.mock("../transport/fetch-wrapper", () => ({
   fetchWrapper: (...args: unknown[]) => rawFetchMock(...args),
 }));

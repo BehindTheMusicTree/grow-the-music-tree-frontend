@@ -11,7 +11,7 @@ export function useGenealogy() {
     queryKey: ["genealogy"],
     queryFn: async () => {
       try {
-        return await fetch("genealogy/", true, false, {}, undefined, false);
+        return await fetch("genealogy/", true, {}, undefined, false);
       } catch (error) {
         if (error instanceof AppError && error.code === ErrorCode.BACKEND_NOT_FOUND) return null;
         throw error;

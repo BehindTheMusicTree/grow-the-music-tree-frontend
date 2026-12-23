@@ -23,7 +23,7 @@ export function useRegionGenreLexicon(getBackendBaseUrl: () => string, enabled: 
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
   const { data, isError, isPending, refetch } = useQueryWithParse({
     queryKey: genreSearchQueryKeys.regionLexicon(),
-    queryFn: ({ signal }) => fetch(genreEndpoints.regionLexicon(), true, false, { signal }),
+    queryFn: ({ signal }) => fetch(genreEndpoints.regionLexicon(), true, { signal }),
     schema: zRegionMapGenresResponse,
     context: "useRegionGenreLexicon",
     enabled,

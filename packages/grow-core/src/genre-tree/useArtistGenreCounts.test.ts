@@ -47,7 +47,7 @@ describe("useArtistGenreCounts", () => {
     expect(options.queryKey).toEqual(["artistGenreCounts", "https://backend.example.com", uuid, "genreMusicV1"]);
     expect(options.enabled).toBe(true);
     await options.queryFn();
-    expect(fetchMock).toHaveBeenCalledWith(`artists/${uuid}/genre-counts/`, true, false);
+    expect(fetchMock).toHaveBeenCalledWith(`artists/${uuid}/genre-counts/`, true);
   });
 
   it("parses the sparse camelCase payload", () => {

@@ -21,7 +21,7 @@ export function useArtist(uuid: string | null, getBackendBaseUrl: () => string):
   const isUuid = id !== null;
   const { data, isPending, error, refetch } = useQueryWithParse({
     queryKey: artistQueryKeys.detail(id),
-    queryFn: () => fetch(artistEndpoints.detail(id as string), true, false),
+    queryFn: () => fetch(artistEndpoints.detail(id as string), true),
     schema: ReferenceArtistSchema,
     enabled: isUuid,
     retry: readRetry,

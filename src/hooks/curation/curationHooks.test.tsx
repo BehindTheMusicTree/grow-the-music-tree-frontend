@@ -105,8 +105,8 @@ describe("curation hooks", () => {
     expect(message).toBe("Made Folk a root");
     expect(options.action).toBeUndefined();
     expect(fetchMock.mock.calls[0][0]).toBe(`genres/${makeGenreUuid("g1")}/`);
-    expect(fetchMock.mock.calls[0][3].method).toBe("PUT");
-    expect(JSON.parse(fetchMock.mock.calls[0][3].body)).toEqual({ parent: null });
+    expect(fetchMock.mock.calls[0][2].method).toBe("PUT");
+    expect(JSON.parse(fetchMock.mock.calls[0][2].body)).toEqual({ parent: null });
   });
 
   it("reports an error when the genre PUT answers an incomplete genre", async () => {
@@ -127,7 +127,7 @@ describe("curation hooks", () => {
     expect(message).toBe("Summary saved");
     act(() => options.action?.onClick());
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(fetchMock.mock.calls[1][3].body)).toEqual({ summary: "old" });
+    expect(JSON.parse(fetchMock.mock.calls[1][2].body)).toEqual({ summary: "old" });
   });
 
   it("updates essential tracks optimistically and undoes them", async () => {
@@ -139,7 +139,7 @@ describe("curation hooks", () => {
     expect(message).toBe("Essential songs updated");
     act(() => options.action?.onClick());
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(fetchMock.mock.calls[1][3].body)).toEqual({ essentialSongs: [] });
+    expect(JSON.parse(fetchMock.mock.calls[1][2].body)).toEqual({ essentialSongs: [] });
   });
 
   it.each([
@@ -155,7 +155,7 @@ describe("curation hooks", () => {
     expect(message).toBe(expected);
     act(() => options.action?.onClick());
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(fetchMock.mock.calls[1][3].body)).toEqual({ songs, genre: "old" });
+    expect(JSON.parse(fetchMock.mock.calls[1][2].body)).toEqual({ songs, genre: "old" });
   });
 
   it("restores a mixed batch through the server token", async () => {
@@ -307,6 +307,6 @@ describe("curation hooks", () => {
     expect(cached.pages[0].tracks[1].youtubeVideoId).toBeUndefined();
     act(() => options.action?.onClick());
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(fetchMock.mock.calls[1][3].body)).toEqual(previous);
+    expect(JSON.parse(fetchMock.mock.calls[1][2].body)).toEqual(previous);
   });
 });

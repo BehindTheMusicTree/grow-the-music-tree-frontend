@@ -22,7 +22,7 @@ it("keeps an update pending when another hook's refresh cancels its refetch, unt
     uuid: g1, name: "Rock", summary: null, parent: null, ascendants: [], root: { uuid: g1, name: "Rock" }, children: [],
     criteriaPlaylist: null, essentialSongs: [], tracksCount: 0, updatedOn: null,
   };
-  fetchMock.mockImplementation((_url: string, _a: boolean, _b: boolean, { method }: RequestInit) =>
+  fetchMock.mockImplementation((_url: string, _a: boolean, { method }: RequestInit) =>
     Promise.resolve(method === "DELETE" ? null : updatedGenre));
 
   const { result } = renderHook(() => ({

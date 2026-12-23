@@ -34,7 +34,6 @@ export enum ErrorCode {
 
   // Session Errors
   SESSION_EXPIRED = "SES4011",
-  SESSION_REQUIRED = "SES4012",
 
   // Client Errors (4xx/5xx)
   CLIENT_FORBIDDEN = "CLI4030",
@@ -57,7 +56,7 @@ export enum ErrorCode {
   BACKEND_INVALID_INPUT = "INP4220",
 }
 
-/** Backend auth failures that carry their own popup/flow: retrying cannot fix them. */
+/** Backend auth failures: retrying cannot fix them. */
 export const AUTH_DETAIL_ERROR_CODES: readonly ErrorCode[] = [
   ErrorCode.BACKEND_GOOGLE_OAUTH_CODE_INVALID_OR_EXPIRED,
   ErrorCode.BACKEND_SPOTIFY_USER_NOT_IN_ALLOWLIST,

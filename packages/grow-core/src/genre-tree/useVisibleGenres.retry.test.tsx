@@ -9,7 +9,6 @@ import { useGenrePlayCounts } from "./useGenreSelection";
 import { useVisibleGenres } from "./useVisibleGenres";
 
 const { tree, counts, playback } = vi.hoisted(() => ({ tree: vi.fn(), counts: vi.fn(), playback: { ready: true, key: "FR" } }));
-vi.mock("../auth/SessionContext", () => ({ useSession: () => ({ sessionRestored: true }) }));
 vi.mock("../transport/useFetchWrapper", () => ({ useFetchWrapper: () => ({ fetch: tree }) }));
 vi.mock("../transport/PlaybackContext", () => ({ usePlaybackContext: () => playback }));
 vi.mock("../transport/usePlaybackFetch", () => ({ usePlaybackFetch: () => ({ fetchBound: counts }) }));

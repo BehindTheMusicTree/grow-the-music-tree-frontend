@@ -99,7 +99,7 @@ function EntryActions({
     inputSchema: z.null(),
     outputSchema: z.null(),
     meta: { blocking: false },
-    mutationFn: () => fetch(`curation/${list.name}/entries/${entry.uuid}/`, true, false, { method: "DELETE" }),
+    mutationFn: () => fetch(`curation/${list.name}/entries/${entry.uuid}/`, true, { method: "DELETE" }),
     onSuccess: () => router.refresh(),
   });
 

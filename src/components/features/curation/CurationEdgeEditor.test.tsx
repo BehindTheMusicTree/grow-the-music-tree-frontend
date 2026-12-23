@@ -45,7 +45,7 @@ const renderEditor = (props: { edge?: typeof edge; itemId?: string } = {}) =>
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
 
 const sent = () => {
-  const [url, , , options] = fetchMock.mock.calls[0] as [string, boolean, boolean, { method: string; body: string }];
+  const [url, , options] = fetchMock.mock.calls[0] as [string, boolean, { method: string; body: string }];
   return { url, method: options.method, body: JSON.parse(options.body) as unknown };
 };
 

@@ -15,7 +15,7 @@ export function useArtistGenreCounts(artistUuid: string | null, getBackendBaseUr
   const id = toArtistUuid(artistUuid);
   return useQueryWithParse({
     queryKey: [...artistQueryKeys.genreCounts(getBackendBaseUrl(), id), "genreMusicV1"],
-    queryFn: () => fetch(artistEndpoints.genreCounts(id as string), true, false),
+    queryFn: () => fetch(artistEndpoints.genreCounts(id as string), true),
     schema: ReferenceArtistGenreCountsSchema,
     enabled: id !== null,
     placeholderData: keepPreviousData,

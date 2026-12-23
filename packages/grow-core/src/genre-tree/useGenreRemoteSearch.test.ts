@@ -49,7 +49,7 @@ describe("useGenreRemoteSearch", () => {
     expect(schema).toBe(zV1GenresSearchListResponse);
     const signal = new AbortController().signal;
     queryFn({ signal });
-    expect(fetchMock).toHaveBeenCalledWith("genres/search/", true, false, { signal }, { q: "bossa", limit: 20, treeName: "global" });
+    expect(fetchMock).toHaveBeenCalledWith("genres/search/", true, { signal }, { q: "bossa", limit: 20, treeName: "global" });
   });
 
   it("omits treeName when not given and honours the enabled gate", () => {

@@ -11,12 +11,6 @@ const playbackState = vi.hoisted(() => ({
   isCurrent: vi.fn(() => true),
 }));
 vi.mock("./PlaybackContext", () => ({ usePlaybackContext: () => playbackState }));
-vi.mock("./connectivity-error-context", () => ({
-  useConnectivityError: () => ({ setConnectivityError: vi.fn(), clearConnectivityError: vi.fn() }),
-}));
-vi.mock("../auth/SessionContext", () => ({
-  useSession: () => ({ clearSession: vi.fn(), session: { accessToken: "token" }, sessionRestored: true }),
-}));
 vi.mock("./fetch-wrapper", () => ({
   fetchWrapper: (...args: unknown[]) => rawFetchMock(...args),
 }));
@@ -39,13 +33,13 @@ describe("usePlaybackFetch", () => {
     rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
       playbackState.key = "AL:2";
       playbackState.country = "AL";
-      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
+      await (args[5] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
     }).mockImplementationOnce(async (...args: unknown[]) => {
-      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
+      await (args[5] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
       return { results: ["new"] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchLatest("library/songs/", true, false))
+    await expect(result.current.fetchLatest("library/songs/", true))
       .resolves.toEqual({ results: ["new"] });
     expect(rawFetchMock).toHaveBeenCalledTimes(2);
   });
@@ -57,15 +51,15 @@ describe("usePlaybackFetch", () => {
     rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
       playbackState.key = "AL:2";
       playbackState.country = "AL";
-      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
+      await (args[5] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
     }).mockImplementationOnce(async (...args: unknown[]) => {
       playbackState.key = "FR:3";
       playbackState.country = "FR";
-      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
+      await (args[5] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
       return { results: [] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchLatest("library/songs/", true, false)).rejects.toBeInstanceOf(PlaybackCountryMismatch);
+    await expect(result.current.fetchLatest("library/songs/", true)).rejects.toBeInstanceOf(PlaybackCountryMismatch);
     expect(rawFetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -79,11 +73,11 @@ describe("usePlaybackFetch", () => {
     });
     playbackState.isCurrent.mockImplementation((...args: unknown[]) => args[0] === playbackState.key);
     rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
-      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
+      await (args[5] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
       return { results: ["new"] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchLatest("library/songs/", true, false))
+    await expect(result.current.fetchLatest("library/songs/", true))
       .resolves.toEqual({ results: ["new"] });
   });
 
@@ -91,11 +85,11 @@ describe("usePlaybackFetch", () => {
     playbackState.key = "FR:1";
     playbackState.country = "FR";
     rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
-      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
+      await (args[5] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "AL" } }));
       return { results: [] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchBound(endpoint, true, false)).rejects.toBeInstanceOf(PlaybackCountryMismatch);
+    await expect(result.current.fetchBound(endpoint, true)).rejects.toBeInstanceOf(PlaybackCountryMismatch);
     expect(playbackState.refresh).toHaveBeenCalledWith(true);
   });
 
@@ -107,13 +101,13 @@ describe("usePlaybackFetch", () => {
     playbackState.key = `${country ?? "unknown"}:1`;
     playbackState.country = country;
     rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
-      await (args[9] as (response: Response) => Promise<void>)(new Response(null, {
+      await (args[5] as (response: Response) => Promise<void>)(new Response(null, {
         headers: header === null ? {} : { "X-Playback-Country": header },
       }));
       return { results: [] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchBound("library/songs/", true, false)).resolves.toEqual({ results: [] });
+    await expect(result.current.fetchBound("library/songs/", true)).resolves.toEqual({ results: [] });
     expect(playbackState.refresh).not.toHaveBeenCalledWith(true);
   });
 
@@ -121,12 +115,12 @@ describe("usePlaybackFetch", () => {
     playbackState.key = "FR:1";
     playbackState.country = "FR";
     rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
-      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
+      await (args[5] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
       playbackState.isCurrent.mockReturnValue(false);
       return { results: [] };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchBound("library/songs/", true, false)).rejects.toMatchObject({ name: "AbortError" });
+    await expect(result.current.fetchBound("library/songs/", true)).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("is not tied to the endpoint: any path goes through the playback check", async () => {
@@ -134,17 +128,17 @@ describe("usePlaybackFetch", () => {
     playbackState.country = "FR";
     rawFetchMock.mockResolvedValueOnce({ ok: true });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchBound("artists/x/", true, false)).resolves.toEqual({ ok: true });
+    await expect(result.current.fetchBound("artists/x/", true)).resolves.toEqual({ ok: true });
     expect(playbackState.refresh).toHaveBeenCalled();
   });
 
   it("skips the country check when no PlaybackContextProvider manages the context", async () => {
     rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
-      await (args[9] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
+      await (args[5] as (response: Response) => Promise<void>)(new Response(null, { headers: { "X-Playback-Country": "FR" } }));
       return { ok: true };
     });
     const { result } = renderHook(() => usePlaybackFetch(() => "https://api.example.com"));
-    await expect(result.current.fetchBound("library/songs/", true, false)).resolves.toEqual({ ok: true });
+    await expect(result.current.fetchBound("library/songs/", true)).resolves.toEqual({ ok: true });
     expect(playbackState.refresh).not.toHaveBeenCalledWith(true);
   });
 });

@@ -59,13 +59,13 @@ describe("ArtistSongs", () => {
   });
 
   it("fetches the artist's songs page by page", async () => {
-    fetchMock.mockImplementation((_endpoint, _fromBackend, _auth, _options, { page }) =>
+    fetchMock.mockImplementation((_endpoint, _fromBackend, _options, { page }) =>
       Promise.resolve({ results: [song(`r${page}`, `Song ${page}`)], page, pageSize: 1, totalPages: 2 }),
     );
     renderTracks();
 
     expect(await screen.findByRole("button", { name: "Song 1" })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("library/songs/", true, false, undefined, {
+    expect(fetchMock).toHaveBeenCalledWith("library/songs/", true, undefined, {
       artist: ARTIST.uuid,
       ordering: "title",
       page: 1,
@@ -96,7 +96,7 @@ describe("ArtistSongs", () => {
         startSongUuid: "r2",
       }),
     );
-    expect(fetchMock).toHaveBeenLastCalledWith("library/songs/", true, false, undefined, {
+    expect(fetchMock).toHaveBeenLastCalledWith("library/songs/", true, undefined, {
       artist: ARTIST.uuid,
       ordering: "-albumYear",
       page: 1,
@@ -127,7 +127,7 @@ describe("ArtistSongs", () => {
 
     beforeEach(() => {
       requests = new Map();
-      fetchMock.mockImplementation((_endpoint, _fromBackend, _auth, _options, { ordering, page: n }) =>
+      fetchMock.mockImplementation((_endpoint, _fromBackend, _options, { ordering, page: n }) =>
         new Promise((resolve, reject) => requests.set(`${ordering}-${n}`, { resolve, reject })),
       );
     });

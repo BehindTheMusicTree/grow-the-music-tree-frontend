@@ -52,7 +52,7 @@ describe("useArtist", () => {
     expect(options.schema).toBe(ReferenceArtistSchema);
     expect(options.enabled).toBe(true);
     await options.queryFn();
-    expect(fetchMock).toHaveBeenCalledWith(`artists/${uuid}/`, true, false);
+    expect(fetchMock).toHaveBeenCalledWith(`artists/${uuid}/`, true);
   });
 
   it("reports loading, then success", () => {

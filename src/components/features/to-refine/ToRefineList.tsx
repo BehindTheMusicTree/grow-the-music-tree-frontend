@@ -57,7 +57,7 @@ export default function ToRefineList() {
   const { data, isPending, isError, isPlaceholderData, refetch } = usePlaybackQuery({
     queryKey: ["toRefineSongs", page],
     getBackendBaseUrl: getGrowBackendBaseUrl,
-    queryFn: (fetch) => fetch("library/songs/", true, false, undefined, { genreIsUmbrella: true, page }),
+    queryFn: (fetch) => fetch("library/songs/", true, undefined, { genreIsUmbrella: true, page }),
     schema: ToRefinePageSchema,
     placeholderData: keepPreviousData,
     context: "ToRefineList",

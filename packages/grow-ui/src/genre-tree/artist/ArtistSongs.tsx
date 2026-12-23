@@ -38,7 +38,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
     getBackendBaseUrl,
     queryKey: ["referenceSongs", "artist", artist.uuid, ordering, page],
     queryFn: (fetchBound) =>
-      fetchBound(libraryEndpoints.reference.songs.list(), true, false, undefined, {
+      fetchBound(libraryEndpoints.reference.songs.list(), true, undefined, {
         artist: artist.uuid,
         ordering,
         page,

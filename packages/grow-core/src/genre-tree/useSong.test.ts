@@ -56,7 +56,7 @@ describe("useSong", () => {
     expect(options.enabled).toBe(true);
     const signal = new AbortController().signal;
     await options.queryFn({ signal });
-    expect(fetchMock).toHaveBeenCalledWith(`library/songs/${uuid}/`, true, false, { signal });
+    expect(fetchMock).toHaveBeenCalledWith(`library/songs/${uuid}/`, true, { signal });
   });
 
   it("reports loading, then success", () => {

@@ -2,8 +2,7 @@
 
 import { ReactNode, useCallback, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createQueryClient, useFetchWrapper, ConnectivityErrorProvider, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
-import { SessionProvider } from "@behindthemusictree/grow-core/auth";
+import { createQueryClient, useFetchWrapper, PlaybackContextProvider, usePlaybackContext } from "@behindthemusictree/grow-core/transport";
 import { SessionProvider as AuthSessionProvider } from "next-auth/react";
 import { TrackNounProvider } from "@behindthemusictree/grow-core/track-noun";
 import { PopupProvider } from "@behindthemusictree/grow-core/popup";
@@ -23,7 +22,7 @@ interface ProvidersProps {
 
 function PlaybackProviders({ children }: ProvidersProps) {
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
-  const loadContext = useCallback(() => fetch("playback/context/", true, false), [fetch]);
+  const loadContext = useCallback(() => fetch("playback/context/", true), [fetch]);
   return <PlaybackContextProvider loadContext={loadContext}><AppProviders>{children}</AppProviders></PlaybackContextProvider>;
 }
 
@@ -63,13 +62,9 @@ export default function Providers({ children }: ProvidersProps) {
   return (
     <AuthSessionProvider>
       <QueryClientProvider client={queryClient}>
-        <ConnectivityErrorProvider>
-          <SessionProvider>
-            <TrackNounProvider singular="song" plural="songs">
-              <PlaybackProviders>{children}</PlaybackProviders>
-            </TrackNounProvider>
-          </SessionProvider>
-        </ConnectivityErrorProvider>
+        <TrackNounProvider singular="song" plural="songs">
+          <PlaybackProviders>{children}</PlaybackProviders>
+        </TrackNounProvider>
       </QueryClientProvider>
     </AuthSessionProvider>
   );

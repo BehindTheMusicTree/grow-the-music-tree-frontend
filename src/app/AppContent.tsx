@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, ReactNode } from "react";
-import { usePopup, useConnectivityErrorPopup } from "@behindthemusictree/grow-core/popup";
+import { usePopup } from "@behindthemusictree/grow-core/popup";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { cn } from "@lib/utils";
 import { PHONE_LANDSCAPE_QUERY, useMediaQuery } from "@hooks/useMediaQuery";
@@ -22,18 +22,6 @@ export default function AppContent({ children }: { children: ReactNode }) {
   const phoneLandscape = useMediaQuery(PHONE_LANDSCAPE_QUERY);
 
   useEffect(() => {}, [playerTrackObject]);
-
-  useConnectivityErrorPopup({
-    isAccountPage: false,
-    routeRequiresAuth: false,
-    routeRequiresSpotify: false,
-    renderers: {
-      renderAuthPopup: () => null,
-      renderSpotifyOnlyAuthPopup: () => null,
-      renderSpotifyAuthErrorPopup: () => null,
-      renderGoogleAuthErrorPopup: () => null,
-    },
-  });
 
   return (
     <PlayerPanelProvider>

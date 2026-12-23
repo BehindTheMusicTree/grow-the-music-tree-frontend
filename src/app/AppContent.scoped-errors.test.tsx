@@ -5,8 +5,7 @@ import { render, screen, act, cleanup, waitFor } from "@testing-library/react";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import AppContent from "./AppContent";
 import { PopupProvider } from "@behindthemusictree/grow-core/popup";
-import { SessionProvider } from "@behindthemusictree/grow-core/auth";
-import { ConnectivityErrorProvider, createQueryClient, useFetchWrapper } from "@behindthemusictree/grow-core/transport";
+import { createQueryClient, useFetchWrapper } from "@behindthemusictree/grow-core/transport";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -33,7 +32,7 @@ function TreeProbe() {
   const { fetch } = useFetchWrapper(() => BACKEND);
   const tree = useQuery({
     queryKey: ["probe", "genres-tree"],
-    queryFn: () => fetch<{ name: string }>("genres/tree/", true, false),
+    queryFn: () => fetch<{ name: string }>("genres/tree/", true),
     retryDelay: 0,
   });
   return tree.data ? <p>Tree {tree.data.name}</p> : null;
@@ -45,13 +44,9 @@ function renderAppContent() {
     render(
       <PopupProvider>
         <QueryClientProvider client={queryClient}>
-          <SessionProvider>
-            <ConnectivityErrorProvider>
               <AppContent>
                 <TreeProbe />
               </AppContent>
-            </ConnectivityErrorProvider>
-          </SessionProvider>
         </QueryClientProvider>
       </PopupProvider>,
     );

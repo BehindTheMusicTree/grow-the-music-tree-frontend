@@ -8,7 +8,7 @@ export function useExcludeGenre() {
     inputSchema: ExcludeGenreInputSchema,
     outputSchema: ExcludeGenreOutputSchema,
     request: (fetch, { uuid, category }) =>
-      fetch(`genres/${uuid}/exclude/`, true, false, { method: "POST", body: JSON.stringify({ category }) }),
+      fetch(`genres/${uuid}/exclude/`, true, { method: "POST", body: JSON.stringify({ category }) }),
     message: () => "Genre excluded",
     pendingLabel: () => "Excluding genre…",
   });

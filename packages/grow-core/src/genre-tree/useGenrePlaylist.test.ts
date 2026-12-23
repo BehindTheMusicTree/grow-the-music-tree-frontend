@@ -42,7 +42,7 @@ describe("useGenrePlaylist", () => {
 
       const result = await queryFn();
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(fetchMock).toHaveBeenCalledWith("genre-playlists/tree/", true, false, {}, { treeName: "global" });
+      expect(fetchMock).toHaveBeenCalledWith("genre-playlists/tree/", true, {}, { treeName: "global" });
       expect(result).toEqual([{ uuid: "gp1" }]);
     });
 

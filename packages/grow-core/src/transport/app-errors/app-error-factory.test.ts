@@ -24,7 +24,6 @@ describe("createAppErrorFromErrorCode", () => {
   it.each([
     [ErrorCode.BACKEND_UNAUTHORIZED, AuthRequired],
     [ErrorCode.SESSION_EXPIRED, AuthRequired],
-    [ErrorCode.SESSION_REQUIRED, AuthRequired],
   ])("returns AuthRequired for %s", (code, cls) => {
     expect(createAppErrorFromErrorCode(code)).toBeInstanceOf(cls);
   });

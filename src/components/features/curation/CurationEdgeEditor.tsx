@@ -74,7 +74,7 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
     meta: { blocking: false },
     mutationFn: ({ edge: data }) => {
       const { item_id, ...patch } = data;
-      return fetch(edge ? `curation/edges/${edge.uuid}/` : "curation/edges/", true, false, {
+      return fetch(edge ? `curation/edges/${edge.uuid}/` : "curation/edges/", true, {
         method: edge ? "PATCH" : "POST",
         body: JSON.stringify(edge ? patch : { item_id, ...patch }),
       });

@@ -110,6 +110,6 @@ describe("useRemoteSearch fetch option", () => {
     const signal = new AbortController().signal;
     await useQueryWithParseMock.mock.calls.at(-1)?.[0].queryFn({ signal });
 
-    expect(customFetch).toHaveBeenCalledWith("search/", true, false, { signal }, { q: "" });
+    expect(customFetch).toHaveBeenCalledWith("search/", true, { signal }, { q: "" });
   });
 });

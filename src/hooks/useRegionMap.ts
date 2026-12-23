@@ -11,7 +11,7 @@ export function useRegionMapIndex(enabled = true) {
     queryKey: ["regionMap", "index"],
     queryFn: async () => {
       try {
-        return await fetch("regions/map/", true, false, {}, undefined, false);
+        return await fetch("regions/map/", true, {}, undefined, false);
       } catch (error) {
         if (error instanceof AppError && error.code === ErrorCode.BACKEND_NOT_FOUND) return null;
         throw error;

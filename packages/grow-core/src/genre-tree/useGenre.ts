@@ -36,7 +36,7 @@ export function useListGenres(
 
   return useQueryWithParse({
     queryKey: genreQueryKeys.reference.list(page),
-    queryFn: () => fetch(genreEndpoints.reference.list(), true, false, {}, { page, pageSize }),
+    queryFn: () => fetch(genreEndpoints.reference.list(), true, {}, { page, pageSize }),
     schema: zV1GenresListResponse,
     context: "useListGenres",
     enabled: true,
@@ -49,7 +49,7 @@ export function useFetchGenre(scope: GenreScope, getBackendBaseUrl: () => string
 
   return useCallback(
     async (id: GenreUuid): Promise<GenreDetail> => {
-      const response = await fetch(genreEndpoints.reference.detail(id), true, false);
+      const response = await fetch(genreEndpoints.reference.detail(id), true);
       return parseWithLog(ReferenceGenreDetailedSchema, response, "useFetchGenre");
     },
     [fetch],
@@ -79,7 +79,7 @@ export function useFetchGenreDetail<D extends GenreDetail = GenreDetail>(
   const genreUuid = validUuid ?? ("" as GenreUuid);
   const { data, error, isPending, refetch } = useQueryWithParse({
     queryKey: [...genreQueryKeys.reference.detail(genreUuid), getBackendBaseUrl(), "ancestorEdgesV1"],
-    queryFn: () => fetch(genreEndpoints.reference.detail(genreUuid), true, false),
+    queryFn: () => fetch(genreEndpoints.reference.detail(genreUuid), true),
     schema,
     context: "useFetchGenreDetail",
     enabled: validUuid !== null,
@@ -97,7 +97,7 @@ export function useGenreByWikidataId(qid: string | null, scope: GenreScope, getB
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
   const { data, ...rest } = useQueryWithParse({
     queryKey: genreQueryKeys.reference.byWikidataId(qid ?? ""),
-    queryFn: () => fetch(genreEndpoints.reference.list(), true, false, {}, { wikidataId: qid ?? "", pageSize: 1 }),
+    queryFn: () => fetch(genreEndpoints.reference.list(), true, {}, { wikidataId: qid ?? "", pageSize: 1 }),
     schema: zV1GenresListResponse,
     context: "useGenreByWikidataId",
     enabled: qid !== null,
@@ -123,7 +123,7 @@ function useGenreOverviewQueryOptions<O extends GenreOverview>(
     (id: GenreUuid) => ({
       queryKey: genreQueryKeys.reference.overview(id),
       queryFn: async () =>
-        parseWithLog(schema, await fetch(genreEndpoints.reference.overview(id), true, false), "useFetchGenreOverview"),
+        parseWithLog(schema, await fetch(genreEndpoints.reference.overview(id), true), "useFetchGenreOverview"),
       staleTime: GENRE_OVERVIEW_STALE_TIME_MS,
       retry: readRetry,
       // The cover is decorative: a failed overview keeps the default cover, with no inline error and no toast.
@@ -197,7 +197,7 @@ export function useCreateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     inputSchema: CriteriaCreationSchema,
     outputSchema: CriteriaDetailedSchema,
     mutationFn: async (data) => {
-      const response = await fetch(genreEndpoints.reference.create(), true, false, {
+      const response = await fetch(genreEndpoints.reference.create(), true, {
         method: "POST",
         body: JSON.stringify(data),
       });
@@ -229,7 +229,7 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     }),
     outputSchema: CriteriaDetailedSchema,
     mutationFn: async ({ uuid, data }) => {
-      const response = await fetch(genreEndpoints.reference.update(uuid), true, false, {
+      const response = await fetch(genreEndpoints.reference.update(uuid), true, {
         method: "PUT",
         body: JSON.stringify(data),
       });
@@ -263,7 +263,7 @@ export function useDeleteGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     outputSchema: z.null(),
     mutationFn: async ({ uuid }) => {
       // Global error handling makes the wrapper return null too, indistinguishable from a 204.
-      return fetch(genreEndpoints.reference.delete(uuid), true, false, { method: "DELETE" }, undefined, false);
+      return fetch(genreEndpoints.reference.delete(uuid), true, { method: "DELETE" }, undefined, false);
     },
     onSuccess: (_, { uuid }) => refreshGenreTree({ deletedUuid: uuid }),
   });

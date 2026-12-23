@@ -16,7 +16,7 @@ export function useLoadTrack(getBackendBaseUrl: () => string): (trackId: string)
   return useCallback(
     async (trackId: string): Promise<PlayerTrack> => {
       await refresh();
-      const response = await fetchLatest(libraryEndpoints[PLAYER_SCOPE].songs.detail(trackId), true, false);
+      const response = await fetchLatest(libraryEndpoints[PLAYER_SCOPE].songs.detail(trackId), true);
       if (!response) {
         throw new Error(`Failed to load track ${trackId}`);
       }

@@ -19,7 +19,7 @@ function UnacceptedRootRow({ root }: { root: UnacceptedRoot }) {
     outputSchema: z.null(),
     meta: { blocking: false },
     mutationFn: (data) =>
-      fetch("genres/unaccepted-roots/accept/", true, false, { method: "POST", body: JSON.stringify(data) }),
+      fetch("genres/unaccepted-roots/accept/", true, { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => router.refresh(),
   });
 

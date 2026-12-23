@@ -21,7 +21,7 @@ export default function SongVideoDialog({ song, onClose }: Props) {
   const { data, isLoading, isError, refetch } = usePlaybackQuery({
     queryKey: ["referenceSongs", "detail", song.uuid],
     getBackendBaseUrl: getGrowBackendBaseUrl,
-    queryFn: (fetch) => fetch(`library/songs/${song.uuid}/`, true, false),
+    queryFn: (fetch) => fetch(`library/songs/${song.uuid}/`, true),
     schema: SongVideoDetailSchema,
     context: "SongVideoDialog",
     meta: INLINE_ERROR_META,

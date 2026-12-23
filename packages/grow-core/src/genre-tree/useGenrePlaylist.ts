@@ -16,7 +16,7 @@ export const useListFullGenrePlaylists = (scope: GenreScope, getBackendBaseUrl: 
 
   const query = useQueryWithParse({
     queryKey,
-    queryFn: () => fetch(genrePlaylistEndpoints.reference.tree(), true, false, {}, { treeName: "global" }),
+    queryFn: () => fetch(genrePlaylistEndpoints.reference.tree(), true, {}, { treeName: "global" }),
     schema: ReferenceGenrePlaylistSchema,
     context: "useListFullGenrePlaylists",
   });

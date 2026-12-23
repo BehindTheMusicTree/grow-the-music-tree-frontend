@@ -78,7 +78,7 @@ describe("ToRefineList", () => {
   beforeEach(() => {
     songsOnServer = [SONG];
     fetchMock.mockReset();
-    fetchMock.mockImplementation(async (path: string, _auth: boolean, _x: boolean, options?: { body?: string }) => {
+    fetchMock.mockImplementation(async (path: string, _x: boolean, options?: { body?: string }) => {
       if (path === "library/songs/") return listPage();
       if (path === "library/songs/assign-genre/") {
         const body = JSON.parse(options?.body ?? "{}") as { songs: string[]; genre: string | null };
@@ -106,10 +106,10 @@ describe("ToRefineList", () => {
       release = resolve;
     });
     const defaultImpl = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation((path, auth, x, options) =>
+    fetchMock.mockImplementation((path, x, options) =>
       path === "library/songs/assign-genre/"
         ? gate.then(() => ({ undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef", previous: [], warning: null }))
-        : defaultImpl(path, auth, x, options),
+        : defaultImpl(path, x, options),
     );
     renderList();
     await screen.findByText("Song A");
@@ -128,9 +128,9 @@ describe("ToRefineList", () => {
   it("re-enables Affiner after a failed write so the song can be retried", async () => {
     const defaultImpl = fetchMock.getMockImplementation()!;
     let assignCalls = 0;
-    fetchMock.mockImplementation(async (path, auth, x, options) => {
+    fetchMock.mockImplementation(async (path, x, options) => {
       if (path === "library/songs/assign-genre/" && assignCalls++ === 0) throw new Error("boom");
-      return defaultImpl(path, auth, x, options);
+      return defaultImpl(path, x, options);
     });
     renderList();
     await screen.findByText("Song A");
@@ -156,7 +156,7 @@ describe("ToRefineList", () => {
 
     await waitFor(() => expect(toastWarning).toHaveBeenCalledTimes(1));
     expect(toastWarning.mock.calls[0][0]).toBe("1 song assigned to an umbrella genre, still to refine");
-    expect(JSON.parse(fetchMock.mock.calls.find(([path]) => path === "library/songs/assign-genre/")![3].body)).toEqual({
+    expect(JSON.parse(fetchMock.mock.calls.find(([path]) => path === "library/songs/assign-genre/")![2].body)).toEqual({
       songs: [SONG.uuid],
       genre: UMBRELLA_TARGET,
     });
@@ -206,7 +206,7 @@ describe("ToRefineList", () => {
     beforeEach(() => {
       requests = new Map();
       fetchMock.mockImplementation(
-        (_path: string, _auth: boolean, _x: boolean, _options: unknown, params: { page: number }) =>
+        (_path: string, _x: boolean, _options: unknown, params: { page: number }) =>
           new Promise((resolve, reject) => requests.set(params.page, { resolve, reject })),
       );
     });

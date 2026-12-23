@@ -1,5 +1,4 @@
 export * from "./transport";
-export * from "./auth";
 export * from "./popup";
 export * from "./track-noun";
 export * from "./player";

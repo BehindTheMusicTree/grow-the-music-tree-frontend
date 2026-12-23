@@ -38,12 +38,6 @@ per-user account model, so per-user auth was never going to be built against it.
 `spotify-library.md`, `my-genre-tree.md`, and `spotify-auth-callback.md` under `docs/pages/`
 describe this removed feature and are stale.
 
-`@behindthemusictree/grow-core/auth`'s `SessionProvider` is still mounted in `providers.tsx` (grow-core
-requires it as a context ancestor for other hooks it exports), but nothing in this app drives it —
-there's no login UI, no `useSpotifyAuth`/`useGoogleAuth`, and `AppContent.tsx` passes
-`routeRequiresAuth: false` / `routeRequiresSpotify: false` and no-op renderers to
-`useConnectivityErrorPopup` for every auth-shaped popup case.
-
 ## Talking to `grow-the-music-tree-api`
 
 A Next.js Route Handler proxies every request server-side, attaching the signed-in admin's Google
@@ -75,7 +69,7 @@ Each failure has one owner, so a user sees one message and Sentry receives one e
   `TrackListContext`'s `loadMore`) before its failure reaches that toast.
 - **Network failures** set the offline banner (`src/components/ui/OfflineBanner.tsx`, backed by
   `packages/grow-core/src/transport/backend-reachability.ts`). The next successful backend response clears it.
-- **Auth failures** (`AuthRequired` and auth-detail codes) keep the `ConnectivityErrorProvider` popups.
+- **Auth failures** (`AuthRequired` and auth-detail codes) show no popup and never reach the fallback toast; curation mutations toast them themselves (`useCurationMutation`).
 - **Sentry** receives terminal failures only, after the retries of a query or mutation. A request outside React Query reports where it is caught, through `reportBackendFailure`; the playback context reports once per outage. A failure inside the Next server (server render, route handler, server action, grow proxy exception) is reported by the server instead: the browser skips render errors carrying a `digest`, and proxy 500s carrying `X-Error-Reported: 1`.
 
 ## Read-only mode
