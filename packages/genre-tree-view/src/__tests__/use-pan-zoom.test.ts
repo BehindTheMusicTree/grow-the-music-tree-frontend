@@ -525,6 +525,55 @@ describe("usePanZoom", () => {
     document.body.removeChild(viewport);
   });
 
+  it.each([
+    { swipe: "moving", deltaX: 30, atEdge: false },
+    { swipe: "clamped at the edge", deltaX: 1_000_000, atEdge: true },
+  ])("wheelZoom \"modifier\": a $swipe horizontal wheel pan cancels a running centering", async ({ deltaX, atEdge }) => {
+    const viewport = document.createElement("div");
+    const content = document.createElement("div");
+    const element = document.createElement("div");
+    const stage = document.createElement("div");
+    document.body.append(viewport, content, element);
+    viewport.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 1200, bottom: 750, width: 1200, height: 750 }) as DOMRect;
+    // The pan clamp reads clientWidth/clientHeight and only applies once content has been framed.
+    Object.defineProperty(viewport, "clientWidth", { value: 1200 });
+    Object.defineProperty(viewport, "clientHeight", { value: 750 });
+    content.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 3000, bottom: 4000, width: 3000, height: 4000 }) as DOMRect;
+    element.getBoundingClientRect = () =>
+      ({ left: 100, top: 200, right: 180, bottom: 240, width: 80, height: 40 }) as DOMRect;
+    const { result } = renderHook(() => usePanZoom({ current: viewport }, "modifier", { current: stage }));
+    const swipe = () =>
+      act(() => {
+        viewport.dispatchEvent(new WheelEvent("wheel", { deltaX, bubbles: true, cancelable: true }));
+      });
+
+    act(() => result.current.fitToFrame([content]));
+    if (atEdge) {
+      swipe();
+      await settle();
+    }
+    const edgeX = result.current.panX;
+    act(() => result.current.centerOnElement(element, 2));
+    // At the edge, swipe before any frame moves the view off it.
+    if (!atEdge) await nextFrame();
+    swipe();
+    await settle();
+    const { panX, panY, zoomScale } = result.current;
+    // Longer than the centering animation, so a surviving one would have moved the view.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+
+    if (atEdge) expect(panX).toBe(edgeX);
+    expect(zoomScale).toBeLessThan(2);
+    expect(result.current).toMatchObject({ panX, panY, zoomScale });
+    expect(stage.style.transform).toBe(`translate(${panX}px, ${panY}px) scale(${zoomScale})`);
+
+    viewport.remove();
+    content.remove();
+    element.remove();
+  });
+
   it("clamps modifier-mode horizontal wheel-panning so content can never be dragged fully out of view", () => {
     const viewport = document.createElement("div");
     const content = document.createElement("div");

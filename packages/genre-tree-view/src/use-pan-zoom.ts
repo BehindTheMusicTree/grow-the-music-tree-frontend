@@ -590,6 +590,7 @@ export function usePanZoom(
         // leave the tree un-pannable sideways and let macOS turn it into back/forward navigation.
         if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
         event.preventDefault();
+        centerAnimationRef.current = null;
         const view = viewRef.current;
         const x = clampPanAxis(view.x - event.deltaX, view.k, "x");
         if (x !== view.x) lastCenterRef.current = null;
