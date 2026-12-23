@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { GenreUuidSchema, useFetchGenreDetail } from "@behindthemusictree/grow-core/genre-tree";
-import { EntityDetailPanel, GenreDetailPanel } from "@behindthemusictree/grow-ui/genre-tree";
+import { EntityDetailPanel, GenreDetailPanel, RegionGlobeIcon } from "@behindthemusictree/grow-ui/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
 import { usePlaybackContext } from "@behindthemusictree/grow-core/transport";
@@ -283,6 +283,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
             className="absolute left-1/2 top-[calc(var(--layout-search-inset)+var(--layout-search-h)+0.5rem)] z-10 max-w-[calc(100%-theme(spacing.6))] -translate-x-1/2"
             home={{
               label: "World",
+              icon: <RegionGlobeIcon className="h-3.5 w-3.5" />,
               onSelect: () => {
                 update({ region: null, genre: null, artist: null, song: null });
                 flyTo([]);

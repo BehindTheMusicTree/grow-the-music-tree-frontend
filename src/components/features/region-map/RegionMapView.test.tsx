@@ -81,6 +81,7 @@ vi.mock("./RegionMapSearch", () => ({
   ),
 }));
 vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
+  RegionGlobeIcon: () => <svg data-testid="region-globe-icon" />,
   EntityDetailPanel: ({ songUuid, artistUuid, onSongUuidChange, onArtistUuidChange, onSelectGenre }: { songUuid: string | null; artistUuid: string | null; onSongUuidChange: (uuid: string | null) => void; onArtistUuidChange: (uuid: string | null) => void; onSelectGenre: (genre: { uuid: string }) => void }) => (
     <section aria-label="Entity detail">
       {songUuid ?? artistUuid}
@@ -604,7 +605,7 @@ describe("RegionMapView", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(breadcrumb).getAllByRole("button")).toHaveLength(1);
-    expect(within(breadcrumb).getByRole("button", { name: "World" })).toBeInTheDocument();
+    expect(within(breadcrumb).getByRole("button", { name: "World" })).toContainElement(within(breadcrumb).getByTestId("region-globe-icon"));
   });
 
   it("clears World music from its root crumb", async () => {
