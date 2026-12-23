@@ -1,16 +1,12 @@
 # Android replay check App
 
-Written for `genre-tree-view`, before the library moved into this repository; the registration on
-`grow-the-music-tree-frontend` is updated with the replay workflows
-(BehindTheMusicTree/grow-the-music-tree-frontend#948).
-
 The `Android / missing tiles` and `Android / pinch jank` checks (see `phone-replays.md`) are written by a dedicated GitHub App, never by the
 GitHub Actions token. A PR can add a workflow that writes a check with the Actions
 token, but it cannot mint this App's token: the key lives in an environment that
-only `main` can deploy to. The required check is bound to the App's ID by `integration_id` in `required-checks.json` of `github-config`
+only `develop` can deploy to. The required check is bound to the App's ID by `integration_id` in `required-checks.json` of `github-config`
 (a separate change, made after this one merges).
 
-An organization owner registers the App once. Do not paste the private key into a
+An organization owner registers the App once (sections 1 to 3 are done for `btmt-android-replay`). Do not paste the private key into a
 conversation, an issue or a commit.
 
 ## 1. Register the App
@@ -21,8 +17,8 @@ fill in the form as follows.
 | Section | Field | Value |
 | --- | --- | --- |
 | Basic information | GitHub App name | `btmt-android-replay` |
-| | Description | `Writes the Android / missing tiles check on genre-tree-view pull requests.` |
-| | Homepage URL | `https://github.com/BehindTheMusicTree/genre-tree-view` |
+| | Description | `Writes the Android / missing tiles check on grow-the-music-tree-frontend pull requests.` |
+| | Homepage URL | `https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend` |
 | Identifying and authorizing users | Callback URL | empty |
 | | Expire user authorization tokens | leave the default (checked); unused |
 | | Request user authorization (OAuth) during installation | unchecked |
@@ -51,15 +47,15 @@ browser downloads a `.pem` file. It is used once, in step 4, then deleted.
 ## 3. Install the App
 
 On the App's page, open **Install App**, choose **BehindTheMusicTree**, select
-**Only select repositories**, pick `genre-tree-view` only, and confirm the
+**Only select repositories**, pick `grow-the-music-tree-frontend`, and confirm the
 permissions above (Checks write, Pull requests read, Metadata read).
 
-## 4. Configure genre-tree-view
+## 4. Configure grow-the-music-tree-frontend
 
-The `android-replay` environment holds the key and accepts deployments from `main`
-only, without reviewers or wait timer: `android-replay-route.yml`
-(`pull_request_target`, which runs on `main`) and `android-replay-publish.yml`
-(dispatched on `main`) can use it, workflows from PR branches cannot.
+The `android-replay` environment holds the key and accepts deployments from `develop`
+(the default branch) only, without reviewers or wait timer: `android-replay-route.yml`
+(`pull_request_target`, which runs on `develop`) and `android-replay-publish.yml`
+(dispatched on `develop`) can use it, workflows from PR branches cannot.
 
 GitHub blocks `pull_request_target` in public repositories unless an Actions event
 policy allows it: the org policy `android-replay-route-pull-request-target`, declared
@@ -68,11 +64,11 @@ in `github-config` (`org-actions-policies/android-replay-route.json`), allows it
 and the check is never written. Renaming the workflow file needs the same change there.
 
 ```sh
-repo=BehindTheMusicTree/genre-tree-view
+repo=BehindTheMusicTree/grow-the-music-tree-frontend
 gh api -X PUT "repos/$repo/environments/android-replay" --input - <<'JSON'
 {"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
 JSON
-gh api -X POST "repos/$repo/environments/android-replay/deployment-branch-policies" -f name=main -f type=branch
+gh api -X POST "repos/$repo/environments/android-replay/deployment-branch-policies" -f name=develop -f type=branch
 gh secret set ANDROID_REPLAY_APP_PRIVATE_KEY --repo "$repo" --env android-replay < /path/to/btmt-android-replay.pem
 gh variable set ANDROID_REPLAY_APP_ID --repo "$repo" --body '<App ID>'
 gh variable set ANDROID_REPLAY_OPERATORS --repo "$repo" --body 'Andreas-Garcia'
@@ -81,7 +77,7 @@ rm /path/to/btmt-android-replay.pem
 
 | Setting | Kind | Scope | Value |
 | --- | --- | --- | --- |
-| `android-replay` | environment | repository | deployment branches: `main` only; no reviewers, no wait timer |
+| `android-replay` | environment | repository | deployment branches: `develop` only; no reviewers, no wait timer |
 | `ANDROID_REPLAY_APP_PRIVATE_KEY` | secret | `android-replay` environment | the `.pem` content |
 | `ANDROID_REPLAY_APP_ID` | variable | repository | the App ID |
 | `ANDROID_REPLAY_OPERATORS` | variable | repository | comma-separated GitHub logins, no spaces, allowed to publish a replay |
@@ -99,7 +95,7 @@ gh variable list --repo "$repo"
 gh api "orgs/BehindTheMusicTree/installations" --jq '.installations[] | select(.app_slug == "btmt-android-replay") | {id, app_id, repository_selection, permissions}'
 ```
 
-Expect `custom_branch_policies: true` with a single `main` branch policy, the
+Expect `custom_branch_policies: true` with a single `develop` branch policy, the
 secret in the environment, both variables, and an installation with
 `repository_selection: "selected"` and permissions `checks: write`,
 `pull_requests: read`, `metadata: read`. Then open a documentation-only PR: its

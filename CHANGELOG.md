@@ -61,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tree replays: `pnpm android:pr` and the `Android / missing tiles` and `Android / pinch jank` checks run from this repository, a measurement is carried over a branch update that changes nothing the playground builds, and the nightly Android browser gestures run here (#948).
 - Genealogy: a search field finds traditions by name; picking one opens its panel and brings it into view on the chart (#962).
 - Sentry: unexpected Next.js server errors (render, route handlers, server actions, grow proxy) are reported once, without request data (#739).
 - Tooling: `scripts/perf-map.mts --phone` measures region map stutter on a USB-connected Android phone (#935).
