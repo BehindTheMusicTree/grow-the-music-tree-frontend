@@ -35,25 +35,24 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-const cleanup = ["/json/list", "/json/close/tab-1", "forward --remove tcp:9335", "reverse --remove tcp:3001"];
+const cleanup = ["/json/close/tab-1", "forward --remove tcp:9335", "reverse --remove tcp:3001"];
 
 describe("withPhonePage cleanup", () => {
   it("closes the tab and removes the mappings when connecting fails", async () => {
     vi.mocked(chromium.connectOverCDP).mockRejectedValue(new Error("no DevTools"));
     await expect(withPhonePage(url, async () => {})).rejects.toThrow("no DevTools");
-    expect(calls.slice(-4)).toEqual(cleanup);
+    expect(calls.slice(-3)).toEqual(cleanup);
     expect(chromium.connectOverCDP).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ noDefaults: true }));
   });
 
   it("closes the tab after the run navigated away", async () => {
     const page = { url: () => blank, bringToFront: async () => {} };
-    const cdp = { send: async () => ({ targetInfo: { targetId: "tab-1" } }) };
-    const context = { pages: () => [page], newCDPSession: async () => cdp };
+    const context = { pages: () => [page], newCDPSession: async () => ({}) };
     vi.mocked(chromium.connectOverCDP).mockResolvedValue({ contexts: () => [context], close: async () => {} } as never);
     await withPhonePage(url, async () => {
       blank = url;
     });
-    expect(calls.slice(-4)).toEqual(cleanup);
+    expect(calls.slice(-3)).toEqual(cleanup);
   });
 
   it("cleans up when interrupted", async () => {
@@ -62,7 +61,7 @@ describe("withPhonePage cleanup", () => {
     const run = withPhonePage(url, async () => {});
     process.emit("SIGINT", "SIGINT");
     await expect(run).rejects.toThrow("Interrupted by SIGINT");
-    expect(calls.slice(-4)).toEqual(cleanup);
+    expect(calls.slice(-3)).toEqual(cleanup);
     expect(process.listenerCount("SIGINT")).toBe(listeners);
   });
 });

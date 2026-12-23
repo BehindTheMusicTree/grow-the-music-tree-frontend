@@ -53,17 +53,18 @@ async function closeBounded(label: string, close: () => Promise<unknown>) {
   ]);
 }
 
-// Through the DevTools HTTP endpoint, so that it needs no Playwright connection.
-async function closeTab(devtools: string, marker: string, targetId: string | undefined) {
-  const request = async (route: string) => {
-    const response = await fetch(`${devtools}${route}`, { signal: AbortSignal.timeout(CLOSE_MS) });
-    if (!response.ok) throw new Error(`HTTP ${response.status} from ${route}`);
-    return response;
-  };
-  const tabs = (await (await request("/json/list")).json()) as { id: string; url: string }[];
-  // The run navigates away from the marked URL; only a failure to connect leaves the id unknown.
-  const opened = tabs.filter((tab) => tab.id === targetId || tab.url.includes(marker));
-  for (const tab of opened) await request(`/json/close/${tab.id}`);
+async function devtoolsRequest(route: string) {
+  const response = await fetch(`http://127.0.0.1:${DEVTOOLS_PORT}${route}`, { signal: AbortSignal.timeout(CLOSE_MS) });
+  if (!response.ok) throw new Error(`HTTP ${response.status} from ${route}`);
+  return response;
+}
+
+// On Android these ids differ from the CDP target ids, and `/json/close` only accepts these.
+async function findTab(marker: string) {
+  const tabs = (await (await devtoolsRequest("/json/list")).json()) as { id: string; url: string }[];
+  const tab = tabs.find((candidate) => candidate.url.includes(marker));
+  if (!tab) throw new Error("The tab opened for the run is not in Chrome's list; close it by hand if it is still open");
+  return tab.id;
 }
 
 /** Runs `run` in a new tab of the phone's Chrome, opened on the light `/health` route so init scripts precede the map. */
@@ -79,10 +80,9 @@ export async function withPhonePage(url: string, run: (page: Page, cdp: CDPSessi
   const device = { model: adb("shell", "getprop", "ro.product.model"), android: adb("shell", "getprop", "ro.build.version.release") };
 
   const removals: (() => unknown)[] = [];
-  const devtools = `http://127.0.0.1:${DEVTOOLS_PORT}`;
   const id = randomUUID();
   let browser: Browser | undefined;
-  let targetId: string | undefined;
+  let tabId: string | undefined;
   // Node's default handling of these signals would skip the cleanup and leave the phone's Chrome reachable.
   let interrupt: (signal: NodeJS.Signals) => void = () => {};
   const interrupted = new Promise<never>((_, reject) => {
@@ -96,7 +96,7 @@ export async function withPhonePage(url: string, run: (page: Page, cdp: CDPSessi
     // adb joins the arguments into one device shell command, hence the quotes.
     adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `'${blank.href}'`, "-p", "com.android.chrome");
     // Without `noDefaults`, Playwright overrides downloads, focus and media in the user's own tabs.
-    browser = await chromium.connectOverCDP(devtools, { timeout: CDP_MS, noDefaults: true });
+    browser = await chromium.connectOverCDP(`http://127.0.0.1:${DEVTOOLS_PORT}`, { timeout: CDP_MS, noDefaults: true });
     const context = browser.contexts()[0];
     const deadline = Date.now() + CDP_MS;
     let page: Page | undefined;
@@ -105,7 +105,8 @@ export async function withPhonePage(url: string, run: (page: Page, cdp: CDPSessi
       await delay(250);
     }
     const cdp = await context.newCDPSession(page);
-    targetId = (await cdp.send("Target.getTargetInfo")).targetInfo.targetId;
+    // Read before the run navigates away from the marked URL.
+    tabId = await findTab(id);
     await page.bringToFront();
     await run(page, cdp, device);
   };
@@ -116,7 +117,7 @@ export async function withPhonePage(url: string, run: (page: Page, cdp: CDPSessi
     adb("forward", "--no-rebind", `tcp:${DEVTOOLS_PORT}`, "localabstract:chrome_devtools_remote");
     removals.push(() => adb("forward", "--remove", `tcp:${DEVTOOLS_PORT}`));
     // Pushed last so it runs first, while the forward still exists. It also works when connecting failed.
-    removals.push(() => closeTab(devtools, id, targetId));
+    removals.push(async () => devtoolsRequest(`/json/close/${tabId ?? (await findTab(id))}`));
     await Promise.race([interrupted, openAndRun()]);
   } finally {
     for (const remove of removals.reverse()) {

@@ -28,6 +28,11 @@ export function summarizeFrames({ frames, longTasks }: Frames) {
   };
 }
 
+/** A page that is slow while nothing moves is not measuring the map, whatever the cause. */
+export function assertSmoothIdle({ p95Ms }: { p95Ms: number }) {
+  if (p95Ms > SLOW_FRAME_MS) throw new Error(`The page was slow while idle (p95 ${p95Ms} ms), timings are meaningless; discard the run`);
+}
+
 const wheel = (page: Page, notches: number, delta: number) => async () => {
   for (let i = 0; i < notches; i++) {
     await page.mouse.wheel(0, delta);
@@ -126,7 +131,7 @@ async function openMap(page: Page, url: string, assertMapLoaded: () => void) {
   return { renderer, center: { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) } };
 }
 
-async function runSteps(page: Page, scenario: Step[], tiles: Tiles, requireMove: boolean) {
+async function runSteps(page: Page, scenario: Step[], tiles: Tiles, phone: boolean) {
   const steps = [];
   for (const [name, run] of scenario) {
     const view = () => new URL(page.url()).searchParams.get("at");
@@ -141,11 +146,13 @@ async function runSteps(page: Page, scenario: Step[], tiles: Tiles, requireMove:
       const after = (entries: [number, number][]) => entries.filter(([at]) => at > since).map(([, ms]) => ms);
       return { frames: after(frames), longTasks: after(longTasks) };
     }, start);
-    if (requireMove && name !== "idle" && view() === from) throw new Error(`The ${name} gesture did not move the map (still at=${from})`);
+    const summary = summarizeFrames(recorded);
+    if (phone && name === "idle") assertSmoothIdle(summary);
+    if (phone && name !== "idle" && view() === from) throw new Error(`The ${name} gesture did not move the map (still at=${from})`);
     steps.push({
       name,
       moveMs: Math.round(moved - start),
-      ...summarizeFrames(recorded),
+      ...summary,
       tileRequests: tiles.requests - before.requests,
       tileBytes: tiles.bytes - before.bytes,
     });
@@ -196,7 +203,7 @@ async function measure(
   cdp: CDPSession,
   target: Target,
   scenarioFor: (center: { x: number; y: number }) => Step[],
-  requireMove: boolean,
+  phone: boolean,
 ) {
   const { url, output, profile } = target;
   const loadBefore = os.loadavg();
@@ -207,7 +214,7 @@ async function measure(
     await cdp.send("Profiler.enable");
     await cdp.send("Profiler.start");
   }
-  const steps = await runSteps(page, scenarioFor(center), tiles, requireMove);
+  const steps = await runSteps(page, scenarioFor(center), tiles, phone);
   assertMapLoaded();
   if (profile) {
     const result = await cdp.send("Profiler.stop");

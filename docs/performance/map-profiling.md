@@ -51,5 +51,7 @@ fetches its tiles again.
   step with requests was not cached.
 - The run fails when the phone is throttling (thermal status other than 0) before
   or after it. Compare `phoneHealth` between runs, and let the phone cool between them.
+- The run also fails when the `idle` step is slow (p95 above 50 ms): discard it
+  and run it again.
 - Alternate the two builds, and keep at least 5 valid pairs.
 - Results apply to that phone model. Tiles still cross the network.
