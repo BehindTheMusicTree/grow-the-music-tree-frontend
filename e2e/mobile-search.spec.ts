@@ -122,3 +122,20 @@ test.describe("touch drag", () => {
     expect(await hitPanel()).toBe(false);
   });
 });
+
+test.describe("touch landscape", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
+
+  for (const path of ["/", "/map"]) {
+    test(`${path}: a full sheet hides the search field and offers no extend control`, async ({ page }) => {
+      await page.goto(`${path}?genre=${ids.punk}`);
+      const panel = page.locator("[data-detail-panel]");
+      const search = page.getByRole("combobox");
+      await expect(search).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Extend panel", exact: true })).toHaveCount(0);
+      await panel.getByRole("button", { name: "Resize panel", exact: true }).click();
+      await expect(panel).toHaveAttribute("data-sheet-position", "full");
+      await expect(search).toBeHidden();
+    });
+  }
+});

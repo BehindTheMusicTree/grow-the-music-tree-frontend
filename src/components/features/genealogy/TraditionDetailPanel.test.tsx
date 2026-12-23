@@ -31,12 +31,12 @@ describe("TraditionDetailPanel", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("extends from the header below md", () => {
+  it("offers no extend control below md", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
-    const { onExpandedChange } = renderPanel(data.traditions[0].wikidataId);
+    renderPanel(data.traditions[0].wikidataId);
 
-    fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
-    expect(onExpandedChange).toHaveBeenCalledWith(true);
+    expect(screen.getByRole("button", { name: "Resize panel" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Extend panel" })).toBeNull();
   });
 
   it("hides through its edge tab and closes on Escape", () => {

@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Phones: the detail panel no longer offers "Extend panel", which slid under the search field; the sheet is resized by its drag handle (#957).
 - Genre tree: shrinking the detail panel centers the selected genre again in the visible area (#938).
 
 ### Added
