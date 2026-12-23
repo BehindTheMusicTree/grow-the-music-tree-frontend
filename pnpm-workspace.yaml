@@ -37,6 +37,8 @@ minimumReleaseAge: 1440
 
 confirmModulesPurge: false
 
+engineStrict: true
+
 minimumReleaseAgeExclude:
   - "@behindthemusictree/*"
 

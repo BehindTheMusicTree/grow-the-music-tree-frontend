@@ -20,6 +20,11 @@ const COLUMN_TITLES: Record<string, string> = {
   root_item_id: "Racine",
   pop_child_item_id: "Enfant pop",
   region_id: "Région",
+  alias_qid: "QID alias",
+  canonical_qid: "QID canonique",
+  code: "Code ISO 3166",
+  decision: "Décision",
+  wikidata_id: "QID Wikidata",
 };
 
 export function curationColumnTitle(column: string): string {
