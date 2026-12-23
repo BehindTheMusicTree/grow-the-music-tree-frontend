@@ -46,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Genre tree: shrinking the detail panel centers the selected genre again in the visible area (#938).
+
 ### Added
 
 - Sentry: unexpected Next.js server errors (render, route handlers, server actions, grow proxy) are reported once, without request data (#739).

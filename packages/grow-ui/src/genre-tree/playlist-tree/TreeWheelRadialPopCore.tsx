@@ -122,6 +122,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
   const hostPanel: HostPanelProps = {
     obscuredInset: props.obscuredInset,
     centeringInset: props.centeringInset,
+    centeringRevision: props.centeringRevision,
     onNodeStyleResolverChange: props.onNodeStyleResolverChange,
   };
   const { isPlaying, setIsPlaying } = usePlayer();

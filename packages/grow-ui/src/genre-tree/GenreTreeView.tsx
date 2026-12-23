@@ -441,7 +441,20 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   const obscuredInset = useObscuredInset(panelRef);
   // Read at centering time: a genre opened by URL mounts the tree and the panel in one commit, before any measure.
   const centeringInset = useCallback(() => measureOpenPanelInset(panelRef.current), []);
-  const hostPanel = { obscuredInset, centeringInset, onNodeStyleResolverChange: handleNodeStyleResolverChange };
+  // Changing it makes the tree center the selected node again, in the area the shrunk panel leaves visible.
+  const [centeringRevision, setCenteringRevision] = useState(0);
+  const wasExpanded = useRef(isExpanded);
+  useEffect(() => {
+    const hasShrunk = wasExpanded.current && !isExpanded;
+    wasExpanded.current = isExpanded;
+    if (hasShrunk && selectedGenreUuid !== null && !otherPanel) setCenteringRevision((revision) => revision + 1);
+  }, [isExpanded, selectedGenreUuid, otherPanel]);
+  const hostPanel = {
+    obscuredInset,
+    centeringInset,
+    centeringRevision,
+    onNodeStyleResolverChange: handleNodeStyleResolverChange,
+  };
 
   const nodeMetric: GenreTreeSizeMetric = isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric;
   const treeNodes = useMemo(
