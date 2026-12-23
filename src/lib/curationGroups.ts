@@ -44,6 +44,8 @@ export const CURATION_GROUPS: { title: string; lists: Record<string, string> }[]
     title: "Géohistoire",
     lists: {
       region_overrides: "Régions des colonnes de généalogie",
+      location_aliases: "Alias de lieux",
+      iso_3166_qids: "QID des codes ISO 3166",
     },
   },
   {
