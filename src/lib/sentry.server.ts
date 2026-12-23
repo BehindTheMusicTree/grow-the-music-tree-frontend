@@ -18,7 +18,7 @@ const CONTROL_FLOW_DIGEST = /^(NEXT_|BAILOUT_TO_CLIENT_SIDE_RENDERING|DYNAMIC_SE
 const MAX_IDENTICAL_EVENTS_PER_MINUTE = 10;
 
 // Error messages quote the URL that failed, and its query can hold what the visitor typed.
-const QUERY_STRING = /\?[^\s"'`]*=[^\s"'`]*?(?=:?(?:[\s"'`]|$))/g;
+const QUERY_STRING = /\?[^\s"'`?=]*=[^\s"'`]*?(?=:?(?:[\s"'`]|$))/g;
 
 /** A grow-api outage fails every proxied request: bound what one failure costs the error quota. */
 function createRateLimit() {

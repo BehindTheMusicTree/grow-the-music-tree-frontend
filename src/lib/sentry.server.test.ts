@@ -112,6 +112,14 @@ describe("server Sentry", () => {
     expect(sent[0].exception?.values[0].value).toBe("Failed to fetch curation/edges/?[redacted]: 500");
   });
 
+  it("redacts in linear time", async () => {
+    const start = performance.now();
+    reportRequestError(new RangeError("?".repeat(64_000)), request, { ...context, routePath: "/long" });
+
+    expect(await events()).toHaveLength(1);
+    expect(performance.now() - start).toBeLessThan(5_000);
+  });
+
   it("ignores redirects and not-found", async () => {
     const expected = [thrownBy(() => redirect("/elsewhere")), thrownBy(() => notFound())];
 
