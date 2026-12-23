@@ -87,7 +87,7 @@ export default function GenreSearch<T extends GenreSelectionNode = GenreSelectio
   ];
 
   return (
-    <div className={`genre-search w-[calc(var(--layout-detail-panel-w,25.5rem)-2*var(--layout-panel-inset,1rem))] shrink-0 ${fullWidthBreakpoint === "sm" ? "max-sm:w-full sm:max-md:max-w-sm" : "max-md:w-full"}`}>
+    <div className={`genre-search w-[calc(var(--layout-detail-panel-w,25.5rem)-2*var(--layout-panel-inset,1rem))] max-w-full shrink-0 ${fullWidthBreakpoint === "sm" ? "max-sm:w-full sm:max-md:max-w-[min(24rem,100%)]" : "max-md:w-full"}`}>
       <SearchBox
         label={label}
         placeholder={placeholder}

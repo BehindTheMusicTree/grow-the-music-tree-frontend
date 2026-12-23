@@ -1,8 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { installApi } from "./support/api";
 import { ids, names } from "./support/fixtures";
 import { dragSheet } from "./support/touch";
 import { installMapTiles } from "./support/map-tiles";
+import { installYoutube } from "./support/youtube";
 
 let unstubbed: string[] = [];
 
@@ -263,12 +264,168 @@ for (const width of [667, 844]) {
     const controlsBox = (await controls.boundingBox())!;
     expect(controlsBox.x).toBeGreaterThanOrEqual(playerBox.x);
     expect(controlsBox.x + controlsBox.width).toBeLessThanOrEqual(playerBox.x + playerBox.width);
-    const navigation = page.getByRole("navigation", { name: "Main navigation" });
-    expect(controlsBox.y + controlsBox.height).toBeLessThanOrEqual((await navigation.boundingBox())!.y);
+    const navBox = (await page.getByRole("navigation", { name: "Main navigation" }).boundingBox())!;
+    expect(controlsBox.x).toBeGreaterThanOrEqual(navBox.x + navBox.width);
     expect(missing).toEqual([]);
     await context.close();
   });
 }
+
+async function expectHit(target: Locator) {
+  await expect
+    .poll(() =>
+      target.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }),
+    )
+    .toBe(true);
+}
+
+async function openPhoneLandscape(browser: Browser, width: number, height: number, url: string) {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+  const page = await context.newPage();
+  const { unstubbed: missing } = await installApi(page);
+  await installMapTiles(page);
+  await installYoutube(page);
+  await page.goto(url);
+  return {
+    page,
+    close: async () => {
+      expect(missing, "API calls with no stub").toEqual([]);
+      await context.close();
+    },
+  };
+}
+
+async function expectFooterPlayer(page: Page, width: number, height: number) {
+  const player = page.locator("#player-panel");
+  await expect.poll(() => player.boundingBox()).toEqual({ x: width / 2, y: height - 64, width: width / 2, height: 64 });
+}
+
+for (const [width, height] of [[844, 390], [667, 375]]) {
+  for (const route of ["/", "/map"]) {
+    test(`touch landscape ${width}x${height} ${route}: the player takes the right half`, async ({ browser }) => {
+      test.setTimeout(90_000);
+      const { page, close } = await openPhoneLandscape(browser, width, height, `${route}?song=${ids.song}`);
+      const panel = page.getByRole("complementary", { name: names.song, exact: true });
+      await panel.getByRole("button", { name: "Play", exact: true }).click();
+      const player = page.locator("#player-panel");
+      await expect(player).toHaveAttribute("data-presentation", "side");
+      await expect.poll(() => player.boundingBox()).toEqual({ x: width / 2, y: 0, width: width / 2, height });
+      const video = (await player.locator("iframe").boundingBox())!;
+      expect(video.width).toBeGreaterThanOrEqual(200);
+      expect(video.height).toBeGreaterThanOrEqual(200);
+
+      const search = page.getByRole("combobox");
+      const account = page.getByRole("button", { name: "Sign in", exact: true });
+      await expect
+        .poll(async () => {
+          const searchBox = (await search.boundingBox())!;
+          const accountBox = (await account.boundingBox())!;
+          const right = Math.max(searchBox.x + searchBox.width, accountBox.x + accountBox.width);
+          // Below `md` the search field hosts the account button; from `md` they sit side by side.
+          const placed =
+            width < 768
+              ? accountBox.x >= searchBox.x && accountBox.x + accountBox.width <= searchBox.x + searchBox.width
+              : searchBox.x + searchBox.width <= accountBox.x;
+          return placed && right <= width / 2;
+        })
+        .toBe(true);
+
+      const closePanel = panel.getByRole("button", { name: "Close", exact: true });
+      await expectHit(closePanel);
+      const extend = panel.getByRole("button", { name: "Extend panel", exact: true });
+      await expectHit(extend);
+      await extend.click();
+      const shrink = panel.getByRole("button", { name: "Shrink panel", exact: true });
+      await expectHit(shrink);
+      await expectHit(closePanel);
+      await close();
+    });
+  }
+
+  test(`touch landscape ${width}x${height}: the footer player is greyed, then mini when paused`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    const { page, close } = await openPhoneLandscape(browser, width, height, `/?song=${ids.song}`);
+    const panel = page.getByRole("complementary", { name: names.song, exact: true });
+    const player = page.locator("#player-panel");
+    await expect(player).toHaveAttribute("data-presentation", "idle");
+    await expect(player.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
+    await expectFooterPlayer(page, width, height);
+
+    await panel.getByRole("button", { name: "Play", exact: true }).click();
+    await player.getByRole("button", { name: "Pause", exact: true }).click();
+    await expect(player).toHaveAttribute("data-presentation", "mini");
+    await expectFooterPlayer(page, width, height);
+    await expectHit(panel.getByRole("button", { name: "Close", exact: true }));
+    await expectHit(panel.getByRole("button", { name: "Extend panel", exact: true }));
+
+    await player.getByRole("button", { name: "Close player", exact: true }).click();
+    await expect(player).toHaveAttribute("data-presentation", "idle");
+    await close();
+  });
+
+  test(`touch landscape ${width}x${height}: a title-position map sheet stays above the tabs`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    const { page, close } = await openPhoneLandscape(browser, width, height, `/map?genre=${ids.punk}`);
+    const panel = page.locator("[data-detail-panel]");
+    await expect(panel).toHaveAttribute("data-sheet-position", "peek");
+    await dragSheet(page, panel.getByRole("button", { name: "Resize panel", exact: true }), 200);
+    await expect(panel).toHaveAttribute("data-sheet-position", "title");
+    await expectHit(panel.getByRole("button", { name: "Close", exact: true }));
+    await expectHit(panel.getByRole("button", { name: "Extend panel", exact: true }));
+    await close();
+  });
+
+  test(`touch landscape ${width}x${height}: the playing tree centers a genre in the left half`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    const { page, close } = await openPhoneLandscape(browser, width, height, `/?song=${ids.song}`);
+    const panel = page.getByRole("complementary", { name: names.song, exact: true });
+    await panel.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.locator("#player-panel")).toHaveAttribute("data-presentation", "side");
+    await panel.getByRole("button", { name: names.punk, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`genre=${ids.punk}`));
+    const node = page.locator(`[id="group-${ids.punk}"]`);
+    await expect
+      .poll(
+        async () => {
+          const box = (await node.boundingBox())!;
+          const search = (await page.getByRole("combobox").boundingBox())!;
+          const sheet = (await page.locator("[data-detail-panel]").boundingBox())!;
+          const y = box.y + box.height / 2;
+          return box.x >= 0 && box.x + box.width <= width / 2 && y > search.y + search.height && y < sheet.y;
+        },
+        { intervals: [1_500] },
+      )
+      .toBe(true);
+    await close();
+  });
+}
+
+test("rotating while playing keeps the same video", async ({ browser }) => {
+  const { page, close } = await openPhoneLandscape(browser, 390, 844, `/?song=${ids.song}`);
+  const panel = page.getByRole("complementary", { name: names.song, exact: true });
+  await panel.getByRole("button", { name: "Play", exact: true }).click();
+  const player = page.locator("#player-panel");
+  const frame = player.locator("iframe");
+  await expect(player).toHaveAttribute("data-presentation", "compact");
+  await frame.evaluate((element) => element.setAttribute("data-original", ""));
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(player).toHaveAttribute("data-presentation", "side");
+  await expect(frame).toHaveAttribute("data-original", "");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(player).toHaveAttribute("data-presentation", "compact");
+  await expect(frame).toHaveAttribute("data-original", "");
+  await close();
+});
+
+test("portrait shows no player before playback", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await expect(page.locator("#player-panel")).toBeHidden();
+});
 
 for (const width of [390, 1280]) {
   test(`navigation marks follow the current view at ${width}px`, async ({ page }) => {

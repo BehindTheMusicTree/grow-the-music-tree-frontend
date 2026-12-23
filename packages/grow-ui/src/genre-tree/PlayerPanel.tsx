@@ -19,7 +19,7 @@ import { IconButton, PanelEdgeTab } from "@behindthemusictree/ui";
 import PlayerControls from "./PlayerControls";
 import TrackListSidebar from "./track-list-sidebar/TrackListSidebar";
 
-export type MobilePresentation = "panel" | "mini" | "compact" | "expanded";
+export type MobilePresentation = "panel" | "mini" | "compact" | "expanded" | "side" | "idle";
 
 export interface PlayerPanelProps {
   className?: string;
@@ -30,7 +30,10 @@ export interface PlayerPanelProps {
   onExpandedChange?: (expanded: boolean) => void;
   /** Width once extended, e.g. to stop short of a left-hand detail panel. */
   extendedWidth?: string;
-  /** Presentation mode: "panel" (desktop right-hand), "mini" (banner), "compact" (200x200 video + info), "expanded" (full-height). */
+  /**
+   * Presentation mode: "panel" (desktop right-hand), "mini" (banner), "compact" (200x200 video + info), "expanded"
+   * (full-height), "side" (full-width video for a half-screen host), "idle" (greyed banner before any playback).
+   */
   presentation?: MobilePresentation;
   /** Called when the info area of mini/compact is tapped to expand to full screen. */
   onExpand?: () => void;
@@ -58,6 +61,8 @@ const VIDEO_WRAP: Record<MobilePresentation, string> = {
   compact: "relative h-[200px] w-[200px] shrink-0 overflow-hidden rounded-[var(--radius-panel,1rem)] bg-black",
   // Collapsed rather than hidden: display:none can stop the YouTube iframe from playing.
   mini: "pointer-events-none absolute size-px overflow-hidden opacity-0",
+  side: "relative w-full shrink-0 overflow-hidden",
+  idle: "pointer-events-none absolute size-px overflow-hidden opacity-0",
 };
 
 const VIDEO_SURFACE: Record<MobilePresentation, string> = {
@@ -65,6 +70,9 @@ const VIDEO_SURFACE: Record<MobilePresentation, string> = {
   expanded: "aspect-video min-h-[200px] w-full bg-black",
   compact: "size-full",
   mini: "size-full",
+  // The height cap keeps the controls on screen when the host is wide and short.
+  side: "aspect-video min-h-[200px] max-h-[calc(100dvh-7rem)] w-full bg-black",
+  idle: "size-full",
 };
 
 /** Reads the clock itself, so the rest of the panel does not re-render every 100 ms. */
@@ -123,6 +131,9 @@ export default function PlayerPanel({
   const isMini = presentation === "mini";
   const isCompact = presentation === "compact";
   const isExpanded = presentation === "expanded";
+  const isSide = presentation === "side";
+  const isIdle = presentation === "idle";
+  const isBanner = isMini || isIdle;
   const isPanel = presentation === "panel";
 
   const isPlaying = playState === PlayStates.PLAYING;
@@ -161,23 +172,26 @@ export default function PlayerPanel({
     isPanel &&
       `flex h-full max-h-[inherit] overflow-hidden rounded-[var(--radius-panel,1rem)] ${SHELL_SURFACE} ${SHELL_SHADOW}`,
     isPanel && (isExtended ? "flex-row" : "flex-col"),
-    isMini &&
+    isBanner &&
       `flex h-14 w-full items-center px-3 rounded-t-[var(--radius-panel,1rem)] ${SHELL_SURFACE} ${SHELL_SHADOW}`,
     isCompact &&
       `flex w-full min-w-0 flex-col gap-2 overflow-clip px-3 py-2 rounded-t-[var(--radius-panel,1rem)] ${SHELL_SURFACE} ${SHELL_SHADOW}`,
     isExpanded && `flex h-full flex-col ${SHELL_SURFACE}`,
+    isSide && `flex h-full w-full flex-col gap-2 overflow-y-auto ${SHELL_SURFACE} ${SHELL_SHADOW}`,
   );
 
   const columnClass = twMerge(
     isPanel && "flex w-[var(--layout-right-w)] shrink-0 flex-col",
     isExpanded && "flex min-h-0 flex-1 flex-col",
     isCompact && "flex min-w-0 gap-3",
-    isMini && "flex min-w-0 flex-1 items-center gap-2",
+    isBanner && "flex min-w-0 flex-1 items-center gap-2",
+    isIdle && "opacity-50",
+    isSide && "flex min-w-0 shrink-0 flex-wrap items-center gap-2",
   );
 
-  // Closing stops playback and drops the list; with no track every presentation is hidden.
+  // Closing stops playback and drops the list.
   const closeButton = playerTrackObject && (
-    <IconButton aria-label="Close player" onClick={closePlayer} className="shrink-0">
+    <IconButton aria-label="Close player" onClick={closePlayer} className={twMerge("shrink-0", isSide && "mr-2")}>
       <X aria-hidden="true" className="h-4 w-4" />
     </IconButton>
   );
@@ -242,8 +256,16 @@ export default function PlayerPanel({
     </button>
   );
 
+  // No title here: the last loaded one would outlive a closed player.
+  const idleLabel = <div className="min-w-0 flex-1 truncate text-sm font-semibold">No song playing</div>;
+
   const compactInfo = (
-    <button type="button" aria-label="Expand player" onClick={onExpand} className="min-w-0 flex-1 text-left">
+    <button
+      type="button"
+      aria-label="Expand player"
+      onClick={onExpand}
+      className={twMerge("min-w-0 flex-1 text-left", isSide && "pl-3")}
+    >
       <div className="truncate text-sm font-semibold">{title}</div>
       {playerTrackObject?.track.artists && (
         <div className="truncate text-xs text-zinc-400">
@@ -254,9 +276,9 @@ export default function PlayerPanel({
   );
 
   const video = (
-    <div className={VIDEO_WRAP[presentation]} aria-hidden={isMini ? true : undefined}>
+    <div className={VIDEO_WRAP[presentation]} aria-hidden={isBanner ? true : undefined}>
       <PlayerVideoSurface className={VIDEO_SURFACE[presentation]} />
-      {!isMini && playerTrackObject?.loadError && (
+      {!isBanner && playerTrackObject?.loadError && (
         <span className="absolute bottom-2 left-2 right-2 text-xs text-red-400">
           {playerTrackObject.loadError}
           <button type="button" className="ml-2 underline" onClick={() => { void retryPlayback(); }}>Retry</button>
@@ -279,9 +301,9 @@ export default function PlayerPanel({
       <div className={shellClass}>
         <div className={columnClass}>
           {(isPanel || isExpanded) && header}
-          {isMini && miniExpand}
+          {isMini ? miniExpand : isIdle && idleLabel}
           {video}
-          {isCompact && compactInfo}
+          {(isCompact || isSide) && compactInfo}
           {isPanel && <PlayerControls />}
           {isExpanded && (
             <TrackListSidebar
@@ -293,11 +315,11 @@ export default function PlayerPanel({
             />
           )}
           {isExpanded && <PlayerControls className="border-t border-zinc-800" />}
-          {isMini && (playerTrackObject?.loadError ? miniRetry : miniPlay)}
-          {(isMini || isCompact) && closeButton}
+          {isBanner && (playerTrackObject?.loadError ? miniRetry : miniPlay)}
+          {(isMini || isCompact || isSide) && closeButton}
           {isMini && <MiniProgressBar />}
         </div>
-        {isCompact && <PlayerControls variant="compact" />}
+        {(isCompact || isSide) && <PlayerControls variant="compact" className={isSide ? "px-3 pb-2" : undefined} />}
         {isPanel && (
           <TrackListSidebar
             layout="inline"
