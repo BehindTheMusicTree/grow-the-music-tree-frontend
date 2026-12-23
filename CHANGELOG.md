@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [15.0.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v15.0.0...v15.0.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **pan-zoom:** cancel a running centering on a zoom past the scale limit ([#636](https://github.com/BehindTheMusicTree/genre-tree-view/issues/636)) ([2ba2efc](https://github.com/BehindTheMusicTree/genre-tree-view/commit/2ba2efc9ac95911f1dbb1a19794fbc5b981f0375))
+
 ## [15.0.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.5.1...v15.0.0) (2026-12-23)
 
 
