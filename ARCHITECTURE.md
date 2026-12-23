@@ -171,6 +171,9 @@ pnpm workspace with two members:
     before the host re-renders with the selection, so the value must already hold then. A function is called at
     each centering: use it when the panel may mount together with the tree (a selection from the URL), before
     the host has measured it.
+  - `centeringRevision`: the host changes it to center the last centered node again with the current
+    `centeringInset`, e.g. after its panel shrinks. `usePanZoom` ignores it on mount and once the view has moved
+    since that centering (a gesture, a zoom button, a viewport restore or a fit to a new frame).
   - `onNodeStyleResolverChange`: each renderer publishes once a stable `(node) => { fill, textColor }`
     (`use-expose-node-style.ts`) so the host's panel colors a node exactly like the tree does.
   `GenreNodeAncestryGraph` renders a supplied graph of direct parent-to-child edges in an

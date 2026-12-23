@@ -54,6 +54,7 @@ export function GenreTree({
   onSelectedNodeChange,
   obscuredInset,
   centeringInset,
+  centeringRevision,
   onNodeStyleResolverChange,
   itemCountScaleMax,
   nodeCountForSizing,
@@ -70,7 +71,7 @@ export function GenreTree({
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const viewportFrame = useMemo(() => JSON.stringify([orientation, nodes.map(({ id, parentId, side }) => [id, parentId, side])]), [nodes, orientation]);
-  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeIdProp, obscuredInset, centeringInset, onViewportChange, frameKey: viewportFrame });
+  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeIdProp, obscuredInset, centeringInset, centeringRevision, onViewportChange, frameKey: viewportFrame });
   const { panel, showNodeInfo } = useNodeInfoPanel({ selectedNodeId: selectedNodeIdProp, onSelectedNodeChange });
   const itemCountRange = useMemo(
     () => getItemCountRange(nodes, { itemCountScaleMax, nodeCountForSizing: nodeCountForSizing ?? nodes.length }),

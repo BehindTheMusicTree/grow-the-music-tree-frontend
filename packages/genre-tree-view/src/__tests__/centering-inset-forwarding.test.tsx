@@ -26,7 +26,10 @@ const NODES: GenreTreeNode[] = [
   { id: "punk", parentId: "rock", name: "Punk", itemCount: 1 },
 ];
 
-describe("centeringInset", () => {
+describe.each([
+  ["centeringInset", { bottom: 320 }],
+  ["centeringRevision", 2],
+] as const)("%s", (prop, value) => {
   it.each([
     ["GenreTree", GenreTree],
     ["GenreTreeWheel", GenreTreeWheel],
@@ -34,12 +37,10 @@ describe("centeringInset", () => {
     ["GenreTreeWheelRadial", GenreTreeWheelRadial],
     ["GenreTreeWheelRadialPopCore", GenreTreeWheelRadialPopCore],
   ] as const)("reaches usePanZoom from %s", (_name, Renderer) => {
-    const centeringInset = { bottom: 320 };
-
-    render(<Renderer nodes={Renderer === GenreTree ? NODES.filter((node) => node.id !== "pop") : NODES} centeringInset={centeringInset} />);
+    render(<Renderer nodes={Renderer === GenreTree ? NODES.filter((node) => node.id !== "pop") : NODES} {...{ [prop]: value }} />);
 
     // Not the last call: the wheels render nested trees with their own pan and zoom.
-    const received = vi.mocked(usePanZoom).mock.calls.map((call) => call[3]?.centeringInset);
-    expect(received).toContain(centeringInset);
+    const received = vi.mocked(usePanZoom).mock.calls.map((call) => call[3]?.[prop]);
+    expect(received).toContain(value);
   });
 });

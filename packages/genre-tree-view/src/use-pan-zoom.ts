@@ -57,6 +57,8 @@ export interface UsePanZoomOptions {
   obscuredInset?: ObscuredInset;
   /** See GenreTreeProps.centeringInset. Read when centering, so a change never re-centers. */
   centeringInset?: ObscuredInset | (() => ObscuredInset);
+  /** See GenreTreeProps.centeringRevision. */
+  centeringRevision?: string | number;
   /** Called once per fit solve; the returned function gives the label bounds at a candidate scale. */
   createFitLabels?: (view: PanZoomView, viewport: DOMRect) => ((scale: number) => Box | undefined) | undefined;
   onViewportChange?: (viewport: GenreTreeViewport) => void;
@@ -212,6 +214,7 @@ export function usePanZoom(
   const retryFrameRef = useRef<() => void>(() => {});
   const pendingCenterRef = useRef<(() => void) | null>(null);
   const centerGuardUntilRef = useRef(0);
+  const lastCenterRef = useRef<{ element: Element; targetScale: number } | null>(null);
   const centeringInsetRef = useRef(options.centeringInset ?? options.obscuredInset);
   useEffect(() => {
     centeringInsetRef.current = options.centeringInset ?? options.obscuredInset;
@@ -425,6 +428,7 @@ export function usePanZoom(
       // A wheel/pinch zoom mid-glide takes over from centerOnElement's animation immediately,
       // rather than fighting it over the same panX/panY/zoomScale state.
       centerAnimationRef.current = null;
+      lastCenterRef.current = null;
 
       const rect = viewport.getBoundingClientRect();
       const contentX = (clientX - rect.left - view.x) / currentScale;
@@ -513,6 +517,7 @@ export function usePanZoom(
       // rather than fighting it over the same panX/panY/zoomScale state.
       // eslint-disable-next-line react-hooks/immutability -- see minScaleRef comment in fitToFrame
       centerAnimationRef.current = null;
+      lastCenterRef.current = null;
 
       zoomAnimationRef.current = {
         startScale: viewRef.current.k,
@@ -586,7 +591,9 @@ export function usePanZoom(
         if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
         event.preventDefault();
         const view = viewRef.current;
-        view.x = clampPanAxis(view.x - event.deltaX, view.k, "x");
+        const x = clampPanAxis(view.x - event.deltaX, view.k, "x");
+        if (x !== view.x) lastCenterRef.current = null;
+        view.x = x;
         scheduleFrame();
         return;
       }
@@ -738,6 +745,7 @@ export function usePanZoom(
         return true;
       }
       fittedFrameRef.current = { frame: options.frameKey };
+      lastCenterRef.current = null;
       const center = pendingCenterRef.current;
       pendingCenterRef.current = null;
       if (silent && center && !defaultViewportRef.current) {
@@ -876,6 +884,7 @@ export function usePanZoom(
         animationFrameIdRef.current = null;
       }
 
+      lastCenterRef.current = { element, targetScale };
       // eslint-disable-next-line react-hooks/immutability -- see minScaleRef comment in fitToFrame
       centerAnimationRef.current = {
         startPanX: view.x,
@@ -901,6 +910,19 @@ export function usePanZoom(
   useEffect(() => {
     retryFrameRef.current = () => { fitToFrame(frameElementsRef.current, { silent: true }); };
   }, [fitToFrame]);
+
+  const centeringRevisionRef = useRef(options.centeringRevision);
+  useEffect(() => {
+    if (options.centeringRevision === centeringRevisionRef.current) return;
+    centeringRevisionRef.current = options.centeringRevision;
+    const last = lastCenterRef.current;
+    // A queued centering is newer than the recorded one.
+    if (!last || pendingCenterRef.current) return;
+    const element = last.element.id
+      ? viewportRef.current?.querySelector(`#${CSS.escape(last.element.id)}`)
+      : last.element;
+    centerLatestRef.current(element, last.targetScale);
+  }, [options.centeringRevision, viewportRef]);
 
   // Content gestures stay candidates until movement distinguishes a drag from a tap.
   const lastPointRef = useRef({ x: 0, y: 0 });
@@ -1024,8 +1046,11 @@ export function usePanZoom(
       const dy = event.clientY - lastPointRef.current.y;
       lastPointRef.current = { x: event.clientX, y: event.clientY };
       const view = viewRef.current;
-      view.x = clampPanAxis(view.x + dx, view.k, "x");
-      view.y = clampPanAxis(view.y + dy, view.k, "y");
+      const x = clampPanAxis(view.x + dx, view.k, "x");
+      const y = clampPanAxis(view.y + dy, view.k, "y");
+      if (x !== view.x || y !== view.y) lastCenterRef.current = null;
+      view.x = x;
+      view.y = y;
       scheduleFrame();
     },
     [zoomAtPoint, clampPanAxis, pinchPointerIds, scheduleFrame, capturePointers],
@@ -1167,6 +1192,7 @@ export function usePanZoom(
     zoomAnimationRef.current = null;
     // eslint-disable-next-line react-hooks/immutability -- cancel an in-flight animation
     centerAnimationRef.current = null;
+    lastCenterRef.current = null;
     if (animationFrameIdRef.current !== null) cancelAnimationFrame(animationFrameIdRef.current);
     if (centerAnimationFrameIdRef.current !== null) cancelAnimationFrame(centerAnimationFrameIdRef.current);
     if (frameIdRef.current !== null) cancelAnimationFrame(frameIdRef.current);

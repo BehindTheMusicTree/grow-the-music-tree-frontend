@@ -219,6 +219,9 @@ export interface GenreTreeProps {
    * A function is called at each centering; use it when the panel may mount together with the tree
    * (e.g. a selection from the URL), since a measured value is not ready yet then. */
   centeringInset?: ObscuredInset | (() => ObscuredInset);
+  /** Change it to center the last centered node again with the current `centeringInset`, e.g. after the
+   * host's panel shrinks. Ignored on mount, and when the view has moved since that centering. */
+  centeringRevision?: string | number;
   /** Hands the host the function that styles a node exactly as this renderer draws it (solid vs.
    * tinted fill, text color), for the host's panel header and family chips. The reference is
    * stable and always reads the renderer's current state, so it does not change when styling inputs

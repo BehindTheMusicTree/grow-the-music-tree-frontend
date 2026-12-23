@@ -116,6 +116,7 @@ export function WheelRadialCore({
   onSelectedNodeChange,
   obscuredInset,
   centeringInset,
+  centeringRevision,
   onNodeStyleResolverChange,
   itemCountScaleMax,
   nodeCountForSizing,
@@ -144,7 +145,7 @@ export function WheelRadialCore({
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const viewportFrame = useMemo(() => JSON.stringify(nodes.map(({ id, parentId, side }) => [id, parentId, side])), [nodes]);
-  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, centeringInset, onViewportChange, frameKey: viewportFrame });
+  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, centeringInset, centeringRevision, onViewportChange, frameKey: viewportFrame });
   const { panel, showNodeInfo } = useNodeInfoPanel({ selectedNodeId, onSelectedNodeChange });
   // Read via a ref inside the D3 render effect below rather than depending on `panZoom` directly —
   // its identity changes every render, which would otherwise re-run (and re-mount the whole D3

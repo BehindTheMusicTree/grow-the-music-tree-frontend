@@ -82,6 +82,7 @@ export function WheelCore({
   onSelectedNodeChange,
   obscuredInset,
   centeringInset,
+  centeringRevision,
   onNodeStyleResolverChange,
   itemCountScaleMax,
   nodeCountForSizing,
@@ -159,7 +160,7 @@ export function WheelCore({
   // wheel to the same point — so panning/zooming moves them together with no JS sync required.
   const stageRef = useRef<HTMLDivElement>(null);
   const viewportFrame = useMemo(() => JSON.stringify(nodes.map(({ id, parentId, side }) => [id, parentId, side])), [nodes]);
-  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, centeringInset, onViewportChange, frameKey: viewportFrame });
+  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, centeringInset, centeringRevision, onViewportChange, frameKey: viewportFrame });
 
   const { panel, showNodeInfo } = useNodeInfoPanel({ selectedNodeId, onSelectedNodeChange });
   // Fit-to-frame targets: the circle (not .gtv-wheel, which rotates and would inflate its own
