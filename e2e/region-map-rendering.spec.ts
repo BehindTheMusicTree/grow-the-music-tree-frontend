@@ -238,3 +238,28 @@ test("the app's map looks the same after the browser restores a lost WebGL conte
   await expect.poll(async () => (await canvas.screenshot()).equals(before), { message: "sky drawn again" }).toBe(true);
   expect(unstubbed, "API calls with no stub").toEqual([]);
 });
+
+test("the map controls do not wait for the tileset and survive its failure", async ({ page }) => {
+  // SwiftShader draws the globe slowly.
+  test.slow();
+  const { unstubbed } = await installApi(page);
+  const tileset = "**/regions/*.pmtiles";
+  let fail = () => {};
+  const held = new Promise<void>((resolve) => {
+    fail = resolve;
+  });
+  await page.route(tileset, async (route) => {
+    await held;
+    await route.fulfill({ status: 404 });
+  });
+  const requested = page.waitForRequest(tileset);
+  await page.goto("/map");
+  await requested;
+  const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
+  await expect(zoomIn).toBeVisible();
+  const failed = page.waitForResponse(tileset);
+  fail();
+  await failed;
+  await expect(zoomIn).toBeVisible();
+  expect(unstubbed, "API calls with no stub").toEqual([]);
+});

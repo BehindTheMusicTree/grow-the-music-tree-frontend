@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Browser journeys: the Map camera tests get a 90 s limit instead of 30 s, and a new one checks that the map controls do not depend on the tileset loading (#904).
 - Curation: location aliases and ISO 3166 QID entries can be added and edited (#722).
 - Detail panels: a song that failed to play is greyed out in the genre and artist panels, as in the tracklist (#897).
 - Phone landscape: the detail panel header is as compact as in portrait (`@behindthemusictree/ui` `0.45.2`, BehindTheMusicTree/ui#175).
