@@ -25,6 +25,7 @@ import type { GenreScope } from "@behindthemusictree/grow-core/genre-tree";
 import type { HostPanelProps } from "./hostPanelProps";
 import { useGenreSelectionPlayback, type GenreSelectionPlayback } from "./useGenreSelectionPlayback";
 import type { GenreTreeSizeMetric } from "./size-metric";
+import { TreeMarkIcon } from "../TreeMarkIcon";
 import { toTreeNodes } from "./toTreeNodes";
 
 /** Pop-core focus is controlled-only: pass both props or neither. */
@@ -204,6 +205,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
       onCollapsibleRootCollapsedChange={onCollapsibleRootCollapsedChange}
       floatingControlsLeading={floatingControlsLeading}
       renderBreadcrumb={renderBreadcrumb}
+      breadcrumbHomeIcon={<TreeMarkIcon className="h-3.5 w-3.5" />}
       defaultViewport={defaultViewport}
       viewportRestore={viewportRestore}
       onViewportChange={onViewportChange}

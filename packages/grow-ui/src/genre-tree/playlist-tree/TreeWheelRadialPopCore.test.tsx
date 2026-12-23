@@ -100,6 +100,12 @@ describe("GenrePlaylistTreeWheelRadialPopCore", () => {
     playGenreMock.mockResolvedValue(undefined);
   });
 
+  it("draws the tree mark on the breadcrumb root", () => {
+    renderWheelRadialPopCore();
+    const { container } = render(<>{wheelProps().breadcrumbHomeIcon}</>);
+    expect(container.querySelector('svg[viewBox="0 0 551 567"]')).toBeInTheDocument();
+  });
+
   it("maps the genres to tree nodes sized by their catalogue counts", () => {
     renderWheelRadialPopCore({
       nodes: [makeNode({ uuid: JAZZ, name: "Jazz", displayParentId: ROCK, side: "pop", wikidataId: "Q8341" })],
