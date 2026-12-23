@@ -1,6 +1,8 @@
 .env*
 packages/*/node_modules
 packages/*/dist
+apps/*/node_modules
+apps/*/dist
 .sentryclirc
 .agent-tmp/
 .worktrees/
