@@ -288,9 +288,9 @@ for (const path of ["/", "/map"]) {
         };
 
         await stop("peek");
-        const peekHeight = (await panel.boundingBox())!.height;
+        const peekTop = (await panel.boundingBox())!.y;
         await dragSheet(page, grabber, 200, async () => {
-          await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(peekHeight);
+          await expect.poll(async () => (await panel.boundingBox())!.y).toBeGreaterThan(peekTop);
           await expectSheetPosition(page, "peek");
         });
         await stop("title");
@@ -321,4 +321,22 @@ test("/genealogy: an expanded tradition keeps its Close button below the account
   // A click fails when another element, here the account button, sits on top of the target.
   await panel.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL((url) => !url.searchParams.has("tradition"));
+});
+
+test("/map: zoom controls follow a sheet dragged with a mouse", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/map?genre=${ids.punk}`);
+  await expectSheetPosition(page, "peek");
+  const panel = page.locator("[data-detail-panel]");
+  const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
+  const gap = async () => (await panel.boundingBox())!.y - (await zoomIn.boundingBox())!.y;
+  const restGap = await gap();
+  const restTop = (await panel.boundingBox())!.y;
+  const grabber = (await panel.getByRole("button", { name: "Resize panel", exact: true }).boundingBox())!;
+  await page.mouse.move(grabber.x + grabber.width / 2, grabber.y + grabber.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grabber.x + grabber.width / 2, grabber.y + 100, { steps: 5 });
+  await expect.poll(async () => (await panel.boundingBox())!.y).toBeGreaterThan(restTop + 50);
+  await expect.poll(async () => Math.abs((await gap()) - restGap)).toBeLessThanOrEqual(1);
+  await page.mouse.up();
 });

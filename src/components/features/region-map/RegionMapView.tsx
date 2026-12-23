@@ -222,6 +222,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
     const panel = root?.querySelector<HTMLElement>("[data-detail-panel]");
     if (!root || !panel || collapsed) return;
     const measure = () => {
+      // Mid-drag only the zoom controls follow, and touch hides them: skip the per-frame style recalculation.
+      if (panel.hasAttribute("data-sheet-resizing") && window.matchMedia("(pointer: coarse)").matches) return;
       const inset = Math.max(0, Math.round(root.getBoundingClientRect().bottom - panel.getBoundingClientRect().top));
       root.style.setProperty("--region-sheet-inset", `${inset}px`);
     };
@@ -229,8 +231,12 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     observer.observe(panel);
+    // A dragged sheet only moves by transform, and may settle without changing size.
+    const mutations = new MutationObserver(measure);
+    mutations.observe(panel, { attributes: true, attributeFilter: ["style", "data-sheet-resizing"] });
     return () => {
       observer.disconnect();
+      mutations.disconnect();
       root.style.removeProperty("--region-sheet-inset");
     };
   }, [panelReady, state.about, state.genre, state.artist, state.song, selected, collapsed]);
