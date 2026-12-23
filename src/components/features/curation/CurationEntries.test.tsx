@@ -52,7 +52,16 @@ const entry = {
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
 };
-const entries = { overallTotal: 1, page: 1, pageSize: 50, totalPages: 1, next: null, previous: null, results: [entry], labels: { Q1: "Palaeo", Q2: "Rock" } };
+const entries = {
+  overallTotal: 1,
+  page: 1,
+  pageSize: 50,
+  totalPages: 1,
+  next: null,
+  previous: null,
+  results: [entry],
+  labels: { Q1: "Palaeo", Q2: "Rock" },
+};
 
 const renderEntries = (props: Partial<{ q: string; showQid: boolean; appliedExportOn: string | null }> = {}) =>
   render(
@@ -296,5 +305,61 @@ describe("CurationEntries unmapped ISO 3166 entry", () => {
     fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Modifier XK" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Enregistrer" }));
     expect(mutateMock).toHaveBeenCalledWith({ row });
+  });
+});
+
+const genreAdditions = {
+  name: "genre_additions",
+  keyColumns: ["item_id"],
+  columns: ["item_id", "is_overview", "label", "reason"],
+  columnSpecs: [
+    { name: "item_id", kind: "item_id" as const, optional: false },
+    { name: "is_overview", kind: "bool" as const, optional: false },
+    { name: "label", kind: "text" as const, optional: true },
+    { name: "reason", kind: "text" as const, optional: false },
+  ],
+  description: "Added genres.",
+  count: 1,
+};
+
+describe("CurationEntries regional overview flag", () => {
+  afterEach(() => {
+    cleanup();
+    mutateMock.mockClear();
+  });
+
+  const open = (isOverview: boolean, buttonName: string) => {
+    const row = { item_id: "Q1", is_overview: isOverview, label: "", reason: "Because" };
+    render(
+      <CurationEntries
+        list={genreAdditions}
+        entries={{ ...entries, results: [{ ...entry, row }], labels: {} }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+      />,
+    );
+    const scope = buttonName === "Ajouter" ? screen : within(screen.getByRole("table"));
+    fireEvent.click(scope.getByRole("button", { name: buttonName }));
+    return within(screen.getByRole("dialog"));
+  };
+  const name = curationColumnTitle("is_overview");
+
+  it.each([
+    ["when adding, even next to a stored overview", true, "Ajouter"],
+    ["on an ordinary entry", false, "Modifier Q1"],
+  ])("is not offered %s", (_, isOverview, buttonName) => {
+    expect(open(isOverview, buttonName).queryByRole("checkbox", { name })).not.toBeInTheDocument();
+  });
+
+  it("stays checked, read-only and submitted on a stored overview", () => {
+    const dialog = open(true, "Modifier Q1");
+    expect(dialog.getByRole("checkbox", { name })).toBeChecked();
+    expect(dialog.getByRole("checkbox", { name })).toBeDisabled();
+    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    expect(mutateMock).toHaveBeenCalledWith({
+      row: { item_id: "Q1", is_overview: "true", label: "", reason: "Because" },
+    });
   });
 });
