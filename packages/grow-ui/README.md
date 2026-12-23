@@ -16,7 +16,7 @@ import "@behindthemusictree/grow-ui/genre-tree/styles.css";
 ## Peers
 
 `@behindthemusictree/grow-core` (one copy only, so the Player/Popup contexts are shared),
-`@behindthemusictree/ui`, `@tanstack/react-query`, `next`, `react`, `react-dom`. Tailwind must
+`@behindthemusictree/ui`, `@tanstack/react-query`, `react`, `react-dom`. Tailwind must
 scan this package's `src/**`.
 
 ## Theme contract

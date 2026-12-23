@@ -63,7 +63,6 @@ describe("getSpotifyAllowlistMessage", () => {
   it("returns a fixed allowlist message", () => {
     expect(getSpotifyAllowlistMessage()).toBe("Your Spotify account is not yet authorized for this app.");
   });
-
 });
 
 describe("ConnectivityErrorType", () => {
