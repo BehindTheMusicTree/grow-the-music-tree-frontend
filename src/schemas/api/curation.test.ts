@@ -1,3 +1,4 @@
+import { zCurationColumnSpecKindEnum } from "@behindthemusictree/grow-api";
 import { describe, it, expect } from "vitest";
 import {
   buildCurationRowSchema,
@@ -6,6 +7,7 @@ import {
   CurationReviewEvidenceSchema,
   CurationReviewItemsSchema,
   CurationStatusSchema,
+  isEditableCurationList,
   toCurationRow,
 } from "./curation";
 
@@ -128,6 +130,14 @@ describe("buildCurationRowSchema kinds", () => {
 
   it("requires a non-optional int", () => {
     expect(kindSchema("int").safeParse({ value: "" }).success).toBe(false);
+  });
+});
+
+describe("isEditableCurationList", () => {
+  it.each(zCurationColumnSpecKindEnum.options)("supports the %s kind of the API client", (kind) => {
+    const columnSpecs = [{ name: "value", kind, optional: false }];
+
+    expect(isEditableCurationList({ ...list, columns: ["value"], columnSpecs })).toBe(true);
   });
 });
 
