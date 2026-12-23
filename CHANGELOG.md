@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tooling: `scripts/perf-map.mts --phone` measures region map stutter on a USB-connected Android phone (#935).
 - Tests: browser journeys cover dragging the phone detail sheet from its body, tapping its actions and scrolling its list at full height (#876).
 - Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).
 - CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
