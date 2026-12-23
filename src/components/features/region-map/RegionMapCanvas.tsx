@@ -285,7 +285,10 @@ export default function RegionMapCanvas({
       setVisibleIds((current) => (current.join() === next.join() ? current : next));
     };
 
-    map.on("load", () => {
+    // Not "load", which fires once: after a lost WebGL context MapLibre reloads the style without its custom layers.
+    map.on("style.load", () => {
+      // The sky timer stops while the context is lost.
+      sky.sun = sunDirectionAt(new Date());
       // Ready first: a failing decorative layer must not leave the region styling and selection disabled.
       setReady(true);
       syncZoomLimits();
@@ -302,6 +305,16 @@ export default function RegionMapCanvas({
         map.setLight(atmosphereLight(sky.sun, nightRef.current.enabled));
         map.triggerRepaint();
       }, SKY_TICK_MS);
+    });
+    map.on("webglcontextlost", () => {
+      // MapLibre has no style until the restore: `setLight` would create an empty one and setters drop their calls.
+      // Turning ready off also makes the effects apply the current props again once the style is back.
+      clearInterval(skyTimer);
+      setReady(false);
+      // Feature state is not part of the restored style.
+      hoveredRef.current = null;
+      map.getCanvas().style.cursor = "default";
+      hideTooltip();
     });
     const syncZoomLimits = () => {
       const zoom = map.getZoom();
@@ -338,7 +351,7 @@ export default function RegionMapCanvas({
     map.on("mouseleave", HIT_LAYERS, clearHover);
 
     return () => {
-      if (skyTimer !== undefined) clearInterval(skyTimer);
+      clearInterval(skyTimer);
       map.remove();
       mapRef.current = null;
       hoveredRef.current = null;
