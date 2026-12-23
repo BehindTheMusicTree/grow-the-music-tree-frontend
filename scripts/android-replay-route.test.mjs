@@ -124,6 +124,8 @@ test("the tree tests route compares the manifests at both ends and fails to full
   const texts = { "HEAD^1": '{"packageManager":"pnpm@11","version":"1"}', HEAD: '{"packageManager":"pnpm@11","version":"2"}' };
   const run = (command, ...args) => (command === "diff" ? z("M", "package.json") : texts[args[0].split(":")[0]]);
   assert.equal(treeTestsMode(run), "skip");
+  texts.HEAD = '{"packageManager":"pnpm@11","scripts":{"test:tree":"true"}}';
+  assert.equal(treeTestsMode(run), "full");
   assert.equal(
     treeTestsMode(() => {
       throw new Error("no git");

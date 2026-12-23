@@ -13,7 +13,10 @@ export function treeTestsMode(run = git) {
     for (const [status, path] of changes ?? []) {
       if (status !== "M" || !COMPARED.includes(path)) continue;
       const read = (ref) => parseCompared(path, run("show", `${ref}:${path}`));
-      if (sameForPlayground(path, read("HEAD^1"), read("HEAD"))) verified.add(path);
+      const [base, head] = [read("HEAD^1"), read("HEAD")];
+      // The script that runs the tree tests: the phone replays never use it, so their comparison ignores it.
+      if (path === "package.json" && base.scripts?.["test:tree"] !== head.scripts?.["test:tree"]) continue;
+      if (sameForPlayground(path, base, head)) verified.add(path);
     }
     return classifyTreeTests(changes, verified);
   } catch (error) {
