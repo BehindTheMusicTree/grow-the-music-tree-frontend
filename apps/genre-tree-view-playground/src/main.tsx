@@ -19,12 +19,7 @@ if (new URLSearchParams(window.location.search).has("ancestry")) {
   root.render(<StrictMode><FamilyExample /></StrictMode>);
 } else {
   try {
-    const { fixture, legacyReplay } = resolveFixture(window.location.search);
-    if (legacyReplay) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("fixture", "control");
-      window.history.replaceState(window.history.state, "", url);
-    }
+    const fixture = resolveFixture(window.location.search);
     loadFixture(fixture)
       .then((nodes) => {
         root.render(

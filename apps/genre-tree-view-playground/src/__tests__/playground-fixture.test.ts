@@ -8,19 +8,15 @@ const controlFixture = controlJson as GenreTreeNode[];
 import { resolveFixture } from "../playground-fixture";
 import { buildMuseDemoNodes, withGenreIds, MUSE_DEMO_GENRE_IDS } from "../muse-demo";
 
-const UUID = "12345678-1234-4123-8123-123456789abc";
-const LEGACY_VIEW = "3092.0,82.0,0.467737";
-
 describe("resolveFixture", () => {
   it("defaults to the World fixture, with or without other parameters", () => {
-    expect(resolveFixture("")).toEqual({ fixture: "world", legacyReplay: false });
-    expect(resolveFixture("?view=1,2,3").fixture).toBe("world");
-    expect(resolveFixture("?genre=x&zoom=2").fixture).toBe("world");
+    expect(resolveFixture("")).toBe("world");
+    expect(resolveFixture("?view=1,2,3")).toBe("world");
+    expect(resolveFixture("?genre=x&zoom=2")).toBe("world");
   });
 
   it("selects exactly the named fixture and keeps other parameters", () => {
-    expect(resolveFixture("?fixture=control").fixture).toBe("control");
-    expect(resolveFixture(`?fixture=world&view=${LEGACY_VIEW}&replay=${UUID}`).fixture).toBe("world");
+    expect(resolveFixture("?fixture=control")).toBe("control");
   });
 
   it("rejects unknown, empty and repeated fixture values instead of falling back", () => {
@@ -28,15 +24,6 @@ describe("resolveFixture", () => {
     expect(() => resolveFixture("?fixture=")).toThrow(/exactly one/);
     expect(() => resolveFixture("?fixture=control&fixture=world")).toThrow(/exactly one/);
     expect(() => resolveFixture("?fixture=Control")).toThrow(/exactly one/);
-  });
-
-  it("maps the recorded replay URL of origin/main's harness to control only when its keys match exactly", () => {
-    expect(resolveFixture(`?view=${LEGACY_VIEW}&replay=${UUID}`)).toEqual({ fixture: "control", legacyReplay: true });
-    expect(resolveFixture(`?replay=${UUID}&view=${LEGACY_VIEW}`).legacyReplay).toBe(true);
-    expect(resolveFixture(`?view=3092.0,82.0,0.5&replay=${UUID}`)).toEqual({ fixture: "world", legacyReplay: false });
-    expect(resolveFixture(`?view=${LEGACY_VIEW}&replay=not-a-uuid`).legacyReplay).toBe(false);
-    expect(resolveFixture(`?view=${LEGACY_VIEW}&replay=${UUID}&replay=${UUID}`).legacyReplay).toBe(false);
-    expect(resolveFixture(`?view=${LEGACY_VIEW}&replay=${UUID}&genre=x`).legacyReplay).toBe(false);
   });
 });
 
