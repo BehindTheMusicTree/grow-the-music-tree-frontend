@@ -1,0 +1,67 @@
+{
+  "name": "@behindthemusictree/genre-tree-view",
+  "version": "15.0.1",
+  "description": "Reusable, presentational D3-based genre/hierarchy tree visualization component for React",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BehindTheMusicTree/genre-tree-view.git"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "tsup --watch --watch src/styles.css",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "bench": "vitest bench --run"
+  },
+  "peerDependencies": {
+    "@behindthemusictree/ui": "^0.43.0",
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "dependencies": {
+    "d3": "7.9.0",
+    "react-icons": "5.7.0"
+  },
+  "devDependencies": {
+    "@behindthemusictree/ui": "0.43.0",
+    "@codspeed/vitest-plugin": "6.0.1",
+    "@testing-library/jest-dom": "7.0.0",
+    "@testing-library/react": "16.3.2",
+    "@types/d3": "7.4.3",
+    "@types/node": "22.20.1",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "30.0.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "author": "Andreas Garcia",
+  "license": "ISC"
+}
