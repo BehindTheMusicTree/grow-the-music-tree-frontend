@@ -110,6 +110,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Curation: the add/edit form shows a list to choose from, with nothing preselected, for columns with a closed set of values (genre merge operation, genre scene), and rejects any other value. Depend on `@behindthemusictree/grow-api` `19.0.0-next.10`, which provides `choices` (BehindTheMusicTree/grow-the-music-tree-api#950, #977).
 - Curation: CI fails when the API client adds a column kind the add/edit form does not support (#979).
 - The genre tree breadcrumb root shows the tree mark and the region map one shows rotating globes, instead of a house; depends on `@behindthemusictree/genre-tree-view` `15.0.0` (#906).
 - Tooling: `@behindthemusictree/genre-tree-view` is developed in this repository (`packages/genre-tree-view`, with its playground and browser tests), imported from BehindTheMusicTree/genre-tree-view with its history. The app consumes it as a workspace package instead of an npm release (#948).

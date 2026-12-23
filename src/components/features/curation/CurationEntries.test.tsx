@@ -298,3 +298,68 @@ describe("CurationEntries unmapped ISO 3166 entry", () => {
     expect(mutateMock).toHaveBeenCalledWith({ row });
   });
 });
+
+describe("CurationEntries column with choices", () => {
+  const row = { code: "a", operation: "replace", reason: "Same genre" };
+  const renderList = (optional = false) =>
+    render(
+      <CurationEntries
+        list={{
+          name: "genre_merges",
+          keyColumns: ["code"],
+          columns: ["code", "operation", "reason"],
+          columnSpecs: [
+            { name: "code", kind: "text", optional: false },
+            { name: "operation", kind: "text", optional, choices: ["replace", "merge"] },
+            { name: "reason", kind: "text", optional: false },
+          ],
+          description: "Genre merges.",
+          count: 1,
+        }}
+        entries={{ ...entries, results: [{ ...entry, row }], labels: {} }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+      />,
+    );
+  const openEditor = (button: string, container: Pick<typeof screen, "getByRole"> = screen) => {
+    fireEvent.click(container.getByRole("button", { name: button }));
+    const dialog = within(screen.getByRole("dialog"));
+    return { dialog, select: dialog.getByRole("combobox", { name: "operation" }) };
+  };
+
+  afterEach(() => {
+    cleanup();
+    mutateMock.mockClear();
+  });
+
+  it("offers the choices without preselecting one", () => {
+    renderList();
+    const { dialog, select } = openEditor("Ajouter");
+
+    expect(select).toHaveValue("");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Choisir…", "replace", "merge"]);
+    fireEvent.change(select, { target: { value: "merge" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    expect(mutateMock).toHaveBeenCalledWith({ row: { code: "", operation: "merge", reason: "" } });
+  });
+
+  it("opens an existing entry on its value", () => {
+    renderList();
+    expect(openEditor("Modifier a", within(screen.getByRole("table"))).select).toHaveValue("replace");
+  });
+
+  it("lets an optional column be cleared", () => {
+    renderList(true);
+    const { dialog, select } = openEditor("Modifier a", within(screen.getByRole("table")));
+
+    fireEvent.change(select, { target: { value: "" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    expect(mutateMock).toHaveBeenCalledWith({ row: { ...row, operation: "" } });
+  });
+});
