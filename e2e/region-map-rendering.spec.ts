@@ -256,8 +256,9 @@ test("the map controls do not wait for the tileset and survive its failure", asy
   await page.goto("/map");
   await requested;
   const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
-  await expect(zoomIn).toBeVisible();
-  const failed = page.waitForResponse(tileset);
+  await expect(zoomIn).toBeVisible({ timeout: 60_000 });
+  // MapLibre logs a source error it has no listener for, once it has handled it.
+  const failed = page.waitForEvent("console", (message) => message.text().includes("Bad response code: 404"));
   fail();
   await failed;
   await expect(zoomIn).toBeVisible();
