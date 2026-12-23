@@ -25,7 +25,7 @@ export default function EntityPicker({ label, value, onChange }: Props) {
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const { data } = useQueryWithParse({
     queryKey: ["regionMap", "attachable"],
-    queryFn: () => fetch("regions/map/attachable/", true, false, {}),
+    queryFn: () => fetch("regions/map/attachable/", true, {}),
     schema: AttachableSchema,
     context: "EntityPicker",
   });

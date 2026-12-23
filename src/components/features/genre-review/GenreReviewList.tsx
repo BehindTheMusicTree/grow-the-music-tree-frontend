@@ -32,7 +32,7 @@ function GenreConflictGroupCard({ group }: { group: GenreNameConflictGroup }) {
     outputSchema: z.null(),
     meta: { blocking: false },
     mutationFn: (data) =>
-      fetch("genres/name-conflicts/validate/", true, false, { method: "POST", body: JSON.stringify(data) }),
+      fetch("genres/name-conflicts/validate/", true, { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => router.refresh(),
   });
 

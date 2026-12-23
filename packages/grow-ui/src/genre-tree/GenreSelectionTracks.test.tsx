@@ -22,10 +22,6 @@ vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
   usePlaybackContext: playbackMock,
 }));
 
-vi.mock("@behindthemusictree/grow-core/auth", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useSession: () => ({ session: { accessToken: "token" }, sessionRestored: true }),
-}));
 
 import { GenreSelectionTracks } from "./GenreSelectionTracks";
 import { PlayStates } from "@behindthemusictree/grow-core/player";

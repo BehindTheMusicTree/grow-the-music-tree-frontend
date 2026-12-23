@@ -6,7 +6,7 @@ const growCoreSrc = (subpath: string) => fileURLToPath(new URL(`../grow-core/src
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^@behindthemusictree\/grow-core\/(transport|auth|popup|player|genre-tree)$/, replacement: growCoreSrc("$1") },
+      { find: /^@behindthemusictree\/grow-core\/(transport|popup|player|genre-tree)$/, replacement: growCoreSrc("$1") },
       {
         find: "@behindthemusictree/grow-core/genre-tree/testing",
         replacement: fileURLToPath(new URL("../grow-core/src/genre-tree/testing.ts", import.meta.url)),

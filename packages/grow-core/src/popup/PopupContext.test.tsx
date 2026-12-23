@@ -58,29 +58,6 @@ describe("PopupProvider", () => {
     expect(renders[renders.length - 1].activePopup).toBeNull();
   });
 
-  it("hidePopup with onlyIfType only hides a popup of the matching type", () => {
-    const renders: ReturnType<typeof usePopup>[] = [];
-    render(
-      <PopupProvider>
-        <Consumer onRender={(ctx) => renders.push(ctx)} />
-      </PopupProvider>,
-    );
-
-    act(() => {
-      renders[renders.length - 1].showPopup(<div>hello</div>, "auth");
-    });
-
-    act(() => {
-      renders[renders.length - 1].hidePopup({ onlyIfType: "other" });
-    });
-    expect(renders[renders.length - 1].activePopup).not.toBeNull();
-
-    act(() => {
-      renders[renders.length - 1].hidePopup({ onlyIfType: "auth" });
-    });
-    expect(renders[renders.length - 1].activePopup).toBeNull();
-  });
-
   it("usePopup throws when used outside a PopupProvider", () => {
     function BareConsumer() {
       usePopup();

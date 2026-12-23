@@ -37,7 +37,7 @@ export default function GenreHistory({ genreUuid }: { genreUuid: string }) {
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const { data: entries, isPending, isError, refetch, isFetching } = useQueryWithParse({
     queryKey: ["referenceGenres", "history", genreUuid],
-    queryFn: () => fetch(`genres/${genreUuid}/history/`, true, false),
+    queryFn: () => fetch(`genres/${genreUuid}/history/`, true),
     schema: GenreHistorySchema,
     context: "GenreHistory",
     meta: INLINE_ERROR_META,

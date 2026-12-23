@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from "vitest";
 import { Profiler, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { SessionProvider } from "@behindthemusictree/grow-core/auth";
-import { ConnectivityErrorProvider } from "@behindthemusictree/grow-core/transport";
 import type { CriteriaOverview } from "@behindthemusictree/grow-core/genre-tree";
 import { TrackNounProvider } from "@behindthemusictree/grow-core/track-noun";
 import { screen, fireEvent, cleanup, waitFor, act, within } from "@testing-library/react";
@@ -155,11 +153,7 @@ const overviewRequests = () => fetchMock.mock.calls.filter(([input]) => /\/overv
 function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <SessionProvider>
-        <ConnectivityErrorProvider>
           <TrackNounProvider singular="track" plural="tracks">{children}</TrackNounProvider>
-        </ConnectivityErrorProvider>
-      </SessionProvider>
     </QueryClientProvider>
   );
 }

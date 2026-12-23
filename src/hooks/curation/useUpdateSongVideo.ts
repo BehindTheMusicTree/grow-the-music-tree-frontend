@@ -10,7 +10,7 @@ export function useUpdateSongVideo() {
     inputSchema: UpdateSongVideoInputSchema,
     outputSchema: SongVideoDetailSchema,
     request: (fetch, { uuid, video }) =>
-      fetch(`library/songs/${uuid}/`, true, false, { method: "PATCH", body: JSON.stringify(video) }),
+      fetch(`library/songs/${uuid}/`, true, { method: "PATCH", body: JSON.stringify(video) }),
     optimistic: (queryClient, { uuid, video }) => {
       const prefix = libraryQueryKeys.reference.songs.all[0];
       const keys = queryClient

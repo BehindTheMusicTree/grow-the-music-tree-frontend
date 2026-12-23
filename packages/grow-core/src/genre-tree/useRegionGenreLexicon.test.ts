@@ -65,7 +65,7 @@ describe("useRegionGenreLexicon", () => {
     expect(options.schema).toBe(zRegionMapGenresResponse);
     expect(options.staleTime).toBe(Infinity);
     await options.queryFn({ signal });
-    expect(fetchMock).toHaveBeenCalledWith("regions/map/genres/", true, false, { signal });
+    expect(fetchMock).toHaveBeenCalledWith("regions/map/genres/", true, { signal });
   });
 
   it("returns the parsed entries on success and flags an error on failure", () => {

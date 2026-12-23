@@ -34,7 +34,6 @@ export enum ErrorCode {
 
   // Session Errors
   SESSION_EXPIRED = "SES4011",
-  SESSION_REQUIRED = "SES4012",
 
   // Client Errors (4xx/5xx)
   CLIENT_FORBIDDEN = "CLI4030",

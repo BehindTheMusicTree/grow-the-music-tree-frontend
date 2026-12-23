@@ -1,22 +1,21 @@
 # grow-ui
 
-`@behindthemusictree/grow-ui` — the styled BehindTheMusicTree components (popups, OAuth callback
-screen, genre tree) built on the headless `@behindthemusictree/grow-core`. It is a private workspace package consumed from
+`@behindthemusictree/grow-ui` — the styled BehindTheMusicTree components (popups, genre tree)
+built on the headless `@behindthemusictree/grow-core`. It is a private workspace package consumed from
 source by the Grow app; it is not published. The app uses its BTMT look; compose your
 own UI on grow-core's hooks to get a different one.
 
 ## Subpaths
 
 ```tsx
-import { BasePopup, AuthPopup, TrackUploadPopup } from "@behindthemusictree/grow-ui/popup";
-import { AuthCallbackHandler } from "@behindthemusictree/grow-ui/auth";
+import { BasePopup, TrackUploadPopup } from "@behindthemusictree/grow-ui/popup";
 import { GenreTreeView, TrackListSidebar, TrackItem, Rating } from "@behindthemusictree/grow-ui/genre-tree";
 import "@behindthemusictree/grow-ui/genre-tree/styles.css";
 ```
 
 ## Peers
 
-`@behindthemusictree/grow-core` (one copy only, so the Session/Player/Popup contexts are shared),
+`@behindthemusictree/grow-core` (one copy only, so the Player/Popup contexts are shared),
 `@behindthemusictree/ui`, `@tanstack/react-query`, `next`, `react`, `react-dom`. Tailwind must
 scan this package's `src/**`.
 
@@ -33,8 +32,6 @@ your own stylesheet:
 | `--color-red-500`, `--color-red-600`, `--color-red-700` | Errors |
 | `--color-green-500` | Playing state |
 | `--color-blue-500` | Links and highlights |
-
-Third-party brand colors (Spotify, Google) stay literal.
 
 `PlayerPanel` also reads the layout tokens `--layout-gutter`, `--layout-band-top`, `--layout-right-w` and `--layout-detail-panel-w` from the same stylesheet.
 

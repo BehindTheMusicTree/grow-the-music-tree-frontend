@@ -66,7 +66,6 @@ export const ErrorMessages: Record<ErrorCode, string> = {
 
   // Session Errors
   [ErrorCode.SESSION_EXPIRED]: "Session expired",
-  [ErrorCode.SESSION_REQUIRED]: "Session required",
 
   // Client Errors
   [ErrorCode.CLIENT_UNKNOWN]: "Unknown error",

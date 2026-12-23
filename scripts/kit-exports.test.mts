@@ -26,7 +26,6 @@ describe("private kit export contract", () => {
     expect(Object.keys(exports)).toEqual([
       ".",
       "./transport",
-      "./auth",
       "./popup",
       "./track-noun",
       "./player",
@@ -42,7 +41,7 @@ describe("private kit export contract", () => {
 
   it("grow-ui exposes its styled entry points and stylesheet from source", () => {
     const exports = readExports("packages/grow-ui");
-    expect(Object.keys(exports)).toEqual([".", "./popup", "./auth", "./feedback", "./genre-tree", "./genre-tree/styles.css"]);
+    expect(Object.keys(exports)).toEqual([".", "./popup", "./feedback", "./genre-tree", "./genre-tree/styles.css"]);
     for (const [key, entry] of Object.entries(exports)) {
       const target = key.endsWith(".css") ? (entry as string) : targetOf(entry);
       expect(target, key).not.toContain("dist/");

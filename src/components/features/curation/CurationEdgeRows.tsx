@@ -75,7 +75,7 @@ function EdgeActions({
     inputSchema: z.null(),
     outputSchema: z.null(),
     meta: { blocking: false },
-    mutationFn: () => fetch(`curation/edges/${edge.uuid}/`, true, false, { method: "DELETE" }),
+    mutationFn: () => fetch(`curation/edges/${edge.uuid}/`, true, { method: "DELETE" }),
     onSuccess: () => router.refresh(),
   });
 

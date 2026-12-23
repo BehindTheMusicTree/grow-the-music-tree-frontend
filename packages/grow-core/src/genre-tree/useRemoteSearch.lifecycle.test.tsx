@@ -56,7 +56,7 @@ describe("useRemoteSearch lifecycle", () => {
   beforeEach(() => {
     pending.clear();
     fetchMock.mockReset();
-    fetchMock.mockImplementation((_endpoint, _fromBackend, _auth, _options, params: { q: string }) =>
+    fetchMock.mockImplementation((_endpoint, _fromBackend, _options, params: { q: string }) =>
       new Promise((resolve, reject) => pending.set(params.q, { resolve, reject })),
     );
   });
@@ -95,7 +95,7 @@ describe("useRemoteSearch lifecycle", () => {
     rerender({ text: "abc" });
     rerender({ text: "abcd" });
     await requested("abcd");
-    expect(fetchMock.mock.calls.map(([, , , , params]) => params.q)).not.toContain("abc");
+    expect(fetchMock.mock.calls.map(([, , , params]) => params.q)).not.toContain("abc");
     expect(result.current).toMatchObject({ results: ["ab-1"], settled: false });
 
     act(() => respond("abcd"));

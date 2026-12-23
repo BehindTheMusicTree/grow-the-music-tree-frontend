@@ -11,7 +11,7 @@ import {
 } from "./app-error";
 
 export function createAppErrorFromErrorCode(code: ErrorCode, json?: object): AppError {
-  if ([ErrorCode.BACKEND_UNAUTHORIZED, ErrorCode.SESSION_EXPIRED, ErrorCode.SESSION_REQUIRED].includes(code)) {
+  if ([ErrorCode.BACKEND_UNAUTHORIZED, ErrorCode.SESSION_EXPIRED].includes(code)) {
     return new AuthRequired(code);
   } else if (code.startsWith("NET")) {
     return new NetworkError(code);

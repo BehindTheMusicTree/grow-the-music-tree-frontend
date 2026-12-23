@@ -2,7 +2,7 @@
   "name": "@behindthemusictree/grow-ui",
   "private": true,
   "version": "0.0.0",
-  "description": "Styled BehindTheMusicTree React components (popups, auth callback, genre tree) built on the headless @behindthemusictree/grow-core",
+  "description": "Styled BehindTheMusicTree React components (popups, genre tree) built on the headless @behindthemusictree/grow-core",
   "repository": {
     "type": "git",
     "url": "https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend.git",
@@ -17,10 +17,6 @@
     "./popup": {
       "types": "./src/popup/index.ts",
       "default": "./src/popup/index.ts"
-    },
-    "./auth": {
-      "types": "./src/auth/index.ts",
-      "default": "./src/auth/index.ts"
     },
     "./feedback": {
       "types": "./src/feedback/index.ts",

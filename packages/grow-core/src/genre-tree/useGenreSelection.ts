@@ -37,7 +37,7 @@ export function useGenreSelectionTree({ scope, getBackendBaseUrl }: GenreSelecti
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
   return useQueryWithParse({
     queryKey: genreSelectionQueryKeys.tree(scope, getBackendBaseUrl()),
-    queryFn: ({ signal }) => fetch(genreEndpoints.tree(), true, false, { signal }),
+    queryFn: ({ signal }) => fetch(genreEndpoints.tree(), true, { signal }),
     schema: zV1GenresTreeRetrieveResponse,
     context: "useGenreSelectionTree",
     meta: INLINE_ERROR_META,
@@ -55,7 +55,7 @@ export function useGenreSelectionCounts(
     queryKey: genreSelectionQueryKeys.counts(scope, getBackendBaseUrl(), selection),
     queryFn: (fetchBound, { signal }) => {
       if (!selection) throw new Error("Missing genre selection");
-      return fetchBound(genreEndpoints.selectionCounts(), true, false, { signal }, genreSelectionParams(selection), false);
+      return fetchBound(genreEndpoints.selectionCounts(), true, { signal }, genreSelectionParams(selection), false);
     },
     schema: zV1GenresSelectionCountsRetrieveResponse,
     context: "useGenreSelectionCounts",
@@ -75,7 +75,7 @@ export function useGroupedGenreSelectionCounts(
     getBackendBaseUrl,
     queryKey: [...prefix, revision],
     queryFn: (fetchBound, { signal }) => fetchBound(
-      genreEndpoints.groupedSelectionCounts(), true, false, { signal }, artistUuid ? { artist: artistUuid } : undefined, false,
+      genreEndpoints.groupedSelectionCounts(), true, { signal }, artistUuid ? { artist: artistUuid } : undefined, false,
     ),
     schema: zV1GenresSelectionCountsGroupedRetrieveResponse,
     context: "useGroupedGenreSelectionCounts",

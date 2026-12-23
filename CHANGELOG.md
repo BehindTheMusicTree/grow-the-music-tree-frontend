@@ -46,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Dead auth code left from the removed Spotify/Google login: the grow-core `auth` module (`SessionProvider` included) and grow-ui `auth` subpath, the auth and connectivity error popups, the `requiresAuth` request argument, the `SESSION_REQUIRED` error code and popup types. Admin sign-in (`next-auth`) is unchanged.
+
 ### Fixed
 
 - Detail panels: a song that failed to play is greyed out in the genre and artist panels, as in the tracklist (#897).

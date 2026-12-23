@@ -21,7 +21,7 @@ export function useSongHistory(uuid: string | null, getBackendBaseUrl: () => str
     getBackendBaseUrl,
     queryKey: libraryQueryKeys.reference.songs.history(id),
     queryFn: (fetchBound, { signal }) =>
-      fetchBound(libraryEndpoints.reference.songs.history(id as string), true, false, { signal }),
+      fetchBound(libraryEndpoints.reference.songs.history(id as string), true, { signal }),
     schema: zV1LibrarySongsHistoryListResponse,
     enabled: active,
     context: "useSongHistory",

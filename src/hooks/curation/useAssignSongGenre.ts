@@ -49,7 +49,7 @@ export function useAssignSongGenre(label: string) {
     inputSchema: AssignSongGenreInputSchema,
     outputSchema: AssignSongGenreOutputSchema,
     request: (fetch, input) =>
-      fetch("library/songs/assign-genre/", true, false, { method: "POST", body: JSON.stringify(input) }),
+      fetch("library/songs/assign-genre/", true, { method: "POST", body: JSON.stringify(input) }),
     optimistic: (queryClient, input) => {
       if (input.genre !== null) return [];
       const moved = new Set(input.songs);

@@ -1,22 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { BackendError } from "./app-errors/app-error";
-import { ErrorCode } from "./app-errors/app-error-codes";
 import { markBackendReachable, markBackendUnreachable, useBackendReachable } from "./backend-reachability";
 
-const {
-  setConnectivityErrorMock,
-  clearConnectivityErrorMock,
-  clearSessionMock,
-  rawFetchMock,
-  createAppErrorFromErrorCodeMock,
-} = vi.hoisted(() => ({
-  setConnectivityErrorMock: vi.fn(),
-  clearConnectivityErrorMock: vi.fn(),
-  clearSessionMock: vi.fn(),
-  rawFetchMock: vi.fn(),
-  createAppErrorFromErrorCodeMock: vi.fn(),
-}));
+const { rawFetchMock } = vi.hoisted(() => ({ rawFetchMock: vi.fn() }));
 
 const playbackState = vi.hoisted(() => ({
   key: null as string | null,
@@ -26,29 +12,11 @@ const playbackState = vi.hoisted(() => ({
   isCurrent: vi.fn(() => true),
 }));
 vi.mock("./PlaybackContext", () => ({ usePlaybackContext: () => playbackState }));
-
-vi.mock("./connectivity-error-context", () => ({
-  useConnectivityError: () => ({
-    setConnectivityError: setConnectivityErrorMock,
-    clearConnectivityError: clearConnectivityErrorMock,
-  }),
-}));
-
-vi.mock("../auth/SessionContext", () => ({
-  useSession: () => useSessionState,
-}));
-
 vi.mock("./fetch-wrapper", () => ({
   fetchWrapper: (...args: unknown[]) => rawFetchMock(...args),
 }));
 
-vi.mock("./app-errors/app-error-factory", () => ({
-  createAppErrorFromErrorCode: (...args: unknown[]) => createAppErrorFromErrorCodeMock(...args),
-}));
-
 import { useFetchWrapper } from "./useFetchWrapper";
-
-let useSessionState: { clearSession: () => void; session: { accessToken?: string } | null; sessionRestored: boolean };
 
 describe("useFetchWrapper", () => {
   afterEach(() => markBackendReachable());
@@ -57,7 +25,6 @@ describe("useFetchWrapper", () => {
     playbackState.key = null;
     playbackState.country = null;
     playbackState.isCurrent.mockReturnValue(true);
-    useSessionState = { clearSession: clearSessionMock, session: { accessToken: "token" }, sessionRestored: true };
   });
 
   it("never touches the playback context, whatever the endpoint", async () => {
@@ -65,7 +32,7 @@ describe("useFetchWrapper", () => {
     playbackState.isCurrent.mockReturnValue(false);
     rawFetchMock.mockResolvedValueOnce({ results: [] });
     const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-    await expect(result.current.fetch("genre-playlists/tree/", true, false)).resolves.toEqual({ results: [] });
+    await expect(result.current.fetch("genre-playlists/tree/", true)).resolves.toEqual({ results: [] });
     expect(playbackState.refresh).not.toHaveBeenCalled();
   });
 
@@ -73,11 +40,11 @@ describe("useFetchWrapper", () => {
     const run = async (options: RequestInit, headers: Record<string, string>) => {
       const spy = vi.spyOn(console, "error").mockImplementation(() => {});
       rawFetchMock.mockImplementationOnce(async (...args: unknown[]) => {
-        await (args[9] as ((response: Response) => Promise<void>) | undefined)?.(new Response(null, { headers }));
+        await (args[5] as ((response: Response) => Promise<void>) | undefined)?.(new Response(null, { headers }));
         return {};
       });
       const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-      await result.current.fetch("library/songs/", true, false, options);
+      await result.current.fetch("library/songs/", true, options);
       return spy;
     };
 
@@ -103,13 +70,11 @@ describe("useFetchWrapper", () => {
   it("builds the backend url from a relative endpoint and calls rawFetch", () => {
     const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com/"));
 
-    result.current.fetch("me/profile/", true, true, { method: "GET" }, { page: 1 });
+    result.current.fetch("me/profile/", true, { method: "GET" }, { page: 1 });
 
-    const [url, requiresAuth, options, accessToken, queryParams] = rawFetchMock.mock.calls[0];
+    const [url, options, queryParams] = rawFetchMock.mock.calls[0];
     expect(url).toBe("https://api.example.com/me/profile/");
-    expect(requiresAuth).toBe(true);
     expect(options).toEqual({ method: "GET" });
-    expect(accessToken).toBe("token");
     expect(queryParams).toEqual({ page: 1 });
   });
 
@@ -137,23 +102,6 @@ describe("useFetchWrapper", () => {
     );
   });
 
-  it("passes undefined for accessToken when there is no session", () => {
-    useSessionState = { clearSession: clearSessionMock, session: null, sessionRestored: true };
-    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-
-    result.current.fetch("me/profile/", true);
-
-    expect(rawFetchMock.mock.calls[0][3]).toBeUndefined();
-  });
-
-  it("passes a handleError function for auth failures", () => {
-    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-
-    result.current.fetch("me/profile/", true);
-
-    expect(rawFetchMock.mock.calls[0][6]).toBeInstanceOf(Function);
-  });
-
   it("marks the backend reachable when a backend response arrives", () => {
     markBackendUnreachable();
     const { result } = renderHook(() => ({
@@ -162,7 +110,7 @@ describe("useFetchWrapper", () => {
     }));
 
     result.current.fetch("me/profile/", true);
-    const onResponse = rawFetchMock.mock.calls[0][9] as (response: Response) => void;
+    const onResponse = rawFetchMock.mock.calls[0][5] as (response: Response) => void;
     act(() => onResponse(new Response(null, { status: 200 })));
 
     expect(result.current.reachable).toBe(true);
@@ -175,32 +123,10 @@ describe("useFetchWrapper", () => {
       reachable: useBackendReachable(),
     }));
 
-    result.current.fetch("https://cdn.example.org/file.json", false, false);
-    const onResponse = rawFetchMock.mock.calls[0][9] as (response: Response) => void;
+    result.current.fetch("https://cdn.example.org/file.json", false);
+    const onResponse = rawFetchMock.mock.calls[0][5] as (response: Response) => void;
     act(() => onResponse(new Response(null, { status: 200 })));
 
     expect(result.current.reachable).toBe(false);
-  });
-
-  it("handleMissingRequiredSession does nothing when the session is not restored", () => {
-    useSessionState = { clearSession: clearSessionMock, session: null, sessionRestored: false };
-    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-
-    result.current.fetch("me/profile/", true);
-    rawFetchMock.mock.calls[0][5]();
-
-    expect(setConnectivityErrorMock).not.toHaveBeenCalled();
-  });
-
-  it("handleMissingRequiredSession sets a SESSION_REQUIRED connectivity error when restored", () => {
-    const appError = new BackendError(ErrorCode.SESSION_REQUIRED);
-    createAppErrorFromErrorCodeMock.mockReturnValue(appError);
-    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-
-    result.current.fetch("me/profile/", true);
-    rawFetchMock.mock.calls[0][5]();
-
-    expect(createAppErrorFromErrorCodeMock).toHaveBeenCalledWith(ErrorCode.SESSION_REQUIRED);
-    expect(setConnectivityErrorMock).toHaveBeenCalledWith(appError);
   });
 });

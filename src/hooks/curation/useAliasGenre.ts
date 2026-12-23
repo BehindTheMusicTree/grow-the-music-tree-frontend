@@ -12,7 +12,7 @@ export function useAliasPreview(uuid: string, target: string | null) {
     queryKey: ["referenceGenres", "aliasPreview", uuid, target],
     enabled: target !== null,
     queryFn: async () =>
-      AliasPreviewSchema.parse(await fetch(`genres/${uuid}/alias-of/preview/`, true, false, {}, { target: target ?? "" })),
+      AliasPreviewSchema.parse(await fetch(`genres/${uuid}/alias-of/preview/`, true, {}, { target: target ?? "" })),
   });
 }
 
@@ -21,7 +21,7 @@ export function useAliasGenre() {
     inputSchema: AliasGenreInputSchema,
     outputSchema: AliasGenreOutputSchema,
     request: (fetch, { uuid, target }) =>
-      fetch(`genres/${uuid}/alias-of/`, true, false, { method: "POST", body: JSON.stringify({ target }) }),
+      fetch(`genres/${uuid}/alias-of/`, true, { method: "POST", body: JSON.stringify({ target }) }),
     message: () => "Genre merged into its alias target",
     pendingLabel: () => "Merging genre…",
   });

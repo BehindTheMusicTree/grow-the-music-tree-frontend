@@ -27,7 +27,7 @@ describe("AppError hierarchy", () => {
     expect(new ConnectivityError(ErrorCode.NETWORK_ERROR).name).toBe("ConnectivityError");
     expect(new BadRequestError(ErrorCode.SERVICE_BAD_REQUEST).name).toBe("BadRequestError");
     expect(new NetworkError(ErrorCode.NETWORK_UNKNOWN).name).toBe("NetworkError");
-    expect(new AuthRequired(ErrorCode.SESSION_REQUIRED).name).toBe("AuthRequired");
+    expect(new AuthRequired(ErrorCode.SESSION_EXPIRED).name).toBe("AuthRequired");
     expect(new ServiceError(ErrorCode.SERVICE_UNKNOWN).name).toBe("ServiceError");
   });
 

@@ -57,7 +57,7 @@ export default function GenrePicker({
   });
   const items = useQueryWithParse({
     queryKey: ["curationItemPicker", search],
-    queryFn: () => fetch("curation/items/", true, false, {}, { q: search }),
+    queryFn: () => fetch("curation/items/", true, {}, { q: search }),
     schema: CurationItemSearchSchema,
     context: "GenrePicker",
     enabled: enabled && catalog,

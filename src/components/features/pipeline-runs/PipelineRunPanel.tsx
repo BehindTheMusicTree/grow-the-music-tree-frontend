@@ -172,7 +172,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const { data: request = null, refetch, isError: pollFailed } = useQueryWithParse({
     queryKey: PIPELINE_RUN_LATEST_QUERY_KEY,
-    queryFn: () => fetch("pipeline/runs/latest/", true, false, {}, undefined, false),
+    queryFn: () => fetch("pipeline/runs/latest/", true, {}, undefined, false),
     schema: PipelineRunLatestSchema.nullable(),
     context: "PipelineRunPanel",
     initialData: initialRequest,
@@ -195,7 +195,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
     outputSchema: PipelineRunRequestSchema,
     meta: { blocking: false, ...INLINE_ERROR_META },
     mutationFn: (kind) =>
-      fetch("pipeline/runs/", true, false, { method: "POST", body: JSON.stringify({ kind }) }, undefined, false),
+      fetch("pipeline/runs/", true, { method: "POST", body: JSON.stringify({ kind }) }, undefined, false),
     onSuccess,
     onError,
   });
@@ -204,7 +204,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
     outputSchema: PipelineRunRequestSchema,
     meta: { blocking: false, ...INLINE_ERROR_META },
     mutationFn: (uuid) =>
-      fetch(`pipeline/runs/${uuid}/cancel/`, true, false, { method: "POST" }, undefined, false),
+      fetch(`pipeline/runs/${uuid}/cancel/`, true, { method: "POST" }, undefined, false),
     onSuccess,
     onError,
   });

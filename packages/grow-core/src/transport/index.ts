@@ -8,7 +8,6 @@ export * from "./backend-reachability";
 export * from "./backend-failure";
 export * from "./backend-failure-reporter";
 export * from "./site-urls";
-export * from "./connectivity-error-context";
 export * from "./lib/parse-with-log";
 export * from "./lib/paginated-response";
 export * from "./lib/resource-result";

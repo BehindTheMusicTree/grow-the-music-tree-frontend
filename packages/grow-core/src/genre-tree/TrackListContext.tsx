@@ -269,7 +269,7 @@ export function TrackListProvider<T extends TrackBase>({
       assertReferenceScope(scope);
       const endpoint = genrePlaylistEndpoints.reference.tracks(uuid);
       const params = { page, pageSize: TRACKS_PAGE_SIZE, ...(from && { from }), ...genreMusicQueryParams(selection), ...(artistUuid && { artist: artistUuid }) };
-      const response = await (page === 1 ? fetchLatest : fetchBound)(endpoint, true, false, {}, params, false);
+      const response = await (page === 1 ? fetchLatest : fetchBound)(endpoint, true, {}, params, false);
       const parsed = parseWithLog(pageSchema, response, "fetchGenrePlaylistTracksPage");
       return {
         tracks: parsed.results.map((rel) => rel.track as T),
@@ -297,7 +297,6 @@ export function TrackListProvider<T extends TrackBase>({
       const response = await (page === 1 ? fetchLatest : fetchBound)(
         libraryEndpoints.reference.songs.list(),
         true,
-        false,
         {},
         params,
         false,
@@ -495,7 +494,6 @@ export function TrackListProvider<T extends TrackBase>({
       const response = await (isFirstPage ? fetchLatest : fetchBound)(
         libraryEndpoints.reference.songs.selection(),
         true,
-        false,
         {},
         params,
         false,
@@ -620,7 +618,7 @@ export function TrackListProvider<T extends TrackBase>({
       const request = latestPlayRequestRef.current;
       void (async () => {
         const track = isSong(selected) && origin.scope === "reference"
-          ? parseWithLog(schema, await fetchBound(libraryEndpoints.reference.songs.detail(selected.uuid), true, false), "refreshSelectedTrack")
+          ? parseWithLog(schema, await fetchBound(libraryEndpoints.reference.songs.detail(selected.uuid), true), "refreshSelectedTrack")
           : selected;
         if (request !== latestPlayRequestRef.current) return;
         setTrackList(new TrackListFromTrack([track], new TrackListOriginFromTrack(track, origin.scope)));

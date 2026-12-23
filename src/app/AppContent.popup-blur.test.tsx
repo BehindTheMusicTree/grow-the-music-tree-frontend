@@ -5,7 +5,6 @@ import { render, screen, act, cleanup } from "@testing-library/react";
 import { useEffect } from "react";
 import AppContent from "./AppContent";
 import { PopupProvider, usePopup } from "@behindthemusictree/grow-core/popup";
-import { ConnectivityErrorProvider } from "@behindthemusictree/grow-core/transport";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -36,12 +35,10 @@ function renderAppContent(withPopup: boolean) {
   act(() => {
     render(
       <PopupProvider>
-        <ConnectivityErrorProvider>
           <OpenDialog enabled={withPopup} />
           <AppContent>
             <main>main</main>
           </AppContent>
-        </ConnectivityErrorProvider>
       </PopupProvider>,
     );
   });

@@ -9,7 +9,7 @@ export function useUpdateGenreSummary() {
     inputSchema: UpdateGenreSummaryInputSchema,
     outputSchema: UpdateGenreOutputSchema,
     request: (fetch, { uuid, summary }) =>
-      fetch(`genres/${uuid}/`, true, false, { method: "PUT", body: JSON.stringify({ summary }) }),
+      fetch(`genres/${uuid}/`, true, { method: "PUT", body: JSON.stringify({ summary }) }),
     optimistic: (queryClient, { uuid, summary }) => {
       const key = genreQueryKeys.reference.overview(uuid);
       queryClient.setQueryData(key, (data: CriteriaOverview | undefined) => (data ? { ...data, summary } : data));

@@ -42,7 +42,7 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
     inputSchema,
     outputSchema: CurationEntrySchema,
     meta: { blocking: false },
-    mutationFn: (data) => fetch(path, true, false, { method: entry ? "PATCH" : "POST", body: JSON.stringify(data) }),
+    mutationFn: (data) => fetch(path, true, { method: entry ? "PATCH" : "POST", body: JSON.stringify(data) }),
     onSuccess: () => {
       router.refresh();
       onClose();

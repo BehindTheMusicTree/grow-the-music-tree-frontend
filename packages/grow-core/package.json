@@ -2,7 +2,7 @@
   "name": "@behindthemusictree/grow-core",
   "private": true,
   "version": "0.0.0",
-  "description": "Headless transport, auth, popup state, player, and genre-tree data plumbing for BehindTheMusicTree React apps",
+  "description": "Headless transport, popup state, player, and genre-tree data plumbing for BehindTheMusicTree React apps",
   "repository": {
     "type": "git",
     "url": "https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend.git",
@@ -17,10 +17,6 @@
     "./transport": {
       "types": "./src/transport/index.ts",
       "default": "./src/transport/index.ts"
-    },
-    "./auth": {
-      "types": "./src/auth/index.ts",
-      "default": "./src/auth/index.ts"
     },
     "./popup": {
       "types": "./src/popup/index.ts",
