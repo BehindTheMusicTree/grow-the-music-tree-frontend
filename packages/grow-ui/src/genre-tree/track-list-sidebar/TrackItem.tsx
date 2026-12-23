@@ -6,8 +6,9 @@ import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
 import { useTrackList } from "@behindthemusictree/grow-core/genre-tree";
 import TrackRow from "../TrackRow";
+import { useIsTrackUnplayable } from "../useIsTrackUnplayable";
 import { TrackBase } from "@behindthemusictree/grow-core/genre-tree";
-import { isSong, songUnplayableReason } from "@behindthemusictree/grow-core/genre-tree";
+import { isSong } from "@behindthemusictree/grow-core/genre-tree";
 import { MusicBrainzRecordingLink } from "../MusicBrainzRecordingLink";
 import type { RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
 import { ArtistNames, RenderArtistLink } from "@behindthemusictree/grow-core/genre-tree";
@@ -35,13 +36,10 @@ export default function TrackItem<T extends TrackBase>({
   onPlay,
 }: TrackItemProps<T>) {
   const { handlePlayPauseAction, playerTrackObject, playState } = usePlayer();
-  const { selectedTrack, playTrack, runtimeUnplayableTrackIds } = useTrackList<T>();
+  const { selectedTrack, playTrack } = useTrackList<T>();
+  const isTrackUnplayable = useIsTrackUnplayable();
   const isCurrentTrack = playerTrackObject?.track.id === track.uuid;
-  const hasPlaybackError = isCurrentTrack && !!playerTrackObject?.loadError;
-  const isUnplayable =
-    hasPlaybackError ||
-    runtimeUnplayableTrackIds?.has(track.uuid) === true ||
-    (isSong(track) && songUnplayableReason(track) !== null);
+  const isUnplayable = isTrackUnplayable(track);
 
   const startTrack = () => {
     if (onPlay) {

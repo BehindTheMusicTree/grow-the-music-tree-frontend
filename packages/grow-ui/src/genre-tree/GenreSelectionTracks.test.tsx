@@ -59,7 +59,12 @@ describe("GenreSelectionTracks", () => {
     vi.clearAllMocks();
     playbackMock.mockReturnValue({ key: null, ready: true });
     useTrackListMock.mockReturnValue({ fetchGenreSelectionTracksPage, playNewTrackListFromGenreSelection });
-    usePlayerMock.mockReturnValue({ playerTrackObject: null, playState: PlayStates.STOPPED, handlePlayPauseAction });
+    usePlayerMock.mockReturnValue({
+      playerTrackObject: null,
+      playState: PlayStates.STOPPED,
+      handlePlayPauseAction,
+      hasPlaybackFailure: () => false,
+    });
     vi.stubGlobal(
       "IntersectionObserver",
       vi.fn(function (this: unknown, callback: IntersectionObserverCallback) {
@@ -90,6 +95,22 @@ describe("GenreSelectionTracks", () => {
         />
       </QueryClientProvider>,
     );
+
+  it("greys out the current song that failed and a song the player remembers as failed", async () => {
+    usePlayerMock.mockReturnValue({
+      playerTrackObject: { track: { id: "current" }, loadError: "Video unavailable" },
+      playState: PlayStates.STOPPED,
+      handlePlayPauseAction,
+      hasPlaybackFailure: (videoId: string) => videoId === "v-failed",
+    });
+    const song = (uuid: string) => ({ uuid, title: uuid, artists: null, youtubeVideo: { id: `v-${uuid}`, unplayableReason: null } });
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([song("current"), song("failed"), song("fine")]));
+    renderTracks();
+
+    expect(await screen.findByRole("button", { name: "Play current" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Play failed" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Play fine" })).toBeEnabled();
+  });
 
   it("lists the selection's catalogue page by page and queues from the clicked song", async () => {
     fetchGenreSelectionTracksPage
