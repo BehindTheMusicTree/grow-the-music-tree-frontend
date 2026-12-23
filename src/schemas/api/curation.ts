@@ -19,13 +19,16 @@ const GenreUuidSchema = z.string().uuid().brand<"GenreUuid">();
 
 export const ITEM_ID_PATTERN = /^(Q\d+|LOCAL:[a-z0-9-]+)$/;
 const TRADITION_ID_PATTERN = /^Q\d+$/;
-const ENTITY_ID_PATTERN = /^([a-z]{4}[0-9]{4}|Q\d+)$/;
+const ENTITY_ID_PATTERN = /^([a-z]{4}[0-9]{4}|Q\d+(@-?[1-9]\d*)?)$/;
 const INT_PATTERN = /^-?\d+$/;
 
 const PATTERN_KINDS = {
   item_id: { pattern: ITEM_ID_PATTERN, message: "Must be a Wikidata QID (Q123) or a LOCAL:<slug> id" },
   tradition_id: { pattern: TRADITION_ID_PATTERN, message: "Must be a Wikidata QID (Q123)" },
-  entity_id: { pattern: ENTITY_ID_PATTERN, message: "Must be a Glottocode (abcd1234) or a Wikidata QID (Q123)" },
+  entity_id: {
+    pattern: ENTITY_ID_PATTERN,
+    message: "Must be a Glottocode (abcd1234), a Wikidata QID (Q123) or a period id (Q123@1918)",
+  },
   int: { pattern: INT_PATTERN, message: "Must be a whole number" },
 } as const;
 
