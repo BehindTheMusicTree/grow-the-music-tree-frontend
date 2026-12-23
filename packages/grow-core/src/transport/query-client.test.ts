@@ -255,10 +255,23 @@ describe("createQueryClient fallback toast", () => {
     expect(onFallbackError).toHaveBeenCalledWith(error, "mutation");
   });
 
-  it("does not toast an expired session from a mutation", async () => {
+  it.each([
+    ["an expired session", () => new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED)],
+    ["an auth-detail error", () => new BackendError(ErrorCode.BACKEND_GOOGLE_AUTHENTICATION_ERROR)],
+  ])("toasts a mutation that fails with %s", async (_, makeError) => {
+    const { client, onFallbackError } = fallbackClient();
+    const error = makeError();
+
+    await failMutation(client, error);
+
+    expect(onFallbackError).toHaveBeenCalledTimes(1);
+    expect(onFallbackError).toHaveBeenCalledWith(error, "mutation");
+  });
+
+  it("does not toast an expired session from a mutation that renders its own failure", async () => {
     const { client, onFallbackError } = fallbackClient();
 
-    await failMutation(client, new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED));
+    await failMutation(client, new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED), INLINE_ERROR_META);
 
     expect(onFallbackError).not.toHaveBeenCalled();
   });
