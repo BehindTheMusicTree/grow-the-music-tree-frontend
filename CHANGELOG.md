@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [15.0.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.5.1...v15.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **pop-core:** let hosts supply the breadcrumb home icon ([#632](https://github.com/BehindTheMusicTree/genre-tree-view/issues/632))
+
+### Features
+
+* **pop-core:** let hosts supply the breadcrumb home icon ([#632](https://github.com/BehindTheMusicTree/genre-tree-view/issues/632)) ([502fd9e](https://github.com/BehindTheMusicTree/genre-tree-view/commit/502fd9eaf603c5096decbd98d9fb6cf64bb4224e))
+
 ## [14.5.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.5.0...v14.5.1) (2026-12-23)
 
 
