@@ -140,6 +140,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Genre tree: with no genre selected, an artist, song or host panel that opens before the tree is ready no longer offers its Hide or Extend tabs, so it can't be hidden before it appears (#939).
 - Map: zooming and dragging stall less, as the starfield no longer queries the GPU on every frame.
 - Genre tree: a genre opened by URL is centered in the area the detail panel leaves visible (#903).
 - Region map: a link with an unknown `region`, a `genre` and no camera frames the genre's regions instead of staying on the world view (#920).
