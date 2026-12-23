@@ -32,7 +32,7 @@ export interface PlayerPanelProps {
   extendedWidth?: string;
   /**
    * Presentation mode: "panel" (desktop right-hand), "mini" (banner), "compact" (200x200 video + info), "expanded"
-   * (full-height), "side" (full-width video for a half-screen host), "idle" (greyed banner before any playback).
+   * (full-height), "side" (full-width video for a half-screen host), "idle" (greyed control row before any playback).
    */
   presentation?: MobilePresentation;
   /** Called when the info area of mini/compact is tapped to expand to full screen. */
