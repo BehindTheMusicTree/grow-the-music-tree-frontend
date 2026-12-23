@@ -65,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phone landscape: "No song playing" is centered between the buttons and the right edge of the greyed mini player (#958).
 - Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).
 - CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
-- Depend on `@behindthemusictree/grow-api` `19.0.0-next.5`, which matches the staging API: parent references of the dated region graph lose `startYear` and `endYear`, and regions gain a required `kind` (BehindTheMusicTree/grow-the-music-tree-api#933). Nothing in Grow read them.
+- Depend on `@behindthemusictree/grow-api` `19.0.0-next.9`, which matches the staging API: parent references of the dated region graph lose `startYear` and `endYear`, regions gain a required `kind` (BehindTheMusicTree/grow-the-music-tree-api#933), and `region_parent_overrides` rows of the curation export carry `action` and `reason` instead of `start_year` and `end_year` (BehindTheMusicTree/grow-the-music-tree-api#940). Nothing in Grow read the removed fields (#945).
 - Releases: `pnpm grow-api:resolve` replaces the grow API client prerelease with the stable release that contains the same API commit, and `main` refuses any remaining prerelease before the production build.
 - Shared links preview the Grow logo as a crop-safe 1200×630 card, with absolute URLs from `NEXT_PUBLIC_GROW_SITE_ORIGIN` (#840).
 - On phones, drag a tree or map detail panel between title-only, peek, and full height without clearing the selection. Reopening starts at peek (#798).
