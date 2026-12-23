@@ -48,7 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sentry: unexpected Next.js server errors (render, route handlers, server actions, grow proxy) are reported once, without request data (#739).
+- Tooling: `scripts/perf-map.mts --phone` measures region map stutter on a USB-connected Android phone (#935).
 - Tests: browser journeys cover dragging the phone detail sheet from its body, tapping its actions and scrolling its list at full height (#876).
+- Phone landscape: a greyed mini player sits beside the tabs before any playback (#934).
 - Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).
 - CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
 - Depend on `@behindthemusictree/grow-api` `19.0.0-next.5`, which matches the staging API: parent references of the dated region graph lose `startYear` and `endYear`, and regions gain a required `kind` (BehindTheMusicTree/grow-the-music-tree-api#933). Nothing in Grow read them.
@@ -142,6 +145,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Genre tree: with no genre selected, an artist, song or host panel that opens before the tree is ready no longer offers its Hide or Extend tabs, so it can't be hidden before it appears (#939).
 - Map: zooming and dragging stall less, as the starfield no longer queries the GPU on every frame.
+- Phone landscape: the player no longer covers the detail panel header. It takes the right half of the screen while playing and the right half of the footer when paused, and the map no longer pushes the sheet under the tabs (#932).
 - Genre tree: a genre opened by URL is centered in the area the detail panel leaves visible (#903).
 - Region map: a link with an unknown `region`, a `genre` and no camera frames the genre's regions instead of staying on the world view (#920).
 - Genre tree: the Family section of a genre without parents (e.g. world music) collapses and expands again, chevron included; the “N children” title no longer overlaps its header. Depends on `@behindthemusictree/genre-tree-view` `14.4.1` (BehindTheMusicTree/genre-tree-view#622, #623).

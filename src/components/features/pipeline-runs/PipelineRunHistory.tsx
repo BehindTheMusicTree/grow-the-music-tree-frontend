@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { createServerFailure, INLINE_ERROR_META, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import { createServerFailure, INLINE_ERROR_META, isReportedByServer, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import {
   Button,
   Pagination,
@@ -64,7 +64,9 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
         const conflict = PipelineRunConflictSchema.safeParse(await response.json());
         if (conflict.success) throw new RecoveryRefused(conflict.data.details.message);
       }
-      if (response.status >= 500) throw createServerFailure(response.status, "pipeline/runs/");
+      if (response.status >= 500) {
+        throw createServerFailure(response.status, "pipeline/runs/", undefined, isReportedByServer(response));
+      }
       throw new Error(`Grow returned HTTP ${response.status}`);
     },
     onSuccess: async (updated) => {

@@ -6,8 +6,9 @@ import { useTrackList } from "@behindthemusictree/grow-core/genre-tree";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { MOBILE_LAYOUT_QUERY } from "@lib/constants/media";
 import { PLAYER_EXPANDED_PARAM } from "@lib/constants/routes";
+import { PHONE_LANDSCAPE_QUERY, useMediaQuery } from "@hooks/useMediaQuery";
 
-export type MobilePresentation = "hidden" | "mini" | "compact" | "expanded";
+export type MobilePresentation = "hidden" | "mini" | "compact" | "expanded" | "side" | "idle";
 
 function subscribeToMobileLayout(callback: () => void): () => void {
   const mediaQueryList = window.matchMedia(MOBILE_LAYOUT_QUERY);
@@ -28,17 +29,20 @@ export function deriveMobilePresentation({
   playState,
   hasNextTrack,
   expandedParam,
+  phoneLandscape,
 }: {
   hasTrack: boolean;
   playState: PlayStates;
   hasNextTrack: boolean;
   expandedParam: boolean;
+  phoneLandscape: boolean;
 }): MobilePresentation {
   const active = playState === PlayStates.PLAYING || playState === PlayStates.LOADING;
-  if (!hasTrack && !active) return "hidden";
+  if (!hasTrack && !active) return phoneLandscape ? "idle" : "hidden";
   if (expandedParam) return "expanded";
-  const idle = playState === PlayStates.PAUSED || (playState === PlayStates.STOPPED && !hasNextTrack);
-  return idle ? "mini" : "compact";
+  const resting = playState === PlayStates.PAUSED || (playState === PlayStates.STOPPED && !hasNextTrack);
+  if (resting) return "mini";
+  return phoneLandscape ? "side" : "compact";
 }
 
 /** Builds `pathname[?query][#hash]` with the expanded-player param set or removed. */
@@ -56,11 +60,13 @@ export function playerExpandedHref(pathname: string, search: string, hash: strin
  */
 export function useMobilePlayer(): {
   isMobile: boolean;
+  phoneLandscape: boolean;
   presentation: MobilePresentation;
   expand: () => void;
   collapse: () => void;
 } {
   const isMobile = useIsMobileLayout();
+  const phoneLandscape = useMediaQuery(PHONE_LANDSCAPE_QUERY);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -71,8 +77,15 @@ export function useMobilePlayer(): {
   const expandedParam = searchParams.get(PLAYER_EXPANDED_PARAM) === "true";
 
   const presentation = useMemo(
-    () => deriveMobilePresentation({ hasTrack: !!playerTrackObject, playState, hasNextTrack, expandedParam }),
-    [playerTrackObject, playState, hasNextTrack, expandedParam],
+    () =>
+      deriveMobilePresentation({
+        hasTrack: !!playerTrackObject,
+        playState,
+        hasNextTrack,
+        expandedParam,
+        phoneLandscape,
+      }),
+    [playerTrackObject, playState, hasNextTrack, expandedParam, phoneLandscape],
   );
 
   // Back from the expanded player collapses it, so expanding pushes a history entry.
@@ -86,8 +99,8 @@ export function useMobilePlayer(): {
 
   // Closing the player from the expanded view must not reopen it expanded on the next play.
   useEffect(() => {
-    if (presentation === "hidden" && expandedParam) collapse();
+    if ((presentation === "hidden" || presentation === "idle") && expandedParam) collapse();
   }, [presentation, expandedParam, collapse]);
 
-  return { isMobile, presentation, expand, collapse };
+  return { isMobile, phoneLandscape, presentation, expand, collapse };
 }

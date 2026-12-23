@@ -439,6 +439,34 @@ describe("PlayerPanel", () => {
     });
   });
 
+  describe("side", () => {
+    it("renders a full-width video, title, compact controls and close button", () => {
+      setupPanel(false);
+      render(<PlayerPanel presentation="side" onExpand={onExpand} />);
+
+      expect(screen.getByTestId("video")).toHaveClass("w-full", "min-h-[200px]");
+      expect(screen.getByText("Artist 1")).toBeInTheDocument();
+      expect(screen.getByTestId("player-controls")).toHaveAttribute("data-variant", "compact");
+      fireEvent.click(screen.getByRole("button", { name: "Close player" }));
+      expect(closePlayer).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("idle", () => {
+    it("shows a disabled banner that keeps no title of a closed player", () => {
+      setupPanel(false);
+      const { rerender } = render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
+      usePlayerMock.mockReturnValue({ playerTrackObject: null, playState: "STOPPED", duration: 0 });
+      rerender(<PlayerPanel presentation="idle" />);
+
+      expect(screen.getByText("No song playing")).toBeInTheDocument();
+      expect(screen.queryByText("Song A")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+      expect(screen.queryByRole("button", { name: "Expand player" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Close player" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("video surface identity across presentations", () => {
     it("keeps the same video surface node and its child across every presentation", () => {
       setupPanel(true);
@@ -454,6 +482,8 @@ describe("PlayerPanel", () => {
         <PlayerPanel presentation="compact" onExpand={onExpand} />,
         <PlayerPanel presentation="panel" extendedWidth="500px" />,
         <PlayerPanel presentation="panel" isVisible={false} extendedWidth="500px" />,
+        <PlayerPanel presentation="idle" />,
+        <PlayerPanel presentation="side" onExpand={onExpand} />,
         <PlayerPanel presentation="mini" onExpand={onExpand} />,
       ];
       for (const step of steps) {

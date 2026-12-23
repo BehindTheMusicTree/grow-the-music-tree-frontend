@@ -29,6 +29,7 @@ vi.mock("sonner", () => ({
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
 vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
   createServerFailure: (await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()).createServerFailure,
+  isReportedByServer: (await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()).isReportedByServer,
   INLINE_ERROR_META: { errorDisplay: "inline" },
   useFetchWrapper: () => ({ fetch: fetchMock }),
   useValidatedMutation: (options: {

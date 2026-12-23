@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { z } from "zod";
 import { BackendError, ClientError, InvalidInputError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
-import { classifyBackendFailure, recordBackendFailureContext, toRouteModel } from "./backend-failure";
+import { classifyBackendFailure, recordBackendFailureContext, toRouteModel, createServerFailure, isReportedByServer } from "./backend-failure";
 import { parseWithLog } from "./lib/parse-with-log";
 
 const BASE = "https://api.example.test/v1";
@@ -23,6 +23,20 @@ describe("toRouteModel", () => {
 });
 
 describe("classifyBackendFailure", () => {
+  it("leaves a failure the server already reported, on the wrapper and raw fetch paths", () => {
+    const wrapped = new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR);
+    recordBackendFailureContext(wrapped, { status: 500, route: "genres/tree/", reportedByServer: true });
+    const raw = createServerFailure(500, "pipeline/runs/", undefined, true);
+
+    expect(classifyBackendFailure(wrapped, "query")).toBeUndefined();
+    expect(classifyBackendFailure(raw, "mutation")).toBeUndefined();
+  });
+
+  it("reads the server's report marker from the response", () => {
+    expect(isReportedByServer(new Response(null, { status: 500, headers: { "X-Error-Reported": "1" } }))).toBe(true);
+    expect(isReportedByServer(new Response(null, { status: 500 }))).toBe(false);
+  });
+
   it("reports a 5xx response as a server failure with its route and status", () => {
     const error = new BackendError(ErrorCode.BACKEND_UNAVAILABLE);
     recordBackendFailureContext(error, { status: 503, route: "genres/tree/" });

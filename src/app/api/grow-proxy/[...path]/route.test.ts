@@ -12,6 +12,12 @@ vi.mock("@lib/grow-api-upstream-url", () => ({
   getGrowApiUpstreamBaseUrl: () => "https://grow-api-staging.themusictree.org/v1",
 }));
 
+const reportRequestErrorMock = vi.fn<(...args: unknown[]) => boolean>();
+
+vi.mock("@lib/sentry.server", () => ({
+  reportRequestError: (...args: unknown[]) => reportRequestErrorMock(...args),
+}));
+
 function makeContext(path: string[]) {
   return { params: Promise.resolve({ path }) };
 }
@@ -22,6 +28,7 @@ describe("grow-proxy route", () => {
   });
 
   afterEach(() => {
+    reportRequestErrorMock.mockReset();
     vi.restoreAllMocks();
   });
 
@@ -94,6 +101,40 @@ describe("grow-proxy route", () => {
       success: false,
       details: { code: "authentication_required" },
     });
+  });
+
+  it.each([
+    [true, "1"],
+    [false, null],
+  ])("answers an empty 500 when the upstream cannot be reached (reported: %s)", async (reported, header) => {
+    const error = new TypeError("fetch failed");
+    vi.spyOn(global, "fetch").mockRejectedValue(error);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    reportRequestErrorMock.mockReturnValue(reported);
+
+    const response = await GET(new NextRequest("http://localhost/api/grow-proxy/genres/?q=x"), makeContext(["genres"]));
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("x-error-reported")).toBe(header);
+    expect(reportRequestErrorMock).toHaveBeenCalledWith(
+      error,
+      { path: "/api/grow-proxy/genres/", method: "GET", headers: {} },
+      expect.objectContaining({ routePath: "/api/grow-proxy/[...path]", routeType: "route" }),
+    );
+  });
+
+  it("does not report a request the visitor aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const error = new DOMException("aborted", "AbortError");
+    vi.spyOn(global, "fetch").mockRejectedValue(error);
+    const request = new NextRequest("http://localhost/api/grow-proxy/genres/", { signal: controller.signal });
+
+    const response = await GET(request, makeContext(["genres"]));
+
+    expect(response.status).toBe(499);
+    expect(reportRequestErrorMock).not.toHaveBeenCalled();
   });
 
   it("passes through a non-2xx upstream status and body unchanged", async () => {

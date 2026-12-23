@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { AppError, ClientError } from "./app-errors/app-error";
+import { AppError, BackendError, ClientError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
 
 const { createAppErrorFromResultMock, createNetworkOrBackendErrorMock } = vi.hoisted(() => ({
@@ -14,6 +14,7 @@ vi.mock("./app-errors/app-error-factory", async (importOriginal) => ({
   createNetworkOrBackendError: (...args: unknown[]) => createNetworkOrBackendErrorMock(...args),
 }));
 
+import { classifyBackendFailure } from "./backend-failure";
 import { fetchWrapper } from "./fetch-wrapper";
 
 describe("fetchWrapper", () => {
@@ -141,6 +142,19 @@ describe("fetchWrapper", () => {
 
     await expect(fetchWrapper("things/", false)).rejects.toBe(appError);
     expect(createAppErrorFromResultMock).toHaveBeenCalledWith(response, undefined);
+  });
+
+  it.each([
+    ["1", false],
+    [null, true],
+  ])("keeps throwing a 500 marked %s and leaves reporting to the server only then", async (marker, reportable) => {
+    const headers = new Headers(marker ? { "X-Error-Reported": marker } : {});
+    vi.mocked(fetch).mockResolvedValue({ ok: false, status: 500, headers } as unknown as Response);
+    const appError = new BackendError(ErrorCode.BACKEND_INTERNAL_ERROR);
+    createAppErrorFromResultMock.mockResolvedValue(appError);
+
+    await expect(fetchWrapper("things/", false)).rejects.toBe(appError);
+    expect(classifyBackendFailure(appError, "query") !== undefined).toBe(reportable);
   });
 
   it("calls handleError then rejects with the app error for a non-ok GET, so callers keep the typed error", async () => {
