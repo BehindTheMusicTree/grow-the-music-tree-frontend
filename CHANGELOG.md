@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Detail panels: the header buttons of a tinted panel no longer turn almost white when pressed or hovered (`@behindthemusictree/ui` `0.45.1`, BehindTheMusicTree/ui#168).
 - Phones: the detail panel no longer offers "Extend panel", which slid under the search field; the sheet is resized by its drag handle (#957).
 - Genre tree: shrinking the detail panel centers the selected genre again in the visible area (#938).
 
