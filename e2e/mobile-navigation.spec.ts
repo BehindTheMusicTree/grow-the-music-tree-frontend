@@ -308,6 +308,14 @@ async function expectGreyedControls(page: Page, width: number) {
   }
   expect(label.x).toBeGreaterThanOrEqual(left);
   expect(label.x + label.width).toBeLessThanOrEqual(width);
+  // The label's box fills the free space, so only its rendered text shows the alignment.
+  const textCenter = await player.getByText("No song playing").evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const { x, width } = range.getBoundingClientRect();
+    return x + width / 2;
+  });
+  expect(Math.abs(textCenter - (left + width) / 2)).toBeLessThanOrEqual(3);
   await expect(player.getByRole("slider")).toHaveCount(0);
 }
 
