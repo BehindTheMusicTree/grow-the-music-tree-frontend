@@ -27,6 +27,8 @@ no `youtube_unplayable_reason`).
 - `pnpm typecheck` — `tsc --noEmit` over everything, test files included (`next build` skips them)
 - `pnpm lint` — ESLint (flat config, `eslint.config.mjs`)
 - `pnpm test` — Vitest run; `pnpm test:watch` / `pnpm test:coverage` for iterating
+- `pnpm test:kit` — package and playground tests and the replay script tests; `pnpm kit:check` — package checks
+- `pnpm --filter genre-tree-view-playground build && pnpm test:tree` — tree browser checks
 - Validation before calling anything done: `pnpm lint && pnpm typecheck && pnpm build && pnpm test`
 
 ## Structure
@@ -34,6 +36,10 @@ no `youtube_unplayable_reason`).
 - `src/app/` — App Router pages (route group `(app)/`)
 - `src/components/` — `ui/` (incl. `popup/`; local, unrelated to the `@behindthemusictree/ui` package), `features/`
 - `src/api/domains/` — API client modules per domain
+- `packages/` — workspace packages: `grow-core`, `grow-ui` and `genre-tree-view` (the D3 tree library;
+  read its `AGENTS.md` before touching it)
+- `apps/genre-tree-view-playground/` — Vite playground of the tree library
+- `browser/` — Playwright checks of the tree against the playground, desktop and Android
 - `src/hooks/`, `src/lib/`, `src/models/`, `src/schemas/`, `src/types/`, `src/utils/`
 - Tests are co-located next to source as `*.test.ts(x)` — no separate test dir
 - `docs/` — canonical conventions and architecture docs (imported below)

@@ -39,5 +39,5 @@
     ]
   },
   "include": ["**/*.ts", "**/*.tsx", "scripts/**/*.mts", "next-env.d.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
-  "exclude": ["node_modules", "vitest.config.ts", "packages"]
+  "exclude": ["node_modules", "vitest.config.ts", "packages", "apps"]
 }
