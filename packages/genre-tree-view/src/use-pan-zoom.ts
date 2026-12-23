@@ -353,6 +353,9 @@ export function usePanZoom(
   // pinch as a page scroll.
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
 
+  // Set when a gesture changed the view and its commit waits for the pointer's release.
+  const gestureMovedRef = useRef(false);
+
   // Called after every viewRef mutation from an input event: coalesces the DOM write into one
   // rAF and (re)arms the idle timer that commits state once input stops.
   const scheduleFrame = useCallback(() => {
@@ -364,7 +367,11 @@ export function usePanZoom(
     }
     // Drag/pinch commit on pointerup: an idle commit mid-drag (a pause while aiming) would re-render,
     // and relayout labels.
-    if (activePointersRef.current.size > 0) return;
+    if (activePointersRef.current.size > 0) {
+      // Release commits it, even if the pointer never moves (a wheel zoom under a held button).
+      gestureMovedRef.current = true;
+      return;
+    }
     if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
     settleTimerRef.current = setTimeout(commitView, PAN_ZOOM_SETTLE_MS);
   }, [writeStage, commitView]);
@@ -405,6 +412,14 @@ export function usePanZoom(
     return Math.min(hi, Math.max(lo, pan));
   }, [viewportRef]);
 
+  // A zoom clamped at a scale limit still takes over from a running centering. The scheduled frame
+  // commits the position it stopped at.
+  const stopCentering = useCallback(() => {
+    if (!centerAnimationRef.current) return;
+    centerAnimationRef.current = null;
+    scheduleFrame();
+  }, [scheduleFrame]);
+
   // Reads/writes viewRef.current (not the zoomScale/minScale state closures) so a burst of
   // events firing faster than React can commit a render — a trackpad delivers many wheel ticks
   // per gesture, a touch pinch many pointermoves per frame — each sees the immediately-preceding
@@ -422,11 +437,13 @@ export function usePanZoom(
       const currentScale = view.k;
       const newScale = computeNewScale(currentScale);
       if (newScale === currentScale) {
+        stopCentering();
         return;
       }
 
       // A wheel/pinch zoom mid-glide takes over from centerOnElement's animation immediately,
       // rather than fighting it over the same panX/panY/zoomScale state.
+      // eslint-disable-next-line react-hooks/immutability -- see minScaleRef comment in fitToFrame
       centerAnimationRef.current = null;
       lastCenterRef.current = null;
 
@@ -438,7 +455,7 @@ export function usePanZoom(
       view.k = newScale;
       scheduleFrame();
     },
-    [viewportRef, scheduleFrame],
+    [viewportRef, scheduleFrame, stopCentering],
   );
 
   // Tracks the ctrl+wheel glide animation started by animateZoomTo below — null when no
@@ -510,6 +527,7 @@ export function usePanZoom(
       const baseScale = inFlight ? inFlight.targetScale : viewRef.current.k;
       const targetScale = computeNewScale(baseScale);
       if (targetScale === baseScale) {
+        stopCentering();
         return;
       }
 
@@ -531,7 +549,7 @@ export function usePanZoom(
         animationFrameIdRef.current = requestAnimationFrame(stepZoomAnimation);
       }
     },
-    [stepZoomAnimation],
+    [stepZoomAnimation, stopCentering],
   );
 
   // Keeps the viewport's current center point fixed on screen when its box is resized (matching
@@ -928,7 +946,6 @@ export function usePanZoom(
   // Content gestures stay candidates until movement distinguishes a drag from a tap.
   const lastPointRef = useRef({ x: 0, y: 0 });
   const candidatePointersRef = useRef(new Set<number>());
-  const gestureMovedRef = useRef(false);
   const suppressActivationRef = useRef(false);
   useEffect(() => {
     const viewport = viewportElement;

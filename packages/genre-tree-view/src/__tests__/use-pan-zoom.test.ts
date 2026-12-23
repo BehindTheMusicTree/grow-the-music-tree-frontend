@@ -574,6 +574,53 @@ describe("usePanZoom", () => {
     element.remove();
   });
 
+  it.each([
+    { input: "trackpad", deltaY: -2, held: false },
+    { input: "mouse wheel", deltaY: -100.006103515625, held: false },
+    { input: "trackpad (pointer held still)", deltaY: -2, held: true },
+  ])("a $input zoom past the scale limit cancels a running centering", async ({ deltaY, held }) => {
+    const viewport = document.createElement("div");
+    const element = document.createElement("div");
+    const stage = document.createElement("div");
+    document.body.append(viewport, element);
+    viewport.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 1200, bottom: 750, width: 1200, height: 750 }) as DOMRect;
+    element.getBoundingClientRect = () =>
+      ({ left: 100, top: 200, right: 180, bottom: 240, width: 80, height: 40 }) as DOMRect;
+    const { result } = renderHook(() => usePanZoom({ current: viewport }, undefined, { current: stage }));
+
+    act(() => result.current.centerOnElement(element, ZOOM_MAX_SCALE));
+    await waitFor(() => expect(result.current.zoomScale).toBe(ZOOM_MAX_SCALE));
+    const startX = result.current.panX;
+    // At the maximum scale, this second centering only pans.
+    act(() => result.current.centerOnElement(element, ZOOM_MAX_SCALE));
+    await nextFrame();
+    if (held) {
+      act(() => {
+        result.current.handlePointerDown({ pointerId: 1, button: 0, clientX: 0, clientY: 0, target: viewport, preventDefault: () => {} } as unknown as React.PointerEvent);
+      });
+    }
+    act(() => {
+      viewport.dispatchEvent(new WheelEvent("wheel", { deltaY, clientX: 50, clientY: 50, bubbles: true, cancelable: true }));
+    });
+    if (held) {
+      act(() => {
+        window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 }));
+      });
+    }
+    await settle();
+    const { panX, panY } = result.current;
+    // Longer than the centering animation, so a surviving one would have moved the view.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+
+    expect(panX).not.toBe(startX);
+    expect(result.current).toMatchObject({ panX, panY, zoomScale: ZOOM_MAX_SCALE });
+    expect(stage.style.transform).toBe(`translate(${panX}px, ${panY}px) scale(${ZOOM_MAX_SCALE})`);
+
+    viewport.remove();
+    element.remove();
+  });
+
   it("clamps modifier-mode horizontal wheel-panning so content can never be dragged fully out of view", () => {
     const viewport = document.createElement("div");
     const content = document.createElement("div");
