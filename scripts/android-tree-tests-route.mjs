@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { COMPARED, classifyTreeTests, parse, parseCompared, sameForPlayground } from "./android-replay-route.mjs";
 
+const TREE_SCRIPTS = ["pretest:tree", "test:tree", "posttest:tree"];
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
 export function treeTestsMode(run = git) {
@@ -14,8 +15,8 @@ export function treeTestsMode(run = git) {
       if (status !== "M" || !COMPARED.includes(path)) continue;
       const read = (ref) => parseCompared(path, run("show", `${ref}:${path}`));
       const [base, head] = [read("HEAD^1"), read("HEAD")];
-      // The script that runs the tree tests: the phone replays never use it, so their comparison ignores it.
-      if (path === "package.json" && base.scripts?.["test:tree"] !== head.scripts?.["test:tree"]) continue;
+      // The scripts that run the tree tests: the phone replays never use them, so their comparison ignores them.
+      if (path === "package.json" && TREE_SCRIPTS.some((name) => base.scripts?.[name] !== head.scripts?.[name])) continue;
       if (sameForPlayground(path, base, head)) verified.add(path);
     }
     return classifyTreeTests(changes, verified);

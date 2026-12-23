@@ -126,6 +126,8 @@ test("the tree tests route compares the manifests at both ends and fails to full
   assert.equal(treeTestsMode(run), "skip");
   texts.HEAD = '{"packageManager":"pnpm@11","scripts":{"test:tree":"true"}}';
   assert.equal(treeTestsMode(run), "full");
+  texts.HEAD = '{"packageManager":"pnpm@11","scripts":{"pretest:tree":"false"}}';
+  assert.equal(treeTestsMode(run), "full");
   assert.equal(
     treeTestsMode(() => {
       throw new Error("no git");
