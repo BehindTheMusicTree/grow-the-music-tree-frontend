@@ -794,6 +794,19 @@ describe("GenreTreeView", () => {
         });
       });
 
+      it("asks the tree to center the selected node again only when the genre panel shrinks", () => {
+        const revision = () => treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].centeringRevision;
+        renderView({ ...tabProps, onCollapsedChange: vi.fn() });
+        const initial = revision();
+        fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
+        expect(revision()).toBe(initial);
+        fireEvent.click(screen.getByRole("button", { name: "Shrink panel" }));
+        expect(revision()).toBe(initial + 1);
+        fireEvent.click(screen.getByRole("button", { name: "Hide panel" }));
+        fireEvent.click(screen.getByRole("button", { name: "Show panel" }));
+        expect(revision()).toBe(initial + 1);
+      });
+
       it("works uncontrolled when no callbacks are passed", () => {
         renderView(tabProps);
         fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
