@@ -465,30 +465,12 @@ describe("GenreTreeView with the real renderer", () => {
       expect(group.style.gap).toBe("calc(15px - var(--layout-touch-target) + var(--action-button-disk))");
     });
 
-    it("mobile: Extend panel joins the same group as Close, as a circle", async () => {
-      renderRock(true);
+    it.each([undefined, "regions"] as const)("mobile: offers no extend control (%s placement)", async (placement) => {
+      renderRock(true, placement);
       const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
-      const extend = await within(header).findByRole("button", { name: "Extend panel" });
-      const close = within(header).getByRole("button", { name: "Close" });
-      expect(extend.parentElement).toBe(close.parentElement);
-      expect(extend).toHaveClass("group");
-    });
-
-    it("mobile: Shrink panel keeps its circle in the group after expanding", async () => {
-      renderRock(true);
-      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
-      fireEvent.click(await within(header).findByRole("button", { name: "Extend panel" }));
-      const shrink = within(header).getByRole("button", { name: "Shrink panel" });
-      expect(shrink).toHaveClass("group");
-      expect(shrink.parentElement).toBe(within(header).getByRole("button", { name: "Close" }).parentElement);
-    });
-
-    it("mobile: the regions placement offers a single Extend panel, in the header group", async () => {
-      renderRock(true, "regions");
-      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
-      const extend = await within(header).findByRole("button", { name: "Extend panel" });
-      expect(screen.getAllByRole("button", { name: "Extend panel" })).toHaveLength(1);
-      expect(extend.parentElement).toBe(within(header).getByRole("button", { name: "Close" }).parentElement);
+      await within(header).findByRole("button", { name: "Play genre only" });
+      expect(screen.queryByRole("button", { name: "Extend panel" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Shrink panel" })).not.toBeInTheDocument();
     });
 
     it("desktop: Genre and Share stay in the action band, not the title row", async () => {

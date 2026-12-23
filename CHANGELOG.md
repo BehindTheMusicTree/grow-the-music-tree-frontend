@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Phones: the detail panel no longer offers "Extend panel", which slid under the search field; the sheet is resized by its drag handle (#957).
 - Genre tree: shrinking the detail panel centers the selected genre again in the visible area (#938).
 
 ### Added
@@ -93,7 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The genre tree breadcrumb root shows the tree mark and the region map one shows rotating globes, instead of a house; depends on `@behindthemusictree/genre-tree-view` `15.0.0` and `@behindthemusictree/ui` `0.43.0` (#906).
+- The genre tree breadcrumb root shows the tree mark and the region map one shows rotating globes, instead of a house; depends on `@behindthemusictree/genre-tree-view` `15.0.0` (#906).
 - Phones: dragging a tree or map detail panel moves it without resizing it on every frame (`@behindthemusictree/ui` `0.42.1`, #870).
 - Track rows: the genre and artist panels use the tracklist design (title with the artist below, genre column, album on a wide list; on a narrow curation list the genre follows the artist), and a non-playable song no longer has a grey background (#915, #916).
 - Region map: the ocean, lakes and rivers are a darker blue, and outside night mode no face of the globe is darker.

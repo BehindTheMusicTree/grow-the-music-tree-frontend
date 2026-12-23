@@ -62,25 +62,16 @@ for (const { name, width, height, sheet } of [
   });
 }
 
-// In phone landscape the sheet is a half-width panel on the left, so it is measured like the desktop one.
-for (const { name, width, height, sheet, hasTouch } of [
-  { name: "phone portrait", width: 390, height: 844, sheet: true, hasTouch: true },
-  { name: "phone landscape", width: 844, height: 390, sheet: false, hasTouch: true },
-  { name: "desktop", width: 1400, height: 900, sheet: false, hasTouch: false },
-]) {
-  test.describe(name, () => {
-    test.use({ viewport: { width, height }, hasTouch });
+// Only the desktop panel can be extended: a phone sheet is resized by its handle.
+test("shrinking the panel centers the node selected while it was extended", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(`/?genre=${ids.punk}`);
+  await expectNodeRestingAtCenter(page, ids.punk, false);
+  const panel = page.locator("[data-detail-panel]");
+  await panel.getByRole("button", { name: "Extend panel" }).click();
+  await panel.getByRole("button", { name: "Rock", exact: true }).first().click();
+  await expect(page).toHaveURL(new RegExp(ids.rock));
+  await panel.getByRole("button", { name: "Shrink panel" }).click();
 
-    test(`shrinking the panel centers the node selected while it was extended on ${name}`, async ({ page }) => {
-      await page.goto(`/?genre=${ids.punk}`);
-      await expectNodeRestingAtCenter(page, ids.punk, sheet);
-      const panel = page.locator("[data-detail-panel]");
-      await panel.getByRole("button", { name: "Extend panel" }).click();
-      await panel.getByRole("button", { name: "Rock", exact: true }).first().click();
-      await expect(page).toHaveURL(new RegExp(ids.rock));
-      await panel.getByRole("button", { name: "Shrink panel" }).click();
-
-      await expectNodeRestingAtCenter(page, ids.rock, sheet);
-    });
-  });
-}
+  await expectNodeRestingAtCenter(page, ids.rock, false);
+});

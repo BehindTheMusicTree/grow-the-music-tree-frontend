@@ -156,10 +156,7 @@ for (const width of [667, 844]) {
     await expect(page).toHaveURL(/\/map\?/);
     await expect(panel).toBeVisible();
     expect((await panel.boundingBox())!.width).toBeCloseTo(width / 2, 0);
-    await panel.getByRole("button", { name: "Extend panel", exact: true }).click();
-    await expect.poll(async () => (await panel.boundingBox())!.width).toBeGreaterThan(width / 2 + 1);
-    await panel.getByRole("button", { name: "Shrink panel", exact: true }).click();
-    await expect.poll(async () => (await panel.boundingBox())!.width).toBeLessThan(width / 2 + 1);
+    await expect(panel.getByRole("button", { name: "Extend panel", exact: true })).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
     await expectFooter(page);
     expect(missing).toEqual([]);
@@ -359,12 +356,7 @@ for (const [width, height] of [[844, 390], [667, 375]]) {
 
       const closePanel = panel.getByRole("button", { name: "Close", exact: true });
       await expectHit(closePanel);
-      const extend = panel.getByRole("button", { name: "Extend panel", exact: true });
-      await expectHit(extend);
-      await extend.click();
-      const shrink = panel.getByRole("button", { name: "Shrink panel", exact: true });
-      await expectHit(shrink);
-      await expectHit(closePanel);
+      await expect(panel.getByRole("button", { name: "Extend panel", exact: true })).toHaveCount(0);
       await close();
     });
   }
@@ -383,7 +375,6 @@ for (const [width, height] of [[844, 390], [667, 375]]) {
     await expect(player).toHaveAttribute("data-presentation", "mini");
     await expectFooterPlayer(page, width, height);
     await expectHit(panel.getByRole("button", { name: "Close", exact: true }));
-    await expectHit(panel.getByRole("button", { name: "Extend panel", exact: true }));
 
     await player.getByRole("button", { name: "Close player", exact: true }).click();
     await expect(player).toHaveAttribute("data-presentation", "idle");
@@ -399,7 +390,6 @@ for (const [width, height] of [[844, 390], [667, 375]]) {
     await dragSheet(page, panel.getByRole("button", { name: "Resize panel", exact: true }), 200);
     await expect(panel).toHaveAttribute("data-sheet-position", "title");
     await expectHit(panel.getByRole("button", { name: "Close", exact: true }));
-    await expectHit(panel.getByRole("button", { name: "Extend panel", exact: true }));
     await close();
   });
 
