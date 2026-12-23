@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM node:26-alpine AS builder
 WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # pnpm-workspace.yaml lists packages/* and apps/*: frozen install needs their manifests too.
 COPY packages/grow-core/package.json packages/grow-core/
 COPY packages/grow-ui/package.json packages/grow-ui/
