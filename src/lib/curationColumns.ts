@@ -7,6 +7,7 @@ const COLUMN_TITLES: Record<string, string> = {
   parent_item_id: "Parent",
   parent_id: "Parent",
   overview_item_id: "Vue d'ensemble",
+  is_overview: "Vue d'ensemble régionale",
   target_item_id: "Cible",
   relation: "Relation",
   action: "Action",
