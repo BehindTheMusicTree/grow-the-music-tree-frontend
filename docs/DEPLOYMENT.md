@@ -60,6 +60,16 @@ The release identity is the commit SHA (`NEXT_PUBLIC_SENTRY_RELEASE`), the same 
 
 **Diagnosing a minified error that stays minified:** check that the event's release equals the deployed image's SHA; then check the release's artifacts in Sentry for the frame's bundle; then run `sentry-cli sourcemaps explain <event-id>`, which reports the missing artifact or debug ID. If the build failed, read the `Check Sentry upload configuration` step or the Docker build log, not the runtime.
 
+## 4a-bis. Server errors (Sentry)
+
+The Node server reports with the same `NEXT_PUBLIC_SENTRY_*` identity as the browser; it sends nothing while Sentry is inactive (`src/lib/sentry.server.ts`).
+
+- **Reported:** unexpected errors from server rendering, route handlers and server actions (Next's `onRequestError`), and exceptions in the grow proxy. Redirects, not-found and aborted proxy requests are not errors. A 5xx answered by grow-api is reported by the browser only.
+- **Never sent:** headers, cookies, query strings, request bodies, IP addresses, breadcrumbs and local variables. Tracing is off.
+- **Not covered:** errors the code catches itself (admin page counts, Google token refresh, Auth.js internals), process crashes and a failed startup environment check.
+- **Volume:** identical failures (same error type and route) are capped at 10 per minute per container. A retried request produces one event per attempt, grouped in one issue.
+- **Stack traces:** whether server frames are symbolicated by the source map upload is not verified; check the first staging event.
+
 ## 4b. Production error alerts (Sentry)
 
 - **Who sees it:** the BTMT responders, by email from Sentry and in the production alerts channel. The channel message can arrive several hours late. Staging alerts nobody.

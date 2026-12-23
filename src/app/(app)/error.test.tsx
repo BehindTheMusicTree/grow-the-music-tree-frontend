@@ -6,7 +6,10 @@ import AppError from "./error";
 const captureException = vi.fn();
 vi.mock("@sentry/nextjs", () => ({ captureException: (...args: unknown[]) => captureException(...args) }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  captureException.mockClear();
+});
 
 describe("AppError", () => {
   it("shows the shared internal error popup without leaking the internal error text", () => {
@@ -21,5 +24,11 @@ describe("AppError", () => {
     render(<AppError error={error} reset={vi.fn()} />);
 
     expect(captureException).toHaveBeenCalledWith(error);
+  });
+
+  it("leaves a server error, which the server reports, out of Sentry", () => {
+    render(<AppError error={Object.assign(new Error("redacted"), { digest: "123" })} reset={vi.fn()} />);
+
+    expect(captureException).not.toHaveBeenCalled();
   });
 });

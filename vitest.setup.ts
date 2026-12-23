@@ -9,14 +9,17 @@ configure({ asyncUtilTimeout: 5000 });
 // See docs/testing.md § React Strict Mode.
 
 // genre-tree-view holds a compositor animation with `duration: Infinity`, which browsers accept but happy-dom rejects.
-const nativeAnimate = Element.prototype.animate;
-Element.prototype.animate = function animate(keyframes, options) {
-  const timing = typeof options === "object" && options?.duration === Infinity ? { ...options, duration: Number.MAX_SAFE_INTEGER } : options;
-  const animation = nativeAnimate.call(this, keyframes, timing);
-  // happy-dom rejects `finished` when the animation is cancelled, and nothing awaits it here.
-  animation.finished.catch(() => {});
-  return animation;
-};
+// Server-code tests run in the node environment, without a DOM.
+if (typeof Element !== "undefined") {
+  const nativeAnimate = Element.prototype.animate;
+  Element.prototype.animate = function animate(keyframes, options) {
+    const timing = typeof options === "object" && options?.duration === Infinity ? { ...options, duration: Number.MAX_SAFE_INTEGER } : options;
+    const animation = nativeAnimate.call(this, keyframes, timing);
+    // happy-dom rejects `finished` when the animation is cancelled, and nothing awaits it here.
+    animation.finished.catch(() => {});
+    return animation;
+  };
+}
 
 beforeEach(() => {
   // Node's experimental global localStorage shadows happy-dom's and is undefined without --localstorage-file.

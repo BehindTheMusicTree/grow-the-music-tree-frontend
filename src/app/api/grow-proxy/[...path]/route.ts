@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getGrowApiUpstreamBaseUrl } from "@lib/grow-api-upstream-url";
 import { viewerContextHeaders } from "@lib/viewer-context";
 import { getAdminIdToken } from "@lib/auth";
+import { reportRequestError } from "@lib/sentry.server";
 
 const AUTHENTICATION_REQUIRED_MESSAGE = "Authentication credentials were not provided.";
 
@@ -62,18 +63,22 @@ async function forward(request: NextRequest, path: string[]): Promise<NextRespon
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
-export async function GET(request: NextRequest, { params }: RouteContext) {
-  return forward(request, (await params).path);
+async function handle(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+  const { path } = await params;
+  try {
+    return await forward(request, path);
+  } catch (error) {
+    if (request.signal.aborted) throw error;
+    // Next only logs what a handler lets through.
+    console.error(error);
+    const reported = reportRequestError(
+      error,
+      { path: request.nextUrl.pathname, method: request.method, headers: {} },
+      { routerKind: "App Router", routePath: "/api/grow-proxy/[...path]", routeType: "route", revalidateReason: undefined },
+    );
+    // Tells the browser this 500 is already reported (grow-core reads it). Upstream 5xx never carry it.
+    return new NextResponse(null, { status: 500, headers: reported ? { "X-Error-Reported": "1" } : {} });
+  }
 }
-export async function POST(request: NextRequest, { params }: RouteContext) {
-  return forward(request, (await params).path);
-}
-export async function PUT(request: NextRequest, { params }: RouteContext) {
-  return forward(request, (await params).path);
-}
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
-  return forward(request, (await params).path);
-}
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
-  return forward(request, (await params).path);
-}
+
+export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };
