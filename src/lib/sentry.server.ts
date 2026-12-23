@@ -18,7 +18,13 @@ const CONTROL_FLOW_DIGEST = /^(NEXT_|BAILOUT_TO_CLIENT_SIDE_RENDERING|DYNAMIC_SE
 const MAX_IDENTICAL_EVENTS_PER_MINUTE = 10;
 
 // Error messages quote the URL that failed, and its query can hold what the visitor typed.
-const QUERY_STRING = /\?[^\s"'`?=]*=[^\s"'`]*?(?=:?(?:[\s"'`]|$))/g;
+function redactQueries(message: string) {
+  // One greedy pass, `=` checked afterwards: a regex looking for it backtracks quadratically.
+  return message.replace(/\?[^\s"'`]*/g, (query) => {
+    if (!query.includes("=")) return query;
+    return query.endsWith(":") ? "?[redacted]:" : "?[redacted]";
+  });
+}
 
 /** A grow-api outage fails every proxied request: bound what one failure costs the error quota. */
 function createRateLimit() {
@@ -61,7 +67,7 @@ export function buildServerSentryOptions(): Sentry.NodeOptions {
       delete event.user;
       delete event.breadcrumbs;
       for (const exception of event.exception?.values ?? []) {
-        exception.value = exception.value?.replace(QUERY_STRING, "?[redacted]");
+        exception.value = exception.value && redactQueries(exception.value);
       }
       return event;
     },

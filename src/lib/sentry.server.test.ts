@@ -112,6 +112,12 @@ describe("server Sentry", () => {
     expect(sent[0].exception?.values[0].value).toBe("Failed to fetch curation/edges/?[redacted]: 500");
   });
 
+  it("redacts a query from its first question mark", async () => {
+    reportRequestError(new SyntaxError("bad url a?SECRET?q=x"), request, context);
+
+    expect((await events())[0].exception?.values[0].value).toBe("bad url a?[redacted]");
+  });
+
   it("redacts in linear time", async () => {
     const start = performance.now();
     reportRequestError(new RangeError("?".repeat(64_000)), request, { ...context, routePath: "/long" });
