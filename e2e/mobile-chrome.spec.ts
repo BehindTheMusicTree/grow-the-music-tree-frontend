@@ -135,8 +135,9 @@ test("/map: landscape phone sheet keeps the compact header below md", async ({ b
   await context.close();
 });
 
-for (const path of ["/", "/map"]) {
+for (const path of ["/", "/map", "/genealogy"]) {
   test(`${path}: search fills the width below 640px and contains the account below 768px`, async ({ page }) => {
+    await page.route(/\/api\/grow-proxy\/genealogy\/?(\?.*)?$/, (route) => route.fulfill({ json: genealogy }));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
     const search = page.getByRole("combobox");
@@ -164,7 +165,9 @@ for (const path of ["/", "/map"]) {
       else expect(box.width).toBeLessThan(450);
     }
   });
+}
 
+for (const path of ["/", "/map"]) {
   test(`${path}: mobile account menu stays usable beside the panel Close`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.route("**/api/auth/session", (route) => route.fulfill({ json: {
@@ -315,8 +318,7 @@ for (const path of ["/", "/map"]) {
   }
 }
 
-// Fails on a phone: the account button (z-50) covers the Close button of a full-height sheet outside the tree views.
-test.fixme("/genealogy: a full-height tradition sheet keeps its Close button below the account button", async ({ page }) => {
+test("/genealogy: a full-height tradition sheet keeps its Close button below the account button", async ({ page }) => {
   await page.route(/\/api\/grow-proxy\/genealogy\/?(\?.*)?$/, (route) => route.fulfill({ json: genealogy }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/genealogy?tradition=${genealogy.traditions[0].wikidataId}`);
@@ -328,6 +330,28 @@ test.fixme("/genealogy: a full-height tradition sheet keeps its Close button bel
   await panel.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL((url) => !url.searchParams.has("tradition"));
 });
+
+for (const width of [390, 1280]) {
+  test(`/genealogy: a searched tradition is brought into the visible chart at ${width}px`, async ({ page }) => {
+    await page.route(/\/api\/grow-proxy\/genealogy\/?(\?.*)?$/, (route) => route.fulfill({ json: genealogy }));
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/genealogy");
+    const search = page.getByRole("combobox");
+    await search.fill("sikuris");
+    await page.getByRole("option", { name: /sikuris de italaque/ }).click();
+    const panel = page.locator("[data-detail-panel] > aside");
+    await expect(panel).toBeVisible();
+
+    const marker = page.locator('[data-tradition="Q100307135"]');
+    await expect.poll(async () => {
+      const [point, field, sheet] = await Promise.all([marker.boundingBox(), search.boundingBox(), panel.boundingBox()]);
+      const x = point!.x + point!.width / 2;
+      const y = point!.y + point!.height / 2;
+      const insidePanel = x >= sheet!.x && x <= sheet!.x + sheet!.width && y >= sheet!.y && y <= sheet!.y + sheet!.height;
+      return x > 44 && x < width && y > field!.y + field!.height && y < 844 && !insidePanel;
+    }).toBe(true);
+  });
+}
 
 const longSongsPage = {
   ...selectionSongsPage,
