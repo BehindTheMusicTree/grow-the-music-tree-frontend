@@ -179,3 +179,110 @@ describe("CurationEntries", () => {
     expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("Parent : Invalid item id");
   });
 });
+
+const locationAliases = {
+  name: "location_aliases",
+  keyColumns: ["alias_qid"],
+  columns: ["alias_qid", "canonical_qid", "reason"],
+  columnSpecs: [
+    { name: "alias_qid", kind: "qid" as const, optional: false },
+    { name: "canonical_qid", kind: "qid" as const, optional: false },
+    { name: "reason", kind: "text" as const, optional: false },
+  ],
+  description: "Location aliases.",
+  count: 1,
+};
+const isoQids = {
+  name: "iso_3166_qids",
+  keyColumns: ["code"],
+  columns: ["code", "decision", "wikidata_id", "reason"],
+  columnSpecs: [
+    { name: "code", kind: "text" as const, optional: false },
+    { name: "decision", kind: "text" as const, optional: false },
+    { name: "wikidata_id", kind: "qid" as const, optional: true },
+    { name: "reason", kind: "text" as const, optional: false },
+  ],
+  description: "ISO 3166 QIDs.",
+  count: 1,
+};
+
+describe.each([
+  {
+    list: locationAliases,
+    row: { alias_qid: "Q18288155", canonical_qid: "Q15121", reason: "Same place" },
+    editName: "Modifier Q18288155",
+    field: "QID canonique",
+    errorColumn: "canonical_qid",
+    error: "Location alias targets must not themselves be aliases: Q15121",
+  },
+  {
+    list: isoQids,
+    row: { code: "FR", decision: "map", wikidata_id: "Q142", reason: "France" },
+    editName: "Modifier FR",
+    field: "QID Wikidata",
+    errorColumn: "wikidata_id",
+    error: "Required when decision is map",
+  },
+])("CurationEntries $list.name", ({ list: qidList, row, editName, field, errorColumn, error }) => {
+  const renderList = () =>
+    render(
+      <CurationEntries
+        list={qidList}
+        entries={{ ...entries, results: [{ ...entry, row }], labels: {} }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+      />,
+    );
+
+  afterEach(() => {
+    cleanup();
+    mutateMock.mockClear();
+    formErrorsMock.mockReturnValue([]);
+  });
+
+  it("lists, adds and edits entries", () => {
+    renderList();
+    const table = within(screen.getByRole("table"));
+    Object.values(row).forEach((value) => expect(table.getByText(value)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Ajouter" })).toBeEnabled();
+
+    fireEvent.click(table.getByRole("button", { name: editName }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByRole("textbox", { name: field }), { target: { value: "Q90" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    expect(mutateMock).toHaveBeenCalledWith({ row: { ...row, [errorColumn]: "Q90" } });
+  });
+
+  it("shows the API row error under its column title", () => {
+    formErrorsMock.mockReturnValue([{ field: `row.${errorColumn}`, message: error }]);
+    renderList();
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(`${field} : ${error}`);
+  });
+});
+
+describe("CurationEntries unmapped ISO 3166 entry", () => {
+  afterEach(() => {
+    cleanup();
+    mutateMock.mockClear();
+  });
+
+  it("saves with an empty wikidata_id", () => {
+    const row = { code: "XK", decision: "unmapped", wikidata_id: "", reason: "No item" };
+    render(
+      <CurationEntries
+        list={isoQids}
+        entries={{ ...entries, results: [{ ...entry, row }], labels: {} }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+      />,
+    );
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Modifier XK" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Enregistrer" }));
+    expect(mutateMock).toHaveBeenCalledWith({ row });
+  });
+});
