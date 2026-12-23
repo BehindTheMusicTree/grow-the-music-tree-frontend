@@ -64,6 +64,7 @@ describe("TrackItem", () => {
     usePlayerMock.mockReturnValue({
       handlePlayPauseAction,
       playerTrackObject: null,
+      hasPlaybackFailure: () => false,
     });
     useTrackListMock.mockReturnValue({
       selectedTrack: null,
@@ -169,6 +170,7 @@ describe("TrackItem", () => {
 
   it("calls handlePlayPauseAction when this track is already loaded", () => {
     usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false,
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
     });
@@ -232,6 +234,7 @@ describe("TrackItem", () => {
 
   it("does not restart the playing track on a touch tap and resumes a paused one", () => {
     usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false,
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
       playState: PlayStates.PLAYING,
@@ -242,6 +245,7 @@ describe("TrackItem", () => {
     unmount();
 
     usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false,
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
       playState: PlayStates.PAUSED,
@@ -249,6 +253,18 @@ describe("TrackItem", () => {
     render(<TrackItem track={makeTrack()} />);
     touchTap(screen.getByText("My Song"));
     expect(handlePlayPauseAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables a song the player remembers as failed, whatever list is playing", () => {
+    usePlayerMock.mockReturnValue({
+      handlePlayPauseAction,
+      playerTrackObject: null,
+      hasPlaybackFailure: (videoId: string) => videoId === "v1",
+    });
+
+    render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: null } })} />);
+
+    expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
   });
 
   it("disables an unplayable track without showing the reason or a play control", () => {
@@ -297,14 +313,16 @@ describe("TrackItem", () => {
   });
 
   it("scopes the hover play control to its own row, not to any `group` ancestor", () => {
-    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: null });
+    usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false, handlePlayPauseAction, playerTrackObject: null });
     const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(container.querySelector(".track-item")).toHaveClass("group/row");
   });
 
   it("highlights the current title of a playable row on its surface", () => {
-    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } } });
+    usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false, handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } } });
     const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(screen.getByText("My Song").closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
@@ -313,7 +331,8 @@ describe("TrackItem", () => {
   });
 
   it("does not highlight a current track that fails to play", () => {
-    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" }, loadError: true } });
+    usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false, handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" }, loadError: true } });
     const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(screen.getByText("My Song").closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
