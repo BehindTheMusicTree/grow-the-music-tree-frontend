@@ -13,7 +13,7 @@ import {
   ServiceError,
 } from "./app-error";
 import { ErrorCode } from "./app-error-codes";
-import { ErrorMessages, getSpotifyAllowlistMessage, getSpotifyAllowlistMailtoHref } from "./app-error-messages";
+import { ErrorMessages, getSpotifyAllowlistMessage } from "./app-error-messages";
 import { ConnectivityErrorType } from "./app-error-types";
 import * as appErrorsIndex from "./index";
 
@@ -59,22 +59,11 @@ describe("AppError hierarchy", () => {
   });
 });
 
-describe("getSpotifyAllowlistMessage / getSpotifyAllowlistMailtoHref", () => {
+describe("getSpotifyAllowlistMessage", () => {
   it("returns a fixed allowlist message", () => {
     expect(getSpotifyAllowlistMessage()).toBe("Your Spotify account is not yet authorized for this app.");
   });
 
-  it("returns null when no contact email is given", () => {
-    expect(getSpotifyAllowlistMailtoHref(null)).toBeNull();
-    expect(getSpotifyAllowlistMailtoHref(undefined)).toBeNull();
-  });
-
-  it("builds a mailto href with subject/body when a contact email is given", () => {
-    const href = getSpotifyAllowlistMailtoHref("support@example.com");
-    expect(href).toContain("mailto:support@example.com?");
-    expect(href).toContain("subject=");
-    expect(href).toContain("body=");
-  });
 });
 
 describe("ConnectivityErrorType", () => {

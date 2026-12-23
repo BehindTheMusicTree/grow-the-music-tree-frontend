@@ -9,8 +9,8 @@ import { readRetry } from "./lib/resource-result";
 
 export type FallbackErrorNotifier = (error: Error, source: FailureSource) => void;
 
-// Auth has its own popup, network failures belong to the offline banner, and client errors and
-// aborted calls are handled where they happen, so none of them gets a fallback toast.
+// Network failures belong to the offline banner, and client errors and aborted calls are handled
+// where they happen; auth failures never get a fallback toast either.
 export const isFallbackToastable = (error: unknown, source: FailureSource): boolean => {
   if (error instanceof AuthRequired || error instanceof ClientError || error instanceof BadRequestError) return false;
   if (error instanceof NetworkError) return false;
