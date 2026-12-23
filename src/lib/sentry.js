@@ -71,6 +71,8 @@ export function initSentry() {
       replaysSessionSampleRate,
       replaysOnErrorSampleRate,
       enabled: publicEnv.NEXT_PUBLIC_SENTRY_IS_ACTIVE === "true",
+      // A digest marks an error thrown in the Next server, which reports it itself.
+      beforeSend: (event, hint) => (hint.originalException?.digest ? null : event),
     });
   } catch (error) {
     console.error("Failed to initialize Sentry:", error);
