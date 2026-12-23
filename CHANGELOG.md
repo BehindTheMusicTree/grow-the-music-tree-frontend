@@ -147,6 +147,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Install: the `legacy-peer-deps` setting in `.npmrc`, which pnpm does not read.
 - **Breaking** (internal packages, no release): `ConnectivityErrorPopupRenderers` loses two renderers, the `NetworkErrorPopup` components are gone, the `queryClient` singleton gives way to `createQueryClient({ onFallbackError })`, `skipGlobalError` and `TracksFailureAlreadyReportedError` are removed.
 - Unused `FormPopup` and `SyncButton` (no callers).
 - Pipeline run telemetry no longer accepts the retired `legacy_silver` variant or the `building_wikidata_silver` stage (#783). The Grow API drops both (its migration clears stored telemetry that carried them); the panel and history schemas follow.
