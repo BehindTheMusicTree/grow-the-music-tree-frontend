@@ -102,16 +102,9 @@ export function entriesFromCompare(files) {
 }
 
 // The PR is read through the API as data: nothing from it is fetched into, or executed in, this privileged workflow.
-async function decide(baseSha, headSha) {
-  const files = [];
-  let mergeBase;
-  for (let page = 1; ; page++) {
-    const data = await api("GET", `/compare/${baseSha}...${headSha}?per_page=100&page=${page}`);
-    mergeBase = data.merge_base_commit.sha;
-    files.push(...data.files);
-    if (data.files.length < 100) break;
-    if (page === 3) break;
-  }
+export async function decide(baseSha, headSha) {
+  // Only the first page of a comparison lists files (up to 300), whatever `per_page` pages the commits.
+  const { files, merge_base_commit: { sha: mergeBase } } = await api("GET", `/compare/${baseSha}...${headSha}?per_page=1`);
   // The compare API silently truncates long file lists, so a list this long cannot prove a PR is documentation only.
   if (files.length >= 300) return { required: true, reason: "diff too large to classify", mergeBase };
   const entries = entriesFromCompare(files);

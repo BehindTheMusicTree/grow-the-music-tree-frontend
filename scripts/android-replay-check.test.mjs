@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { carriedCheck, carries, entriesFromCompare, publishCheck, routeCheck } from "./android-replay-check.mjs";
+import { carriedCheck, carries, decide, entriesFromCompare, publishCheck, routeCheck } from "./android-replay-check.mjs";
 import { CHECKS, parseEnvelope } from "./android-replay-evidence.mjs";
 
 const TILES = "missing-tiles";
@@ -112,4 +112,21 @@ test("nothing is carried across a force-push or a change the playground builds",
   assert.equal(carries({ required: false, mergeBase: BEFORE }, BEFORE), true);
   assert.equal(carries({ required: false, mergeBase: "c".repeat(40) }, BEFORE), false);
   assert.equal(carries({ required: true, mergeBase: BEFORE }, BEFORE), false);
+});
+
+test("a comparison of 100 to 299 files is classified from its only page of files", async (t) => {
+  process.env.GITHUB_REPOSITORY = "o/r";
+  process.env.ANDROID_REPLAY_TOKEN = "t";
+  t.after(() => {
+    delete process.env.GITHUB_REPOSITORY;
+    delete process.env.ANDROID_REPLAY_TOKEN;
+  });
+  const files = Array.from({ length: 150 }, (_, i) => ({ status: "modified", filename: `docs/${i}.md` }));
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({ merge_base_commit: { sha: SHA }, files }));
+
+  const decision = await decide("a".repeat(40), SHA);
+
+  assert.equal(decision.required, false);
+  assert.equal(decision.mergeBase, SHA);
+  assert.equal(fetchMock.mock.callCount(), 1);
 });

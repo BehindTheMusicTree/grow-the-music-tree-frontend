@@ -101,7 +101,7 @@ and committer) all belong to the GitHub account running the replay (GitHub's own
 `web-flow` committer, used by "Update branch", is accepted). A Dependabot PR of this repository is covered too, when every commit is verified and by `dependabot[bot]` (committed by it or by `web-flow`) and its diff only changes the registry version ranges of existing dependencies in root or workspace `package.json` files and `pnpm-lock.yaml`; any other diff, a `pnpm-workspace.yaml` change included, needs the typed confirmation. The lockfile is not inspected beyond `pnpm install --frozen-lockfile`: the check relies on the verified Dependabot commits. Any other PR
 needs the typed confirmation, and without a terminal the command stops. GitHub links
 unsigned commits to accounts by email, so this check stops mistakes, not forgery. It builds that commit once in a
-temporary worktree without token variables, installing without lifecycle scripts, runs the trusted `develop` specs against
+temporary worktree without token variables and with git hooks disabled, installing without lifecycle scripts, runs the trusted `develop` specs against
 the candidate playground, one Playwright run per check, and dispatches
 `android-replay-publish.yml` once per valid check with a whitelisted summary
 (`scripts/android-replay-evidence.mjs`). The publisher accepts

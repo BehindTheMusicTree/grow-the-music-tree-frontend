@@ -7,7 +7,7 @@
 //
 // Runs from a clean checkout of origin/develop, so the test, the evidence validation and the publication are the
 // trusted versions; only the playground under test is built from the candidate, in a temporary detached worktree
-// without token variables in its environment. The install skips lifecycle scripts, but building runs the PR's build
+// without token variables in its environment and with git hooks disabled. The install skips lifecycle scripts, but building runs the PR's build
 // config on this machine: review the diff first, and never run an unreviewed contribution here. `--confirm` replaces the typed
 // confirmation only for your own same-repository PR or a verified Dependabot dependency bump (android-replay-confirm.mjs).
 import { execFileSync, spawnSync } from "node:child_process";
@@ -18,9 +18,10 @@ import { createInterface } from "node:readline/promises";
 import { confirmationMode, DEPENDABOT_AUTHOR, parseArgs } from "./android-replay-confirm.mjs";
 import { CHECKS, VALIDATED, outcomeOf, parseEnvelope, validatedModels } from "./android-replay-evidence.mjs";
 import { CONTROL_FIXTURE_PATH, LEGACY_FIXTURE_PATH, assertLegacyFixtureMatches, isLegacyBaseline, replayEnv } from "./android-replay-fixture.mjs";
+import { addCandidateWorktree } from "./android-replay-worktree.mjs";
 
 const REPO = "BehindTheMusicTree/grow-the-music-tree-frontend";
-const SENSITIVE = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|[^/]*\.config\.[cm]?[jt]s)$|^scripts\/|^browser\/|^patches\/|^\.pnpmfile\.[cm]?js$|^\.github\//;
+const SENSITIVE = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|[^/]*\.config\.[cm]?[jt]s)$|^scripts\/|^browser\/|^patches\/|^\.pnpmfile\.[cm]?js$|^\.github\/|^\.githooks\//;
 
 // The candidate runs on this machine; an interrupted run must still remove its worktree and temporary files.
 const cleanups = new Set();
@@ -88,8 +89,8 @@ async function withBuild(sha, fn, { legacy = false } = {}) {
   };
   cleanups.add(cleanup);
   try {
-    git("worktree", "add", "--quiet", "--detach", dir, sha);
     const env = scrubbedEnv();
+    addCandidateWorktree(dir, sha, { env });
     for (const step of layout.steps) {
       if (spawnSync("pnpm", step, { cwd: dir, env, stdio: "inherit" }).status !== 0) fail(`pnpm ${step.join(" ")} failed on ${sha.slice(0, 12)}`);
     }
