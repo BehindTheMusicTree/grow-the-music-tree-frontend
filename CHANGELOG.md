@@ -105,6 +105,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Curation: CI fails when the API client adds a column kind the add/edit form does not support (#979).
 - The genre tree breadcrumb root shows the tree mark and the region map one shows rotating globes, instead of a house; depends on `@behindthemusictree/genre-tree-view` `15.0.0` (#906).
 - Tooling: `@behindthemusictree/genre-tree-view` is developed in this repository (`packages/genre-tree-view`, with its playground and browser tests), imported from BehindTheMusicTree/genre-tree-view with its history. The app consumes it as a workspace package instead of an npm release (#948).
 - Phones: dragging a tree or map detail panel moves it without resizing it on every frame (`@behindthemusictree/ui` `0.42.1`, #870).
