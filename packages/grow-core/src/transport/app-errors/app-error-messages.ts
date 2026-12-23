@@ -23,7 +23,7 @@ export const ErrorMessages: Record<ErrorCode, string> = {
   [ErrorCode.BACKEND_INTERNAL_ERROR]: "Internal server error",
   [ErrorCode.BACKEND_INVALID_RESPONSE]: "Invalid response from server",
   [ErrorCode.BACKEND_BAD_REQUEST]: "Bad request",
-  [ErrorCode.BACKEND_UNAUTHORIZED]: "Unauthorized",
+  [ErrorCode.BACKEND_UNAUTHORIZED]: "Your session has expired. Sign in again to continue.",
   [ErrorCode.BACKEND_FORBIDDEN]: "Forbidden",
   [ErrorCode.BACKEND_SPOTIFY_AUTHORIZATION_REQUIRED]: "Connect Spotify to continue",
   [ErrorCode.BACKEND_GOOGLE_OAUTH_CODE_INVALID_OR_EXPIRED]:
