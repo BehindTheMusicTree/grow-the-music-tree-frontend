@@ -185,7 +185,6 @@ export default function PlayerPanel({
     isExpanded && "flex min-h-0 flex-1 flex-col",
     isCompact && "flex min-w-0 gap-3",
     isBanner && "flex min-w-0 flex-1 items-center gap-2",
-    isIdle && "opacity-50",
     isSide && "flex min-w-0 shrink-0 flex-wrap items-center gap-2",
   );
 
@@ -256,9 +255,6 @@ export default function PlayerPanel({
     </button>
   );
 
-  // No title here: the last loaded one would outlive a closed player.
-  const idleLabel = <div className="min-w-0 flex-1 truncate text-sm font-semibold">No song playing</div>;
-
   const compactInfo = (
     <button
       type="button"
@@ -301,8 +297,10 @@ export default function PlayerPanel({
       <div className={shellClass}>
         <div className={columnClass}>
           {(isPanel || isExpanded) && header}
-          {isMini ? miniExpand : isIdle && idleLabel}
+          {isMini && miniExpand}
           {video}
+          {/* No title here: the last loaded one would outlive a closed player. */}
+          {isIdle && <PlayerControls variant="compact" emptyLabel="No song playing" className="flex-1" />}
           {(isCompact || isSide) && compactInfo}
           {isPanel && <PlayerControls />}
           {isExpanded && (
@@ -315,7 +313,7 @@ export default function PlayerPanel({
             />
           )}
           {isExpanded && <PlayerControls className="border-t border-zinc-800" />}
-          {isBanner && (playerTrackObject?.loadError ? miniRetry : miniPlay)}
+          {isMini && (playerTrackObject?.loadError ? miniRetry : miniPlay)}
           {(isMini || isCompact || isSide) && closeButton}
           {isMini && <MiniProgressBar />}
         </div>

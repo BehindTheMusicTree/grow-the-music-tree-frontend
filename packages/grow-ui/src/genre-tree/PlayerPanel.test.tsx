@@ -56,8 +56,10 @@ vi.mock("./track-list-sidebar/TrackListSidebar", () => ({
   ),
 }));
 vi.mock("./PlayerControls", () => ({
-  default: ({ className, variant }: { className?: string; variant?: string }) => (
-    <div data-testid="player-controls" data-variant={variant ?? "full"} className={className} />
+  default: ({ className, variant, emptyLabel }: { className?: string; variant?: string; emptyLabel?: string }) => (
+    <div data-testid="player-controls" data-variant={variant ?? "full"} className={className}>
+      {emptyLabel}
+    </div>
   ),
 }));
 
@@ -453,15 +455,16 @@ describe("PlayerPanel", () => {
   });
 
   describe("idle", () => {
-    it("shows a disabled banner that keeps no title of a closed player", () => {
+    it("shows the compact control row and keeps no title of a closed player", () => {
       setupPanel(false);
       const { rerender } = render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
       usePlayerMock.mockReturnValue({ playerTrackObject: null, playState: "STOPPED", duration: 0 });
       rerender(<PlayerPanel presentation="idle" />);
 
-      expect(screen.getByText("No song playing")).toBeInTheDocument();
+      const controls = screen.getByTestId("player-controls");
+      expect(controls).toHaveAttribute("data-variant", "compact");
+      expect(controls).toHaveTextContent("No song playing");
       expect(screen.queryByText("Song A")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
       expect(screen.queryByRole("button", { name: "Expand player" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Close player" })).not.toBeInTheDocument();
     });

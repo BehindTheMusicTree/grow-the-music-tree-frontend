@@ -46,7 +46,7 @@ The mobile player takes the right half:
 
 | State | Player presentation | Place |
 | --- | --- | --- |
-| no song played yet, or player closed | `idle` | greyed banner in the right half of the footer |
+| no song played yet, or player closed | `idle` | greyed controls (previous, play, next, then "No song playing") in the right half of the footer |
 | playing, loading, between two songs | `side` | full-height right half; the content keeps the left half |
 | paused, end of the list | `mini` | right half of the footer; the content takes the full width |
 

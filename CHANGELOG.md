@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tooling: the phone mode of `scripts/perf-map.mts` closes its tab on Android and fails a run that is slow while idle (#935).
 - Tests: browser journeys cover dragging the phone detail sheet from its body, tapping its actions and scrolling its list at full height (#876).
 - Phone landscape: a greyed mini player sits beside the tabs before any playback (#934).
+- Phone landscape: the greyed mini player keeps the previous, play and next buttons, disabled, before "No song playing" (#952).
 - Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).
 - CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
 - Depend on `@behindthemusictree/grow-api` `19.0.0-next.5`, which matches the staging API: parent references of the dated region graph lose `startYear` and `endYear`, and regions gain a required `kind` (BehindTheMusicTree/grow-the-music-tree-api#933). Nothing in Grow read them.
