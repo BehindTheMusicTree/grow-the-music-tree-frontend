@@ -40,7 +40,7 @@ See [Genre selection](genre-selection.md) for the entity UUID URL contract share
 
 ## Mobile landscape layout
 
-On touch screens in landscape with a viewport height of at most 500px, Tree, Map and About occupy the left half of the footer, including above the 768px width breakpoint. Detail panels are bottom sheets of the same half-width above the footer, resized only by their drag handle. Portrait retains the full-width mobile footer. Mouse-driven desktop layouts retain floating navigation controls.
+On touch screens in landscape with a viewport height of at most 500px, Tree, Map and About occupy the left half of the footer, including above the 768px width breakpoint. Detail panels are bottom sheets of the same half-width above the footer, resized only by their drag handle. These panels offer the same action buttons as in portrait, in the same place and size. Portrait retains the full-width mobile footer. Mouse-driven desktop layouts retain floating navigation controls.
 
 The mobile player takes the right half:
 
