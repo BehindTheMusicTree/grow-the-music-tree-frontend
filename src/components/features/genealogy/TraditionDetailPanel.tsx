@@ -57,8 +57,7 @@ export default function TraditionDetailPanel({ data, tradition, onSelect, onClos
       collapsed={collapsed}
       expanded={expanded}
       onExpandedChange={onExpandedChange}
-      // No search field reserves the top of this view, so the expanded header clears the account button itself.
-      headerClassName={expanded ? "pt-search-clear" : undefined}
+      titleInSearch
       edgeTab={collapseEdgeTab(collapsed, onCollapsedChange)}
     >
       {inCanonicalTree && (

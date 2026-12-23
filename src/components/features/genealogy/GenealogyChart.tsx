@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { linkVertical, select, zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from "d3";
-import { labelHalo, ZoomControls } from "@behindthemusictree/ui";
+import { linkVertical, select, zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from "d3";
+import { labelHalo, ZoomControls, type ObscuredInset } from "@behindthemusictree/ui";
 import { useHoverTooltip } from "@hooks/useHoverTooltip";
 import { useIsAdmin } from "@hooks/useIsAdmin";
 import { TRADITION_LINK_KINDS, type Genealogy, type GenealogyLane, type GenealogyTradition } from "@schemas/api/genealogy";
 import GenealogyColumnHeader from "./GenealogyColumnHeader";
 import { formatSpan, formatYear } from "./format";
-import { anchorPosition, AXIS_WIDTH, buildAnchorIndex, COLUMN_WIDTH, columnX, headerHeight, TOP_MARGIN } from "./geometry";
+import { AXIS_WIDTH, buildAnchorIndex, COLUMN_WIDTH, columnX, focusZoom, headerHeight, TOP_MARGIN, traditionPosition } from "./geometry";
 import { genealogyLabelLayout, sitelinksRange } from "./labelLayout";
 import { BASE_HEIGHT, createYearScale, YEAR_MAX, YEAR_MIN, yearTicks } from "./yearScale";
 
@@ -34,13 +34,18 @@ type Props = {
   data: Genealogy;
   selectedId: string | null;
   onSelect: (wikidataId: string) => void;
+  /** A pick to bring into view; a new `seq` repeats it for the same tradition. */
+  focus: { id: string; seq: number } | null;
+  /** Space the open panel covers, read when the chart moves. */
+  getInset: () => ObscuredInset;
 };
 
-export default function GenealogyChart({ data, selectedId, onSelect }: Props) {
+export default function GenealogyChart({ data, selectedId, onSelect, focus, getInset }: Props) {
   const isAdmin = useIsAdmin();
   const svgRef = useRef<SVGSVGElement>(null);
   const behaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const fittedRef = useRef(false);
+  const [fitted, setFitted] = useState(false);
   const [transform, setTransform] = useState<ZoomTransform>(zoomIdentity);
   const [minZoom, setMinZoom] = useState(MIN_ZOOM);
   const [fitScale, setFitScale] = useState(MIN_ZOOM);
@@ -64,10 +69,8 @@ export default function GenealogyChart({ data, selectedId, onSelect }: Props) {
   const markers = useMemo(
     () =>
       data.traditions.flatMap((tradition) => {
-        const year = tradition.start ?? tradition.end;
-        if (tradition.anchorId === null || year === null) return [];
-        const position = anchorPosition(anchors, tradition.anchorId, year);
-        return position === null ? [] : [{ tradition, x: columnX(position), y: TOP_MARGIN + yearScale(year) }];
+        const placed = traditionPosition(anchors, tradition);
+        return placed === null ? [] : [{ tradition, x: columnX(placed.position), y: TOP_MARGIN + yearScale(placed.year) }];
       }),
     [data.traditions, anchors, yearScale],
   );
@@ -142,7 +145,8 @@ export default function GenealogyChart({ data, selectedId, onSelect }: Props) {
     [data.columns, data.bands],
   );
 
-  useEffect(() => {
+  // A layout effect, so that the behavior exists when the first fit below runs.
+  useLayoutEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const behavior = zoom<SVGSVGElement, unknown>()
@@ -163,7 +167,10 @@ export default function GenealogyChart({ data, selectedId, onSelect }: Props) {
     const fitOnce = () => {
       setWidth(svg.clientWidth);
       setHeight(svg.clientHeight);
-      if (!fittedRef.current && fit(false, false)) fittedRef.current = true;
+      if (!fittedRef.current && fit(false, false)) {
+        fittedRef.current = true;
+        setFitted(true);
+      }
     };
     fitOnce();
     if (typeof ResizeObserver === "undefined") return;
@@ -171,6 +178,21 @@ export default function GenealogyChart({ data, selectedId, onSelect }: Props) {
     observer.observe(svg);
     return () => observer.disconnect();
   }, [fit]);
+
+  const focusedSeqRef = useRef<number | null>(null);
+  // Waits for `selectedId`: the panel is only mounted, hence measurable, in the commit that selects the tradition.
+  // Waits for the first fit, which would otherwise override a pick made while the chart was loading.
+  useEffect(() => {
+    const svg = svgRef.current;
+    const behavior = behaviorRef.current;
+    if (!fitted || !focus || focus.id !== selectedId || focus.seq === focusedSeqRef.current) return;
+    if (!svg || !behavior || svg.clientWidth === 0 || svg.clientHeight === 0) return;
+    focusedSeqRef.current = focus.seq;
+    const marker = markerById.get(focus.id);
+    if (!marker) return;
+    const next = focusZoom(marker, zoomTransform(svg).k, { width: svg.clientWidth, height: svg.clientHeight }, getInset());
+    select(svg).transition().duration(ZOOM_DURATION).call(behavior.transform, zoomIdentity.translate(next.x, next.y).scale(next.k));
+  }, [fitted, focus, selectedId, markerById, getInset]);
 
   const zoomBy = (factor: number) => {
     const svg = svgRef.current;

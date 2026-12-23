@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { toast } from "sonner";
 import fixture from "@schemas/api/genealogy.fixture.json";
 import { GenealogySchema } from "@schemas/api/genealogy";
+import { AccountHost } from "@components/features/menu/AccountHost";
 import GenealogyView from "./GenealogyView";
 
 const mocks = vi.hoisted(() => ({
@@ -16,16 +17,19 @@ const mocks = vi.hoisted(() => ({
   query: "",
   lookup: { data: undefined as unknown, isPending: false, isError: false, refetch: () => {} },
   requestedQid: null as string | null,
+  push: vi.fn(),
 }));
 
 vi.mock("@hooks/useGenealogy", () => ({ useGenealogy: () => mocks.genealogy }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/genealogy",
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: mocks.push }),
   useSearchParams: () => new URLSearchParams(mocks.query),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
-vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
+vi.mock("@components/features/menu/UserMenu", () => ({ UserMenu: () => <button type="button">Account</button> }));
+vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useGenreByWikidataId: (qid: string | null) => {
     mocks.requestedQid = qid;
     return qid === null ? { data: undefined, isPending: false, isError: false, refetch: () => {} } : mocks.lookup;
@@ -41,8 +45,16 @@ vi.mock("next/dynamic", () => ({
 
 const data = GenealogySchema.parse(fixture);
 
+const pickTradition = (name: string) => {
+  const input = screen.getByRole("combobox", { name: "Search the genealogy" });
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: name } });
+  fireEvent.mouseDown(screen.getByRole("option", { name: new RegExp(name) }));
+};
+
 afterEach(() => {
   cleanup();
+  mocks.push.mockClear();
   mocks.genealogy = { data: undefined, isPending: true, isError: false };
   mocks.chartLoading = false;
   mocks.query = "";
@@ -51,7 +63,7 @@ afterEach(() => {
 
 describe("GenealogyView", () => {
   it("shows one named busy region while the snapshot loads, then the chart", () => {
-    const { rerender } = render(<GenealogyView />);
+    const { rerender } = render(<GenealogyView />, { wrapper: AccountHost });
     expect(screen.getByRole("region", { name: "Loading genealogy" })).toHaveAttribute("aria-busy", "true");
 
     mocks.genealogy = { data, isPending: false, isError: false };
@@ -63,7 +75,7 @@ describe("GenealogyView", () => {
   it("keeps the same busy region while the chart module loads", () => {
     mocks.genealogy = { data, isPending: false, isError: false };
     mocks.chartLoading = true;
-    const { rerender } = render(<GenealogyView />);
+    const { rerender } = render(<GenealogyView />, { wrapper: AccountHost });
     expect(screen.getByRole("region", { name: "Loading genealogy" })).toHaveAttribute("aria-busy", "true");
 
     mocks.chartLoading = false;
@@ -74,7 +86,7 @@ describe("GenealogyView", () => {
 
   it("does not show the busy region once the snapshot fails", () => {
     mocks.genealogy = { data: undefined, isPending: false, isError: true };
-    render(<GenealogyView />);
+    render(<GenealogyView />, { wrapper: AccountHost });
     expect(screen.queryByRole("region", { name: "Loading genealogy" })).toBeNull();
     expect(screen.getByText("Could not load the genealogy.")).toBeInTheDocument();
   });
@@ -82,7 +94,7 @@ describe("GenealogyView", () => {
   it("retries the genealogy load from the inline error", () => {
     const refetch = vi.fn();
     mocks.genealogy = { data: undefined, isPending: false, isError: true, refetch };
-    render(<GenealogyView />);
+    render(<GenealogyView />, { wrapper: AccountHost });
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
@@ -95,7 +107,7 @@ describe("GenealogyView", () => {
     mocks.genealogy = { data, isPending: false, isError: false };
     mocks.query = `tradition=${tradition}`;
     mocks.lookup = { data: undefined, isPending: false, isError: true, refetch: () => {} };
-    render(<GenealogyView />);
+    render(<GenealogyView />, { wrapper: AccountHost });
 
     fireEvent.click(screen.getByRole("button", { name: "Open in genre tree" }));
 
@@ -117,11 +129,30 @@ describe("GenealogyView", () => {
     mocks.query = `tradition=${tradition}`;
     mocks.lookup = { data: undefined, isPending: false, isError: true, isFetching: true, refetch: () => {} } as typeof mocks.lookup;
     vi.mocked(toast.error).mockClear();
-    render(<GenealogyView />);
+    render(<GenealogyView />, { wrapper: AccountHost });
 
     fireEvent.click(screen.getByRole("button", { name: "Open in genre tree" }));
 
     expect(mocks.requestedQid).toBe(tradition);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("opens a searched tradition", () => {
+    mocks.genealogy = { data, isPending: false, isError: false };
+    render(<GenealogyView />, { wrapper: AccountHost });
+
+    pickTradition("sikuris");
+
+    expect(mocks.push).toHaveBeenCalledWith("/genealogy?tradition=Q100307135", { scroll: false });
+  });
+
+  it("adds no history entry when the open tradition is picked again", () => {
+    mocks.genealogy = { data, isPending: false, isError: false };
+    mocks.query = "tradition=Q100307135";
+    render(<GenealogyView />, { wrapper: AccountHost });
+
+    pickTradition("sikuris");
+
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 });

@@ -50,11 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Detail panels: the header buttons of a tinted panel no longer turn almost white when pressed or hovered (`@behindthemusictree/ui` `0.45.1`, BehindTheMusicTree/ui#168).
 - Phone landscape, 768px and wider: the detail panel's Close and action buttons are compact circles, as on portrait phones (`@behindthemusictree/ui` `0.45.0`, BehindTheMusicTree/ui#171).
+- Phones: the account button no longer covers Close on a full-height tradition sheet (#962).
 - Phones: the detail panel no longer offers "Extend panel", which slid under the search field; the sheet is resized by its drag handle (#957).
 - Genre tree: shrinking the detail panel centers the selected genre again in the visible area (#938).
 
 ### Added
 
+- Genealogy: a search field finds traditions by name; picking one opens its panel and brings it into view on the chart (#962).
 - Sentry: unexpected Next.js server errors (render, route handlers, server actions, grow proxy) are reported once, without request data (#739).
 - Tooling: `scripts/perf-map.mts --phone` measures region map stutter on a USB-connected Android phone (#935).
 - Tooling: the phone mode of `scripts/perf-map.mts` closes its tab on Android and fails a run that is slow while idle (#935).
