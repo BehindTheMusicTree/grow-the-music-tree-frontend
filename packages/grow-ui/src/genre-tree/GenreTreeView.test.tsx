@@ -742,6 +742,10 @@ describe("GenreTreeView", () => {
     describe("detail edge tab", () => {
       const tabProps = { placement: "regions", selectedGenreUuid: makeGenreUuid("c1") } as const;
 
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
       it("is absent without a selection or outside regions placement", () => {
         renderView({ placement: "regions", onCollapsedChange: vi.fn() });
         expect(screen.queryByRole("button", { name: "Hide panel" })).not.toBeInTheDocument();
@@ -753,10 +757,6 @@ describe("GenreTreeView", () => {
       describe("readiness", () => {
         const tabWrapper = () =>
           screen.getByLabelText("Hide panel").closest("[data-detail-panel]") as HTMLElement;
-
-        afterEach(() => {
-          vi.unstubAllGlobals();
-        });
 
         it("opens the selected entity while the genre playlists load", () => {
           useVisibleGenresMock.mockReturnValue({ data: undefined, isPending: true });
@@ -775,6 +775,23 @@ describe("GenreTreeView", () => {
           expect(tabWrapper()).toHaveAttribute("data-collapsed", "false");
         });
 
+        it("offers no edge tab until the panel is shown", () => {
+          const raf = stubRaf();
+          const overlayPanel = { title: "Artist", content: "Artist body", onClose: vi.fn(), onExpandedChange: vi.fn() };
+          renderView({ placement: "regions", onCollapsedChange: vi.fn(), overlayPanel });
+          const wrapper = screen.getByText("Artist body").closest("[data-detail-panel]");
+          expect(wrapper).toHaveAttribute("data-collapsed", "true");
+          for (const name of ["Hide panel", "Extend panel", "Shrink panel"]) {
+            expect(screen.queryByRole("button", { name, hidden: true })).not.toBeInTheDocument();
+          }
+          act(() => {
+            raf.flush();
+            raf.flush();
+          });
+          expect(wrapper).toHaveAttribute("data-collapsed", "false");
+          expect(screen.getByRole("button", { name: "Hide panel" })).toBeInTheDocument();
+          expect(screen.getByRole("button", { name: "Extend panel" })).toBeInTheDocument();
+        });
       });
 
       it("works uncontrolled when no callbacks are passed", () => {
@@ -826,17 +843,31 @@ describe("GenreTreeView", () => {
         expect(onExpandedChange).toHaveBeenCalledWith(false);
       });
 
+      it("offers Show panel for a panel both expanded and collapsed", () => {
+        renderView({ ...tabProps, expanded: true, collapsed: true, onCollapsedChange: vi.fn() });
+        expect(screen.getByRole("button", { name: "Show panel" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Shrink panel" })).not.toBeInTheDocument();
+      });
+
       it("drives an expandable overlay panel instead of the info panel", () => {
         const overlayExpandedChange = vi.fn();
         const infoExpandedChange = vi.fn();
         const overlayPanel = { title: "Artist", content: "x", onClose: vi.fn(), onExpandedChange: overlayExpandedChange };
         const props = { placement: "regions", onCollapsedChange: vi.fn(), onExpandedChange: infoExpandedChange } as const;
-        renderView({ ...props, overlayPanel });
+        const renderRevealed = (panel: typeof overlayPanel & { expanded?: boolean }) => {
+          const raf = stubRaf();
+          renderView({ ...props, overlayPanel: panel });
+          act(() => {
+            raf.flush();
+            raf.flush();
+          });
+        };
+        renderRevealed(overlayPanel);
         fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
         expect(overlayExpandedChange).toHaveBeenCalledWith(true);
         expect(infoExpandedChange).not.toHaveBeenCalled();
         cleanup();
-        renderView({ ...props, overlayPanel: { ...overlayPanel, expanded: true } });
+        renderRevealed({ ...overlayPanel, expanded: true });
         fireEvent.click(screen.getByRole("button", { name: "Shrink panel" }));
         expect(overlayExpandedChange).toHaveBeenCalledWith(false);
       });
@@ -2131,9 +2162,15 @@ describe("GenreTreeView", () => {
     });
 
     it("drives the artist panel from the edge tab", () => {
+      const raf = stubRaf();
       render(
         <GenreTreeView {...baseProps()} placement="regions" onCollapsedChange={vi.fn()} artistUuid={suggestion.uuid} />,
       );
+      act(() => {
+        raf.flush();
+        raf.flush();
+      });
+      vi.unstubAllGlobals();
 
       expect(screen.getByRole("button", { name: "Hide panel" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
