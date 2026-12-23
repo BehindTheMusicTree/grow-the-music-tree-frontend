@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.5.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.5.0...v14.5.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **pan-zoom:** cancel a running centering on a horizontal wheel pan ([#631](https://github.com/BehindTheMusicTree/genre-tree-view/issues/631)) ([badfa4c](https://github.com/BehindTheMusicTree/genre-tree-view/commit/badfa4cfd2009838ca749856119bd474abf67ebb))
+
 ## [14.5.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.4.1...v14.5.0) (2026-12-23)
 
 
