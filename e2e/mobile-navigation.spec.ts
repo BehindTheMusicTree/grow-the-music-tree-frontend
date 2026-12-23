@@ -435,6 +435,43 @@ test("rotating while playing keeps the same video", async ({ browser }) => {
   await close();
 });
 
+async function panelActions(page: Page) {
+  const panel = page.locator("[data-detail-panel]");
+  // Play counts load after the genre detail, and the buttons with them.
+  await expect(panel.getByRole("button", { name: "Play genre only" })).toBeAttached();
+  const read = (selector: string) =>
+    panel.locator(selector).evaluateAll((buttons) =>
+      (buttons as HTMLElement[]).map((button) => {
+        const disk = button.querySelector("span")!;
+        return {
+          name: button.getAttribute("aria-label") ?? button.textContent,
+          text: button.innerText,
+          button: [button.offsetWidth, button.offsetHeight],
+          disk: [disk.offsetWidth, disk.offsetHeight],
+        };
+      }),
+    );
+  return { header: await read("header button"), band: await read(".genre-action-band button") };
+}
+
+for (const route of ["/", "/map"]) {
+  test(`phone landscape keeps the portrait panel actions on ${route}`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const actionsAt = async (width: number, height: number) => {
+      const { page, close } = await openPhoneLandscape(browser, width, height, `${route}?genre=${ids.punk}`);
+      const actions = await panelActions(page);
+      await close();
+      return actions;
+    };
+    const portrait = await actionsAt(390, 844);
+    expect(portrait.header.map((button) => button.name)).toEqual(expect.arrayContaining(["Play genre only", expect.stringMatching(/^Share /)]));
+    expect(portrait.band.length).toBeGreaterThan(0);
+    for (const [width, height] of [[667, 375], [844, 390]]) {
+      expect(await actionsAt(width, height), `${width}x${height}`).toEqual(portrait);
+    }
+  });
+}
+
 test("portrait shows no player before playback", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

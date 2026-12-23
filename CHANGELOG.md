@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phone landscape, 768px and wider: the detail panel's Close and action buttons are compact circles, as on portrait phones (`@behindthemusictree/ui` `0.45.0`, BehindTheMusicTree/ui#171).
 - Phones: the account button no longer covers Close on a full-height tradition sheet (#962).
 - Phones: the detail panel no longer offers "Extend panel", which slid under the search field; the sheet is resized by its drag handle (#957).
+- Phone landscape: the detail panel offers the same action buttons as in portrait, at every width (#960).
 - Genre tree: shrinking the detail panel centers the selected genre again in the visible area (#938).
 
 ### Added
