@@ -130,7 +130,7 @@ pnpm workspace with two members:
     click on the same target within `DOUBLE_CLICK_DELAY_MS`, since touch browsers don't reliably fire `dblclick`; pop-core
     shares one deferred click across chips, dots and labels, so a click on one node cancels another node's pending click, and,
     while focused, the `@behindthemusictree/ui` `Breadcrumb` (placed by `.gtv-wheel-breadcrumb`): one top-centre trail
-    (its top is `--gtv-breadcrumb-top`, default `0.75rem`, for hosts that float controls over the top edge; a host may instead pass `renderBreadcrumb` to place the same unpositioned trail in its own layout, or hide it by returning null) of a Home crumb, every zoomable ancestor view (the middle collapses behind "…" past
+    (its top is `--gtv-breadcrumb-top`, default `0.75rem`, for hosts that float controls over the top edge; a host may instead pass `renderBreadcrumb` to place the same unpositioned trail in its own layout, or hide it by returning null) of a Home crumb (a house, or the host's `breadcrumbHomeIcon`), every zoomable ancestor view (the middle collapses behind "…" past
     three) and the current view, which opens its info panel. A selection outside the current frame refocuses on its top-level root (the whole tree
     for Mainstream Pop's lineage or a root itself).
   - `pop-core-split.ts` — `splitRootGroupBySide` partitions one root group's nodes into its core

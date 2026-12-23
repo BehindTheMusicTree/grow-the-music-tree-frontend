@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createPortal } from "react-dom";
+import type { ReactElement } from "react";
 
 // Pass-through spy: counts the label overlay's collision passes without changing them.
 vi.mock("../pop-core-radial-layout", async (importOriginal) => {
@@ -1750,6 +1751,26 @@ describe("GenreTreeWheelRadialPopCore", () => {
 
       rerender(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} focusNodeId={null} onFocusChange={onFocusChange} />);
       expect(queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+    });
+
+    it.each([
+      ["default placement", undefined],
+      ["renderBreadcrumb", (breadcrumb: ReactElement) => breadcrumb],
+    ])("draws the host's home icon in the root crumb (%s)", (_placement, renderBreadcrumb) => {
+      const onFocusChange = vi.fn();
+      const { getByRole, getByTestId } = render(
+        <GenreTreeWheelRadialPopCore
+          nodes={NODES_WITH_POP}
+          focusNodeId="a-core"
+          onFocusChange={onFocusChange}
+          renderBreadcrumb={renderBreadcrumb}
+          breadcrumbHomeIcon={<svg data-testid="home-icon" aria-hidden="true" />}
+        />,
+      );
+      const home = getByRole("button", { name: "All genres" });
+      expect(home.contains(getByTestId("home-icon"))).toBe(true);
+      fireEvent.click(home);
+      expect(onFocusChange).toHaveBeenLastCalledWith(null, "root");
     });
 
     it("renders the breadcrumb through renderBreadcrumb, and not inside the wheel, when a host supplies it", () => {

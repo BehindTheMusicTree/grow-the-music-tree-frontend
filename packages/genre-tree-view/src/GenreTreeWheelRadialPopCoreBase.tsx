@@ -120,6 +120,8 @@ export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes" | "rootColor"
   /** Places the zoom breadcrumb inside a host layout. Receives the ready-made, unpositioned trail and
    * returns what to render in its place; returning null hides it. Omitted: the default top-centre trail. */
   renderBreadcrumb?: (breadcrumb: ReactElement) => ReactNode;
+  /** Decorative (`aria-hidden`) icon of the zoom breadcrumb's root crumb, sized by the host. Omitted: a house. */
+  breadcrumbHomeIcon?: ReactNode;
   /** Fired whenever the top (just-clicked) root changes — on mount with the default selection,
    * and on every chip click. */
   onRootSelect?: (rootId: string) => void;
@@ -207,6 +209,7 @@ export function WheelRadialPopCoreCore({
   showZoomControls = "auto",
   floatingControlsLeading,
   renderBreadcrumb,
+  breadcrumbHomeIcon,
   busy,
   allowWheelRotation = true,
   bottomRootId,
@@ -1484,6 +1487,7 @@ export function WheelRadialPopCoreCore({
       className={className}
       home={{
         label: "All genres",
+        icon: breadcrumbHomeIcon,
         onSelect: () => {
           closeNodeInfo();
           onFocusChange(null, "root");

@@ -60,6 +60,8 @@ import "@behindthemusictree/genre-tree-view/styles.css";
   `style={{ "--gtv-breadcrumb-top": "4rem" } as CSSProperties}` on the container of the tree.
 - `renderBreadcrumb` on the pop-core wheel places the zoom breadcrumb in the host's own layout: it receives the
   unpositioned trail and returns the node to render (or `null` to hide it).
+- `breadcrumbHomeIcon` on the pop-core wheel replaces the house in the breadcrumb's root crumb with a
+  decorative (`aria-hidden`), host-sized icon.
 
 ### Testing in a DOM emulator
 
