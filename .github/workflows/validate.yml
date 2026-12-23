@@ -133,11 +133,27 @@ jobs:
           NEXT_PUBLIC_GROW_SITE_ORIGIN: https://grow-staging.example.test
         run: pnpm run build
 
-      - name: Run browser journeys
-        run: pnpm run test:e2e
+      # TEMPORARY (#904): proof runs, reverted before merge.
+      - name: Repeat the map journeys
+        run: pnpm exec playwright test map-camera-round-trip region-map-rendering -g "returns with the Map link|fresh load|do not wait for the tileset" --repeat-each=10 --retries=0 --trace=retain-on-failure --reporter=list
+
+      - name: The new journey fails on the old load event
+        if: always()
+        env:
+          NEXT_PUBLIC_CONTACT_EMAIL: e2e@example.com
+          NEXT_PUBLIC_TILES_BASE_URL: https://tiles.example.test
+          NEXT_PUBLIC_GROW_SITE_ORIGIN: https://grow-staging.example.test
+        run: |
+          perl -pi -e 's/map\.on\("style\.load"/map.on("load"/' src/components/features/region-map/RegionMapCanvas.tsx
+          ! git diff --quiet -- src/components/features/region-map/RegionMapCanvas.tsx
+          pnpm run build
+          if pnpm exec playwright test region-map-rendering -g "do not wait for the tileset" --retries=0 --reporter=list; then
+            echo "::error::the journey passed on the old load event"
+            exit 1
+          fi
 
       - name: Upload Playwright report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
