@@ -298,6 +298,22 @@ async function openPhoneLandscape(browser: Browser, width: number, height: numbe
   };
 }
 
+async function expectGreyedControls(page: Page, width: number) {
+  const player = page.locator("#player-panel");
+  const label = (await player.getByText("No song playing").boundingBox())!;
+  let left = width / 2;
+  for (const name of ["Previous track", "Play", "Next track"]) {
+    const button = player.getByRole("button", { name, exact: true });
+    await expect(button).toBeDisabled();
+    const box = (await button.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(left);
+    left = box.x + box.width;
+  }
+  expect(label.x).toBeGreaterThanOrEqual(left);
+  expect(label.x + label.width).toBeLessThanOrEqual(width);
+  await expect(player.getByRole("slider")).toHaveCount(0);
+}
+
 async function expectFooterPlayer(page: Page, width: number, height: number) {
   const player = page.locator("#player-panel");
   await expect.poll(() => player.boundingBox()).toEqual({ x: width / 2, y: height - 64, width: width / 2, height: 64 });
@@ -351,8 +367,8 @@ for (const [width, height] of [[844, 390], [667, 375]]) {
     const panel = page.getByRole("complementary", { name: names.song, exact: true });
     const player = page.locator("#player-panel");
     await expect(player).toHaveAttribute("data-presentation", "idle");
-    await expect(player.getByRole("button", { name: "Play", exact: true })).toBeDisabled();
     await expectFooterPlayer(page, width, height);
+    await expectGreyedControls(page, width);
 
     await panel.getByRole("button", { name: "Play", exact: true }).click();
     await player.getByRole("button", { name: "Pause", exact: true }).click();
@@ -363,6 +379,7 @@ for (const [width, height] of [[844, 390], [667, 375]]) {
 
     await player.getByRole("button", { name: "Close player", exact: true }).click();
     await expect(player).toHaveAttribute("data-presentation", "idle");
+    await expectGreyedControls(page, width);
     await close();
   });
 

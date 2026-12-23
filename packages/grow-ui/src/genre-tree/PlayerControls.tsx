@@ -11,9 +11,12 @@ export type PlayerControlsVariant = "full" | "compact";
 export default function PlayerControls({
   className,
   variant = "full",
+  emptyLabel,
 }: {
   className?: string;
   variant?: PlayerControlsVariant;
+  /** Replaces the seek row of the compact variant when no track is loaded. */
+  emptyLabel?: string;
 }) {
   const {
     duration,
@@ -103,7 +106,11 @@ export default function PlayerControls({
         className={twMerge("player-controls flex min-w-0 items-center gap-2 text-zinc-200", className)}
       >
         {transport}
-        {safeDuration > 0 && seek}
+        {emptyLabel ? (
+          <div className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-400">{emptyLabel}</div>
+        ) : (
+          safeDuration > 0 && seek
+        )}
       </section>
     );
   }
