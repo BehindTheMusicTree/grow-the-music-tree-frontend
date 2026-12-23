@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_APP_VERSION: version },
   images: { unoptimized: true },
   reactStrictMode: false,
-  transpilePackages: ["@behindthemusictree/grow-core", "@behindthemusictree/grow-ui"],
+  transpilePackages: ["@behindthemusictree/grow-core", "@behindthemusictree/grow-ui", "@behindthemusictree/genre-tree-view"],
   agentRules: false,
   async rewrites() {
     const origin = publicEnv.NEXT_PUBLIC_UMAMI_ORIGIN;

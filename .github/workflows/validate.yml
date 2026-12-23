@@ -107,7 +107,7 @@ jobs:
 
       - name: Check the Playwright image matches @playwright/test
         run: |
-          image_version=$(sed -nE 's#^ *image: mcr\.microsoft\.com/playwright:v([0-9.]+)-.*#\1#p' .github/workflows/validate.yml)
+          image_version=$(sed -nE 's#^ *image: mcr\.microsoft\.com/playwright:v([0-9.]+)-.*#\1#p' .github/workflows/validate.yml | sort -u)
           package_version=$(node -p "require('./package.json').devDependencies['@playwright/test']")
           if [ "$image_version" != "$package_version" ]; then
             echo "::error::validate.yml uses Playwright image '$image_version' but package.json pins @playwright/test '$package_version'; bump the e2e container image tag"
@@ -145,3 +145,98 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # The tree jobs always run and skip their steps when the PR cannot affect the tree: `Tree tests` requires every
+  # one of them to succeed, the gate shape github-config's check-required-gates.sh recognizes.
+  tree-route:
+    name: Tree tests route
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.route.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Classify changed files
+        id: route
+        run: node scripts/android-tree-tests-route.mjs >>"$GITHUB_OUTPUT"
+      - run: echo "Tree tests route is ${{ steps.route.outputs.mode }}" >>"$GITHUB_STEP_SUMMARY"
+
+  tree-browser:
+    name: Tree browser tests
+    needs: tree-route
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --ipc=host
+    steps:
+      - if: needs.tree-route.outputs.mode != 'skip'
+        uses: actions/checkout@v4
+      - if: needs.tree-route.outputs.mode != 'skip'
+        uses: pnpm/action-setup@v4
+      - if: needs.tree-route.outputs.mode != 'skip'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+      - if: needs.tree-route.outputs.mode != 'skip'
+        run: pnpm install --frozen-lockfile
+      - if: needs.tree-route.outputs.mode != 'skip'
+        run: pnpm --filter genre-tree-view-playground build
+      - if: needs.tree-route.outputs.mode != 'skip'
+        run: pnpm test:tree
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tree-browser-traces
+          path: test-results/
+          retention-days: 7
+
+  # Full Chromium on a real GPU: the drag latency and raster budgets mean nothing on a software rasterizer.
+  tree-gpu:
+    name: Tree GPU tests
+    needs: tree-route
+    if: ${{ !cancelled() }}
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - if: needs.tree-route.outputs.mode != 'skip'
+        uses: actions/checkout@v4
+      - if: needs.tree-route.outputs.mode != 'skip'
+        uses: pnpm/action-setup@v4
+      - if: needs.tree-route.outputs.mode != 'skip'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+      - if: needs.tree-route.outputs.mode != 'skip'
+        run: pnpm install --frozen-lockfile
+      - if: needs.tree-route.outputs.mode != 'skip'
+        run: pnpm --filter genre-tree-view-playground build
+      - if: needs.tree-route.outputs.mode != 'skip'
+        run: pnpm exec playwright install chromium
+      - if: needs.tree-route.outputs.mode != 'skip'
+        run: pnpm test:tree --project=chromium-gpu
+        env:
+          GTV_GPU_TESTS: "1"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tree-gpu-traces
+          path: test-results/
+          retention-days: 14
+
+  tree-tests:
+    name: Tree tests
+    needs: [tree-route, tree-browser, tree-gpu]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the tree jobs to pass
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<<"$NEEDS"

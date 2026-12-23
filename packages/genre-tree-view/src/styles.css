@@ -1,0 +1,1401 @@
+/* Styles for @behindthemusictree/genre-tree-view. Scoped with a gtv- prefix so they
+   don't collide with a consuming app's own CSS. Import this file once, anywhere,
+   in any app that renders <GenreTree>. */
+
+.gtv-node-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+/* pointer-events: none so an invisible label can't steal clicks from a visible one it overlaps. */
+.gtv-node-label--hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gtv-label-owner-hover .gtv-node-label--hidden,
+.node:hover .gtv-node-label--hidden {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* --gtv-node-fill is set inline on each pop-subtree node group (see pop-core-radial-layout.ts). */
+.gtv-label-owner-hover > text.gtv-node-label,
+.node:hover > text.gtv-node-label,
+.gtv-root-label:hover > text.gtv-node-label:not(.gtv-node-label--hidden) {
+  fill: var(--gtv-node-fill);
+  stroke: var(--gtv-node-hover-halo);
+}
+
+/* Halo behind SVG labels: stroke color/width are set per label (see label-halo-style.ts); painting
+   the stroke first keeps it from eating into the glyphs. */
+text.gtv-node-label {
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+/* A root's label forwards clicks to its chip (see GenreTreeWheelRadialPopCoreBase); a label hidden
+   by collision culling must not stay hit-testable. */
+.gtv-root-label > text.gtv-node-label:not(.gtv-node-label--hidden) {
+  pointer-events: all;
+}
+
+/* Selectable chart items: every painted part, label included, shows the hand. SVG text would
+   otherwise show the text I-beam. */
+.node,
+.gtv-root-label {
+  cursor: pointer;
+  user-select: none;
+}
+
+.node.gtv-node--forbidden {
+  cursor: not-allowed;
+}
+
+.gtv-node-label--root {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.gtv-node-label--umbrella {
+  font-style: italic;
+}
+
+.gtv-node--forbidden {
+  opacity: 0.45;
+}
+
+.gtv-node--dimmed {
+  opacity: 0.35;
+}
+
+.gtv-node--dimmed-related {
+  opacity: 0.7;
+}
+
+/* After the dimmed rules so a muted node keeps its own opacity instead of the brighter
+   "related" one; opacity is a single property, so muted + dimmed never compounds. */
+.gtv-node--muted,
+.gtv-root-label--muted,
+.gtv-wheel-chip--muted {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+/* Under a selection a muted node must not read as more prominent than the dimmed ones. */
+.gtv-node--muted.gtv-node--dimmed,
+.gtv-node--muted.gtv-node--dimmed-related {
+  opacity: 0.35;
+}
+
+.gtv-icon {
+  display: block;
+}
+
+.gtv-icon--spin {
+  animation: gtv-spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gtv-icon--spin {
+    animation: none;
+  }
+}
+
+@keyframes gtv-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gtv-reparent-target {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gtv-reparent-target-label {
+  font-size: 0.75rem;
+  margin-left: 0.5rem;
+}
+
+/* The toolbar's inline icon row and its overflow menu, shown in the info panel. Icon color reads --gtv-toolbar-icon-color (defaults to
+   the same gray as .gtv-node-label) so it matches the label's own text color on a selected
+   wheel chip's solid accent fill instead of staying gray against white text. */
+
+.gtv-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 0.25rem;
+  background: var(--gtv-node-fill, #ffffff);
+  border-radius: 0.5rem;
+}
+
+.gtv-toolbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: inherit;
+  width: 1.2em;
+  height: 1.2em;
+  padding: 0;
+  border: none;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--gtv-toolbar-icon-color, #52525b);
+  cursor: pointer;
+}
+
+.gtv-toolbar-btn:hover {
+  background-color: rgba(0, 0, 0, 0.08);
+  color: var(--gtv-toolbar-icon-color, #18181b);
+}
+
+.gtv-toolbar-btn--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.gtv-toolbar-btn--disabled:hover {
+  background-color: transparent;
+  color: var(--gtv-toolbar-icon-color, #52525b);
+}
+
+.gtv-menu-card {
+  background: var(--gtv-surface, var(--color-surface, #ffffff));
+  border: 1px solid var(--gtv-border, var(--color-border, #e4e4e7));
+  border-radius: 0.5rem;
+  filter: drop-shadow(0 2px 6px rgba(24, 24, 27, 0.16));
+  overflow: hidden;
+}
+
+.gtv-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 30px;
+  padding: 0 0.625rem;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: var(--gtv-text, var(--color-text, #18181b));
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.gtv-menu-row:hover {
+  background-color: var(--gtv-surface-muted, var(--color-surface-muted, #f4f4f5));
+}
+
+.gtv-menu-row--danger {
+  color: #dc2626;
+}
+
+.gtv-menu-row--danger:hover {
+  background-color: rgba(220, 38, 38, 0.08);
+}
+
+.gtv-menu-row--disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.gtv-menu-row--disabled:hover {
+  background-color: transparent;
+}
+
+.gtv-menu-row-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+}
+
+.gtv-menu-row-label {
+  white-space: nowrap;
+}
+
+.gtv-menu-divider {
+  height: 1px;
+  margin: 0.25rem 0;
+  background-color: var(--gtv-border, var(--color-border, #e4e4e7));
+}
+
+/* Zoom in/out buttons — a fallback for ctrl+scroll/pinch, which some trackpad/OS/browser
+   combinations never translate into a ctrlKey wheel event at all. Positioned absolutely against
+   GenreTree's own viewport (the pan/zoom transform lives on a separate inner element, so this
+   stays fixed in the corner regardless of pan/zoom state). */
+.gtv-wheel-region-label {
+  position: absolute;
+  top: var(--gtv-region-label-y);
+  left: var(--gtv-region-label-x);
+  transform: translate(-50%, -50%);
+  font-size: var(--gtv-region-label-size);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--gtv-region-label-color);
+  opacity: 0.85;
+  -webkit-text-stroke: var(--gtv-region-label-halo-width) var(--gtv-region-label-halo);
+  paint-order: stroke fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.gtv-wheel-floating-controls {
+  position: absolute;
+  bottom: 0.75rem;
+  right: 0.75rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+/* Placement only: the card itself is `Breadcrumb` from @behindthemusictree/ui. Top-centre at every
+   container width: the trail sits right above the wheel it describes. A host that floats its own
+   controls over the top edge (search, actions) sets `--gtv-breadcrumb-top` on an ancestor to move
+   it below them. `nav.` outranks the card's own `max-w-full`. */
+nav.gtv-wheel-breadcrumb {
+  position: absolute;
+  top: var(--gtv-breadcrumb-top, 0.75rem);
+  left: 50%;
+  z-index: 10;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+}
+
+.gtv-info-panel-children-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Same surface as a `gtv-node-rect` out in the tree (border, weight) — reads as the same kind of
+   chip, just laid out in a wrapping list instead of the tree's own layout. This chip is only
+   ~24px tall versus a real node's 35-120px (MIN/MAX_NODE_HEIGHT), so reusing the tree's 8px
+   CORNER_RADIUS as-is would read as a pill rather than a card corner — scaled down to keep the
+   radius-to-height ratio close to a real node's. */
+.gtv-info-panel-child {
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--gtv-border, var(--color-border, #e4e4e7));
+  border-radius: 0.125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.gtv-info-panel-child:hover {
+  opacity: 0.85;
+}
+
+/* The selected node's label wraps below its dot, out of flow: reserve its measured height so a
+   long name stays inside the section. No clip here: the children title overhangs the top edge. */
+.gtv-info-panel-mini-tree {
+  display: flex;
+  align-items: center;
+  margin-top: 0;
+  padding: 0;
+  padding-bottom: calc(var(--gtv-mini-node-label-height, 0px) + 0.125rem);
+  /* The children column's title box: its line plus its bottom margin. */
+  --gtv-mini-children-title-height: calc(0.6875rem * 1.5 + 0.25rem);
+}
+
+/* Room for the parent's label, which wraps above its dot: its measured height (one line box until
+   measured) plus its margin, so the label keeps the panel's title-to-content gap. */
+.gtv-info-panel-mini-tree:has(> .gtv-info-panel-mini-tree-parent) {
+  padding-top: calc(var(--gtv-mini-parent-label-height, calc(var(--gtv-mini-parent-font-size) * 1.15)) + 0.125rem);
+}
+
+/* From three children on, the children column's absolute title also overhangs the mini tree:
+   reserve whichever of that title and the parent's label is taller. */
+.gtv-info-panel-mini-tree:has(> .gtv-info-panel-mini-tree-parent):has(.gtv-info-panel-children-list > li:nth-child(3)) {
+  padding-top: max(
+    var(--gtv-mini-children-title-height),
+    calc(var(--gtv-mini-parent-label-height, calc(var(--gtv-mini-parent-font-size) * 1.15)) + 0.125rem)
+  );
+}
+
+/* No parent: size the children to their content and center the node + children as a group,
+   rather than letting the children stretch and pin the node (and its overhanging label) to the
+   panel's left edge. */
+.gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)) {
+  justify-content: center;
+}
+
+/* Without a parent nothing else reserves room above the children, so their absolute title would
+   cover the section header and swallow its clicks. */
+.gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)):has(.gtv-info-panel-children-list) {
+  padding-top: var(--gtv-mini-children-title-height);
+}
+
+.gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)) > .gtv-info-panel-mini-tree-children {
+  flex: 0 1 auto;
+}
+
+/* The node's label hangs left of its dot (right-aligned under it): widen the node to the label's
+   measured width, dot at its right end, so a wide children column shrinks instead of pushing the
+   label past the mini tree's left edge. content-box keeps the node's right padding out of that
+   width under a consumer's global border-box reset (Tailwind preflight). */
+.gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)) > .gtv-info-panel-mini-tree-node {
+  box-sizing: content-box;
+  justify-content: flex-end;
+  min-width: var(--gtv-mini-node-label-width, 0px);
+}
+
+.gtv-info-panel-mini-tree-parent,
+.gtv-info-panel-mini-tree-node {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 30%;
+  display: flex;
+}
+
+.gtv-info-panel-mini-tree-node {
+  max-width: none;
+}
+
+.gtv-info-panel-mini-tree-node .gtv-info-panel-mini-label {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: auto;
+  margin-top: 0.125rem;
+  text-align: right;
+}
+
+.gtv-info-panel-mini-tree-parent,
+.gtv-info-panel-mini-tree-node:not(:last-child) {
+  padding-right: 2.5rem;
+}
+
+.gtv-info-panel-mini-tree-parent::after,
+.gtv-info-panel-mini-tree-node:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 40px;
+  border-top: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
+}
+
+.gtv-info-panel-mini-tree-node:not(:last-child) {
+  padding-right: 2.25rem;
+}
+
+.gtv-info-panel-mini-tree-node:not(:last-child)::after {
+  width: 36px;
+}
+
+.gtv-info-panel-mini-tree-node.gtv-info-panel-mini-tree-node--leaf:not(:last-child) {
+  padding-right: 0;
+}
+
+.gtv-info-panel-mini-tree-node.gtv-info-panel-mini-tree-node--leaf:not(:last-child)::after {
+  content: none;
+}
+
+.gtv-info-panel-mini-tree-parent {
+  margin-bottom: 3.75rem;
+}
+
+.gtv-info-panel-mini-tree-parent::before,
+.gtv-info-panel-mini-tree-parent::after {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 15px;
+  box-sizing: border-box;
+  left: auto;
+  right: auto;
+  border: 0 solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
+}
+
+.gtv-info-panel-mini-tree-parent::before {
+  left: calc(100% - 2.5rem);
+  top: 50%;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+  border-top-right-radius: 8px;
+}
+
+.gtv-info-panel-mini-tree-parent::after {
+  left: calc(100% - 1.25rem);
+  top: calc(50% + 0.9375rem);
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+  border-bottom-left-radius: 8px;
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-child,
+.gtv-info-panel-ancestors-list .gtv-info-panel-child {
+  display: flex;
+  align-items: center;
+  position: relative;
+  overflow: visible;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-sizing: border-box;
+}
+
+.gtv-info-panel-mini-dot {
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--gtv-border, var(--color-border, #e4e4e7));
+  box-sizing: border-box;
+}
+
+.gtv-info-panel-mini-icon {
+  flex: none;
+  display: inline-flex;
+}
+
+.gtv-info-panel-mini-icon > * {
+  width: 100%;
+  height: 100%;
+}
+
+.gtv-info-panel-mini-tree-parent .gtv-info-panel-mini-label {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 0.125rem;
+  max-width: 8rem;
+}
+
+.gtv-info-panel-mini-tree-current .gtv-info-panel-mini-dot {
+  border-width: 2px;
+}
+
+.gtv-info-panel-mini-label {
+  max-width: 96px;
+  text-align: left;
+  color: var(--gtv-text, var(--color-text, #3f3f46));
+  width: max-content;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A child's label sits beside its dot with the rest of the column free: wrap only where the
+   column ends, not at the 96px cap that the parent's and the node's out-of-flow labels need. */
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list .gtv-info-panel-mini-label {
+  width: auto;
+  max-width: none;
+}
+
+.gtv-info-panel-mini-tree-current {
+  cursor: default;
+}
+
+.gtv-info-panel-mini-tree-children {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.gtv-info-panel-mini-tree-children-title {
+  position: absolute;
+  bottom: 100%;
+  left: 0.75rem;
+  right: 0;
+  margin: 0 0 0.25rem;
+  display: block;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--gtv-text-muted, var(--color-text-muted, #71717a));
+  text-align: center;
+  white-space: nowrap;
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0;
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li {
+  position: relative;
+  max-width: 100%;
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  box-sizing: border-box;
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 12px;
+  border-top: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:first-child::after,
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:last-child::after {
+  width: 12px;
+  box-sizing: border-box;
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:first-child::after {
+  top: 50%;
+  border-top: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
+  border-top-left-radius: 8px;
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:last-child::after {
+  bottom: 50%;
+  border-bottom: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
+  border-bottom-left-radius: 8px;
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:first-child:not(:only-child)::before,
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:last-child:not(:only-child)::before {
+  display: none;
+}
+
+.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:only-child::after {
+  display: none;
+}
+
+/* Ancestors as a root-first vertical chain. Dots sit centered in a fixed column as wide as the
+   largest one (MINI_NODE_MAX_DIAMETER) so the connector stays straight whatever each dot's size. */
+/* The negative margin cancels the first row's padding, so the panel's title-to-content gap
+   is measured to the first ancestor. */
+.gtv-info-panel-ancestors-list {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0;
+  margin-top: -0.28125rem;
+}
+
+.gtv-info-panel-ancestors-list li {
+  position: relative;
+  max-width: 100%;
+  padding: 0.28125rem 0;
+}
+
+.gtv-info-panel-ancestors-list li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  height: 100%;
+  border-left: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
+  transform: translateX(-50%);
+}
+
+.gtv-info-panel-ancestors-list .gtv-info-panel-child {
+  display: grid;
+  grid-template-columns: 32px auto;
+}
+
+.gtv-info-panel-ancestors-list .gtv-info-panel-mini-dot {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+}
+
+.gtv-info-panel-ancestors-list .gtv-info-panel-mini-label {
+  max-width: none;
+}
+
+.gtv-ancestry-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.gtv-ancestry-canvas {
+  position: relative;
+  --gtv-ancestry-column-gap: 0.5rem;
+  --gtv-ancestry-padding-left: calc(0.375rem + var(--gtv-ancestry-left-lanes));
+  --gtv-ancestry-padding-right: calc(0.375rem + var(--gtv-ancestry-right-lanes));
+  width: 100%;
+  min-width: calc(
+    var(--gtv-ancestry-columns) * 2rem + (var(--gtv-ancestry-columns) - 1) * var(--gtv-ancestry-column-gap)
+    + var(--gtv-ancestry-padding-left) + var(--gtv-ancestry-padding-right)
+  );
+  box-sizing: border-box;
+  padding: 0.375rem var(--gtv-ancestry-padding-right) 0.375rem var(--gtv-ancestry-padding-left);
+}
+
+.gtv-ancestry-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-text-muted, #6b7280);
+  stroke-width: 1.5;
+}
+
+.gtv-ancestry-nodes {
+  display: grid;
+  grid-template-columns: repeat(var(--gtv-ancestry-columns), minmax(0, 3.25rem));
+  column-gap: var(--gtv-ancestry-column-gap);
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gtv-ancestry-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0.375rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+button.gtv-ancestry-node {
+  cursor: pointer;
+}
+
+.gtv-ancestry-node:focus-visible {
+  outline: 2px solid var(--color-focus-ring, currentColor);
+  outline-offset: 2px;
+}
+
+.gtv-ancestry-node[aria-current] {
+  font-weight: 700;
+  border-width: 2px;
+}
+
+/* GenreTreeWheel — root genres distributed around a wheel anchored to the bottom of the
+   container, its full circle always on screen. Only the selected root's subtree is mounted,
+   growing upward from the wheel's top-center anchor. */
+
+.gtv-wheel-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  /* Otherwise a touchscreen two-finger pinch never reaches JS at all — the browser consumes it as
+     native page zoom before usePanZoom's pointer handlers see either touch point. */
+  touch-action: none;
+}
+
+/* The single shared pan/zoom transform (see use-pan-zoom.ts) is applied here, to one "stage"
+   anchored at a fixed point relative to the container: its own box has zero height, positioned
+   `--gtv-wheel-viewport-height` above the container's bottom edge — everything below is placed
+   relative to that one point via percentage-based self-transforms, so the tree and the wheel stay
+   attached to each other and to the cursor/buttons under any pan or zoom with no JS sync at all. */
+.gtv-wheel-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--gtv-wheel-viewport-height, 34.375rem);
+  height: 0;
+  transform-origin: 50% 0;
+}
+
+/* Wraps the (non-interactive) tree. `bottom: 100%` puts this box's own bottom edge at the
+   stage's anchor point (regardless of the stage's own zero height); `left: 50%` +
+   `translateX(-50%)` centers it there horizontally. The tree's root sits at exactly
+   (svgWidth / 2, svgHeight) in vertical + hideRoot mode (see calculateSvgDimensions /
+   setupTreeLayout), i.e. this box's own bottom-center — so the root lands precisely on the
+   anchor with no measurement needed. The extra `--gtv-wheel-chip-half-height` offset (set from
+   JS, since it depends on the selected root's own chip size) clears the selected chip's top
+   half, which is centered ON the anchor point rather than sitting below it like the tree. */
+.gtv-wheel-tree-anchor {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--gtv-wheel-chip-half-height, 0px));
+  transform: translateX(-50%);
+}
+
+/* Static outline of the wheel's full circle — same box as .gtv-wheel (top:0, left:50%, one
+   radius tall/wide, shifted left by one radius) but a sibling rendered before it, so it sits
+   behind the chips and doesn't rotate with --gtv-wheel-rotation. Without this the "wheel" is
+   only implied by the chips' arrangement; this draws its boundary as a visible trait. */
+.gtv-wheel-circle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--gtv-wheel-radius, 260px) * 2);
+  height: calc(var(--gtv-wheel-radius, 260px) * 2);
+  margin-left: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+  border-radius: 50%;
+  border: 1px solid var(--gtv-border, var(--color-border, #e4e4e7));
+  pointer-events: none;
+}
+
+/* GenreTreeWheelRadialPopCore only: hosts each developed root's pop subtree, rendered
+   directly via d3 (pop-core-radial-layout.ts) — positioned exactly like .gtv-wheel-circle above
+   (both are centered on the same wheel pivot) so pop-core-radial-layout's polar-projected
+   coordinates, whose origin is the wheel's own center, land in the right place without any extra
+   JS-computed offset. */
+/* pointer-events: none because, unlike inner SVG shapes, the root <svg> box itself hit-tests as
+   an ordinary rectangle over its full (huge, canvas-sized) area regardless of paint — without
+   this, empty background here would swallow pointer events meant for the wheel layers
+   underneath it. Nodes opt back in via their own rect.gtv-hover-hit-area (pointer-events: all). */
+.gtv-wheel-pop-layer {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* GenreTreeWheelRadialPopCore only: the svg's own width/height (set inline from JS) is
+   --gtv-wheel-svg-radius * 2, not --gtv-wheel-radius * 2 — it may need extra canvas room past
+   the visual outer circle for a deep core branch to render into without clipping. Centering
+   must offset by that same radius, or the svg's polar-projected coordinates (whose origin is the
+   wheel's own center) land off the wheel pivot. */
+.gtv-wheel-container--radial .gtv-wheel-pop-layer {
+  top: 50%;
+  left: 50%;
+  margin-top: calc(
+    var(--gtv-wheel-svg-radius, var(--gtv-wheel-radius, 260px)) * -1
+  );
+  margin-left: calc(
+    var(--gtv-wheel-svg-radius, var(--gtv-wheel-radius, 260px)) * -1
+  );
+}
+
+/* .gtv-wheel-pop-sector: one <g> per developed root with a pop branch, identified by its own
+   data-gtv-root-id attribute. Plain grouping hook, not currently styled — reserved for any future
+   per-root treatment. */
+
+/* Optional decorative label centered on the wheel's pivot point — a sibling of .gtv-wheel
+   (not nested inside it) so it stays upright and fixed regardless of --gtv-wheel-rotation.
+   `top: var(--gtv-wheel-radius)` places it at the circle's actual center, since .gtv-wheel's
+   own top edge (0) sits at the stage's anchor point one radius above that. Width/font-size are
+   sized to fit typical short labels (e.g. a brand name) on one line without a mid-word wrap;
+   overflow-wrap still lets longer labels break as a fallback rather than overflow the circle. */
+.gtv-wheel-center-label {
+  position: absolute;
+  top: var(--gtv-wheel-radius, 16.25rem);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(var(--gtv-wheel-radius, 260px) * 1.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: calc(var(--gtv-wheel-radius, 16.25rem) * 0.15);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--gtv-text, var(--color-text, #18181b));
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* GenreTreeWheelRadialPopCore only: hosts the wheel's required "Pop" root, rendered as
+   a full interactive chip (same .gtv-wheel-chip-anchor/.gtv-wheel-chip markup and styling as a
+   ring root chip — not a plain label like .gtv-wheel-center-label above) at the wheel's pivot
+   point. width/height: 0 makes this a zero-size anchor point exactly like .gtv-wheel-slot, so its
+   .gtv-wheel-chip-anchor child's own translate(-50%, -50%) (see that class below) centers the chip
+   precisely on the pivot regardless of the chip's own size, instead of centering this wrapper's
+   shrink-to-fit box (which a rendered SVG node's internal off-center layout could throw off). */
+.gtv-wheel-center-node {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+/* Rotated by --gtv-wheel-rotation (set from JS on click); every slot inherits it. Positioned so
+   its own top edge sits at the stage's anchor point, horizontally centered — the same point the
+   tree anchors its root to above. pointer-events: none so this box (used as both a background
+   sector-wash layer and a foreground divider/chip layer) never itself intercepts pointer events
+   over the node svg it's stacked with — same treatment as .gtv-wheel-circle/-divider/-sector
+   below; .gtv-wheel-chip-anchor re-enables pointer-events: auto for the chips it contains. */
+.gtv-wheel {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--gtv-wheel-radius, 260px) * 2);
+  height: calc(var(--gtv-wheel-radius, 260px) * 2);
+  margin-left: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+  transform: rotate(var(--gtv-wheel-rotation, 0deg));
+  pointer-events: none;
+}
+
+/* Places the chip's anchor point on the circle at its static --gtv-chip-angle. */
+.gtv-wheel-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--gtv-chip-angle, 0deg))
+    translateY(calc(var(--gtv-wheel-radius, 260px) * -1));
+}
+
+/* 1px SVG (its origin) at the wheel pivot, first in .gtv-wheel-stage: sector washes, underground rings and
+   dividers. It moves with the stage on the compositor, so pan/zoom never repaints it; WheelBackdrop
+   only redraws it when the view outgrows its radius (or it is far larger than needed), which keeps
+   the stage layer near the viewport's size (oversized shapes leave unrasterized tiles mid-gesture).
+   Its origin is the center of .gtv-wheel (same box rules below and in the --left/--radial
+   overrides). Not 0px: a zero-size outer <svg> is not rendered at all, overflow: visible or not.
+   pointer-events: none keeps it out of the way of chip clicks and dragging. */
+.gtv-wheel-backdrop {
+  position: absolute;
+  left: 50%;
+  top: var(--gtv-wheel-radius, 16.25rem);
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.gtv-wheel-backdrop-divider {
+  stroke: var(--gtv-border, var(--color-border, #e4e4e7));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gtv-wheel-backdrop-rotor {
+    transition: transform var(--gtv-wheel-rotation-transition-ms, 500ms)
+      var(--gtv-wheel-rotation-easing, ease);
+  }
+}
+
+/* GenreTreeWheelRadialPopCore only: whitens the pop region (inside the single ring-root circle,
+   .gtv-wheel-circle) relative to the core region (outside it) — a full circle, not a per-sector
+   wedge, since it only needs to lighten whatever sector color already sits beneath it. Sized via
+   `inset: 0` rather than an explicit radius var because .gtv-wheel's own box (see above) is
+   already exactly `--gtv-wheel-radius * 2` centered on the wheel pivot, i.e. this disc's edge
+   lands on the ring-root circle for free. Rendered in the background .gtv-wheel layer (JSX),
+   before the node svg and the foreground .gtv-wheel layer (dividers/chips), so it paints over the
+   sector wash without dulling the developed nodes, dividers, or chips above it. */
+.gtv-wheel-inner-tint {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, var(--gtv-wheel-inner-tint-ratio, 0.55));
+  pointer-events: none;
+}
+
+/* GenreTreeWheelRadialPopCore only: extra whitening layered on top of .gtv-wheel-inner-tint, but
+   confined to the expanded mainstream circle's own radius (--gtv-wheel-middle-radius) instead of
+   the whole pop region, since that circle should read as more washed-out than the rest of the pop
+   area. Radial gradient (not a flat fill) so it fades from center to edge, blending into the
+   surrounding inner tint rather than showing a hard boundary at the mainstream circle's rim. Sits
+   in the same background .gtv-wheel layer, after .gtv-wheel-inner-tint, so it still paints under
+   the node svg and doesn't dull developed nodes/links. */
+.gtv-wheel-middle-tint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--gtv-wheel-middle-radius, 0px) * 2);
+  height: calc(var(--gtv-wheel-middle-radius, 0px) * 2);
+  margin-left: calc(var(--gtv-wheel-middle-radius, 0px) * -1);
+  margin-top: calc(var(--gtv-wheel-middle-radius, 0px) * -1);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.15) 65%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+/* Counter-rotates against both the wheel's and the slot's rotation so the chip (and its hover
+   toolbar, a sibling below) stay upright regardless of where on the wheel they land. Carries the
+   rotation instead of .gtv-wheel-chip itself so the toolbar can sit outside the chip's own
+   <button> — nesting toolbar buttons inside it would be invalid, inaccessible markup (interactive
+   elements inside a <button>). Sized only by its one in-flow child (.gtv-wheel-chip; the toolbar
+   is positioned out of flow), so this centers on exactly the chip, matching the old transform's
+   effect when it lived on .gtv-wheel-chip directly. */
+.gtv-wheel-chip-anchor {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%)
+    rotate(
+      calc(-1 * (var(--gtv-wheel-rotation, 0deg) + var(--gtv-chip-angle, 0deg)))
+    );
+  pointer-events: auto;
+}
+
+/* Sized and styled to match a tree node card exactly (same corner radius, border, and
+   .gtv-node-label typography) so a root reads the same whether it's shown here or promoted to the
+   actual root node. padding-top/margin-top start at 0 and both move together on hover (see
+   .gtv-wheel-chip-anchor:hover below) — a matched pair rather than two independent properties.
+   height is pinned to --gtv-wheel-chip-base-height (set inline, see GenreTreeWheelBase.tsx/
+   GenreTreeWheelRadialBase.tsx) rather than left as `auto`/`min-height` — padding-top only grows
+   a box's border-box when height is already an explicit, determinate value; against `auto` it
+   would instead just add to the content the box already sizes itself around, and against
+   `min-height` it can settle back to the min without ever growing. Being explicit here also keeps
+   .gtv-node-label's height:100% and .gtv-wheel-chip-dot's bottom offset (both below) resolving
+   against a determinate containing-block height in both hover states. */
+.gtv-wheel-chip {
+  position: relative;
+  box-sizing: border-box;
+  height: var(--gtv-wheel-chip-base-height);
+  padding: 0;
+  margin-top: 0;
+  border-radius: 0.5rem;
+  border: 1px solid var(--gtv-border, var(--color-border, #e4e4e7));
+  background: var(--gtv-chip-color, #ffffff);
+  color: var(--gtv-chip-text-color, #ffffff);
+  cursor: pointer;
+}
+
+/* GenreTreeWheelRadialPopCore's center chip, collapsed: a circular pivot instead of a
+   rectangular card — width/height are set equal inline (see centerChipDiameter) so this actually
+   renders as a circle rather than an ellipse. Same drop-shadow as .gtv-zoom-controls/.gtv-menu-card
+   above but with a much wider blur radius, for a consistent elevated-surface look;
+   .gtv-wheel-middle-circle (its expanded-state counterpart) reuses this exact shadow. A box-shadow,
+   not a filter: the filter re-ran a 600px blur over the zoomed stage on every frame. */
+.gtv-wheel-chip--circle {
+  border-radius: 50%;
+  box-shadow: 0 2px 600px rgba(255, 255, 255, 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gtv-wheel-chip--circle {
+    transition: width 250ms ease-out, height 250ms ease-out;
+  }
+}
+
+/* Center "Mainstream Pop" chip: white fill (see centerNodeColor), so the default white label
+   text and light border used for colored chips would be invisible / too subtle here. */
+.gtv-wheel-chip--center {
+  border-width: 2px;
+  border-color: #18181b;
+  color: var(--gtv-text, var(--color-text, #27272a));
+}
+
+.gtv-toolbar-overflow {
+  position: relative;
+}
+
+.gtv-toolbar-overflow-menu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  width: max-content;
+}
+
+/* Anchored from the bottom via a fixed px offset derived from --gtv-wheel-chip-base-height,
+   not `top: 50%` — the chip's border-box grows *upward* on hover (padding-top/margin-top above),
+   so its top edge moves but its bottom edge doesn't; a percentage `top` recomputes against the
+   grown padding-box height and visibly drifts, while this offset stays put across hover states,
+   matching the unmoved content-box the dot needs to stay centered in (base_height/2, minus half
+   the dot's own 8px so its center, not its top edge, lands there). */
+.gtv-wheel-chip-dot {
+  position: absolute;
+  left: 0.5rem;
+  bottom: calc(var(--gtv-wheel-chip-base-height) / 2 - 0.25rem);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gtv-chip-color, currentColor);
+}
+
+/* The selected root's tree grows directly out of this chip (see GenreTree's `hideRoot`) — filled
+   in the root's own accent color so it reads as the tree's origin, not just another option. */
+.gtv-wheel-chip--selected {
+  border-color: var(--gtv-chip-border-color, var(--gtv-chip-color));
+  background: var(--gtv-chip-color);
+  color: var(--gtv-chip-text-color, #ffffff);
+}
+
+.gtv-wheel-chip--selected .gtv-wheel-chip-dot {
+  background: var(--gtv-surface, var(--color-surface, #ffffff));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gtv-wheel,
+  .gtv-wheel-slot,
+  .gtv-wheel-chip-anchor {
+    transition: transform var(--gtv-wheel-rotation-transition-ms, 500ms)
+      var(--gtv-wheel-rotation-easing, ease);
+  }
+}
+
+/* GenreTreeWheelRight — same wheel, mirrored 90°: the reserved strip hugs the left edge instead
+   of the bottom, and the selected root's subtree grows rightward instead of upward. Every rule
+   below overrides the base (bottom-hugging) rule above it, swapping which axis is "offset from
+   the anchor line" and which is "centered on the container's full extent". */
+
+.gtv-wheel-container--left .gtv-wheel-stage {
+  left: var(--gtv-wheel-viewport-height, 34.375rem);
+  right: auto;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  height: auto;
+  transform-origin: 0 50%;
+}
+
+/* Mirrors .gtv-wheel-tree-anchor: box's own left edge (not bottom edge) sits at the stage's
+   anchor line, vertically centered on the container's full height (not horizontally centered on
+   its full width). Clears the selected chip's right half via --gtv-wheel-chip-half-width (set
+   from JS) instead of its top half. */
+.gtv-wheel-container--left .gtv-wheel-tree-anchor {
+  left: calc(100% + var(--gtv-wheel-chip-half-width, 0px));
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.gtv-wheel-container--left .gtv-wheel-circle {
+  top: 50%;
+  left: auto;
+  right: 0;
+  margin-left: 0;
+  margin-top: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+}
+
+.gtv-wheel-container--left .gtv-wheel-center-label {
+  top: 50%;
+  left: auto;
+  right: var(--gtv-wheel-radius, 16.25rem);
+  transform: translate(50%, -50%);
+}
+
+.gtv-wheel-container--left .gtv-wheel-backdrop {
+  left: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+  top: 50%;
+}
+
+.gtv-wheel-container--left .gtv-wheel {
+  top: 50%;
+  left: auto;
+  right: 0;
+  margin-left: 0;
+  margin-top: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+}
+
+/* GenreTreeSkeleton / GenreTreeWheelSkeleton / GenreTreeViewSkeleton — loading placeholders
+   rendered before any tree data is available. Scoped classes only (no Tailwind), so these render
+   correctly for any consumer regardless of whether Tailwind is configured. */
+
+.gtv-skeleton-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.gtv-skeleton {
+  margin-top: 1.25rem;
+  padding: 1rem;
+}
+
+.gtv-skeleton-svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.gtv-wheel-skeleton {
+  position: relative;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gtv-wheel-skeleton-sector-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.gtv-wheel-skeleton-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.gtv-wheel-skeleton-shimmer {
+  position: absolute;
+  inset: 0;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  margin: auto;
+  overflow: hidden;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: url("./wheel-skeleton-mask.svg");
+  -webkit-mask-image: url("./wheel-skeleton-mask.svg");
+  pointer-events: none;
+}
+
+.gtv-wheel-skeleton-shimmer-wedge {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(from -20deg, transparent 0deg, rgb(255 255 255 / 0.9) 20deg, transparent 40deg, transparent 360deg);
+  will-change: transform;
+  animation: gtv-wheel-skeleton-spin 2.4s linear infinite;
+}
+
+@keyframes gtv-wheel-skeleton-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gtv-wheel-skeleton-shimmer-wedge {
+    animation: none;
+  }
+}
+
+.gtv-view-skeleton-wheel-wrapper {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+}
+
+/* GenreTreeWheelRadial — full circle centered in the container, every root developed
+   simultaneously and evenly spaced around the ring. The stage collapses to a single point
+   at the container's center (width/height both 0) rather than hugging an edge, so every
+   percentage-based child offset below resolves the same way the two edge-hugging variants'
+   already do against their own zero-size axis — see .gtv-wheel-stage / .gtv-wheel-tree-anchor
+   above for why "100%" of a zero-size containing block is just 0. */
+
+.gtv-wheel-container--radial .gtv-wheel-stage {
+  left: 50%;
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.gtv-wheel-container--radial .gtv-wheel-circle {
+  top: 50%;
+  left: 50%;
+  margin-left: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+  margin-top: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+}
+
+.gtv-wheel-container--radial .gtv-wheel-middle-circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--gtv-wheel-middle-radius, 0px) * 2);
+  height: calc(var(--gtv-wheel-middle-radius, 0px) * 2);
+  margin-left: calc(var(--gtv-wheel-middle-radius, 0px) * -1);
+  margin-top: calc(var(--gtv-wheel-middle-radius, 0px) * -1);
+  border-radius: 50%;
+  border: 1px solid var(--gtv-border, var(--color-border, #e4e4e7));
+  background: var(--gtv-surface, var(--color-surface, #ffffff));
+  box-shadow: 0 2px 600px rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.gtv-wheel-container--radial .gtv-wheel-center-label {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.gtv-wheel-container--radial .gtv-wheel-backdrop {
+  top: 0;
+}
+
+.gtv-wheel-container--radial .gtv-wheel {
+  top: 50%;
+  left: 50%;
+  margin-left: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+  margin-top: calc(var(--gtv-wheel-radius, 16.25rem) * -1);
+}
+
+.gtv-info-panel-umbrella-badge {
+  margin-left: 0.5rem;
+  padding: 0.0625rem 0.375rem;
+  border: 1px dashed currentColor;
+  border-radius: 62.4375rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-style: italic;
+  vertical-align: middle;
+}
+
+/* Keep the pan/zoom stage on its own compositor layer for its whole life so a gesture never creates
+   (and fully rasterizes) a fresh layer; see use-pan-zoom.ts. */
+.gtv-stage--composited {
+  will-change: transform;
+}
+
+/* One viewport-sized sibling shields the transformed tree from hover during wheel/drag input.
+   Controls remain above it. Pointer capture keeps a pinch begun on a node off that node. */
+.gtv-gesture-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.gtv-gesture-shield[hidden] {
+  display: none;
+}
+
+/* GenreTreeWheelRadialPopCore only: darker background slice behind an underground-scene subtree
+   (an svg path inside the pop layer, painted under that branch's links and nodes). */
+.gtv-wheel-scene-sector {
+  pointer-events: none;
+}
+
+/* BusyIndicator — fades in after a delay so fast operations never flash. The ring spins via
+   transform only, so it keeps turning on the compositor while the main thread rebuilds the SVG. */
+.gtv-busy {
+  position: relative;
+  width: 1.25rem;
+  height: 1.25rem;
+  animation: gtv-busy-fade-in 0.2s ease-out 150ms both;
+}
+
+.gtv-busy-ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--gtv-busy-color, var(--color-primary, #6366f1)) 25%, transparent);
+  border-top-color: var(--gtv-busy-color, var(--color-primary, #6366f1));
+  border-radius: 50%;
+  animation: gtv-spin 0.8s linear infinite;
+}
+
+@keyframes gtv-busy-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gtv-busy-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gtv-busy-ring {
+    animation: gtv-busy-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+/* Finger-sized hit areas (44px, Apple HIG) on touch screens; mouse layouts keep their density. */
+@media (pointer: coarse) {
+  .gtv-info-panel-close,
+  .gtv-info-panel-previous,
+  .gtv-info-panel-zoom-in {
+    width: var(--layout-touch-target, 2.75rem);
+    height: var(--layout-touch-target, 2.75rem);
+  }
+
+  .gtv-menu-row {
+    height: var(--layout-touch-target, 2.75rem);
+    font-size: 0.875rem;
+  }
+
+  .gtv-info-panel-child,
+  .gtv-info-panel-section-toggle {
+    min-height: var(--layout-touch-target, 2.75rem);
+  }
+}
+
+
+/* The viewport clips the moving overlay. Its own overflow stays visible so panning
+   can reveal labels that lay outside the previous settled view. */
+.gtv-wheel-screen-labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* Opacity-zero SVG text can still split the overlay into oversized overlap layers. */
+.gtv-wheel-screen-labels .gtv-node-label--hidden {
+  visibility: hidden;
+}
+
+.gtv-wheel-screen-labels :is(.gtv-label-owner-hover, .node:hover) .gtv-node-label--hidden {
+  visibility: visible;
+}

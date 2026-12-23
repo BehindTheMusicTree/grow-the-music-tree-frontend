@@ -45,7 +45,7 @@
     "react-dom": ">=18.0.0"
   },
   "dependencies": {
-    "@behindthemusictree/genre-tree-view": "catalog:",
+    "@behindthemusictree/genre-tree-view": "workspace:*",
     "clsx": "^2.1.1",
     "lucide-react": "^0.487.0",
     "react-icons": "^5.5.0",
