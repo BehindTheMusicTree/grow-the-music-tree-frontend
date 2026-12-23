@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { DetailPanel } from "@behindthemusictree/ui";
 import GenrePlayActions, { type GenrePlayDetail } from "./GenrePlayActions";
 import type { GenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
 
@@ -54,6 +55,22 @@ describe("GenrePlayActions", () => {
     expect(screen.getByRole("button", { name: /All/ })).toBeEnabled();
   });
 
+  const panelActions = () => (
+    <DetailPanel title="Global genre" onClose={vi.fn()}>
+      <div data-testid="actions">
+        <GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={makePlayback()} />
+      </div>
+    </DetailPanel>
+  );
+  const actionTexts = () => within(screen.getByTestId("actions")).getAllByRole("button").map((button) => button.textContent);
+
+  it("leaves the song count out of the play buttons in a sheet host", async () => {
+    render(<div data-sheet-viewport="">{panelActions()}</div>);
+
+    expect(await screen.findByRole("button", { name: "Global 6" })).toHaveTextContent(/^Global$/);
+    expect(actionTexts()).toEqual(["Genre", "Global", "Regional", "All"]);
+  });
+
   it("leaves the song count out of the play buttons below md", () => {
     const original = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
@@ -63,9 +80,9 @@ describe("GenrePlayActions", () => {
       removeEventListener: vi.fn(),
     }));
     try {
-      render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={makePlayback()} />);
+      render(panelActions());
 
-      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Genre", "Global", "Regional", "All"]);
+      expect(actionTexts()).toEqual(["Genre", "Global", "Regional", "All"]);
       expect(screen.getByRole("button", { name: "Global 6" })).toBeEnabled();
     } finally {
       window.matchMedia = original;
