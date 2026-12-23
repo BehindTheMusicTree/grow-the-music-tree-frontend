@@ -107,7 +107,7 @@ export default function PlayerControls({
       >
         {transport}
         {emptyLabel ? (
-          <div className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-400">{emptyLabel}</div>
+          <div className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-zinc-400">{emptyLabel}</div>
         ) : (
           safeDuration > 0 && seek
         )}
