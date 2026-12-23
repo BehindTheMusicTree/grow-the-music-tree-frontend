@@ -1,10 +1,8 @@
-import codspeedPlugin from "@codspeed/vitest-plugin";
 import { coverageConfigDefaults, defineConfig } from "vitest/config";
 
 const interactionThresholds = { lines: 95, branches: 90, functions: 90, statements: 95 };
 
 export default defineConfig({
-  plugins: [codspeedPlugin()],
   test: {
     environment: "jsdom",
     globals: false,

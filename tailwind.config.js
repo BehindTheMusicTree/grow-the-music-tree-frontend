@@ -11,6 +11,7 @@ const config = {
     "./src/**/*.{vue,js,ts,jsx,tsx}",
     "./packages/grow-core/src/**/*.{ts,tsx}",
     "./packages/grow-ui/src/**/*.{ts,tsx}",
+    "./packages/genre-tree-view/src/**/*.{ts,tsx}",
     "./node_modules/@behindthemusictree/*/dist/**/*.{js,cjs}",
   ],
   theme: {

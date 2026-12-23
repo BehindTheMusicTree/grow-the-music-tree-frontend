@@ -1,84 +1,141 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { parse } from "./ci-route.mjs";
-import { classifyAndroidReplay, isVersionOnlyChange } from "./android-replay-route.mjs";
+import { replayClosure } from "./android-replay-closure.mjs";
+import { classifyAndroidReplay, classifyTreeTests, parse, parseCompared, sameForPlayground } from "./android-replay-route.mjs";
+import { treeTestsMode } from "./android-tree-tests-route.mjs";
 
 const z = (...t) => t.join("\0") + "\0";
 const route = (raw, verified) => classifyAndroidReplay(parse(raw), verified);
-const PKG = "packages/genre-tree-view/package.json";
+const LOCK = "pnpm-lock.yaml";
 
-test("documentation only is not required", () => {
-  const r = route(z("M", "README.md", "M", "docs/a.png", "M", ".github/skills/code-review/SKILL.md"));
-  assert.equal(r.required, false);
-  assert.match(r.reason, /documentation/i);
+const PLAYGROUND = "apps/genre-tree-view-playground";
+const LIBRARY = "packages/genre-tree-view";
+const lock = () => {
+  const names = ["d3@7.9.0", "vite@7.3.8", "@vitejs/plugin-react@5.1.1", "@behindthemusictree/ui@0.42.1", "react@19.1.0", "react-dom@19.1.0", "next@16.4.5"];
+  const version = (v) => ({ version: v });
+  return {
+    lockfileVersion: "9.0",
+    settings: {},
+    importers: {
+      [PLAYGROUND]: {
+        dependencies: { "@behindthemusictree/genre-tree-view": version(`link:../../${LIBRARY}`) },
+        devDependencies: { vite: version("7.3.8"), "@vitejs/plugin-react": version("5.1.1") },
+      },
+      [LIBRARY]: {
+        dependencies: { d3: version("7.9.0") },
+        devDependencies: { "@behindthemusictree/ui": version("0.42.1"), react: version("19.1.0"), "react-dom": version("19.1.0") },
+      },
+    },
+    packages: Object.fromEntries(names.map((n) => [n, { resolution: { integrity: `sha512-${n}` } }])),
+    snapshots: Object.fromEntries(names.map((n) => [n, {}])),
+  };
+};
+const integrity = (name) => {
+  const l = lock();
+  l.packages[name].resolution.integrity = "sha512-changed";
+  return l;
+};
+
+test("a change the playground does not build is exempt", () => {
+  for (const path of [
+    "src/app/page.tsx",
+    "packages/grow-ui/src/index.ts",
+    "README.md",
+    "packages/genre-tree-view/CHANGELOG.md",
+    "docs/a.png",
+    ".github/workflows/validate.yml",
+    "scripts/dev-up.sh",
+    "tsconfig.json",
+    "browser/android/physical/validated-devices.json",
+    "browser/pan-zoom.spec.ts",
+    "packages/genre-tree-view/src/__tests__/GenreTree.test.tsx",
+  ]) {
+    assert.equal(route(z("M", path)).required, false, path);
+  }
 });
-test("source, css, playground, dependencies and build config require the test", () => {
+test("what the playground builds, the replay tooling and unknown paths require the replay", () => {
   for (const path of [
     "packages/genre-tree-view/src/index.ts",
-    "packages/genre-tree-view/src/radial.css",
-    "apps/playground/src/main.tsx",
-    "pnpm-lock.yaml",
-    "package.json",
-    "vite.config.ts",
-    "browser/android/physical/pinch-missing-tiles.spec.ts",
+    "packages/genre-tree-view/src/styles.css",
+    "packages/genre-tree-view/src/__tests__/helper.ts",
+    "packages/genre-tree-view/package.json",
+    "apps/genre-tree-view-playground/src/main.tsx",
+    "browser/gesture-geometry.ts",
+    "browser/android/pan-zoom.spec.ts",
     "scripts/android-replay-route.mjs",
     ".github/workflows/android-replay-route.yml",
+    "tsconfig.grow-core.json",
+    ".npmrc",
+    ".nvmrc",
+    "playwright.android.config.ts",
+    LOCK,
+    "package.json",
   ]) {
     assert.equal(route(z("M", path)).required, true, path);
   }
 });
-test("unknown paths require the test", () => {
-  assert.equal(route(z("M", "NOTES.md")).required, true);
+test("the reason names the first path that can affect rendering", () => {
+  assert.deepEqual(route(z("M", "docs/x.md", "A", "foo.bin")), { required: true, reason: "foo.bin can affect rendering" });
 });
-test("a mixed diff requires the test", () => {
-  assert.equal(route(z("M", "README.md", "M", "packages/genre-tree-view/src/index.ts")).required, true);
+test("empty, missing or malformed input requires the replay", () => {
+  assert.deepEqual(classifyAndroidReplay([]), { required: true, reason: "empty or malformed diff" });
+  for (const changes of [null, undefined, parse(z("M")), [["M"]], [["", "README.md"]]]) assert.equal(classifyAndroidReplay(changes).required, true);
 });
-test("empty, missing or malformed input requires the test", () => {
-  assert.equal(route("").required, true);
-  assert.equal(classifyAndroidReplay(null).required, true);
-  assert.equal(classifyAndroidReplay(undefined).required, true);
-  assert.equal(route(z("M")).required, true);
-  assert.equal(classifyAndroidReplay([["M"]]).required, true);
-  assert.equal(classifyAndroidReplay([["", "README.md"]]).required, true);
+test("a compared file is exempt only when verified and modified", () => {
+  assert.equal(route(z("M", LOCK), new Set([LOCK])).required, false);
+  assert.equal(route(z("D", LOCK), new Set([LOCK])).required, true);
+  assert.equal(route(z("M", "foo.bin"), new Set(["foo.bin"])).required, true);
 });
-test("a rename from a doc into source requires the test", () => {
-  assert.equal(route(z("D", "README.md", "A", "packages/genre-tree-view/src/README.md")).required, true);
+test("a lockfile change outside the playground closure is exempt", () => {
+  const head = integrity("next@16.4.5");
+  assert.equal(sameForPlayground(LOCK, lock(), head), true);
+  assert.deepEqual(route(z("M", "src/app/page.tsx", "M", LOCK), new Set([LOCK])).required, false);
 });
-test("a version-only package.json bump is exempt only when verified", () => {
-  const raw = z("M", PKG, "M", "CHANGELOG.md", "M", ".release-please-manifest.json");
-  assert.equal(route(raw).required, true);
-  assert.equal(route(raw, new Set([PKG])).required, false);
-  assert.equal(route(raw, new Set(["other/package.json"])).required, true);
+test("a changed integrity inside the closure requires the replay", () => {
+  assert.equal(sameForPlayground(LOCK, lock(), integrity("d3@7.9.0")), false);
+  assert.equal(sameForPlayground(LOCK, lock(), integrity("react@19.1.0")), false);
+  assert.deepEqual(route(z("M", "src/app/page.tsx", "M", LOCK)), { required: true, reason: "pnpm-lock.yaml can affect rendering" });
 });
-test("verification never exempts a non-version file or a non-modification", () => {
-  assert.equal(route(z("M", "packages/genre-tree-view/src/index.ts"), new Set(["packages/genre-tree-view/src/index.ts"])).required, true);
-  assert.equal(route(z("D", PKG), new Set([PKG])).required, true);
-  assert.equal(route(z("A", PKG), new Set([PKG])).required, true);
+test("a lockfile without the playground importer is never the same", () => {
+  const broken = lock();
+  delete broken.importers[PLAYGROUND];
+  assert.throws(() => replayClosure(broken), /no importer/);
+  assert.equal(sameForPlayground(LOCK, broken, lock()), false);
 });
-test("branch or author names never exempt", () => {
-  const r = classifyAndroidReplay([["M", "packages/genre-tree-view/src/index.ts"]], new Set(), { branch: "release-please--branches--main", author: "app/release-please" });
-  assert.equal(r.required, true);
+test("root manifests compare only what reaches the playground build", () => {
+  const pkg = { packageManager: "pnpm@11.5.2", engines: { node: "26" }, scripts: { a: "1" } };
+  assert.equal(sameForPlayground("package.json", pkg, { ...pkg, scripts: { a: "2" } }), true);
+  assert.equal(sameForPlayground("package.json", pkg, { ...pkg, packageManager: "pnpm@12" }), false);
+  assert.equal(sameForPlayground("package.json", pkg, { ...pkg, type: "module" }), false);
+  const workspace = parseCompared("pnpm-workspace.yaml", 'packages:\n  - "packages/*"\ncatalog:\n  a: 1\nminimumReleaseAge: 1\n');
+  assert.equal(sameForPlayground("pnpm-workspace.yaml", workspace, { ...workspace, catalog: { a: 2 } }), true);
+  assert.equal(sameForPlayground("pnpm-workspace.yaml", workspace, { ...workspace, minimumReleaseAge: 2 }), false);
+  assert.equal(sameForPlayground("pnpm-workspace.yaml", workspace, undefined), false);
 });
-test("isVersionOnlyChange compares everything except version", () => {
-  const a = JSON.stringify({ name: "x", version: "1.0.0", dependencies: { a: "1" } });
-  assert.equal(isVersionOnlyChange(a, JSON.stringify({ name: "x", version: "1.0.1", dependencies: { a: "1" } })), true);
-  assert.equal(isVersionOnlyChange(a, JSON.stringify({ name: "x", version: "1.0.1", dependencies: { a: "2" } })), false);
-  assert.equal(isVersionOnlyChange(a, JSON.stringify({ name: "x", version: "1.0.1", scripts: { build: "x" } })), false);
-  assert.equal(isVersionOnlyChange(a, a), false);
-  assert.equal(isVersionOnlyChange(a, "{not json"), false);
-  assert.equal(isVersionOnlyChange("", a), false);
-  assert.equal(isVersionOnlyChange(a, JSON.stringify({ name: "x", dependencies: { a: "1" } })), false);
-});
-test("adding a validated phone is not required", () => {
-  assert.equal(route(z("M", "browser/android/physical/validated-devices.json")).required, false);
-  assert.equal(route(z("M", "browser/android/physical/recorded-pinch.ts")).required, true);
-});
-test("unit tests and desktop browser specs are exempt, replay helpers and sources are not", () => {
-  const r = route(z("M", "packages/genre-tree-view/src/__tests__/GenreTree.test.tsx", "A", "browser/pan-zoom.spec.ts"));
-  assert.equal(r.required, false);
-  assert.match(r.reason, /test-only/);
-  for (const path of ["browser/gesture-geometry.ts", "browser/trace.ts", "browser/android/pan-zoom.spec.ts", "packages/genre-tree-view/src/__tests__/helper.ts", "packages/genre-tree-view/src/index.test.ts"]) {
-    assert.equal(route(z("M", path)).required, true, path);
+test("tree tests run for the tree, its specs and their workflow, and skip otherwise", () => {
+  const mode = (path) => classifyTreeTests([["M", path]]);
+  assert.equal(mode("src/app/page.tsx"), "skip");
+  for (const path of ["browser/pan-zoom.spec.ts", "packages/genre-tree-view/src/__tests__/a.test.ts", ".github/workflows/validate.yml", "playwright.tree.config.ts"]) {
+    assert.equal(mode(path), "full", path);
   }
-  assert.equal(route(z("M", "browser/pan-zoom.spec.ts", "M", "packages/genre-tree-view/src/index.ts")).required, true);
+});
+test("the tree tests route compares the manifests at both ends and fails to full", () => {
+  const texts = { "HEAD^1": '{"packageManager":"pnpm@11","version":"1"}', HEAD: '{"packageManager":"pnpm@11","version":"2"}' };
+  const run = (command, ...args) => (command === "diff" ? z("M", "package.json") : texts[args[0].split(":")[0]]);
+  assert.equal(treeTestsMode(run), "skip");
+  assert.equal(
+    treeTestsMode(() => {
+      throw new Error("no git");
+    }),
+    "full",
+  );
+});
+test("the playground depends on no workspace package but the tree, so the other packages can be exempt", () => {
+  const workspaceDeps = (dir) => {
+    const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url)));
+    return Object.entries({ ...manifest.dependencies, ...manifest.devDependencies }).filter(([, spec]) => spec.startsWith("workspace:")).map(([name]) => name);
+  };
+  assert.deepEqual(workspaceDeps(PLAYGROUND), ["@behindthemusictree/genre-tree-view"]);
+  assert.deepEqual(workspaceDeps(LIBRARY), []);
 });

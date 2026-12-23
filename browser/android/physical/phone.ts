@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { gunzipSync } from "node:zlib";
 import { expect, test, type CDPSession, type Locator, type Page } from "@playwright/test";
-import { chromium, type Browser } from "playwright";
+import { chromium, type Browser } from "playwright-core";
 import { viewportSelector } from "../../gesture-geometry";
 import validated from "./validated-devices.json";
 import { acquireTunnels } from "../../../scripts/android-replay-tunnels.mjs";
@@ -94,7 +94,7 @@ export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, 
     const tunnels = acquireTunnels({ adb, statePath: join(tmpdir(), `android-replay-tunnels-${serial}.json`) });
     try {
       await timer.run("navigation", async () => adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `'${url.href}'`, "-p", "com.android.chrome"), { timeoutMs: NAVIGATION_MS });
-      const browser = await timer.run("cdp", () => chromium.connectOverCDP("http://127.0.0.1:9334", { timeout: CDP_MS }), { timeoutMs: CDP_MS });
+      const browser: Browser = await timer.run("cdp", () => chromium.connectOverCDP("http://127.0.0.1:9334", { timeout: CDP_MS }), { timeoutMs: CDP_MS });
       try {
         const context = browser.contexts()[0];
         const findTab = () => context.pages().find((tab) => new URL(tab.url(), url).searchParams.get("replay") === url.searchParams.get("replay"));

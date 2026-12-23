@@ -7,7 +7,7 @@
 // new check run (the latest run of a name is the one GitHub evaluates); a measurement is only replaced by a newer one.
 import { fileURLToPath } from "node:url";
 import { CHECKS, outcomeOf, parseEnvelope, report } from "./android-replay-evidence.mjs";
-import { VERSIONED_MANIFESTS, classifyAndroidReplay, isVersionOnlyChange } from "./android-replay-route.mjs";
+import { COMPARED, classifyAndroidReplay, parseCompared, sameForPlayground } from "./android-replay-route.mjs";
 
 const MEASURED = "measured:";
 
@@ -108,7 +108,9 @@ async function decide(baseSha, headSha) {
   };
   const verified = new Set();
   for (const [status, path] of entries) {
-    if (status === "M" && VERSIONED_MANIFESTS.has(path) && isVersionOnlyChange(await raw(path, mergeBase), await raw(path, headSha))) verified.add(path);
+    if (status !== "M" || !COMPARED.includes(path)) continue;
+    const read = async (ref) => parseCompared(path, await raw(path, ref));
+    if (sameForPlayground(path, await read(mergeBase), await read(headSha))) verified.add(path);
   }
   return classifyAndroidReplay(entries, verified);
 }

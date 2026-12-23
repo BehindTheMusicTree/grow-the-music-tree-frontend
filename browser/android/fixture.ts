@@ -1,5 +1,5 @@
 import { test as base, expect, type Page, type CDPSession } from "@playwright/test";
-import { _android } from "playwright";
+import { _android } from "playwright-core";
 import { execFileSync } from "node:child_process";
 
 export { expect };
