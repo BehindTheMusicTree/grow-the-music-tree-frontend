@@ -64,8 +64,8 @@ The release identity is the commit SHA (`NEXT_PUBLIC_SENTRY_RELEASE`), the same 
 
 The Node server reports with the same `NEXT_PUBLIC_SENTRY_*` identity as the browser; it sends nothing while Sentry is inactive (`src/lib/sentry.server.ts`).
 
-- **Reported:** unexpected errors from server rendering, route handlers and server actions (Next's `onRequestError`), and exceptions in the grow proxy. Redirects, not-found and aborted proxy requests are not errors. A 5xx answered by grow-api is reported by the browser only.
-- **Never sent:** headers, cookies, query strings, request bodies, IP addresses, breadcrumbs and local variables. Tracing is off.
+- **Reported:** unexpected errors from server rendering, route handlers and server actions (Next's `onRequestError`), and exceptions in the grow proxy. Redirects, not-found and aborted proxy requests are not errors. A 5xx that grow-api answers to a proxied request is reported by the browser only; one that fails a server render (admin pages) is a server error. A client component that throws in both the server and the browser render gives one event on each side.
+- **Never sent:** headers, cookies, query strings (also removed from error messages), request bodies, IP addresses, breadcrumbs and local variables. Tracing is off.
 - **Not covered:** errors the code catches itself (admin page counts, Google token refresh, Auth.js internals), process crashes and a failed startup environment check.
 - **Volume:** identical failures (same error type and route) are capped at 10 per minute per container. A retried request produces one event per attempt, grouped in one issue.
 - **Stack traces:** whether server frames are symbolicated by the source map upload is not verified; check the first staging event.

@@ -68,7 +68,8 @@ async function handle(request: NextRequest, { params }: RouteContext): Promise<N
   try {
     return await forward(request, path);
   } catch (error) {
-    if (request.signal.aborted) throw error;
+    // Rethrowing would make Next report it: nobody is left to read this response.
+    if (request.signal.aborted) return new NextResponse(null, { status: 499 });
     // Next only logs what a handler lets through.
     console.error(error);
     const reported = reportRequestError(

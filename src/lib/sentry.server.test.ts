@@ -105,6 +105,13 @@ describe("server Sentry", () => {
     expect(JSON.stringify(envelopes)).not.toMatch(/SECRET_|203\.0\.113\.7/);
   });
 
+  it("removes query strings quoted by error messages", async () => {
+    reportRequestError(new Error("Failed to fetch curation/edges/?page=1&q=SECRET_SEARCH: 500"), request, context);
+
+    const sent = await events();
+    expect(sent[0].exception?.values[0].value).toBe("Failed to fetch curation/edges/?[redacted]: 500");
+  });
+
   it("ignores redirects and not-found", async () => {
     const expected = [thrownBy(() => redirect("/elsewhere")), thrownBy(() => notFound())];
 

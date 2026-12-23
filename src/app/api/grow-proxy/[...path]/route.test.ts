@@ -131,7 +131,9 @@ describe("grow-proxy route", () => {
     vi.spyOn(global, "fetch").mockRejectedValue(error);
     const request = new NextRequest("http://localhost/api/grow-proxy/genres/", { signal: controller.signal });
 
-    await expect(GET(request, makeContext(["genres"]))).rejects.toBe(error);
+    const response = await GET(request, makeContext(["genres"]));
+
+    expect(response.status).toBe(499);
     expect(reportRequestErrorMock).not.toHaveBeenCalled();
   });
 
