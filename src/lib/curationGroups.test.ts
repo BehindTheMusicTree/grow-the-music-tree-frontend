@@ -23,6 +23,8 @@ const REGISTRY = [
   "genre_alias",
   "genre_precedence",
   "region_overrides",
+  "location_aliases",
+  "iso_3166_qids",
 ];
 
 describe("curationGroups", () => {
