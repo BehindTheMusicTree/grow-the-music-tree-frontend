@@ -64,12 +64,12 @@ Each failure has one owner, so a user sees one message and Sentry receives one e
 - **Read areas** own their terminal failure: an inline message with Retry, and the query passes
   `meta: INLINE_ERROR_META` (`@behindthemusictree/grow-core/transport`) so the fallback stays silent.
 - **Mutations and other queries** that do not opt out get one fallback toast per failure
-  (`src/lib/backend-error-toast.ts`, installed as `onFallbackError`). Auth errors, network errors,
-  client errors, aborted calls and 404 reads never toast. A track list page is retried (see
+  (`src/lib/backend-error-toast.ts`, installed as `onFallbackError`). Network errors, client errors,
+  aborted calls, and 404 and auth-failed reads never toast. A track list page is retried (see
   `TrackListContext`'s `loadMore`) before its failure reaches that toast.
 - **Network failures** set the offline banner (`src/components/ui/OfflineBanner.tsx`, backed by
   `packages/grow-core/src/transport/backend-reachability.ts`). The next successful backend response clears it.
-- **Auth failures** (`AuthRequired` and auth-detail codes) show no popup and never reach the fallback toast; curation mutations toast them themselves (`useCurationMutation`).
+- **Auth failures** (`AuthRequired` and auth-detail codes) show no popup. A failed read shows nothing; a failed mutation gets the fallback toast, except that curation mutations toast it themselves (`useCurationMutation`).
 - **Sentry** receives terminal failures only, after the retries of a query or mutation. A request outside React Query reports where it is caught, through `reportBackendFailure`; the playback context reports once per outage. A failure inside the Next server (server render, route handler, server action, grow proxy exception) is reported by the server instead: the browser skips render errors carrying a `digest`, and proxy 500s carrying `X-Error-Reported: 1`.
 
 ## Read-only mode
