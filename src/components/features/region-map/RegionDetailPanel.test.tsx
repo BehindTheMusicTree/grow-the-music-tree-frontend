@@ -87,12 +87,12 @@ describe("RegionDetailPanel", () => {
     expect(screen.queryByRole("button", { name: /Zoom|Focus/ })).toBeNull();
   });
 
-  it("extends from the header below md, without an overview genre", () => {
+  it("offers no extend control below md, without an overview genre", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
     render(<RegionDetailPanel {...props} region={withOverview(null)} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
-    expect(props.onExpandedChange).toHaveBeenCalledWith(true);
+    expect(screen.getByRole("button", { name: "Resize panel" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Extend panel" })).toBeNull();
   });
 
   it("forwards the expanded state to the overview genre panel", () => {

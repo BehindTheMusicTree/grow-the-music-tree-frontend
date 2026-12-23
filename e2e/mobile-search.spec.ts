@@ -49,6 +49,7 @@ for (const width of [390, 639, 640, 767]) {
     await expect.poll(async () => (await page.locator("[data-detail-panel]").boundingBox())!.y).toBeLessThanOrEqual(1);
     expect(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest("[data-detail-panel]")), point)).toBe(true);
     expect(await headerPaddingTop(page)).toBe(peekPadding);
+    await expect(page.getByRole("button", { name: "Extend panel", exact: true })).toHaveCount(0);
     await expect(close).toBeVisible();
     await expect(handle).toBeVisible();
     await handle.click();
@@ -121,4 +122,21 @@ test.describe("touch drag", () => {
     await expect(search).toHaveValue("jaz");
     expect(await hitPanel()).toBe(false);
   });
+});
+
+test.describe("touch landscape", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
+
+  for (const path of ["/", "/map"]) {
+    test(`${path}: a full sheet hides the search field and offers no extend control`, async ({ page }) => {
+      await page.goto(`${path}?genre=${ids.punk}`);
+      const panel = page.locator("[data-detail-panel]");
+      const search = page.getByRole("combobox");
+      await expect(search).toBeVisible();
+      await panel.getByRole("button", { name: "Resize panel", exact: true }).click();
+      await expect(panel).toHaveAttribute("data-sheet-position", "full");
+      await expect(panel.getByRole("button", { name: "Extend panel", exact: true })).toHaveCount(0);
+      await expect(search).toBeHidden();
+    });
+  }
 });
