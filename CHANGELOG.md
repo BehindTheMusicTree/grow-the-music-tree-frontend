@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Sentry: unexpected Next.js server errors (render, route handlers, server actions, grow proxy) are reported once, without request data (#739).
 - Tooling: `scripts/perf-map.mts --phone` measures region map stutter on a USB-connected Android phone (#935).
+- Tooling: the phone mode of `scripts/perf-map.mts` closes its tab on Android and fails a run that is slow while idle (#935).
 - Tests: browser journeys cover dragging the phone detail sheet from its body, tapping its actions and scrolling its list at full height (#876).
 - Phone landscape: a greyed mini player sits beside the tabs before any playback (#934).
 - Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).

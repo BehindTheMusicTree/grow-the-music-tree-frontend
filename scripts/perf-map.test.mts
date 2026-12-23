@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assertPhoneUrl, isScreenReady, parseBatteryCelsius, parseThermalStatus } from "./perf-map-phone.mjs";
-import { parseArgs, summarizeFrames } from "./perf-map.mjs";
+import { assertSmoothIdle, parseArgs, summarizeFrames } from "./perf-map.mjs";
 
 describe("summarizeFrames", () => {
   it("counts slow frames and long tasks", () => {
@@ -18,6 +18,13 @@ describe("summarizeFrames", () => {
 
   it("rejects an interval without frames", () => {
     expect(() => summarizeFrames({ frames: [], longTasks: [] })).toThrow(/No frame/);
+  });
+});
+
+describe("assertSmoothIdle", () => {
+  it("rejects a page that is slow while nothing moves", () => {
+    expect(() => assertSmoothIdle({ p95Ms: 17 })).not.toThrow();
+    expect(() => assertSmoothIdle({ p95Ms: 1003 })).toThrow(/slow while idle/);
   });
 });
 
