@@ -102,10 +102,14 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
             );
           }
           if (kind === "bool") {
+            // Grow refuses new manual regional overviews; stored ones keep the flag.
+            const isLegacyOnly = list.name === "genre_additions" && column === "is_overview";
+            if (isLegacyOnly && !(entry && row[column] === "true")) return null;
             return (
               <label key={column} className="flex items-center gap-2 text-body font-medium text-gray-700">
                 <Checkbox
                   checked={row[column] === "true"}
+                  disabled={isLegacyOnly}
                   onChange={(event) => set(column, event.target.checked ? "true" : "")}
                 />
                 {title}
