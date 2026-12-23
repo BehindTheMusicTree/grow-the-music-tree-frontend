@@ -417,13 +417,14 @@ describe("GenreTreeView with the real renderer", () => {
   describe("genre header actions", () => {
     let matchMediaSpy: MockInstance<typeof window.matchMedia>;
 
-    function renderRock(sheetViewport: boolean, placement?: "regions") {
+    function renderRock(sheetViewport: boolean, placement?: "regions", sheetHost = false) {
       matchMediaSpy = vi.spyOn(window, "matchMedia").mockImplementation(
         (query: string) =>
           ({ matches: sheetViewport && query === SHEET_VIEWPORT_QUERY, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
       );
-      render(<GenreTreeView {...coverProps} placement={placement} getShareUrl={() => "https://example.test/genre/rock"}
-        selectedGenreUuid={makeGenreUuid("rock-criteria")} onSelectedGenreUuidChange={vi.fn()} />);
+      const view = <GenreTreeView {...coverProps} placement={placement} getShareUrl={() => "https://example.test/genre/rock"}
+        selectedGenreUuid={makeGenreUuid("rock-criteria")} onSelectedGenreUuidChange={vi.fn()} />;
+      render(sheetHost ? <div data-sheet-viewport="">{view}</div> : view);
     }
 
     afterEach(() => {
@@ -471,6 +472,23 @@ describe("GenreTreeView with the real renderer", () => {
       await within(header).findByRole("button", { name: "Play genre only" });
       expect(screen.queryByRole("button", { name: "Extend panel" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Shrink panel" })).not.toBeInTheDocument();
+    });
+
+    it("sheet host: shows the mobile actions at a desktop width", async () => {
+      renderRock(false, undefined, true);
+      const header = (await screen.findByRole("heading", { name: "Rock" })).closest("header")!;
+      const playGenreOnly = await within(header).findByRole("button", { name: "Play genre only" });
+      const share = within(header).getByRole("button", { name: "Share Rock" });
+      const group = within(header).getByRole("button", { name: "Close" }).parentElement!;
+      expect(group).toHaveAttribute("data-action-circle-group");
+      expect(playGenreOnly.parentElement).toBe(group);
+      expect(share.parentElement).toBe(group);
+
+      const global = screen.getByRole("button", { name: /^Global \d+$/ });
+      expect(global).toHaveTextContent(/^Global$/);
+      const band = global.closest(".genre-action-band") as HTMLElement;
+      expect(within(band).queryByRole("button", { name: "Share Rock" })).not.toBeInTheDocument();
+      expect(within(band).queryByRole("button", { name: /^Genre/ })).not.toBeInTheDocument();
     });
 
     it("desktop: Genre and Share stay in the action band, not the title row", async () => {
