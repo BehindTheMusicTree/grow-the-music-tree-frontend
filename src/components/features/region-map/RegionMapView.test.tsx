@@ -1,7 +1,7 @@
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import current from "@schemas/api/region-map.current.fixture.json";
 import fixture from "@schemas/api/region-map.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
@@ -102,7 +102,7 @@ vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
 
 vi.mock("./RegionDetailPanel", () => ({
   default: ({ region, onZoomTo, onClose }: { region: Region; onZoomTo: (r: Region) => void; onClose: () => void }) => (
-    <section aria-label={`Panel ${region.name}`}>
+    <section aria-label={`Panel ${region.name}`} data-detail-panel="">
       <button type="button" onClick={() => onZoomTo(region)}>
         Zoom to
       </button>
@@ -245,6 +245,21 @@ describe("RegionMapView", () => {
     const params = url(pushState.mock.calls.at(-1)!).searchParams;
     expect(params.get("genre")).toBeNull();
     expect(params.get("region")).toBeNull();
+  });
+
+  it("follows a released sheet on every frame, while it moves by transform alone", async () => {
+    setSearch("region=Q142");
+    const { container } = render(<RegionMapView />, { wrapper: ViewStateProvider });
+    const panel = container.querySelector<HTMLElement>("[data-detail-panel]")!;
+    let top = -300;
+    vi.spyOn(panel, "getBoundingClientRect").mockImplementation(() => ({ top }) as DOMRect);
+    const inset = () => container.querySelector<HTMLElement>('[style*="--region-sheet-inset"]')?.style.getPropertyValue("--region-sheet-inset");
+
+    panel.setAttribute("data-sheet-resizing", "");
+    await waitFor(() => expect(inset()).toBe("300px"));
+    // A running transition mutates nothing: only the box moves.
+    top = -200;
+    await waitFor(() => expect(inset()).toBe("200px"));
   });
 
   it("opens About over the map without leaving it", () => {

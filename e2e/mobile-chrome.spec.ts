@@ -296,9 +296,9 @@ for (const path of ["/", "/map"]) {
         const stop = (position: "title" | "peek" | "full") => expectSheetStop(page, path, position);
 
         await stop("peek");
-        const peekHeight = (await panel.boundingBox())!.height;
+        const peekTop = (await panel.boundingBox())!.y;
         await dragSheet(page, grabber, 200, async () => {
-          await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(peekHeight);
+          await expect.poll(async () => (await panel.boundingBox())!.y).toBeGreaterThan(peekTop);
           await expectSheetPosition(page, "peek");
         });
         await stop("title");
@@ -379,6 +379,9 @@ for (const path of ["/", "/map"]) {
         const expanded = (await toggle.getAttribute("aria-expanded"))!;
         const peekHeight = (await panel.boundingBox())!.height;
         const height = async () => (await panel.boundingBox())!.height;
+        // A held sheet keeps its height and only moves, so mid-drag checks read its top edge.
+        const sheetTop = async () => (await panel.boundingBox())!.y;
+        const peekTop = await sheetTop();
         const expectUntouched = async () => {
           await expect(toggle).toHaveAttribute("aria-expanded", expanded);
           await expect(toggle).not.toBeFocused();
@@ -390,7 +393,7 @@ for (const path of ["/", "/map"]) {
         };
 
         const from = await centerOf(toggle);
-        await touchDrag(page, from, 10 - from.y, whileHeld(() => expect.poll(height).toBeGreaterThan(peekHeight)));
+        await touchDrag(page, from, 10 - from.y, whileHeld(() => expect.poll(sheetTop).toBeLessThan(peekTop)));
         await expectSheetStop(page, path, "full");
         await expectUntouched();
 
@@ -398,7 +401,7 @@ for (const path of ["/", "/map"]) {
         await expectSheetStop(page, path, "peek");
         // The position attribute flips before the height transition ends.
         await expect.poll(height).toBeCloseTo(peekHeight, 0);
-        await touchDrag(page, await centerOf(toggle), 200, whileHeld(() => expect.poll(height).toBeLessThan(peekHeight)));
+        await touchDrag(page, await centerOf(toggle), 200, whileHeld(() => expect.poll(sheetTop).toBeGreaterThan(peekTop)));
         await expectSheetStop(page, path, "title");
         // The body is hidden at title, so the toggle has left the accessibility tree.
         await expect(panel.getByRole("button", { name: "Summary", exact: true, includeHidden: true }))
@@ -426,3 +429,21 @@ for (const path of ["/", "/map"]) {
     });
   }
 }
+
+test("/map: zoom controls follow a sheet dragged with a mouse", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/map?genre=${ids.punk}`);
+  await expectSheetPosition(page, "peek");
+  const panel = page.locator("[data-detail-panel]");
+  const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
+  const gap = async () => (await panel.boundingBox())!.y - (await zoomIn.boundingBox())!.y;
+  const restGap = await gap();
+  const restTop = (await panel.boundingBox())!.y;
+  const grabber = (await panel.getByRole("button", { name: "Resize panel", exact: true }).boundingBox())!;
+  await page.mouse.move(grabber.x + grabber.width / 2, grabber.y + grabber.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grabber.x + grabber.width / 2, grabber.y + 100, { steps: 5 });
+  await expect.poll(async () => (await panel.boundingBox())!.y).toBeGreaterThan(restTop + 50);
+  await expect.poll(async () => Math.abs((await gap()) - restGap)).toBeLessThanOrEqual(1);
+  await page.mouse.up();
+});
