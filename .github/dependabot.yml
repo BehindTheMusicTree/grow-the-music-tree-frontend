@@ -1,9 +1,0 @@
-# The pnpm lockfile lives at the workspace root. Watching only the workspace
-# packages makes Dependabot change package.json without pnpm-lock.yaml, which
-# fails `pnpm install --frozen-lockfile` in CI.
-version: 2
-updates:
-  - package-ecosystem: npm
-    directory: "/"
-    schedule:
-      interval: weekly
