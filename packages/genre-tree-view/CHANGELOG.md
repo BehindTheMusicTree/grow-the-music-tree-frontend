@@ -3,6 +3,8 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+Frozen at 15.0.1: the library is now a private package of `grow-the-music-tree-frontend`, and its changes are recorded in the root `CHANGELOG.md`.
+
 ## [15.0.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v15.0.0...v15.0.1) (2026-12-23)
 
 

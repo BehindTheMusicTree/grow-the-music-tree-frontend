@@ -2,10 +2,10 @@
 
 ## Workspace
 
-pnpm workspace with two members:
+Two members of the repository's pnpm workspace:
 
-- `packages/genre-tree-view` — the published library (tsup build, Vitest tests).
-- `apps/playground` — a Vite app for manually exercising the component against mock data; not
+- `packages/genre-tree-view` — the library, consumed from its sources (Vitest tests).
+- `apps/genre-tree-view-playground` — a Vite app for manually exercising the component against mock data; not
   published, depends on the library via `workspace:*`.
   Its pop/core wheel loads `fixture=world` (default, 18,934 rows) or the frozen `fixture=control` (1,739 rows, the gesture budgets); `playground-fixture.ts` resolves the choice once at boot.
 
@@ -217,22 +217,22 @@ pnpm workspace with two members:
   (including wheel input), below floating controls; it is hidden on commit and removed on unmount.
   Starting and ending input never changes `pointer-events` on the stage's descendants.
   The stage stays on its own compositor layer (`gtv-stage--composited`, `will-change: transform`)
-  from the first commit where it is attached (even when it mounts after the hook, #448), so a gesture only moves an existing layer instead of rasterizing a fresh one before
-  its first frame (#444). Gesture frames and the commit write the transform through one held Web
+  from the first commit where it is attached (even when it mounts after the hook, BehindTheMusicTree/genre-tree-view#448), so a gesture only moves an existing layer instead of rasterizing a fresh one before
+  its first frame (BehindTheMusicTree/genre-tree-view#444). Gesture frames and the commit write the transform through one held Web
   Animation that is never cancelled while the hook is mounted: cancelling it, or dropping the
-  promotion, makes Chrome replace the stage's layer (#466). Chrome does not re-raster a
+  promotion, makes Chrome replace the stage's layer (BehindTheMusicTree/genre-tree-view#466). Chrome does not re-raster a
   kept `will-change` layer when a zoom settles (only once the ideal scale exceeds the raster scale
   ~4x), so a zoom-in would stay blurry; a pure pan never re-rasters.
   Two pulses fix the raster scale by dropping the `will-change` hint for two frames, so cc re-picks it
-  in that commit: a settled zoom-in more than 5% above the assumed raster scale (#488), and a deep
+  in that commit: a settled zoom-in more than 5% above the assumed raster scale (BehindTheMusicTree/genre-tree-view#488), and a deep
   zoom-out below 0.25 (and under half the assumed raster scale), where the visible area would raster
-  at scale 1 and starve the tile manager on Android (#475). The held animation keeps the layer
+  at scale 1 and starve the tile manager on Android (BehindTheMusicTree/genre-tree-view#475). The held animation keeps the layer
   promoted; the pulses rely on Chromium cc constants (floor at native scale 1, ratio 0.25, re-raster
   ratio 4). The wheel backdrop shares that layer: a second stage-sized layer misses tiles during a
   pinch on a phone. Its first shape is an invisible rect containing all the others
   (`gtv-wheel-backdrop-bounds`), which keeps Chrome's per-frame `Layerize` at ~3 ms instead of ~19 ms
-  on a Redmi Note 9 Pro (grow#870).
-  The viewport behaves the same way (#451): the hook mirrors the attached viewport element into
+  on a Redmi Note 9 Pro (BehindTheMusicTree/grow-the-music-tree-frontend#870).
+  The viewport behaves the same way (BehindTheMusicTree/genre-tree-view#451): the hook mirrors the attached viewport element into
   state, so the shield, wheel/touch listeners, resize observer and click suppression bind to a
   viewport that mounts after the hook and rebind if the element is swapped.
 - **Wheel/touch capture**: `GenreTreeProps.wheelZoom` (`"always"` default | `"modifier"`) is passed
@@ -257,7 +257,7 @@ The pop/core wheel paints dot and root labels in a sibling SVG in viewport coord
 The collision solver and fit envelopes share stage coordinates. At each settled zoom the
 renderer projects label anchors around the wheel pivot and sets font sizes in screen
 pixels. Between placements a single relative transform follows the live stage view.
-This keeps large inverse-scaled fonts out of the composited stage on Android (#471).
+This keeps large inverse-scaled fonts out of the composited stage on Android (BehindTheMusicTree/genre-tree-view#471).
 
 The pop/core node and root groups (`g.node`, `g.gtv-root-label`) carry no `transform`: their
 children are placed in stage coordinates, so a selection's dimming of unmuted nodes and links repaints
@@ -275,7 +275,7 @@ exceeds twice the viewport grown by the overscan, and after a zoom or resize, wh
 collisions. While the viewport is unmeasured (width or height 0), every visible label stays mounted. Hovering a culled dot
 mounts its label at the placement the pass gave it, even outside the window. The dot and its revealed
 label share one hover target: moving from the dot onto the label keeps it mounted, and once the pointer
-leaves both, it unmounts after 150 ms. This keeps the overlay small during pinch settle (#471, #537).
+leaves both, it unmounts after 150 ms. This keeps the overlay small during pinch settle (BehindTheMusicTree/genre-tree-view#471, BehindTheMusicTree/genre-tree-view#537).
 
 `WheelRadialCore` has no overlay, so its subtrees leave `deferLabels` unset and keep their label
 text inline.

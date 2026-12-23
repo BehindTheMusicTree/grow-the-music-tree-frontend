@@ -1,16 +1,12 @@
 # genre-tree-view
 
-[![npm version](https://img.shields.io/github/package-json/v/BehindTheMusicTree/genre-tree-view?filename=packages%2Fgenre-tree-view%2Fpackage.json&label=version)](https://github.com/BehindTheMusicTree/genre-tree-view/pkgs/npm/genre-tree-view)
-
 `@behindthemusictree/genre-tree-view` — a reusable, presentational D3-based tree visualization
-component for React. Extracted from `grow-the-music-tree-frontend` so any BehindTheMusicTree app
-can render an interactive genre/hierarchy tree without depending on that app's contexts, data
-hooks, or domain types.
+component for React, usable without the app's contexts, data hooks or domain types.
 
 ## Package
 
-See [`packages/genre-tree-view`](packages/genre-tree-view). Published to npm as
-`@behindthemusictree/genre-tree-view` (ISC license).
+A private package of the `grow-the-music-tree-frontend` workspace, consumed as `workspace:*` (ISC
+license). It is no longer published to npm.
 
 ```tsx
 import { GenreTree, type GenreTreeNode } from "@behindthemusictree/genre-tree-view";
@@ -91,22 +87,12 @@ Element.prototype.animate = function animate(keyframes, options) {
 
 ## Development
 
+From the repository root:
+
 ```bash
 pnpm install
-pnpm dev     # builds the package in watch mode + runs apps/playground
+pnpm --filter genre-tree-view-playground dev
 ```
 
-`apps/playground` is a small Vite app for manually exercising the component against mock data —
-not published.
-
-## Contributing
-
-Branching model, PR flow, and coverage requirements are documented in
-[`CONTRIBUTING.md`](CONTRIBUTING.md). See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the
-package is put together.
-
-## Release
-
-Release-please prepares release PRs from Conventional Commit titles merged to
-`main`. CI tags the version and publishes to npm after the release PR merges.
-See [the release workflow](CONTRIBUTING.md#branching-and-releases).
+`apps/genre-tree-view-playground` is a small Vite app for manually exercising the component against
+mock data. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the package is put together.

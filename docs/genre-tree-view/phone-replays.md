@@ -1,141 +1,17 @@
-# Table of content
+# Physical Android replays
 
-- [Table of content](#table-of-content)
-- [Setup](#setup)
-- [Commands](#commands)
-- [Branching and releases](#branching-and-releases)
-- [Android browser gestures](#android-browser-gestures)
+The checks and `pnpm android:pr` described below are not wired in this repository yet
+(BehindTheMusicTree/grow-the-music-tree-frontend#948): only `pnpm test:android:physical` runs.
 
-# Setup
-
-```bash
-pnpm install
-pnpm dev              # builds the library in watch mode + runs apps/playground, in parallel
-```
-
-# Commands
-
-Run from repo root unless noted.
-
-```bash
-pnpm build            # builds all workspace packages
-pnpm typecheck        # tsc --noEmit across all packages
-pnpm lint             # eslint across all packages
-pnpm test             # vitest run, library and playground packages
-pnpm coverage         # vitest run --coverage, library package only
-pnpm exec playwright install chromium # once, for browser checks
-pnpm test:browser      # Chromium touch/desktop gestures against pnpm build output
-```
-
-Scoped to the library only (`packages/genre-tree-view`):
-
-```bash
-pnpm --filter @behindthemusictree/genre-tree-view test:watch
-pnpm --filter @behindthemusictree/genre-tree-view test -- <pattern>   # single test file/name
-```
-
-PRs are validated by `validate.yml` (build, typecheck, lint, coverage and browser gestures). The
-`Tests success` job gates the workflow: it passes only when `route`, `build`, `drag-latency` and the organization
-`coverage` job (merged Cobertura report: at least 85% lines, 80% branches and the organization's 90% on changed
-lines) all succeed. The stricter thresholds below still apply inside `build`.
-
-A PR whose changed files are all listed in `scripts/ci-route.mjs` (root documents, `docs/`, skills, release
-metadata and workflows that do not run the suites) skips the Playwright browser tests, `drag-latency` and the
-CodSpeed benchmark; the other checks still run. In `validate.yml`, `build` and `drag-latency` still run and pass,
-skipping only those steps. Any unlisted path, mixed diff, empty diff or change to `validate.yml`, `bench.yml` or the
-script runs everything, as does every push to `main`. List a path only after checking that nothing in the library,
-playground, `browser/` or tooling configs reads it.
-Browser checks use the compiled playground on the frozen gesture control fixture (`/?fixture=control`, 1,739 rows, `browser/control-fixture.ts`). The World fixture (`/` or `/?fixture=world`, 18,934 rows) is for World measurements only. They assert gesture
-behavior; attached Chrome performance counters are diagnostics, not phone timing budgets.
-`browser/pinch-jank.spec.ts` guards the phone pinch jank in the `build` (`chromium-touch`) and `drag-latency` (`chromium-gpu`) jobs: no composited layer larger
-than the viewport may be re-created during a pinch or its settle (locally: `--project=chromium-touch`).
-The pinch frame-latency benchmark is manual (CI runners are too noisy; the RasterTask test guards the cause).
-On a machine with a real GPU: `GTV_GPU_TESTS=1 GTV_PINCH_JANK=1 pnpm exec playwright test browser/pinch-raster.spec.ts --project=chromium-gpu`.
-Use `PLAYWRIGHT_CHANNEL=chrome pnpm test:browser` to use a locally installed Chrome instead. The coverage gate in
-`packages/genre-tree-view/vitest.config.ts` enforces these minimums:
-
-| Scope | Lines / statements | Branches | Functions |
-| --- | --- | --- | --- |
-| Whole library | 90% | 85% | 90% |
-| Each selection, pan/zoom and node-selection module | 95% | 90% | 90% |
-
-The stricter scope names `use-node-info-panel` and `use-pan-zoom` explicitly. Each file must pass independently so coverage in one cannot hide
-untested behavior in another. Public export/type declarations and benchmarks remain excluded;
-do not exclude executable behavior to make a gate pass. Thresholds do not auto-update.
-
-Coverage is a minimum signal, not an acceptance criterion for correctness. For interaction
-changes, reviewers must check regressions for the affected contracts: controlled and
-uncontrolled selection, parent acceptance or rejection, panel opening/closing without callback
-echoes, interrupted gestures/animations, and silent viewport restoration after layout or size
-changes. Geometry changes need assertions about layout invariants in every affected renderer.
-Tests should assert observable results rather than internal calls solely to increase coverage.
-The browser checks in consuming apps must verify URL and Back/Forward behavior; this library
-does not own routing. A passing percentage does not waive an unresolved correctness issue.
-
-# Branching and releases
-
-Branch from `main` and open a pull request back into `main`. Use a Conventional
-Commit title, for example `fix(radial): keep labels inside the fitted frame`.
-Squash merges use that title as the commit subject, which determines the next
-release version and changelog.
-
-On pushes to `main`, `publish.yml` validates release intent using
-`.github/release-policy.json`. When a version increases, CI creates an annotated
-`vX.Y.Z` tag, verifies the exact tagged commit, and publishes the built package
-with npm provenance. It creates the GitHub Release after npm succeeds. On retry,
-an existing npm version is accepted only when its SHA-512 integrity matches the
-newly packed artifact. Use **Re-run failed jobs** to retry publication.
-
-Release-please reconciles after successful publication and on ordinary pushes.
-It opens or updates a release PR with the published package version, root
-changelog and release manifest. The PR squash-merges after the required checks
-pass. Keep the private workspace root at `0.0.0`. CI owns release tags.
-
-# Android browser gestures
-
-`pnpm test:android` uses Chrome inside one booted Android emulator, through
-Playwright's experimental Android API. Install Android SDK platform-tools and an
-API 35 x86_64 `google_apis` image, create a Pixel 5 AVD in portrait, then boot it
-and run `adb devices`. Exactly one authorized, booted device must be listed.
-Chrome 105 or newer must be installed. Non-rooted devices also need Chrome's
-“Enable command line on non-rooted devices” flag. Keep the emulator awake.
-See [Playwright Android requirements](https://playwright.dev/docs/api/class-android).
-
-```bash
-pnpm install --frozen-lockfile
-pnpm build
-pnpm test:android
-```
-
-The runner starts the production preview on 127.0.0.1:4173, installs an ADB reverse
-mapping for that port and removes it afterward. Reserve this port. Each test
-**clears the selected device's Chrome app data**, launches Chrome, and closes it
-on completion. Use a disposable emulator. Missing ADB, ambiguous devices, old or
-missing Chrome, and unavailable preview fail explicitly.
-
-Input uses CDP `Input.dispatchTouchEvent`, not native OS input. These are functional
-regression tests against the control fixture, not emulator latency or FPS gates;
-physical-phone latency needs separate measurements. Desktop and emulated-touch
-checks remain in `pnpm test:browser`. Reports, screenshots on failure, traces and
-console errors go to `android-report/` and `android-results/`.
-
-`android-browser.yml` supports manual feature-branch runs and daily 03:17 UTC runs
-checking out `main`. CI cold-boots API 35 with image-provided Chrome, records Chrome
-and SDK image revisions, and retains diagnostics/logcat for 14 days. It does not
-update Chrome during tests. This job initially runs manually/nightly. Promotion to
-a required PR check needs a separate decision after ten consecutive first-attempt
-clean runs, each under 15 minutes.
-
-## Physical Android replays
 
 `pnpm test:android:physical` replays a recorded gesture on a phone connected over
 USB, once per check. Each check has its own spec and its own baseline commit, the
 affected build the check is validated on:
 
-- `Android / missing tiles` (#475): `browser/android/physical/pinch-missing-tiles.spec.ts`
+- `Android / missing tiles` (BehindTheMusicTree/genre-tree-view#475): `browser/android/physical/pinch-missing-tiles.spec.ts`
   replays `recorded-pinch.ts` (a Redmi Note 9 Pro pinch) and counts the missing tiles
   Chrome reports in its trace. Baseline `067dc249`.
-- `Android / pinch jank` (#465, #516): `browser/android/physical/pinch-jank.spec.ts`
+- `Android / pinch jank` (BehindTheMusicTree/genre-tree-view#465, BehindTheMusicTree/genre-tree-view#516): `browser/android/physical/pinch-jank.spec.ts`
   replays `recorded-pinch-jank.ts` and fails when a commit blocks the main thread for
   50 ms or more during a pinch. Dropped frames are reported in the check but do not
   fail it. Baseline `ac3cb0f`, where commits block for 126 to 133 ms on the Redmi.
@@ -156,19 +32,19 @@ attachments are written under `android-physical-results/`. They hold the phone's
 serial number and build fingerprint, so never upload them. The emulator and desktop
 browser suites do not run these tests.
 
-### Validated phones
+## Validated phones
 
 `browser/android/physical/validated-devices.json` lists, per check, the phones that
 reproduce that check's baseline (`baselines`). A phone is validated for a check once
 its replays of that baseline all show the failure: a phone that never fails there
 would pass every PR and prove nothing. A phone validated for one check is not
-validated for the other. Two historical baselines, `067dc249` (missing tiles) and `ac3cb0f` (pinch jank), predate the `fixture=control` marker (#530): qualifying on them skips that one DOM check only, and only when the baseline serves the same fixture blob as `main` (`scripts/android-replay-fixture.mjs`); qualification stops before any replay otherwise. With a phone that is not listed for a check, `pnpm android:pr`
+validated for the other. Two historical baselines, `067dc249` (missing tiles) and `ac3cb0f` (pinch jank), predate the `fixture=control` marker (BehindTheMusicTree/genre-tree-view#530): qualifying on them skips that one DOM check only, and only when the baseline serves the same fixture blob as `main` (`scripts/android-replay-fixture.mjs`); qualification stops before any replay otherwise. With a phone that is not listed for a check, `pnpm android:pr`
 offers to run that qualification; `pnpm android:pr --qualify [--only <check>]` runs it
 directly. On success it prints the `checks` entry to add in a PR, with its output in
 the description. A pass on the baseline, or a recording that does not replay on that
 screen, means the phone cannot be validated for that check.
 
-### `Android / missing tiles` and `Android / pinch jank` on pull requests
+## `Android / missing tiles` and `Android / pinch jank` on pull requests
 
 Every PR to `main` gets both checks on its head commit, written by a dedicated GitHub
 App from `android-replay-route.yml`:
@@ -231,6 +107,6 @@ Building a PR runs its install scripts and build configuration on your machine
 with your user's access: do not replay a contribution you have not reviewed.
 
 The checks are written by a dedicated GitHub App whose key only `main` can use;
-`docs/android-replay-app.md` gives every registration field and the repository
+`android-replay-app.md` gives every registration field and the repository
 settings. After the first merge that adds `Android / pinch jank`, add it to the
 required checks of `main`.

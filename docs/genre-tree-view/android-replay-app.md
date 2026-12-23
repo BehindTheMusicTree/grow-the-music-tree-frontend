@@ -1,7 +1,10 @@
 # Android replay check App
 
-The `Android / missing tiles` and `Android / pinch jank` checks (see `CONTRIBUTING.md` § Physical
-Android replays) are written by a dedicated GitHub App, never by the
+Written for `genre-tree-view`, before the library moved into this repository; the registration on
+`grow-the-music-tree-frontend` is updated with the replay workflows
+(BehindTheMusicTree/grow-the-music-tree-frontend#948).
+
+The `Android / missing tiles` and `Android / pinch jank` checks (see `phone-replays.md`) are written by a dedicated GitHub App, never by the
 GitHub Actions token. A PR can add a workflow that writes a check with the Actions
 token, but it cannot mint this App's token: the key lives in an environment that
 only `main` can deploy to. The required check is bound to the App's ID by `integration_id` in `required-checks.json` of `github-config`
