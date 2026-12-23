@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entriesFromCompare, publishCheck, routeCheck } from "./android-replay-check.mjs";
+import { carriedCheck, carries, entriesFromCompare, publishCheck, routeCheck } from "./android-replay-check.mjs";
 import { CHECKS, parseEnvelope } from "./android-replay-evidence.mjs";
 
 const TILES = "missing-tiles";
@@ -87,4 +87,29 @@ test("compare files become name-status entries, with renames split and unknown s
     ]),
     [["M", "a"], ["D", "scripts/b.mjs"], ["A", "docs/b.md"], ["D", "c"], ["?", "d"]],
   );
+});
+
+const BEFORE = "a".repeat(40);
+const measured = (conclusion) => ({
+  external_id: "measured:2026-12-05T10:00:00.000Z", conclusion, completed_at: "2026-12-05T10:01:00Z", output: { title: "T", summary: "S" },
+});
+
+test("a measurement is carried to the new head with its result and its date", () => {
+  for (const conclusion of ["success", "failure"]) {
+    const p = carriedCheck(measured(conclusion), BEFORE, SHA, TILES);
+    assert.equal(p.head_sha, SHA);
+    assert.equal(p.conclusion, conclusion);
+    assert.equal(p.external_id, "measured:2026-12-05T10:00:00.000Z");
+    assert.match(p.output.summary, /^Carried over from a{12}/);
+  }
+});
+test("only a measurement is carried", () => {
+  assert.equal(carriedCheck(null, BEFORE, SHA, TILES), null);
+  assert.equal(carriedCheck({ external_id: "waiting" }, BEFORE, SHA, TILES), null);
+  assert.equal(carriedCheck({ external_id: "exempt", conclusion: "success" }, BEFORE, SHA, TILES), null);
+});
+test("nothing is carried across a force-push or a change the playground builds", () => {
+  assert.equal(carries({ required: false, mergeBase: BEFORE }, BEFORE), true);
+  assert.equal(carries({ required: false, mergeBase: "c".repeat(40) }, BEFORE), false);
+  assert.equal(carries({ required: true, mergeBase: BEFORE }, BEFORE), false);
 });

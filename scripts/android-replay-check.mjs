@@ -1,7 +1,10 @@
-// Maintain the physical Android check runs on a PR head (`CHECKS` in android-replay-evidence.mjs: #475, #516). Runs only in trusted workflows from `main`:
+// Maintain the physical Android check runs on a PR head (`CHECKS` in android-replay-evidence.mjs: #475, #516). Runs only in trusted workflows from `develop`:
 // `route` (android-replay-route.yml) marks the head as exempt or waiting; `publish` (android-replay-publish.yml) records a replay
 // attested by an operator with `pnpm android:pr`. Neither reads PR content other than as API data, and both re-read
 // the PR right before writing so an event for a stale head never touches the current one.
+//
+// `route` also carries a measurement over from the previous head when the new commits cannot change what the playground
+// builds: `develop` is strict, so every branch update moves the head.
 //
 // State lives in the check run's external_id: `exempt`, `waiting` or `measured:<measuredAt>`. A new state creates a
 // new check run (the latest run of a name is the one GitHub evaluates); a measurement is only replaced by a newer one.
@@ -28,12 +31,25 @@ export function routeCheck(existing, decision, pr, headSha, check) {
       title: "Waiting for an Android replay",
       summary: [
         `Physical replay required: ${reason}.`,
-        `With a validated Android phone connected, run \`pnpm android:pr ${pr}\` from an up-to-date, clean \`main\` checkout after reviewing the diff.`,
-        "See CONTRIBUTING.md, section Physical Android replays.",
+        `With a validated Android phone connected, run \`pnpm android:pr ${pr}\` from an up-to-date, clean \`develop\` checkout after reviewing the diff.`,
+        "See docs/genre-tree-view/phone-replays.md.",
       ].join("\n\n"),
     },
   };
 }
+
+/** The measurement of the App on `before`, as a check of `headSha`; null when `previous` holds no measurement. */
+export function carriedCheck(previous, before, headSha, check) {
+  if (!previous?.external_id?.startsWith(MEASURED) || !["success", "failure"].includes(previous.conclusion)) return null;
+  return {
+    name: CHECKS[check].name, head_sha: headSha, external_id: previous.external_id,
+    status: "completed", conclusion: previous.conclusion, completed_at: previous.completed_at,
+    output: { title: previous.output.title, summary: `Carried over from ${before.slice(0, 12)}: the commits since cannot change what the playground builds.\n\n${previous.output.summary}` },
+  };
+}
+
+/** True when `head` only adds to `before`, and nothing the playground builds differs between them. */
+export const carries = (decision, before) => decision.mergeBase === before && !decision.required;
 
 export function publishCheck(existing, envelope, outcome) {
   const { conclusion, title, summary } = report(envelope, outcome);
@@ -67,10 +83,10 @@ async function latestCheck(sha, name) {
   return runs.sort((a, b) => b.id - a.id)[0] ?? null;
 }
 
-/** The PR, if it is still open against main with this exact head. */
+/** The PR, if it is still open against develop with this exact head. */
 async function currentPr(pr, sha) {
   const data = await api("GET", `/pulls/${pr}`);
-  return data.state === "open" && data.base.ref === "main" && data.head.sha === sha ? data : null;
+  return data.state === "open" && data.base.ref === "develop" && data.head.sha === sha ? data : null;
 }
 
 const STATUS = { added: "A", copied: "A", modified: "M", removed: "D", changed: "T" };
@@ -97,7 +113,7 @@ async function decide(baseSha, headSha) {
     if (page === 3) break;
   }
   // The compare API silently truncates long file lists, so a list this long cannot prove a PR is documentation only.
-  if (files.length >= 300) return { required: true, reason: "diff too large to classify" };
+  if (files.length >= 300) return { required: true, reason: "diff too large to classify", mergeBase };
   const entries = entriesFromCompare(files);
   const raw = async (path, ref) => {
     const res = await fetch(`https://api.github.com/repos/${need("GITHUB_REPOSITORY")}/contents/${encodeURI(path)}?ref=${ref}`, {
@@ -112,18 +128,33 @@ async function decide(baseSha, headSha) {
     const read = async (ref) => parseCompared(path, await raw(path, ref));
     if (sameForPlayground(path, await read(mergeBase), await read(headSha))) verified.add(path);
   }
-  return classifyAndroidReplay(entries, verified);
+  return { ...classifyAndroidReplay(entries, verified), mergeBase };
+}
+
+/** The measured check to copy from `before` for one name, or null. Any API error leaves the head waiting. */
+async function carry(before, headSha, check) {
+  try {
+    if (!carries(await decide(before, headSha), before)) return null;
+    return carriedCheck(await latestCheck(before, CHECKS[check].name), before, headSha, check);
+  } catch (error) {
+    console.error(`${CHECKS[check].name}: cannot carry the measurement of ${before.slice(0, 12)}: ${error.message}`);
+    return null;
+  }
 }
 
 async function route() {
   const pr = Number(need("PR_NUMBER"));
   const headSha = need("HEAD_SHA");
   const decision = await decide(need("BASE_SHA"), headSha);
+  // Only a `synchronize` event has a previous head.
+  const before = process.env.BEFORE_SHA;
   console.log(`Android replay route: ${decision.required ? "required" : "not required"} (${decision.reason})`);
   if (!(await currentPr(pr, headSha))) return console.log("PR closed, retargeted or moved on; a newer event owns the check");
   for (const check of Object.keys(CHECKS)) {
     const name = CHECKS[check].name;
-    const payload = routeCheck(await latestCheck(headSha, name), decision, pr, headSha, check);
+    const existing = await latestCheck(headSha, name);
+    const carried = before && !existing?.external_id?.startsWith(MEASURED) ? await carry(before, headSha, check) : null;
+    const payload = carried ?? routeCheck(existing, decision, pr, headSha, check);
     if (!payload) console.log(`${name}: already up to date`);
     else await api("POST", "/check-runs", payload);
   }
@@ -139,7 +170,7 @@ async function publish() {
   if (Date.parse(envelope.measuredAt) > Date.now() + 5 * 60 * 1000) throw new Error("measuredAt is in the future; check the operator machine clock");
   const { outcome, reason } = outcomeOf(envelope);
   if (outcome === "invalid") throw new Error(`invalid replay: ${reason}`);
-  if (!(await currentPr(pr, envelope.headSha))) throw new Error("PR is not open against main at this head; replay the current head");
+  if (!(await currentPr(pr, envelope.headSha))) throw new Error("PR is not open against develop at this head; replay the current head");
   const payload = publishCheck(await latestCheck(envelope.headSha, CHECKS[envelope.check].name), envelope, outcome);
   if (!payload) return console.log("a measurement at least as recent is already recorded");
   await api("POST", "/check-runs", payload);
