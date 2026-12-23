@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Phone landscape: the detail panel header is as compact as in portrait (`@behindthemusictree/ui` `0.45.2`, BehindTheMusicTree/ui#175).
 - Detail panels: the header buttons of a tinted panel no longer turn almost white when pressed or hovered (`@behindthemusictree/ui` `0.45.1`, BehindTheMusicTree/ui#168).
 - Phone landscape, 768px and wider: the detail panel's Close and action buttons are compact circles, as on portrait phones (`@behindthemusictree/ui` `0.45.0`, BehindTheMusicTree/ui#171).
 - Phones: the detail panel no longer offers "Extend panel", which slid under the search field; the sheet is resized by its drag handle (#957).
