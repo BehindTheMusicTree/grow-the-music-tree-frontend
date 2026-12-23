@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/genre-tree-view` are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [14.5.0](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.4.1...v14.5.0) (2026-12-23)
+
+
+### Features
+
+* center the last node again when centeringRevision changes ([#625](https://github.com/BehindTheMusicTree/genre-tree-view/issues/625)) ([3520add](https://github.com/BehindTheMusicTree/genre-tree-view/commit/3520add3a8e7edb93bb0b2b177e1c855417b601a))
+
 ## [14.4.1](https://github.com/BehindTheMusicTree/genre-tree-view/compare/v14.4.0...v14.4.1) (2026-12-22)
 
 
