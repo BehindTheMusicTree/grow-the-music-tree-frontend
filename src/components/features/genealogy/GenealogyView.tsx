@@ -80,6 +80,7 @@ export default function GenealogyView() {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState<{ id: string; seq: number } | null>(null);
+  const seqRef = useRef(0);
   const getInset = useCallback(
     () => measureOpenPanelInset(rootRef.current?.querySelector<HTMLElement>("[data-detail-panel]") ?? null),
     [],
@@ -87,11 +88,17 @@ export default function GenealogyView() {
   const pick = useCallback(
     (id: string) => {
       setCollapsed(false);
-      setFocus((current) => ({ id, seq: (current?.seq ?? 0) + 1 }));
+      setFocus({ id, seq: ++seqRef.current });
       if (id !== selectedWikidataId) setSelectedId(id);
     },
     [selectedWikidataId, setSelectedId],
   );
+
+  // A pick made while the chart loads is still pending; any other selection must not let it move the chart later.
+  const select = (id: string | null) => {
+    setFocus(null);
+    setSelectedId(id);
+  };
 
   if (isPending) return <ViewSkeleton label="Loading genealogy" className="rounded-lg" />;
   if (isError) return <InlineError message="Could not load the genealogy." onRetry={() => void refetch()} />;
@@ -102,12 +109,12 @@ export default function GenealogyView() {
       ref={rootRef}
       className="relative h-full w-full bg-white pt-[calc(max(var(--layout-search-inset),env(safe-area-inset-top))+var(--layout-search-h)+0.5rem)] max-md:[&_[data-detail-panel][data-sheet-full=true]]:z-30 [[data-sheet-viewport]_&]:[&_[data-detail-panel][data-sheet-full=true]]:z-30"
     >
-      <GenealogyChart data={data} selectedId={selectedWikidataId} onSelect={setSelectedId} focus={focus} getInset={getInset} />
+      <GenealogyChart data={data} selectedId={selectedWikidataId} onSelect={select} focus={focus} getInset={getInset} />
       <GenealogySearch
         data={data}
         selected={selected}
         onPick={pick}
-        onClosePanel={() => setSelectedId(null)}
+        onClosePanel={() => select(null)}
         className="absolute left-[var(--layout-search-inset)] right-[var(--layout-search-inset)] top-[max(var(--layout-search-inset),env(safe-area-inset-top))] z-20 sm:right-auto sm:w-[var(--layout-search-w)] sm:max-md:max-w-sm"
       />
       {selected && (
@@ -118,8 +125,8 @@ export default function GenealogyView() {
           onCollapsedChange={setCollapsed}
           expanded={expandedWikidataId === selectedWikidataId}
           onExpandedChange={(on) => setExpandedWikidataId(on ? selectedWikidataId : null)}
-          onSelect={setSelectedId}
-          onClose={() => setSelectedId(null)}
+          onSelect={select}
+          onClose={() => select(null)}
           onOpenInTree={openInTree}
         />
       )}

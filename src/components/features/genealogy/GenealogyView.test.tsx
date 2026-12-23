@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   lookup: { data: undefined as unknown, isPending: false, isError: false, refetch: () => {} },
   requestedQid: null as string | null,
   push: vi.fn(),
+  chartProps: null as { focus: { id: string; seq: number } | null; onSelect: (id: string) => void } | null,
 }));
 
 vi.mock("@hooks/useGenealogy", () => ({ useGenealogy: () => mocks.genealogy }));
@@ -37,7 +38,8 @@ vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
 }));
 vi.mock("next/dynamic", () => ({
   default: (_load: unknown, options?: { loading?: () => unknown }) =>
-    function Chart() {
+    function Chart(props: NonNullable<typeof mocks.chartProps>) {
+      mocks.chartProps = props;
       if (mocks.chartLoading) return options?.loading?.() ?? null;
       return <p>Genealogy chart</p>;
     },
@@ -154,5 +156,20 @@ describe("GenealogyView", () => {
     pickTradition("sikuris");
 
     expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("drops a pick the chart has not applied once something else is selected", () => {
+    mocks.genealogy = { data, isPending: false, isError: false };
+    render(<GenealogyView />, { wrapper: AccountHost });
+
+    pickTradition("sikuris de italaque");
+    const first = mocks.chartProps!.focus!;
+    expect(first.id).toBe("Q100307135");
+
+    act(() => mocks.chartProps!.onSelect("Q101525913"));
+    expect(mocks.chartProps!.focus).toBeNull();
+
+    pickTradition("sikuris de italaque");
+    expect(mocks.chartProps!.focus!.seq).toBeGreaterThan(first.seq);
   });
 });
