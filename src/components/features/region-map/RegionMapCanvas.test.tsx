@@ -198,7 +198,7 @@ describe("RegionMapCanvas", () => {
       },
     });
 
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
     rerender({ hiddenIds: ["Q34266"] });
     for (const id of layers) {
       expect(map.calls.setFilter.filter(([layer]) => layer === id).at(-1)).toEqual([
@@ -212,7 +212,7 @@ describe("RegionMapCanvas", () => {
     mount();
     const map = fakeMap();
     expect(map.calls.addLayer).toBeUndefined();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
     expect(map.calls.addLayer).toHaveLength(4);
     const [layer, beforeId] = map.calls.addLayer[0] as [{ id: string; type: string }, unknown];
     expect(layer).toMatchObject({ id: STARFIELD_LAYER, type: "custom" });
@@ -236,7 +236,7 @@ describe("RegionMapCanvas", () => {
   it("zooms and fits the world from the controls, keeping the selection", async () => {
     mount({ selectedId: index.worldChildIds[0] });
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
 
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
@@ -255,7 +255,7 @@ describe("RegionMapCanvas", () => {
     mount();
     const map = fakeMap();
     map.zoom = 0;
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeEnabled();
 
@@ -296,7 +296,7 @@ describe("RegionMapCanvas", () => {
   it("opens on the region of the focus present at mount, without flying to it again", async () => {
     mount({ focus: { ids: ["Q142"], seq: 0 } });
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
 
     expect(map.options).toMatchObject({
       bounds: [
@@ -310,7 +310,7 @@ describe("RegionMapCanvas", () => {
   it("flies to each new focus request, and to the world for a null id", async () => {
     const { rerender } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
 
     rerender({ focus: { ids: ["Q142"], seq: 1 } });
     rerender({ focus: { ids: [], seq: 2 } });
@@ -354,7 +354,7 @@ describe("RegionMapCanvas", () => {
     );
     host.append(panel);
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
     view.rerender(
       <RegionMapCanvas
         tileset={index.tileset}
@@ -400,7 +400,7 @@ describe("RegionMapCanvas", () => {
   it("reports a click on a region and sets the cursor and tooltip on hover", async () => {
     const { onRegionClick } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
     const event = { features: [feature("region-fill", { id: "Q142", depth: 0 })], point: { x: 10, y: 20 } };
     expect(map.canvas.style.cursor).toBe("default");
 
@@ -426,7 +426,7 @@ describe("RegionMapCanvas", () => {
   it("treats a region label like its fill: pointer cursor and click select", async () => {
     const { onRegionClick } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
     const event = { features: [feature("region-fill", { id: "Q142", depth: 0 })], point: { x: 10, y: 20 } };
 
     await act(() => map.emit("mousemove:region-labels", event));
@@ -441,7 +441,7 @@ describe("RegionMapCanvas", () => {
   it("ignores a region MapLibre snaps to the horizon when the pointer is off the globe", async () => {
     const { onRegionClick } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
     map.surfaceRadius = 100;
     const onGlobe = { features: [feature("region-fill", { id: "Q142", depth: 0 })], point: { x: 10, y: 20 } };
     const inSpace = { ...onGlobe, point: { x: 300, y: 20 } };
@@ -460,7 +460,7 @@ describe("RegionMapCanvas", () => {
   it("clears the selection on a click that hits no region", async () => {
     const { onClearSelection } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
 
     map.rendered = [];
     map.emit("click", { point: { x: 10, y: 20 } });
@@ -474,7 +474,7 @@ describe("RegionMapCanvas", () => {
   it("thickens a zone's outline while its label is hovered", async () => {
     mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
 
     await act(() =>
       map.emit("mousemove:zone-labels", {
@@ -496,7 +496,7 @@ describe("RegionMapCanvas", () => {
   it("picks the deepest region under the pointer, so a subdivision wins over its country", async () => {
     const { onRegionClick } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
 
     map.emit("click:region-hit", {
       features: [feature("region-hit", { id: "Q142", depth: 0 }), feature("region-hit", { id: "Q12130", depth: 1 })],
@@ -509,7 +509,7 @@ describe("RegionMapCanvas", () => {
   it("selects a zone through its label, over the regions it lies on", async () => {
     const { onRegionClick } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
 
     map.emit("click:zone-labels", {
       features: [feature("region-fill", { id: "Q12130", depth: 1 }), feature("zone-labels", { id: "Q236626" })],
@@ -522,7 +522,7 @@ describe("RegionMapCanvas", () => {
   it("fills and outlines the selected region, restoring the palette on deselection", async () => {
     const { rerender } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
     const fillPaint = () => map.calls.setPaintProperty.findLast(([layer, property]) =>
       layer === "region-fill" && property === "fill-color",
     );
@@ -550,7 +550,7 @@ describe("RegionMapCanvas", () => {
   it("paints the backdrop of regions with songs once loaded", async () => {
     mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
 
     expect(map.calls.setFilter).toContainEqual(["region-backdrop", expect.arrayContaining(["all"])]);
     expect(map.calls.setPaintProperty).toContainEqual(["region-backdrop", "fill-color", expect.anything()]);
@@ -559,7 +559,7 @@ describe("RegionMapCanvas", () => {
   it("fills the selected zone and keeps it outlined", async () => {
     const { rerender } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
 
     rerender({ zoneId: "Q236626" });
 
@@ -571,7 +571,7 @@ describe("RegionMapCanvas", () => {
   it("relights the atmosphere when night mode is toggled", async () => {
     const { rerender } = mount();
     const map = fakeMap();
-    await act(() => map.emit("load"));
+    await act(() => map.emit("style.load"));
     expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "viewport" });
 
     nightModeMock = true;
@@ -590,7 +590,7 @@ describe("RegionMapCanvas", () => {
     it("moves the light then repaints every 10 s once loaded, and stops on unmount", async () => {
       const { unmount } = mount();
       const map = fakeMap();
-      await act(() => map.emit("load"));
+      await act(() => map.emit("style.load"));
       expect(map.calls.setLight).toHaveLength(1);
       map.calls.setLight.length = 0;
       map.calls.order.length = 0;
@@ -607,6 +607,58 @@ describe("RegionMapCanvas", () => {
         vi.advanceTimersByTime(30_000);
       });
       expect(map.calls.setLight).toHaveLength(1);
+    });
+  });
+
+  describe("WebGL context loss", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it("adds the sky layers again in order once the restored style loads, with what changed meanwhile", async () => {
+      const { rerender } = mount();
+      const map = fakeMap();
+      await act(() => map.emit("style.load"));
+      await act(() => map.emit("webglcontextlost"));
+      map.calls.addLayer.length = 0;
+      map.calls.setLight.length = 0;
+      map.calls.setFilter.length = 0;
+      expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
+
+      nightModeMock = true;
+      rerender({ selectedId: "Q183" });
+      act(() => {
+        vi.advanceTimersByTime(30_000);
+      });
+      expect(map.calls.setLight).toHaveLength(0);
+      expect(map.calls.setFilter).toHaveLength(0);
+
+      await act(() => map.emit("style.load"));
+      expect(map.calls.addLayer.map(([layer, before]) => [(layer as { id: string }).id, before])).toEqual([
+        [STARFIELD_LAYER, undefined],
+        [MOON_LAYER, STARFIELD_LAYER],
+        [SUN_LAYER, STARFIELD_LAYER],
+        [NIGHT_LAYER, MOON_LAYER],
+      ]);
+      expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "map" });
+      expect(map.calls.setFilter).toContainEqual(["region-selected-line", ["==", ["get", "id"], "Q183"]]);
+
+      map.calls.setLight.length = 0;
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(map.calls.setLight).toHaveLength(1);
+    });
+
+    it("drops the hover tooltip, whose feature state the restored map no longer holds", async () => {
+      mount();
+      const map = fakeMap();
+      await act(() => map.emit("style.load"));
+      await act(() => map.emit("mousemove:region-fill", { point: { x: 1, y: 1 }, features: [feature("region-fill", { id: "Q142" })] }));
+      expect(screen.queryByText(/France/, { selector: "[data-tooltip]" })).not.toBeNull();
+
+      await act(() => map.emit("webglcontextlost"));
+
+      expect(screen.queryByText(/France/, { selector: "[data-tooltip]" })).toBeNull();
     });
   });
 

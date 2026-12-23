@@ -144,6 +144,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Region map: restore the stars, Moon, Sun and night shade after the browser restores a lost WebGL context.
 - Genre tree: with no genre selected, an artist, song or host panel that opens before the tree is ready no longer offers its Hide or Extend tabs, so it can't be hidden before it appears (#939).
 - Map: zooming and dragging stall less, as the starfield no longer queries the GPU on every frame.
 - Phone landscape: the player no longer covers the detail panel header. It takes the right half of the screen while playing and the right half of the footer when paused, and the map no longer pushes the sheet under the tabs (#932).

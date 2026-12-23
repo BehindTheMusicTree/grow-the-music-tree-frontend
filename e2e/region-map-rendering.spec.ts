@@ -13,7 +13,9 @@ import {
   REGIONS_SOURCE_LAYER,
   ZONE_LABEL_LAYER,
 } from "@components/features/region-map/regionMapLayers";
+import { installApi } from "./support/api";
 import { ids } from "./support/fixtures";
+import { installMapTiles } from "./support/map-tiles";
 
 const regionLayers = [REGION_FILL_LAYER, REGION_LINE_LAYER, REGION_LABEL_LAYER, REGION_HIT_LAYER];
 const country = { id: "FR", name: "France", lng: -2 };
@@ -199,4 +201,40 @@ testRendering("renders emerald over the selected country and its subdivisions at
   expect(samples.overview).toEqual({ color: emerald, baseIds: [country.id] });
   expect(samples.detail).toEqual({ color: emerald, baseIds: ["subdivision"] });
   expect(samples.cleared).toEqual({ color: [229, 231, 235, 255], baseIds: ["subdivision"] });
+});
+
+test("the app's map looks the same after the browser restores a lost WebGL context", async ({ page }) => {
+  // SwiftShader draws the globe slowly.
+  test.slow();
+  const { unstubbed } = await installApi(page);
+  await installMapTiles(page);
+  // The Sun and Moon move with the clock.
+  await page.clock.setFixedTime(new Date("2026-06-21T12:00:00Z"));
+  await page.goto("/map");
+  await expect(page.getByRole("button", { name: "Zoom in", exact: true })).toBeVisible({ timeout: 60_000 });
+  const canvas = page.locator("canvas.maplibregl-canvas");
+  let before = await canvas.screenshot();
+  await expect
+    .poll(async () => {
+      const previous = before;
+      before = await canvas.screenshot();
+      return before.equals(previous);
+    }, { message: "map drawn and still", intervals: [500] })
+    .toBe(true);
+
+  await canvas.evaluate(async (element: HTMLCanvasElement) => {
+    const extension = element.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+    const next = (type: string) => new Promise((resolve) => element.addEventListener(type, resolve, { once: true }));
+    const lost = next("webglcontextlost");
+    extension.loseContext();
+    await lost;
+    // A context cannot be restored from within its own loss event.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const restored = next("webglcontextrestored");
+    extension.restoreContext();
+    await restored;
+  });
+
+  await expect.poll(async () => (await canvas.screenshot()).equals(before), { message: "sky drawn again" }).toBe(true);
+  expect(unstubbed, "API calls with no stub").toEqual([]);
 });
