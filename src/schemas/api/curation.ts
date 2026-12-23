@@ -20,11 +20,13 @@ const GenreUuidSchema = z.string().uuid().brand<"GenreUuid">();
 export const ITEM_ID_PATTERN = /^(Q\d+|LOCAL:[a-z0-9-]+)$/;
 const TRADITION_ID_PATTERN = /^Q\d+$/;
 const ENTITY_ID_PATTERN = /^([a-z]{4}[0-9]{4}|Q\d+(@-?[1-9]\d*)?)$/;
+const QID_PATTERN = /^Q[1-9]\d*$/;
 const INT_PATTERN = /^-?\d+$/;
 
 const PATTERN_KINDS = {
   item_id: { pattern: ITEM_ID_PATTERN, message: "Must be a Wikidata QID (Q123) or a LOCAL:<slug> id" },
   tradition_id: { pattern: TRADITION_ID_PATTERN, message: "Must be a Wikidata QID (Q123)" },
+  qid: { pattern: QID_PATTERN, message: "Must be a Wikidata QID (Q123)" },
   entity_id: {
     pattern: ENTITY_ID_PATTERN,
     message: "Must be a Glottocode (abcd1234), a Wikidata QID (Q123) or a period id (Q123@1918)",
@@ -117,7 +119,7 @@ export type CurationOrdering = (typeof CURATION_ORDERINGS)[number];
 
 export type CurationRow = Record<string, string>;
 
-const SUPPORTED_KINDS = ["item_id", "tradition_id", "entity_id", "int", "bool", "text"] as const;
+const SUPPORTED_KINDS = ["item_id", "tradition_id", "qid", "entity_id", "int", "bool", "text"] as const;
 type SupportedKind = (typeof SUPPORTED_KINDS)[number];
 
 /** Null on a kind this build cannot validate. */

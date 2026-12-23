@@ -5,10 +5,10 @@
 //   pnpm android:pr --check-device        exit 0 when a phone validated for every check is connected, 1 with the reason otherwise
 // Checks: missing-tiles, pinch-jank (#475, #516).
 //
-// Runs from a clean checkout of origin/main, so the test, the evidence validation and the publication are the
+// Runs from a clean checkout of origin/develop, so the test, the evidence validation and the publication are the
 // trusted versions; only the playground under test is built from the candidate, in a temporary detached worktree
-// without token variables in its environment. Building runs the PR's install scripts and build config on this
-// machine: review the diff first, and never run an unreviewed contribution here. `--confirm` replaces the typed
+// without token variables in its environment and with git hooks disabled. The install skips lifecycle scripts, but building runs the PR's build
+// config on this machine: review the diff first, and never run an unreviewed contribution here. `--confirm` replaces the typed
 // confirmation only for your own same-repository PR or a verified Dependabot dependency bump (android-replay-confirm.mjs).
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -18,9 +18,10 @@ import { createInterface } from "node:readline/promises";
 import { confirmationMode, DEPENDABOT_AUTHOR, parseArgs } from "./android-replay-confirm.mjs";
 import { CHECKS, VALIDATED, outcomeOf, parseEnvelope, validatedModels } from "./android-replay-evidence.mjs";
 import { CONTROL_FIXTURE_PATH, LEGACY_FIXTURE_PATH, assertLegacyFixtureMatches, isLegacyBaseline, replayEnv } from "./android-replay-fixture.mjs";
+import { addCandidateWorktree } from "./android-replay-worktree.mjs";
 
-const REPO = "BehindTheMusicTree/genre-tree-view";
-const SENSITIVE = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|[^/]*\.config\.[cm]?[jt]s)$|^scripts\/|^browser\/|^patches\/|^\.pnpmfile\.[cm]?js$|^\.github\//;
+const REPO = "BehindTheMusicTree/grow-the-music-tree-frontend";
+const SENSITIVE = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.nvmrc|[^/]*\.config\.[cm]?[jt]s)$|^scripts\/|^browser\/|^patches\/|^\.pnpmfile\.[cm]?js$|^\.github\/|^\.githooks\//;
 
 // The candidate runs on this machine; an interrupted run must still remove its worktree and temporary files.
 const cleanups = new Set();
@@ -67,8 +68,18 @@ function scrubbedEnv() {
   return env;
 }
 
+// The legacy layout is only for qualifying a phone on a pinned baseline that predates the move into this repository.
+const LAYOUTS = {
+  current: {
+    steps: [["install", "--frozen-lockfile", "--ignore-scripts", "--filter", "genre-tree-view-playground..."], ["--filter", "genre-tree-view-playground", "build"]],
+    dist: "apps/genre-tree-view-playground/dist",
+  },
+  legacy: { steps: [["install", "--frozen-lockfile"], ["build"]], dist: "apps/playground/dist" },
+};
+
 /** Build the playground of `sha` in a temporary worktree and pass its dist to `fn`; always cleans up. */
-async function withBuild(sha, fn) {
+async function withBuild(sha, fn, { legacy = false } = {}) {
+  const layout = legacy ? LAYOUTS.legacy : LAYOUTS.current;
   const dir = mkdtempSync(join(tmpdir(), "android-replay-build-"));
   const cleanup = () => {
     spawnSync("git", ["worktree", "remove", "--force", dir], { stdio: "ignore" });
@@ -78,12 +89,12 @@ async function withBuild(sha, fn) {
   };
   cleanups.add(cleanup);
   try {
-    git("worktree", "add", "--quiet", "--detach", dir, sha);
     const env = scrubbedEnv();
-    for (const step of [["install", "--frozen-lockfile"], ["build"]]) {
-      if (spawnSync("pnpm", step, { cwd: dir, env, stdio: "inherit" }).status !== 0) fail(`pnpm ${step[0]} failed on ${sha.slice(0, 12)}`);
+    addCandidateWorktree(dir, sha, { env });
+    for (const step of layout.steps) {
+      if (spawnSync("pnpm", step, { cwd: dir, env, stdio: "inherit" }).status !== 0) fail(`pnpm ${step.join(" ")} failed on ${sha.slice(0, 12)}`);
     }
-    const dist = join(dir, "apps/playground/dist");
+    const dist = join(dir, layout.dist);
     if (!existsSync(join(dist, "index.html"))) fail(`${sha.slice(0, 12)} did not build the playground`);
     return await fn(dist);
   } finally {
@@ -119,11 +130,11 @@ async function qualify(model, checks) {
   for (const check of checks) {
     const { commit, issue, runs } = VALIDATED.baselines[check];
     const { name } = CHECKS[check];
-    if (spawnSync("git", ["merge-base", "--is-ancestor", commit, "origin/main"]).status !== 0) fail(`baseline ${commit} is not on main`);
+    if (spawnSync("git", ["merge-base", "--is-ancestor", commit, "origin/develop"]).status !== 0) fail(`baseline ${commit} is not on develop`);
     if (isLegacyBaseline(check, commit)) {
-      // The legacy baseline must serve the same control data as main, or its measurement would not be comparable.
+      // The legacy baseline must serve the same control data as develop, or its measurement would not be comparable.
       const legacy = git("rev-parse", `${commit}:${LEGACY_FIXTURE_PATH}`);
-      const control = git("rev-parse", `origin/main:${CONTROL_FIXTURE_PATH}`);
+      const control = git("rev-parse", `origin/develop:${CONTROL_FIXTURE_PATH}`);
       assertLegacyFixtureMatches(commit, legacy, control);
     }
     console.log(`\nQualifying ${model} for ${name}: ${runs} replays of ${commit.slice(0, 12)}, where #${issue} is known to show it.`);
@@ -140,13 +151,13 @@ async function qualify(model, checks) {
         found.push(CHECKS[check].baselineValue(envelope));
       }
       return found;
-    });
+    }, { legacy: isLegacyBaseline(check, commit) });
     const entry = { validated: new Date().toISOString().slice(0, 10), baseline: values };
     console.log(`\n${model} reproduces #${issue} for ${name}. To validate it for this check, add this entry under "checks" of its "devices" entry in`);
     console.log(`browser/android/physical/validated-devices.json in a PR (create the device entry if it is new), with this output in its description:\n`);
     console.log(JSON.stringify({ model, checks: { [check]: entry } }, null, 2));
   }
-  console.log("\nOnce merged, run pnpm android:pr <PR> again from the updated main.");
+  console.log("\nOnce merged, run pnpm android:pr <PR> again from the updated develop.");
 }
 
 function prCommits(pr) {
@@ -169,13 +180,13 @@ function dependabotBump(base, sha) {
 
 async function replayPr(pr, publish, confirm, checks) {
   const view = JSON.parse(run("gh", ["pr", "view", pr, "--repo", REPO, "--json", "state,headRefOid,baseRefName,url,isCrossRepository,author"]));
-  if (view.state !== "OPEN" || view.baseRefName !== "main") fail(`PR ${pr} is not open against main`);
+  if (view.state !== "OPEN" || view.baseRefName !== "develop") fail(`PR ${pr} is not open against develop`);
   const sha = view.headRefOid;
   git("fetch", "--quiet", "--no-tags", "origin", `refs/pull/${pr}/head`);
   if (git("rev-parse", "FETCH_HEAD") !== sha) fail("the PR head moved while fetching; run again");
 
-  console.log(`${view.url} @ ${sha}\n${git("diff", "--stat", `origin/main...${sha}`)}`);
-  const sensitive = git("diff", "-z", "--no-renames", "--name-only", `origin/main...${sha}`).split("\0").filter((f) => SENSITIVE.test(f));
+  console.log(`${view.url} @ ${sha}\n${git("diff", "--stat", `origin/develop...${sha}`)}`);
+  const sensitive = git("diff", "-z", "--no-renames", "--name-only", `origin/develop...${sha}`).split("\0").filter((f) => SENSITIVE.test(f));
   if (sensitive.length) console.log(`\nRuns on this machine when installed or built, review closely:\n  ${sensitive.join("\n  ")}`);
   const dependabot = confirm !== undefined && view.author?.login === DEPENDABOT_AUTHOR;
   const mode = confirmationMode({
@@ -185,7 +196,7 @@ async function replayPr(pr, publish, confirm, checks) {
     author: view.author?.login,
     viewer: run("gh", ["api", "user", "--jq", ".login"]),
     commits: confirm === undefined ? undefined : prCommits(pr),
-    bump: dependabot ? dependabotBump(git("merge-base", "origin/main", sha), sha) : undefined,
+    bump: dependabot ? dependabotBump(git("merge-base", "origin/develop", sha), sha) : undefined,
     interactive: Boolean(process.stdin.isTTY),
   });
   if (mode === "confirmed") console.log(`\nConfirmed by --confirm for ${sha.slice(0, 12)}.`);
@@ -214,7 +225,7 @@ async function replayPr(pr, publish, confirm, checks) {
   if (publish) {
     if (run("gh", ["pr", "view", pr, "--repo", REPO, "--json", "headRefOid", "--jq", ".headRefOid"]) !== sha) fail("the PR head moved during the replay; nothing published");
     for (const { text, check } of publishable) {
-      run("gh", ["workflow", "run", "android-replay-publish.yml", "--repo", REPO, "--ref", "main", "-f", `pr=${pr}`, "-f", `sha=${sha}`, "-f", `evidence=${text}`]);
+      run("gh", ["workflow", "run", "android-replay-publish.yml", "--repo", REPO, "--ref", "develop", "-f", `pr=${pr}`, "-f", `sha=${sha}`, "-f", `evidence=${text}`]);
       console.log(`Publication requested for ${CHECKS[check].name}: gh run list --repo ${REPO} --workflow android-replay-publish.yml --limit 1`);
     }
   }
@@ -233,8 +244,8 @@ async function main() {
     return;
   }
 
-  git("fetch", "--quiet", "--no-tags", "origin", "main");
-  if (git("rev-parse", "HEAD") !== git("rev-parse", "origin/main")) fail("run from a checkout of origin/main (git switch --detach origin/main)");
+  git("fetch", "--quiet", "--no-tags", "origin", "develop");
+  if (git("rev-parse", "HEAD") !== git("rev-parse", "origin/develop")) fail("run from a checkout of origin/develop (git switch --detach origin/develop)");
   if (git("status", "--porcelain", "--untracked-files=no")) fail("the trusted checkout has local changes");
   if (!existsSync("node_modules/.bin/playwright")) fail("install the trusted checkout first: pnpm install --frozen-lockfile");
 

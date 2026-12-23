@@ -1,9 +1,5 @@
 # Physical Android replays
 
-The checks and `pnpm android:pr` described below are not wired in this repository yet
-(BehindTheMusicTree/grow-the-music-tree-frontend#948): only `pnpm test:android:physical` runs.
-
-
 `pnpm test:android:physical` replays a recorded gesture on a phone connected over
 USB, once per check. Each check has its own spec and its own baseline commit, the
 affected build the check is validated on:
@@ -18,7 +14,7 @@ affected build the check is validated on:
 
 Both checks need Chrome on Android through ADB: iPhones and other browsers do not
 expose the trace counters. Connect one phone with ADB authorized, unlock it and open
-Chrome in portrait, then run `pnpm build` and `pnpm test:android:physical`. The runner
+Chrome in portrait, then run `pnpm --filter genre-tree-view-playground build` and `pnpm test:android:physical`. The runner
 reserves TCP 4174 for the preview and TCP 9334 for Chrome DevTools. It opens a fresh
 playground tab without clearing Chrome data. A replay records the two mappings it adds
 in `$TMPDIR/android-replay-tunnels-<serial>.json` and removes them on exit. A killed run
@@ -38,7 +34,7 @@ browser suites do not run these tests.
 reproduce that check's baseline (`baselines`). A phone is validated for a check once
 its replays of that baseline all show the failure: a phone that never fails there
 would pass every PR and prove nothing. A phone validated for one check is not
-validated for the other. Two historical baselines, `067dc249` (missing tiles) and `ac3cb0f` (pinch jank), predate the `fixture=control` marker (BehindTheMusicTree/genre-tree-view#530): qualifying on them skips that one DOM check only, and only when the baseline serves the same fixture blob as `main` (`scripts/android-replay-fixture.mjs`); qualification stops before any replay otherwise. With a phone that is not listed for a check, `pnpm android:pr`
+validated for the other. Two historical baselines, `067dc249` (missing tiles) and `ac3cb0f` (pinch jank), predate the `fixture=control` marker (BehindTheMusicTree/genre-tree-view#530): qualifying on them skips that one DOM check only, and only when the baseline serves the same fixture blob as `develop` (`scripts/android-replay-fixture.mjs`); qualification stops before any replay otherwise. With a phone that is not listed for a check, `pnpm android:pr`
 offers to run that qualification; `pnpm android:pr --qualify [--only <check>]` runs it
 directly. On success it prints the `checks` entry to add in a PR, with its output in
 the description. A pass on the baseline, or a recording that does not replay on that
@@ -46,22 +42,30 @@ screen, means the phone cannot be validated for that check.
 
 ## `Android / missing tiles` and `Android / pinch jank` on pull requests
 
-Every PR to `main` gets both checks on its head commit, written by a dedicated GitHub
+Every PR to `develop` gets both checks on its head commit, written by a dedicated GitHub
 App from `android-replay-route.yml`:
 
-- **Not required** (success) when every changed path is documentation, a skill,
-  release metadata, the validated-phone list, unit tests under `__tests__`,
-  desktop browser specs at the top of `browser/` (not `browser/android/` nor the
-  helpers the replay imports) or a
-  `packages/genre-tree-view/package.json` change whose only difference is
-  `version` (`scripts/android-replay-route.mjs`). Branch and author names never
-  exempt a PR.
-- **Waiting for an Android replay** (pending) for anything else, including source,
-  CSS, the playground and its fixture, dependencies, build or test configuration,
-  workflows, `scripts/`, unknown paths and mixed diffs. Every new head commit waits
-  again.
+- **Not required** (success) when the playground provably builds nothing that changed
+  (`scripts/android-replay-route.mjs`): the Next.js application (`src/`, `public/`, `e2e/`,
+  its root configuration), `docs/`, the root and library Markdown files, `packages/grow-*`,
+  `.github/` except `workflows/android-*`, `scripts/` except `android-*`, the validated-phone
+  list, the library's unit tests under `__tests__` and the desktop browser specs at the top of
+  `browser/` (not `browser/android/` nor the helpers the replay imports). The root
+  `package.json`, `pnpm-workspace.yaml` and `pnpm-lock.yaml` are exempt only when their base
+  and head contents show that the playground resolves and builds the same things. Branch and
+  author names never exempt a PR.
+- **Waiting for an Android replay** (pending) for anything else, including the library's
+  source and CSS, the playground and its fixture, its dependencies, `tsconfig.grow-core.json`,
+  `.npmrc`, `.nvmrc`, the replay workflows and scripts, unknown paths and mixed diffs.
 
-Both checks are required on `main` once they are listed as required checks, so a PR
+A new head commit waits again, unless the measurement of the previous head is carried over:
+the push adds to that head (no force-push), what it adds would be **Not required** on its
+own, and that head holds a measurement. This covers "Update branch" after unrelated merges.
+A success and a failure are both carried, with the original measurement date, so a newer
+replay still takes precedence. Any API error leaves the head waiting. Two quick pushes can
+cancel the run in between, which breaks the chain and asks for a new replay.
+
+Both checks are required on `develop` once they are listed as required checks, so a PR
 that waits cannot merge, auto-merge included, until an operator publishes a replay of
 that exact commit, for each check, on a phone validated for that check. A replay that
 fails its check turns it red: missing tiles for `Android / missing tiles`, a blocked
@@ -77,11 +81,11 @@ commit once its cause is fixed, at most once more. Keep each attempt's log. A re
 measured a regression is not retried on the same commit. Two consecutive invalid replays
 on one commit stop the retries: diagnose the setup before trying again.
 
-To replay a PR, from a clean checkout of `origin/main` with dependencies installed
+To replay a PR, from a clean checkout of `origin/develop` with dependencies installed
 and a validated phone connected:
 
 ```sh
-git switch --detach origin/main && pnpm install --frozen-lockfile
+git switch --detach origin/develop && pnpm install --frozen-lockfile
 pnpm android:pr <PR>          # both checks; add --only <check> for one, --no-publish to measure only
 ```
 
@@ -94,19 +98,18 @@ asks you to type the head commit after review. `--confirm <SHA>` (at least its f
 12 characters) replaces the prompt, for a shell without a terminal or an agent replaying
 its own PR, but only for a branch of this repository whose PR and commits (author
 and committer) all belong to the GitHub account running the replay (GitHub's own
-`web-flow` committer, used by "Update branch", is accepted). A Dependabot PR of this repository is covered too, when every commit is verified and by `dependabot[bot]` (committed by it or by `web-flow`) and its diff only changes the registry version ranges of existing dependencies in root or workspace `package.json` files and `pnpm-lock.yaml`; any other diff needs the typed confirmation. The lockfile is not inspected beyond `pnpm install --frozen-lockfile`: the check relies on the verified Dependabot commits. Any other PR
+`web-flow` committer, used by "Update branch", is accepted). A Dependabot PR of this repository is covered too, when every commit is verified and by `dependabot[bot]` (committed by it or by `web-flow`) and its diff only changes the registry version ranges of existing dependencies in root or workspace `package.json` files and `pnpm-lock.yaml`; any other diff, a `pnpm-workspace.yaml` change included, needs the typed confirmation. The lockfile is not inspected beyond `pnpm install --frozen-lockfile`: the check relies on the verified Dependabot commits. Any other PR
 needs the typed confirmation, and without a terminal the command stops. GitHub links
 unsigned commits to accounts by email, so this check stops mistakes, not forgery. It builds that commit once in a
-temporary worktree without token variables, runs the trusted `main` specs against
+temporary worktree without token variables and with git hooks disabled, installing without lifecycle scripts, runs the trusted `develop` specs against
 the candidate playground, one Playwright run per check, and dispatches
 `android-replay-publish.yml` once per valid check with a whitelisted summary
 (`scripts/android-replay-evidence.mjs`). The publisher accepts
 only operators listed in the `ANDROID_REPLAY_OPERATORS` repository variable,
 re-reads the PR head, recomputes the outcome and ignores an older attempt.
-Building a PR runs its install scripts and build configuration on your machine
+Building a PR runs its build configuration and dependencies on your machine
 with your user's access: do not replay a contribution you have not reviewed.
 
-The checks are written by a dedicated GitHub App whose key only `main` can use;
+The checks are written by a dedicated GitHub App whose key only `develop` can use;
 `android-replay-app.md` gives every registration field and the repository
-settings. After the first merge that adds `Android / pinch jank`, add it to the
-required checks of `main`.
+settings.

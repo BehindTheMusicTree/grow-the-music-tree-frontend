@@ -42,5 +42,5 @@ test("the spec accepts the legacy flag only while qualifying", () => {
 
 test("a legacy baseline whose fixture differs from main is rejected", () => {
   assert.doesNotThrow(() => assertLegacyFixtureMatches("c".repeat(40), "abc", "abc"));
-  assert.throws(() => assertLegacyFixtureMatches("c".repeat(40), "abc", "def"), /serves a different fixture than main/);
+  assert.throws(() => assertLegacyFixtureMatches("c".repeat(40), "abc", "def"), /serves a different fixture than develop/);
 });

@@ -55,9 +55,9 @@ test("--confirm refuses another head, a short prefix, a fork or someone else's P
 });
 
 // A Dependabot bump of vite in the playground, as #522 is opened: one manifest version and the lockfile.
-const bump = (head, changes = [["M", "apps/playground/package.json"], ["M", "pnpm-lock.yaml"]]) => ({
+const bump = (head, changes = [["M", "apps/genre-tree-view-playground/package.json"], ["M", "pnpm-lock.yaml"]]) => ({
   changes,
-  manifests: new Map([["apps/playground/package.json", { base: '{"name":"p","devDependencies":{"vite":"7.3.2"}}', head }]]),
+  manifests: new Map([["apps/genre-tree-view-playground/package.json", { base: '{"name":"p","devDependencies":{"vite":"7.3.2"}}', head }]]),
 });
 const dependabot = (over = {}) => ({
   sha: SHA, crossRepository: false, author: "app/dependabot", viewer: "op", interactive: false, confirm: "2515cf3073e9",
@@ -105,7 +105,7 @@ test("--confirm refuses a Dependabot PR from a fork, without a diff, or with a n
     [["M", "scripts/android-replay-pr.mjs"]],
     [["M", ".github/workflows/validate.yml"]],
     [["M", "packages/a/b/package.json"]],
-    [["A", "apps/playground/package.json"]],
+    [["A", "apps/genre-tree-view-playground/package.json"]],
     [["M", "pnpm-lock.yaml"], ["D", "pnpm-lock.yaml"]],
     [],
   ]) {

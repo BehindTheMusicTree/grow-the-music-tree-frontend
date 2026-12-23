@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Install: a Node version outside `engines.node` now fails `pnpm install` instead of only warning; `engineStrict` moves to `pnpm-workspace.yaml` and the unread `.npmrc` is removed (#975).
+- Curation: location aliases and ISO 3166 QID entries can be added and edited (#722).
 - Detail panels: a song that failed to play is greyed out in the genre and artist panels, as in the tracklist (#897).
 - Phone landscape: the detail panel header is as compact as in portrait (`@behindthemusictree/ui` `0.45.2`, BehindTheMusicTree/ui#175).
 - Curation: entity fields accept a dated period id (`Q123@1918`), as the API does (#945).
@@ -61,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Tree replays: `pnpm android:pr` and the `Android / missing tiles` and `Android / pinch jank` checks run from this repository, a measurement is carried over a branch update that changes nothing the playground builds, and the nightly Android browser gestures run here (#948).
 - Genealogy: a search field finds traditions by name; picking one opens its panel and brings it into view on the chart (#962).
 - Sentry: unexpected Next.js server errors (render, route handlers, server actions, grow proxy) are reported once, without request data (#739).
 - Tooling: `scripts/perf-map.mts --phone` measures region map stutter on a USB-connected Android phone (#935).

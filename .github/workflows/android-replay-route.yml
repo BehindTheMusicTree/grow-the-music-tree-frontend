@@ -1,0 +1,49 @@
+name: Android replay route
+
+# Marks every PR head targeting develop as exempt from, or waiting for, the physical Android replays (`Android / missing
+# tiles` #475, `Android / pinch jank` #516; one check run per check, see scripts/android-replay-evidence.mjs). pull_request_target runs this file and the scripts from develop: the PR is read through the API as data only, never
+# fetched, checked out, installed or executed, and none of its text reaches a shell.
+on:
+  pull_request_target:
+    branches: [develop]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+concurrency:
+  # A title or body edit gets its own group: it is skipped below and must not cancel the run of a fresh push.
+  group: android-replay-route-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  route:
+    name: Android replay route
+    # Among PR edits, only a base change alters the diff.
+    if: github.event.action != 'edited' || github.event.changes.base
+    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    # The check App's key lives in this environment, which only develop can deploy to: PR workflows cannot mint its token.
+    environment: android-replay
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Create the check App token
+        id: app_token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.ANDROID_REPLAY_APP_ID }}
+          private-key: ${{ secrets.ANDROID_REPLAY_APP_PRIVATE_KEY }}
+          permission-checks: write
+          permission-pull-requests: read
+      - name: Route
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          ANDROID_REPLAY_APP_ID: ${{ vars.ANDROID_REPLAY_APP_ID }}
+          ANDROID_REPLAY_TOKEN: ${{ steps.app_token.outputs.token }}
+        run: node scripts/android-replay-check.mjs route

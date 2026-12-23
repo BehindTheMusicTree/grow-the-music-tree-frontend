@@ -27,6 +27,7 @@
     "grow-api:resolve": "node scripts/grow-api-release.mjs resolve",
     "test:replay-scripts": "node --test 'scripts/android-*.test.mjs'",
     "test:tree": "playwright test --config playwright.tree.config.ts",
+    "android:pr": "node scripts/android-replay-pr.mjs",
     "test:android": "playwright test --config playwright.android.config.ts",
     "test:android:physical": "playwright test --config playwright.android-physical.config.ts",
     "bench": "pnpm --filter @behindthemusictree/genre-tree-view bench"

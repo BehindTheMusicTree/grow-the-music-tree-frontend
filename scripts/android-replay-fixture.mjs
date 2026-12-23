@@ -8,7 +8,7 @@ export const LEGACY_FIXTURE_BASELINES = Object.freeze({
   "missing-tiles": "067dc249e6680f0b62c87aaa587efe157420e682",
   "pinch-jank": "ac3cb0f9333561c0510daea1bf2b054f734e09f1",
 });
-export const CONTROL_FIXTURE_PATH = "apps/playground/src/fixtures/gesture-control.json";
+export const CONTROL_FIXTURE_PATH = "apps/genre-tree-view-playground/src/fixtures/gesture-control.json";
 export const LEGACY_FIXTURE_PATH = "apps/playground/src/fixtures/genre-tree.json";
 
 export const isLegacyBaseline = (check, sha) => Object.hasOwn(LEGACY_FIXTURE_BASELINES, check) && LEGACY_FIXTURE_BASELINES[check] === sha;
@@ -34,7 +34,7 @@ export function legacyFixtureRequested(env) {
   return true;
 }
 
-/** Throws unless the legacy baseline serves the control fixture blob that main serves. */
+/** Throws unless the legacy baseline serves the control fixture blob that develop serves. */
 export function assertLegacyFixtureMatches(commit, legacyBlob, controlBlob) {
-  if (legacyBlob !== controlBlob) throw new Error(`${commit.slice(0, 12)} serves a different fixture than main (${LEGACY_FIXTURE_PATH} is not ${CONTROL_FIXTURE_PATH}); it cannot be qualified`);
+  if (legacyBlob !== controlBlob) throw new Error(`${commit.slice(0, 12)} serves a different fixture than develop (${LEGACY_FIXTURE_PATH} is not ${CONTROL_FIXTURE_PATH}); it cannot be qualified`);
 }
