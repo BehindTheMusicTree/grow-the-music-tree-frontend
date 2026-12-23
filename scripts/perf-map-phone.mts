@@ -53,6 +53,13 @@ async function closeBounded(label: string, close: () => Promise<unknown>) {
   ]);
 }
 
+// Through the DevTools HTTP endpoint, so that it needs no Playwright connection.
+async function closeTab(devtools: string, id: string) {
+  const request = (route: string) => fetch(`${devtools}${route}`, { signal: AbortSignal.timeout(CLOSE_MS) });
+  const tabs = (await (await request("/json/list")).json()) as { id: string; url: string }[];
+  for (const tab of tabs.filter((candidate) => candidate.url.includes(id))) await request(`/json/close/${tab.id}`);
+}
+
 /** Runs `run` in a new tab of the phone's Chrome, opened on the light `/health` route so init scripts precede the map. */
 export async function withPhonePage(url: string, run: (page: Page, cdp: CDPSession, device: DeviceInfo) => Promise<void>) {
   const { port } = assertPhoneUrl(url);
@@ -65,38 +72,52 @@ export async function withPhonePage(url: string, run: (page: Page, cdp: CDPSessi
   }
   const device = { model: adb("shell", "getprop", "ro.product.model"), android: adb("shell", "getprop", "ro.build.version.release") };
 
-  const removals: (() => void)[] = [];
+  const removals: (() => unknown)[] = [];
+  const devtools = `http://127.0.0.1:${DEVTOOLS_PORT}`;
+  const id = randomUUID();
   let browser: Browser | undefined;
-  let page: Page | undefined;
-  try {
-    adb("reverse", "--no-rebind", `tcp:${port}`, `tcp:${port}`);
-    removals.push(() => adb("reverse", "--remove", `tcp:${port}`));
-    adb("forward", "--no-rebind", `tcp:${DEVTOOLS_PORT}`, "localabstract:chrome_devtools_remote");
-    removals.push(() => adb("forward", "--remove", `tcp:${DEVTOOLS_PORT}`));
+  // Node's default handling of these signals would skip the cleanup and leave the phone's Chrome reachable.
+  let interrupt: (signal: NodeJS.Signals) => void = () => {};
+  const interrupted = new Promise<never>((_, reject) => {
+    interrupt = (signal) => reject(new Error(`Interrupted by ${signal}`));
+  });
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+  signals.forEach((signal) => process.on(signal, interrupt));
 
-    const id = randomUUID();
+  const openAndRun = async () => {
     const blank = new URL(`/health?perf=${id}`, url);
     // adb joins the arguments into one device shell command, hence the quotes.
     adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `'${blank.href}'`, "-p", "com.android.chrome");
-    browser = await chromium.connectOverCDP(`http://127.0.0.1:${DEVTOOLS_PORT}`, { timeout: CDP_MS });
+    // Without `noDefaults`, Playwright overrides downloads, focus and media in the user's own tabs.
+    browser = await chromium.connectOverCDP(devtools, { timeout: CDP_MS, noDefaults: true });
     const context = browser.contexts()[0];
     const deadline = Date.now() + CDP_MS;
+    let page: Page | undefined;
     while (!(page = context.pages().find((tab) => tab.url().includes(id)))) {
       if (Date.now() > deadline) throw new Error("Chrome did not open the tab; keep the phone unlocked");
       await delay(250);
     }
     await page.bringToFront();
     await run(page, await context.newCDPSession(page), device);
+  };
+
+  try {
+    adb("reverse", "--no-rebind", `tcp:${port}`, `tcp:${port}`);
+    removals.push(() => adb("reverse", "--remove", `tcp:${port}`));
+    adb("forward", "--no-rebind", `tcp:${DEVTOOLS_PORT}`, "localabstract:chrome_devtools_remote");
+    removals.push(() => adb("forward", "--remove", `tcp:${DEVTOOLS_PORT}`));
+    // Pushed last so it runs first, while the forward still exists. It also works when connecting failed.
+    removals.push(() => closeTab(devtools, id));
+    await Promise.race([interrupted, openAndRun()]);
   } finally {
-    const [tab, connection] = [page, browser];
-    if (tab) await closeBounded("page close", () => tab.close());
-    if (connection) await closeBounded("browser close", () => connection.close());
     for (const remove of removals.reverse()) {
       try {
-        remove();
+        await remove();
       } catch (error) {
-        console.error(`adb cleanup failed: ${error}`);
+        console.error(`phone cleanup failed: ${error}`);
       }
     }
+    if (browser) await closeBounded("browser close", () => browser!.close());
+    signals.forEach((signal) => process.off(signal, interrupt));
   }
 }

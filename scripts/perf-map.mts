@@ -261,7 +261,11 @@ async function capturePhone(url: string, output: string, profile: boolean) {
     // Every run fetches its tiles again, whichever ran before it.
     await cdp.send("Network.enable");
     await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
-    const extra = () => ({ device, phoneHealth: { before, after: phoneHealth() } });
+    const extra = () => {
+      const after = phoneHealth();
+      if (after.thermalStatus !== 0) throw new Error(`The phone throttled during the run (thermal status ${after.thermalStatus}); discard it`);
+      return { device, phoneHealth: { before, after } };
+    };
     const browser = page.context().browser()?.version() ?? "unknown";
     await measure(page, cdp, { url, output, profile, browser, extra }, (center) => phoneScenario(page, cdp, center), true);
   });

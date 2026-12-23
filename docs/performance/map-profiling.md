@@ -37,18 +37,19 @@ Serve the production build on a `localhost` port the tile CDN allows (3001, 3002
 3007 to 3009), then:
 
 ```bash
-node scripts/perf-map.mts --phone "http://localhost:3001/map?at=2.3,46,3" .agent-tmp/phone-01
+mkdir -p .performance-artifacts
+node scripts/perf-map.mts --phone "http://localhost:3001/map?at=2.3,46,3" .performance-artifacts/phone-01
 ```
 
 The script maps that port and Chrome's DevTools to the computer with `adb`, opens
-one tab and removes both on exit. It does not clear Chrome's data. Add
+one tab and removes both on exit, Ctrl-C included. It does not clear Chrome's data. Add
 `--profile` for a CPU profile in separate runs, never mixed with timing runs,
 since profiling slows the phone. The browser cache is disabled, so each run
 fetches its tiles again.
 
 - `tileRequests` and `tileBytes` tell whether a step loaded tiles. A `-cached`
   step with requests was not cached.
-- The run refuses to start while the phone is throttling (thermal status other
-  than 0). Compare `phoneHealth` between runs, and let the phone cool between them.
+- The run fails when the phone is throttling (thermal status other than 0) before
+  or after it. Compare `phoneHealth` between runs, and let the phone cool between them.
 - Alternate the two builds, and keep at least 5 valid pairs.
 - Results apply to that phone model. Tiles still cross the network.
