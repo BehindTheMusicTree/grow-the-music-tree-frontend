@@ -3,6 +3,7 @@ export type { GenreTreeShareTarget, GetGenreTreeShareUrl } from "./share";
 export type { ParentChange } from "./ChangeParentPopup";
 export type { GenreDetailSlots } from "./GenreDetailExtras";
 export { GenreDetailPanel } from "./GenreDetailPanel";
+export { RegionGlobeIcon } from "./RegionGlobeIcon";
 export type { GenreDetailPanelProps } from "./GenreDetailPanel";
 export { GenreInfoPanelBody } from "./GenreInfoPanelBody";
 export type { GenreInfoPanelBodyProps } from "./GenreInfoPanelBody";
