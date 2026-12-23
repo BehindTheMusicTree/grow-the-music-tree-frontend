@@ -843,6 +843,12 @@ describe("GenreTreeView", () => {
         expect(onExpandedChange).toHaveBeenCalledWith(false);
       });
 
+      it("offers Show panel for a panel both expanded and collapsed", () => {
+        renderView({ ...tabProps, expanded: true, collapsed: true, onCollapsedChange: vi.fn() });
+        expect(screen.getByRole("button", { name: "Show panel" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Shrink panel" })).not.toBeInTheDocument();
+      });
+
       it("drives an expandable overlay panel instead of the info panel", () => {
         const overlayExpandedChange = vi.fn();
         const infoExpandedChange = vi.fn();
