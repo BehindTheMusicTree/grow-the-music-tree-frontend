@@ -10,7 +10,7 @@ import { readRetry } from "./lib/resource-result";
 export type FallbackErrorNotifier = (error: Error, source: FailureSource) => void;
 
 // Network failures belong to the offline banner, and client errors and aborted calls are handled
-// where they happen. A read that fails on auth stays silent, but a user's action must never fail without a message.
+// where they happen. A read that fails on auth stays silent, but a failed mutation has no other owner for it.
 export const isFallbackToastable = (error: unknown, source: FailureSource): boolean => {
   if (error instanceof ClientError || error instanceof BadRequestError) return false;
   if (source === "query" && error instanceof AuthRequired) return false;
