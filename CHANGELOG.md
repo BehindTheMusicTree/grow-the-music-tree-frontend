@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Install: a Node version outside `engines.node` now fails `pnpm install` instead of only warning; `engineStrict` moves to `pnpm-workspace.yaml` and the unread `.npmrc` is removed (#975).
 - Detail panels: a song that failed to play is greyed out in the genre and artist panels, as in the tracklist (#897).
 - Phone landscape: the detail panel header is as compact as in portrait (`@behindthemusictree/ui` `0.45.2`, BehindTheMusicTree/ui#175).
 - Curation: entity fields accept a dated period id (`Q123@1918`), as the API does (#945).
