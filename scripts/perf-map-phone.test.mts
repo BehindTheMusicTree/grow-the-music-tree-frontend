@@ -26,7 +26,7 @@ beforeEach(() => {
   }) as typeof execFileSync);
   vi.stubGlobal("fetch", async (input: string) => {
     calls.push(new URL(input).pathname);
-    return { json: async () => [{ id: "tab-1", url: blank }] };
+    return { ok: true, json: async () => [{ id: "tab-1", url: blank }] };
   });
 });
 
@@ -43,6 +43,17 @@ describe("withPhonePage cleanup", () => {
     await expect(withPhonePage(url, async () => {})).rejects.toThrow("no DevTools");
     expect(calls.slice(-4)).toEqual(cleanup);
     expect(chromium.connectOverCDP).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ noDefaults: true }));
+  });
+
+  it("closes the tab after the run navigated away", async () => {
+    const page = { url: () => blank, bringToFront: async () => {} };
+    const cdp = { send: async () => ({ targetInfo: { targetId: "tab-1" } }) };
+    const context = { pages: () => [page], newCDPSession: async () => cdp };
+    vi.mocked(chromium.connectOverCDP).mockResolvedValue({ contexts: () => [context], close: async () => {} } as never);
+    await withPhonePage(url, async () => {
+      blank = url;
+    });
+    expect(calls.slice(-4)).toEqual(cleanup);
   });
 
   it("cleans up when interrupted", async () => {

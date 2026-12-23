@@ -54,10 +54,16 @@ async function closeBounded(label: string, close: () => Promise<unknown>) {
 }
 
 // Through the DevTools HTTP endpoint, so that it needs no Playwright connection.
-async function closeTab(devtools: string, id: string) {
-  const request = (route: string) => fetch(`${devtools}${route}`, { signal: AbortSignal.timeout(CLOSE_MS) });
+async function closeTab(devtools: string, marker: string, targetId: string | undefined) {
+  const request = async (route: string) => {
+    const response = await fetch(`${devtools}${route}`, { signal: AbortSignal.timeout(CLOSE_MS) });
+    if (!response.ok) throw new Error(`HTTP ${response.status} from ${route}`);
+    return response;
+  };
   const tabs = (await (await request("/json/list")).json()) as { id: string; url: string }[];
-  for (const tab of tabs.filter((candidate) => candidate.url.includes(id))) await request(`/json/close/${tab.id}`);
+  // The run navigates away from the marked URL; only a failure to connect leaves the id unknown.
+  const opened = tabs.filter((tab) => tab.id === targetId || tab.url.includes(marker));
+  for (const tab of opened) await request(`/json/close/${tab.id}`);
 }
 
 /** Runs `run` in a new tab of the phone's Chrome, opened on the light `/health` route so init scripts precede the map. */
@@ -76,6 +82,7 @@ export async function withPhonePage(url: string, run: (page: Page, cdp: CDPSessi
   const devtools = `http://127.0.0.1:${DEVTOOLS_PORT}`;
   const id = randomUUID();
   let browser: Browser | undefined;
+  let targetId: string | undefined;
   // Node's default handling of these signals would skip the cleanup and leave the phone's Chrome reachable.
   let interrupt: (signal: NodeJS.Signals) => void = () => {};
   const interrupted = new Promise<never>((_, reject) => {
@@ -97,8 +104,10 @@ export async function withPhonePage(url: string, run: (page: Page, cdp: CDPSessi
       if (Date.now() > deadline) throw new Error("Chrome did not open the tab; keep the phone unlocked");
       await delay(250);
     }
+    const cdp = await context.newCDPSession(page);
+    targetId = (await cdp.send("Target.getTargetInfo")).targetInfo.targetId;
     await page.bringToFront();
-    await run(page, await context.newCDPSession(page), device);
+    await run(page, cdp, device);
   };
 
   try {
@@ -107,7 +116,7 @@ export async function withPhonePage(url: string, run: (page: Page, cdp: CDPSessi
     adb("forward", "--no-rebind", `tcp:${DEVTOOLS_PORT}`, "localabstract:chrome_devtools_remote");
     removals.push(() => adb("forward", "--remove", `tcp:${DEVTOOLS_PORT}`));
     // Pushed last so it runs first, while the forward still exists. It also works when connecting failed.
-    removals.push(() => closeTab(devtools, id));
+    removals.push(() => closeTab(devtools, id, targetId));
     await Promise.race([interrupted, openAndRun()]);
   } finally {
     for (const remove of removals.reverse()) {
