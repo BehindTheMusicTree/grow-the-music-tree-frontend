@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within, act } from "@testing-library/react";
+import { curationColumnTitle } from "@lib/curationColumns";
 import CurationEntries from "./CurationEntries";
 
 const replaceMock = vi.fn();
@@ -242,7 +243,7 @@ describe.each([
     formErrorsMock.mockReturnValue([]);
   });
 
-  it("lists, adds and edits entries", () => {
+  it("lists and edits entries", () => {
     renderList();
     const table = within(screen.getByRole("table"));
     Object.values(row).forEach((value) => expect(table.getByText(value)).toBeInTheDocument());
@@ -253,6 +254,17 @@ describe.each([
     fireEvent.change(dialog.getByRole("textbox", { name: field }), { target: { value: "Q90" } });
     fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
     expect(mutateMock).toHaveBeenCalledWith({ row: { ...row, [errorColumn]: "Q90" } });
+  });
+
+  it("creates an entry from the typed values", () => {
+    renderList();
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    const dialog = within(screen.getByRole("dialog"));
+    Object.entries(row).forEach(([column, value]) =>
+      fireEvent.change(dialog.getByRole("textbox", { name: curationColumnTitle(column) }), { target: { value } }),
+    );
+    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    expect(mutateMock).toHaveBeenCalledWith({ row });
   });
 
   it("shows the API row error under its column title", () => {
