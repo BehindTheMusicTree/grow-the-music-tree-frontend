@@ -86,7 +86,7 @@ export default function Player({ className }: PlayerProps) {
         !isMobile &&
           "z-40 phone-landscape:max-h-[calc(100dvh-var(--layout-band-top)-var(--mobile-nav-h)-env(safe-area-inset-bottom)-var(--layout-gutter))] phone-landscape:[&>div:last-child]:overflow-y-auto max-md:max-h-[calc(100dvh-var(--layout-band-top)-var(--mobile-nav-h)-env(safe-area-inset-bottom)-var(--layout-gutter))] max-md:[&>div:last-child]:overflow-y-auto",
         // Leaves two rows above the zoom controls and nav pill for the map's geography credits, which wrap when narrow.
-        !isMobile && onRegionMap && "max-h-[calc(100vh-var(--layout-band-top)-8rem)]",
+        !isMobile && onRegionMap && "max-h-[calc(100vh-var(--layout-band-top)-8rem)] [&>div:last-child]:overflow-y-auto",
         className,
       )}
       isVisible={panelIsVisible}
