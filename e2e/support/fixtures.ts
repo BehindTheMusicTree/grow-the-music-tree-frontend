@@ -115,6 +115,8 @@ const genreDetail = (key: GenreKey, parent: GenreKey | null, root: GenreKey) => 
   parent: parent ? criteria(parent) : null,
   ascendants: parent ? [{ ascendant: criteria(parent), degree: 1 }] : [],
   ancestorEdges: parent ? [{ parentUuid: ids[parent], childUuid: ids[key] }] : [],
+  locations: [],
+  regions: [],
   root: criteria(root),
   children: (childrenByKey[key] ?? []).map(criteria),
   catalogue,

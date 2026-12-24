@@ -31,6 +31,8 @@
     "name": "Disco/Funk (grouping)",
     "wikidataId": "LOCAL:disco-funk"
   },
+  "locations": [],
+  "regions": [],
   "children": [
     {
       "uuid": "827e5d0b-2cb7-4a9f-95ac-cdcfdb2068cf",

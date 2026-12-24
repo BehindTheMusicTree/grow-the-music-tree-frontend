@@ -79,14 +79,14 @@ const popDetail = wire(ReferenceGenreDetailedSchema, {
     { parentUuid: journey.rock, childUuid: journey.left }, { parentUuid: journey.rock, childUuid: journey.right },
     { parentUuid: journey.left, childUuid: journey.pop }, { parentUuid: journey.right, childUuid: journey.pop },
   ],
-  children: [], catalogue: counts, criteriaPlaylist: { uuid: journey.pop, name: journeyNames.pop, ...counts },
+  locations: [], regions: [], children: [], catalogue: counts, criteriaPlaylist: { uuid: journey.pop, name: journeyNames.pop, ...counts },
   essentialSongs: [], tracksCount: 0,
 });
 
 const rockDetail = wire(ReferenceGenreDetailedSchema, {
   ...criteria(journey.rock, journeyNames.rock), side: null, createdOn: NOW, updatedOn: null,
   summary: `${journeyNames.rock} summary. `.repeat(100), parent: null, root: { ...rockRef, wikidataId: null },
-  ascendants: [], ancestorEdges: [], children: [leftRef, rightRef], catalogue: counts,
+  ascendants: [], ancestorEdges: [], locations: [], regions: [], children: [leftRef, rightRef], catalogue: counts,
   criteriaPlaylist: { uuid: journey.rock, name: journeyNames.rock, ...counts }, essentialSongs: [], tracksCount: 0,
 });
 

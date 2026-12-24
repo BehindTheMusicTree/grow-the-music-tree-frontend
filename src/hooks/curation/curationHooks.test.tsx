@@ -54,6 +54,8 @@ const genreDetailed = (uuid: string, parent: { uuid: string; name: string } | nu
   parent: parent && { ...parent, isOverview: false },
   ascendants: [],
   ancestorEdges: [],
+  locations: [],
+  regions: [],
   isOverview: false,
   root: { uuid: parent?.uuid ?? uuid, name: parent?.name ?? "Folk", wikidataId: null, tmtId: null },
   children: [],
