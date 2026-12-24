@@ -79,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phone landscape: a greyed mini player sits beside the tabs before any playback (#934).
 - Phone landscape: the greyed mini player keeps the previous, play and next buttons, disabled, before "No song playing" (#952).
 - Phone landscape: "No song playing" is centered between the buttons and the right edge of the greyed mini player (#958).
+- Docs: how to check browser error reporting on staging without alerting anyone (#737).
 - Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).
 - CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
 - Depend on `@behindthemusictree/grow-api` `19.0.0-next.9`, which matches the staging API: parent references of the dated region graph lose `startYear` and `endYear`, regions gain a required `kind` (BehindTheMusicTree/grow-the-music-tree-api#933), and `region_parent_overrides` rows of the curation export carry `action` and `reason` instead of `start_year` and `end_year` (BehindTheMusicTree/grow-the-music-tree-api#940). Nothing in Grow read the removed fields (#945).
