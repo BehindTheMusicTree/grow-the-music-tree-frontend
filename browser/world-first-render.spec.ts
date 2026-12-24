@@ -4,10 +4,10 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 const WORLD_GENRE_ID = "59e9bf498973f54e";
 const WORLD_DOTS = 18_911;
 const LOADS = 3;
-// Provisional until the CI baseline is recorded in #985. Non-regression guards, not product targets (#986 owns those).
+// Non-regression guards from the CI baseline in #985 (median of 3 runs: 76,320 elements, 5,641 ms), not product targets (#986 owns those).
 // Lower them in the PR that improves the render.
 const MAX_SVG_ELEMENTS = 78_000;
-const MAX_FIRST_RENDER_MS = 30_000;
+const MAX_FIRST_RENDER_MS = 11_500;
 
 async function measureFirstRender(context: BrowserContext) {
   const page = await context.newPage();
