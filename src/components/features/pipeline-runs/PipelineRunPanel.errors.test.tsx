@@ -18,8 +18,8 @@ const running: PipelineRunLatest = {
   activeImport: null, typicalStageSeconds: null,
 };
 
-const respond = (status: number, body: object) => {
-  const response = new Response(JSON.stringify(body), { status });
+const respond = (status: number, body: object | string) => {
+  const response = new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
   // Errors are classified as backend ones from the response URL.
   Object.defineProperty(response, "url", { value: "/api/grow-proxy/pipeline/runs/" });
   return response;
@@ -30,7 +30,7 @@ const actions = [
   ["cancel", running, "Annuler"],
 ] as const;
 
-async function fail(status: number, body: object, latest: PipelineRunLatest | null, button: string) {
+async function fail(status: number, body: object | string, latest: PipelineRunLatest | null, button: string) {
   const onFallbackError = vi.fn();
   vi.stubGlobal("fetch", vi.fn().mockImplementation(async (_url, options?: RequestInit) =>
     options?.method === "POST" ? respond(status, body) : respond(200, latest ?? {}),
@@ -48,6 +48,8 @@ describe.each(actions)("PipelineRunPanel %s failures", (_, latest, button) => {
   it.each([
     [401, ErrorCode.BACKEND_UNAUTHORIZED],
     [503, ErrorCode.BACKEND_UNAVAILABLE],
+    [429, ErrorCode.CLIENT_RATE_LIMITED],
+    [418, ErrorCode.CLIENT_UNKNOWN],
   ])("toasts HTTP %s once", async (status, code) => {
     const { toasts } = await fail(status, {}, latest, button);
 
@@ -66,6 +68,12 @@ describe.each(actions)("PipelineRunPanel %s failures", (_, latest, button) => {
 
     expect(await screen.findByText("No curation edit to apply")).toBeInTheDocument();
     expect(toasts()).toEqual([]);
+  });
+
+  it("toasts a body that is not JSON once", async () => {
+    const { toasts } = await fail(200, "<html>", latest, button);
+
+    expect(toasts()).toEqual([expect.objectContaining({ code: ErrorCode.BACKEND_INVALID_RESPONSE })]);
   });
 
   it("shows an invalid response inline only", async () => {

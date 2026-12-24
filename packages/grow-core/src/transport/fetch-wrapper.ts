@@ -98,7 +98,7 @@ export const fetchWrapper = async <T>(
     if (expectBinary) {
       return (await result.arrayBuffer()) as T;
     } else {
-      return result.json();
+      return (await result.json()) as T;
     }
   } catch (caughtError: unknown) {
     if (responseHookFailed || isCallerAbort(caughtError, finalOptions.signal)) throw caughtError;

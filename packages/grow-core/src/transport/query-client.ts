@@ -2,18 +2,19 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import type { FailureSource } from "./backend-failure";
 import { reportBackendFailure } from "./backend-failure-reporter";
 import { AUTH_DETAIL_ERROR_CODES, ErrorCode } from "./app-errors/app-error-codes";
-import { AuthRequired, BackendError, BadRequestError, ClientError, NetworkError, isNotFoundError } from "./app-errors/app-error";
+import { AuthRequired, BackendError, BadRequestError, ClientError, InvalidInputError, NetworkError, isNotFoundError } from "./app-errors/app-error";
 import { markBackendUnreachable } from "./backend-reachability";
 import { hasInlineErrorDisplay } from "./lib/inline-error-meta";
 import { readRetry } from "./lib/resource-result";
 
 export type FallbackErrorNotifier = (error: Error, source: FailureSource) => void;
 
-// Network failures belong to the offline banner, and client errors and aborted calls are handled
-// where they happen. A read that fails on auth stays silent, but a failed mutation has no other owner for it.
+// Network failures belong to the offline banner, rejected input shows inline, and aborted calls are handled
+// where they happen. A read that fails on auth or a client error stays silent, but a failed mutation has no
+// other owner for it.
 export const isFallbackToastable = (error: unknown, source: FailureSource): boolean => {
-  if (error instanceof ClientError || error instanceof BadRequestError) return false;
-  if (source === "query" && error instanceof AuthRequired) return false;
+  if (error instanceof InvalidInputError || error instanceof BadRequestError) return false;
+  if (source === "query" && (error instanceof AuthRequired || error instanceof ClientError)) return false;
   if (error instanceof NetworkError) return false;
   // An aborted call was cancelled by its owner (navigation, unmount), not failed.
   if (error instanceof DOMException && error.name === "AbortError") return false;

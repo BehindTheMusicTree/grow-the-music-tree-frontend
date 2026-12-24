@@ -156,6 +156,15 @@ describe("fetchWrapper", () => {
     expect(createNetworkOrBackendErrorMock).toHaveBeenCalledWith(networkFailure, "things/", undefined);
   });
 
+  it("classifies a success response whose body is not JSON", async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response("<html>", { status: 200 }));
+    const appError = new AppError(ErrorCode.BACKEND_INVALID_RESPONSE);
+    createNetworkOrBackendErrorMock.mockReturnValue(appError);
+
+    await expect(fetchWrapper("things/")).rejects.toBe(appError);
+    expect(createNetworkOrBackendErrorMock).toHaveBeenCalledWith(expect.any(SyntaxError), "things/", undefined);
+  });
+
   it("retries a failing GET before throwing the wrapped network failure", async () => {
     const networkFailure = new TypeError("Failed to fetch");
     vi.mocked(fetch).mockRejectedValue(networkFailure);

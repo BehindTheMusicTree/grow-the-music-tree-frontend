@@ -18,7 +18,6 @@ export const ErrorMessages: Record<ErrorCode, string> = {
 
   // Backend Errors
   [ErrorCode.BACKEND_UNAVAILABLE]: "Service temporarily unavailable",
-  [ErrorCode.BACKEND_RATE_LIMIT]: "Too many requests, please try again later",
   [ErrorCode.BACKEND_AUTH_ERROR]: "Authentication failed",
   [ErrorCode.BACKEND_INTERNAL_ERROR]: "Internal server error",
   [ErrorCode.BACKEND_INVALID_RESPONSE]: "Invalid response from server",
@@ -53,6 +52,8 @@ export const ErrorMessages: Record<ErrorCode, string> = {
   [ErrorCode.CLIENT_FORBIDDEN]: "Forbidden",
   [ErrorCode.CLIENT_NOT_FOUND]: "Not found",
   [ErrorCode.CLIENT_UNAUTHORIZED]: "Unauthorized",
+  [ErrorCode.CLIENT_CONFLICT]: "This changed in the meantime. Reload and try again.",
+  [ErrorCode.CLIENT_RATE_LIMITED]: "Too many requests, please try again later",
   [ErrorCode.CLIENT_INTERNAL_ERROR]: "Internal client error",
 
   // Service Errors

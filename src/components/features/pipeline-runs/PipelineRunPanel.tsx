@@ -6,9 +6,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { Button, StepList } from "@behindthemusictree/ui";
 import {
-  AuthRequired,
-  BackendError,
+  AppError,
+  ErrorCode,
   INLINE_ERROR_META,
+  isFallbackToastable,
   useFetchWrapper,
   useQueryWithParse,
   useValidatedMutation,
@@ -190,7 +191,10 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   // 409 (a run is active, or the run already ended) or 400 (nothing left to curate): show the up-to-date state.
   // Field errors render inline; a toast is for what they miss and survives the refresh redirecting to sign-in.
   const onError = (error: Error) => {
-    if (error instanceof AuthRequired || error instanceof BackendError) notifyBackendFailure(error);
+    // The AppError test leaves out a schema failure, which already shows inline.
+    if (error instanceof AppError && error.code !== ErrorCode.CLIENT_CONFLICT && isFallbackToastable(error, "mutation")) {
+      notifyBackendFailure(error);
+    }
     refetch();
     router.refresh();
   };

@@ -114,6 +114,18 @@ describe("classifyBackendFailure", () => {
     expect(classifyBackendFailure(thrown, "mutation")).toEqual(classifyBackendFailure(thrown, "query"));
   });
 
+  it("reports an invalid response body as a contract failure", () => {
+    const error = new BackendError(ErrorCode.BACKEND_INVALID_RESPONSE);
+    recordBackendFailureContext(error, { status: 200, route: "pipeline/runs/" });
+
+    expect(classifyBackendFailure(error, "mutation")).toEqual({
+      kind: "contract",
+      code: ErrorCode.BACKEND_INVALID_RESPONSE,
+      route: "pipeline/runs/",
+      status: 200,
+    });
+  });
+
   it("ignores handled 4xx, auth and local errors", () => {
     const notFound = new BackendError(ErrorCode.BACKEND_NOT_FOUND);
     recordBackendFailureContext(notFound, { status: 404, route: "genres/:id/" });
