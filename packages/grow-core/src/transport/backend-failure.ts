@@ -58,7 +58,7 @@ export const toRouteModel = (url: string, backendBaseUrl: string): string | unde
 };
 
 // Unexpected failures: any 5xx the backend returned, or a BAC5000 that never got a response (server);
-// a 400 the API rejected as a contract mismatch, or a response that failed its schema (contract).
+// a 400 the API rejected as a contract mismatch, or a response that is not JSON or failed its schema (contract).
 // Handled outcomes (auth, 4xx, offline, aborts, third-party services) are not reported.
 // A 400 with field errors from a mutation is form validation shown inline, so it is not reported.
 export const classifyBackendFailure = (error: unknown, source: FailureSource): BackendFailure | undefined => {
@@ -76,6 +76,7 @@ export const classifyBackendFailure = (error: unknown, source: FailureSource): B
     return withContext("contract", error);
   }
   if (!(error instanceof BackendError)) return undefined;
+  if (error.code === ErrorCode.BACKEND_INVALID_RESPONSE) return withContext("contract", error);
   const status = contexts.get(error)?.status;
   const unexpected =
     status !== undefined ? status >= 500 && status <= 599 : error.code === ErrorCode.BACKEND_INTERNAL_ERROR;

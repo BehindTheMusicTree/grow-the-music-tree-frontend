@@ -295,6 +295,14 @@ describe("createNetworkOrBackendError", () => {
     }
   };
 
+  it.each([
+    ["backend", backendUrl, ErrorCode.BACKEND_INVALID_RESPONSE],
+    ["non-backend", otherUrl, ErrorCode.SERVICE_UNKNOWN],
+  ])("classifies a body that is not JSON from a %s URL", (_, url, code) => {
+    const err = createNetworkOrBackendError(new SyntaxError("Unexpected token <"), url, backendBaseUrl);
+    expect(err.code).toBe(code);
+  });
+
   it("returns NETWORK_OFFLINE when navigator is offline", () => {
     withOnlineStatus(false, () => {
       const err = createNetworkOrBackendError(new Error("whatever"), backendUrl, backendBaseUrl);
