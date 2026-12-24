@@ -312,17 +312,30 @@ for (const mobile of [false, true]) {
         await page.getByRole("button", { name: "Extend player panel" }).click();
         await expect(page.getByRole("button", { name: "Shrink player panel" })).toBeVisible();
         await expectCreditsReachable();
-        // The player's controls stay on screen when the window is short; the player scrolls inside the reserve above the credits.
-        await page.setViewportSize({ width: 1440, height: 500 });
-        const playPause = page.locator("#player-panel").getByRole("button", { name: /^(Pause|Play)$/ });
-        await playPause.scrollIntoViewIfNeeded();
-        await expect(playPause).toBeInViewport();
-        await playPause.click({ trial: true });
-        await page.setViewportSize({ width: 1440, height: 800 });
       }
     });
   });
 }
+
+test("the map's player scrolls to its controls on a short desktop window", async ({ page }) => {
+  // SwiftShader draws the globe slowly.
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await installApi(page);
+  await installMapTiles(page);
+  await installYoutube(page);
+  await page.goto(`/map?song=${ids.song}`);
+  await page.getByRole("complementary", { name: names.song, exact: true }).getByRole("button", { name: "Play", exact: true }).click();
+  const player = page.locator("#player-panel");
+  const playPause = player.getByRole("button", { name: /^(Pause|Play)$/ });
+  await expect(playPause).toBeVisible();
+  await expect(playPause).not.toBeInViewport({ ratio: 1 });
+  // A wheel scroll, because scripted scrolling also moves clipped (overflow hidden) boxes.
+  await player.hover({ position: { x: 200, y: 20 } });
+  await page.mouse.wheel(0, 500);
+  await expect(playPause).toBeInViewport({ ratio: 1 });
+  await playPause.click({ trial: true });
+});
 
 test("the map controls do not wait for the tileset and survive its failure", async ({ page }) => {
   // SwiftShader draws the globe slowly.
