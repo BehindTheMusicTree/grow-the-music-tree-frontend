@@ -493,6 +493,20 @@ describe("CurationEntries genre alias", () => {
     });
   });
 
+  it("does not save the previous target once its text is edited", () => {
+    const dialog = openNew();
+    const target = dialog.getByRole("combobox", { name: "Cible" });
+    fireEvent.change(target, { target: { value: "album" } });
+    act(() => vi.advanceTimersByTime(250));
+    fireEvent.mouseDown(dialog.getByRole("option", { name: /Q428656/ }));
+    fireEvent.change(target, { target: { value: "Q5" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+
+    expect(mutateMock).toHaveBeenCalledWith({
+      row: expect.objectContaining({ target_item_id: "", wikidata_genre_name: "" }),
+    });
+  });
+
   it("does not repeat the target's error for the hidden label", () => {
     formErrorsMock.mockReturnValue([
       { field: "row.wikidata_genre_name", message: "Required" },

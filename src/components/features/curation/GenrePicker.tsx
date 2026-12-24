@@ -23,7 +23,8 @@ type Props = {
   warnUmbrellas?: boolean;
   /**
    * What the text searches: the global genres, every known Wikidata item (pruned ones included), or the targets a
-   * genre alias accepts. Only the last one refuses a typed id: it must be picked from the results.
+   * genre alias accepts. Only the last one refuses a typed id: it must be picked from the results, and editing the
+   * text drops the current pick so that it cannot be saved unnoticed.
    */
   source?: "global" | "catalog" | "aliasTargets";
 };
@@ -148,7 +149,9 @@ export default function GenrePicker({
         open={open}
         onValueChange={(next) => {
           setText(next);
-          if (!picksOnly && ITEM_ID_PATTERN.test(next.trim())) {
+          if (picksOnly) {
+            if (value) onChange("", "");
+          } else if (ITEM_ID_PATTERN.test(next.trim())) {
             setUmbrellaPicked(false);
             onChange(next.trim());
           }
@@ -162,7 +165,7 @@ export default function GenrePicker({
       </p>
       {targets.isError && (
         <p role="alert" className="text-caption text-red-500">
-          Recherche impossible : le catalogue des cibles est indisponible.
+          Recherche impossible.
         </p>
       )}
       {umbrellaPicked && (

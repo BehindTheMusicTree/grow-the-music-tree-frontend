@@ -179,10 +179,17 @@ describe("GenrePicker over alias targets", () => {
     expect(onChange).toHaveBeenCalledWith("Q1", "swing", undefined);
   });
 
+  it("drops the current target once its text is edited", () => {
+    render(<GenrePicker label="Cible" value="Q1" defaultText="swing" onChange={onChange} source="aliasTargets" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Cible" }), { target: { value: "Q5" } });
+
+    expect(onChange).toHaveBeenCalledWith("", "");
+  });
+
   it("says the search failed", () => {
     queryMock.mockReturnValue({ data: undefined, isFetching: false, isError: true });
     type("swing");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Recherche impossible");
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Recherche impossible\.$/);
   });
 });
