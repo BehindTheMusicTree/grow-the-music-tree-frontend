@@ -66,6 +66,7 @@ import {
   useGenreByWikidataId,
   useFetchGenreOverview,
   usePrefetchGenreOverview,
+  useCancelGenreCreation,
   useCreateGenre,
   useUpdateGenre,
   useDeleteGenre,
@@ -261,44 +262,38 @@ describe("useGenre", () => {
   });
 
   describe("useCreateGenre", () => {
-    it("posts new genre data to the reference create endpoint", async () => {
-      fetchMock.mockResolvedValue({ uuid: "g1" });
+    const parent = "b1e6a1c8-0e3d-4d3d-9d2e-2f6c1a2b3c4d";
+
+    it("declares the genre in the curation", async () => {
       renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
+      const { mutationFn, outputSchema } = useValidatedMutationMock.mock.calls[0][0];
+
+      await mutationFn({ name: "Jazz", parent });
+
+      expect(fetchMock).toHaveBeenCalledWith("curation/genres/", true, {
+        method: "POST",
+        body: JSON.stringify({ name: "Jazz", parent }),
+      });
+      expect(outputSchema.safeParse({ itemId: "LOCAL:jazz", name: "Jazz", parent }).success).toBe(true);
+    });
+
+    it("neither refreshes the tree nor blocks the page", () => {
+      renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
+      const { onSuccess, meta } = useValidatedMutationMock.mock.calls[0][0];
+
+      expect(onSuccess).toBeUndefined();
+      expect(meta).toEqual({ blocking: false });
+    });
+  });
+
+  describe("useCancelGenreCreation", () => {
+    it("deletes the pending declaration with its id encoded", async () => {
+      renderHook(() => useCancelGenreCreation("reference", getBackendBaseUrl));
       const { mutationFn } = useValidatedMutationMock.mock.calls[0][0];
 
-      await mutationFn({ name: "Jazz" });
+      await mutationFn({ itemId: "LOCAL:dub-techno-revival" });
 
-      expect(fetchMock).toHaveBeenCalledWith("genres/", true, {
-        method: "POST",
-        body: JSON.stringify({ name: "Jazz" }),
-      });
-    });
-
-    it("validates reference writes with the local schemas (name required)", () => {
-      renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
-      const { inputSchema, outputSchema } = useValidatedMutationMock.mock.calls[0][0];
-
-      const result = inputSchema.safeParse({ name: "" });
-      expect(result.success).toBe(false);
-      expect(JSON.stringify(result.error.issues)).toContain("Name is required");
-      expect(outputSchema).toBeDefined();
-    });
-
-    it("onSuccess invalidates the reference genre query and genre playlist queries", () => {
-      renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
-      const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];
-
-      onSuccess();
-
-      expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres"] });
-      expect(invalidateAllGenrePlaylistQueriesMock).toHaveBeenCalled();
-    });
-
-    it("onSuccess resolves only once every invalidation has resolved", async () => {
-      renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
-      const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];
-
-      await expectPendingUntilRefetched(() => onSuccess());
+      expect(fetchMock).toHaveBeenCalledWith("curation/genres/LOCAL%3Adub-techno-revival/", true, { method: "DELETE" });
     });
   });
 

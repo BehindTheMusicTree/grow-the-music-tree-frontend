@@ -56,7 +56,7 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   bottomRootId?: string;
   /** Grouped counts by genre uuid; a missing entry means the counts have not loaded yet. */
   countsByGenreId: ReadonlyMap<string | null, GenreSelectionCount>;
-  handleGenreCreationAction: (parent: CriteriaMinimum | null) => void;
+  handleGenreCreationAction: (parent: CriteriaMinimum) => void;
   handleGenreRenameAction: (genre: CriteriaMinimum) => void;
   additionalActions?: (node: GenreTreeNode) => GenreTreeAction[];
   onNodeClick?: (node: GenreTreeNode) => void;

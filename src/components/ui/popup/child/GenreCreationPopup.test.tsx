@@ -1,105 +1,93 @@
 "use client";
 
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import GenreCreationPopup from "./GenreCreationPopup";
+import { toast } from "sonner";
+import { ClientError, ErrorCode } from "@behindthemusictree/grow-core/transport";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
+import GenreCreationPopup from "./GenreCreationPopup";
 
-const mutateMock = vi.fn();
-const formErrorsMock = vi.fn((): { field: string; message: string }[] => []);
+type CreateState = {
+  mutate: ReturnType<typeof vi.fn>;
+  formErrors: { field: string; message: string }[];
+  isPending?: boolean;
+  data?: { itemId: string; name: string; parent: string };
+};
+type CancelState = { mutate: ReturnType<typeof vi.fn>; isPending?: boolean; error?: Error };
 
+let create: CreateState;
+let cancel: CancelState;
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
 vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
-  useCreateGenre: () => ({ mutate: mutateMock, formErrors: formErrorsMock() }),
+  useCreateGenre: () => create,
+  useCancelGenreCreation: () => cancel,
 }));
 
 const parent = { uuid: makeGenreUuid("00000000-0000-0000-0000-000000000000"), name: "Rock" };
+const created = { itemId: "LOCAL:jazz", name: "Jazz", parent: parent.uuid };
 
 describe("GenreCreationPopup", () => {
-  afterEach(() => {
-    cleanup();
-    mutateMock.mockReset();
-    formErrorsMock.mockReturnValue([]);
+  beforeEach(() => {
+    create = { mutate: vi.fn(), formErrors: [] };
+    cancel = { mutate: vi.fn() };
   });
+  afterEach(cleanup);
 
-  it("starts with an empty name field", () => {
-    render(<GenreCreationPopup onClose={vi.fn()} onCreated={vi.fn()} />);
-
-    const [, nameInput] = screen.getAllByRole("textbox");
-    expect(nameInput).toHaveValue("");
-  });
-
-  it("shows '(root genre)' in the disabled parent field when no parent is given", () => {
-    render(<GenreCreationPopup onClose={vi.fn()} onCreated={vi.fn()} />);
-
-    const [parentInput] = screen.getAllByRole("textbox");
-    expect(parentInput).toHaveValue("(root genre)");
-  });
-
-  it("shows the parent's name in the disabled parent field when a parent is given", () => {
-    render(<GenreCreationPopup onClose={vi.fn()} onCreated={vi.fn()} parent={parent} />);
-
-    const [parentInput] = screen.getAllByRole("textbox");
-    expect(parentInput).toHaveValue("Rock");
-  });
-
-  it("creates the genre under its parent and closes only on success when Save is clicked", () => {
+  it("creates the genre under its parent when Save is clicked", () => {
     const onClose = vi.fn();
-    render(<GenreCreationPopup onClose={onClose} onCreated={vi.fn()} parent={parent} />);
+    render(<GenreCreationPopup onClose={onClose} parent={parent} />);
 
-    const [, nameInput] = screen.getAllByRole("textbox");
+    const [parentInput, nameInput] = screen.getAllByRole("textbox");
+    expect(parentInput).toHaveValue("Rock");
     fireEvent.change(nameInput, { target: { value: "Jazz" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(mutateMock).toHaveBeenCalledWith({ name: "Jazz", parent: parent.uuid }, { onSuccess: expect.any(Function) });
+    expect(create.mutate).toHaveBeenCalledWith({ name: "Jazz", parent: parent.uuid });
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("closes and reports the created genre's entity UUID on success", () => {
-    const onClose = vi.fn();
-    const onCreated = vi.fn();
-    render(<GenreCreationPopup onClose={onClose} onCreated={onCreated} />);
+  it("renders the form errors", () => {
+    create.formErrors = [{ field: "name", message: "An object this name already exists" }];
+    render(<GenreCreationPopup onClose={vi.fn()} parent={parent} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    const [, { onSuccess }] = mutateMock.mock.calls[0];
-    onSuccess({ uuid: makeGenreUuid("created"), criteriaPlaylist: { uuid: "playlist-uuid" } });
+    expect(screen.getByText("An object this name already exists")).toBeInTheDocument();
+  });
+
+  it("cannot be cancelled while saving", () => {
+    create.isPending = true;
+    render(<GenreCreationPopup onClose={vi.fn()} parent={parent} />);
+
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+
+  it("confirms that the genre appears after the next import", () => {
+    create.data = created;
+    render(<GenreCreationPopup onClose={vi.fn()} parent={parent} />);
+
+    expect(screen.getByText('"Jazz" will appear under Rock after the next graph import.')).toBeInTheDocument();
+  });
+
+  it("cancels the creation, then closes and says so", () => {
+    create.data = created;
+    const onClose = vi.fn();
+    render(<GenreCreationPopup onClose={onClose} parent={parent} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel creation" }));
+    const [variables, { onSuccess }] = cancel.mutate.mock.calls[0];
+    expect(variables).toEqual({ itemId: "LOCAL:jazz" });
+    onSuccess();
 
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(onCreated).toHaveBeenCalledWith(makeGenreUuid("created"));
+    expect(toast.success).toHaveBeenCalledWith('Creation of "Jazz" cancelled');
   });
 
-  it("does not report a created genre before the mutation succeeds", () => {
-    const onCreated = vi.fn();
-    render(<GenreCreationPopup onClose={vi.fn()} onCreated={onCreated} />);
+  it("shows why a cancellation was refused", () => {
+    create.data = created;
+    cancel.error = new ClientError(ErrorCode.CLIENT_CONFLICT, "Already imported");
+    render(<GenreCreationPopup onClose={vi.fn()} parent={parent} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    expect(onCreated).not.toHaveBeenCalled();
-  });
-
-  it("creates a root genre when no parent is given", () => {
-    render(<GenreCreationPopup onClose={vi.fn()} onCreated={vi.fn()} />);
-
-    const [, nameInput] = screen.getAllByRole("textbox");
-    fireEvent.change(nameInput, { target: { value: "Jazz" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    expect(mutateMock).toHaveBeenCalledWith({ name: "Jazz", parent: undefined }, expect.anything());
-  });
-
-  it("calls onClose when Cancel is clicked", () => {
-    const onClose = vi.fn();
-    render(<GenreCreationPopup onClose={onClose} onCreated={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("renders the form errors from the mutation", () => {
-    formErrorsMock.mockReturnValue([{ field: "name", message: "Name is required" }]);
-    render(<GenreCreationPopup onClose={vi.fn()} onCreated={vi.fn()} />);
-
-    expect(screen.getByText("Name is required")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Already imported");
   });
 });
