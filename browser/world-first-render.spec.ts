@@ -4,7 +4,7 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 const WORLD_GENRE_ID = "59e9bf498973f54e";
 const WORLD_DOTS = 18_911;
 const LOADS = 3;
-// Non-regression guards set from the CI baseline recorded in #985, not product targets (#986 owns those).
+// Provisional until the CI baseline is recorded in #985. Non-regression guards, not product targets (#986 owns those).
 // Lower them in the PR that improves the render.
 const MAX_SVG_ELEMENTS = 78_000;
 const MAX_FIRST_RENDER_MS = 30_000;
