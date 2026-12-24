@@ -3,7 +3,14 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { createServerFailure, INLINE_ERROR_META, isReportedByServer, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import {
+  AuthRequired,
+  createServerFailure,
+  ErrorCode,
+  INLINE_ERROR_META,
+  isReportedByServer,
+  useValidatedMutation,
+} from "@behindthemusictree/grow-core/transport";
 import {
   Button,
   Pagination,
@@ -16,6 +23,7 @@ import {
 } from "@behindthemusictree/ui";
 import { AbsoluteTime, formatDuration } from "@components/features/import-runs/importedOn";
 import { KIND_LABELS, asLatest, isPipelineRunActive, originOf } from "@components/features/pipeline-runs/labels";
+import { notifyBackendFailure } from "@lib/backend-error-toast";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import {
   PIPELINE_RUN_LATEST_QUERY_KEY,
@@ -60,6 +68,7 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
         body: JSON.stringify({ kind: "sync_artists", sourceRunUuid }),
       });
       if (response.ok) return response.json();
+      if (response.status === 401) throw new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED);
       if (response.status === 409) {
         const conflict = PipelineRunConflictSchema.safeParse(await response.json());
         if (conflict.success) throw new RecoveryRefused(conflict.data.details.message);
@@ -75,7 +84,9 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
         asLatest(updated, cached),
       );
     },
-    onError: () => {
+    onError: (error) => {
+      // The refresh below redirects to sign-in, which would take an inline message with it.
+      if (error instanceof AuthRequired) notifyBackendFailure(error);
       void queryClient.invalidateQueries({ queryKey: PIPELINE_RUN_LATEST_QUERY_KEY });
       router.refresh();
     },
@@ -132,7 +143,7 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
                     ) : (
                       run.artistsRecovery?.reason && <span>{run.artistsRecovery.reason}</span>
                     )}
-                    {recovery.isError && recovery.variables === run.uuid && (
+                    {recovery.isError && !(recovery.error instanceof AuthRequired) && recovery.variables === run.uuid && (
                       <span role="alert">
                         {recovery.error instanceof RecoveryRefused
                           ? recovery.error.message
