@@ -203,6 +203,11 @@ export const CurationReviewEvidenceSchema = z.object({
   conflictList: optionalString,
   detail: optionalString,
   members: z.array(z.string()).optional().catch(undefined),
+  entryUuid: z.uuid().optional().catch(undefined),
+  exposure: z
+    .object({ recording: z.int(), releaseGroup: z.int(), artist: z.int(), any: z.int() })
+    .optional()
+    .catch(undefined),
 });
 
 export type CurationReviewEvidence = z.infer<typeof CurationReviewEvidenceSchema>;
