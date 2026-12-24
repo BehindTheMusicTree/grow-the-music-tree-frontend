@@ -185,6 +185,22 @@ describe("curation hooks", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    [
+      "the API's explanation",
+      { details: { fieldErrors: { item_id: [{ message: "Q1 is still named by a rule" }] } } },
+      "Q1 is still named by a rule",
+    ],
+    ["the generic message without field errors", {}, "Invalid input"],
+  ])("reports a refused exclusion with %s", async (_name, body, message) => {
+    fetchMock.mockRejectedValueOnce(createAppErrorFromErrorCode(ErrorCode.BACKEND_INVALID_INPUT, body));
+    const { result } = setup(() => useExcludeGenre());
+
+    act(() => result.current.mutate({ uuid: makeGenreUuid("g1"), category: "theme" } as never));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(message));
+  });
+
   it("keeps a failed undo a reportable server failure", async () => {
     const failure = createAppErrorFromErrorCode(ErrorCode.BACKEND_UNAVAILABLE);
     fetchMock
