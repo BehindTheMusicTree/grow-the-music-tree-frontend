@@ -125,10 +125,13 @@ type SupportedKind = (typeof SUPPORTED_KINDS)[number];
 /** Null on a kind this build cannot validate. */
 const supportedKind = (kind: string): SupportedKind | null => knownOrFallback(kind, SUPPORTED_KINDS, null);
 
-function buildColumnSchema(kind: SupportedKind, optional: boolean, isKey: boolean) {
+function buildColumnSchema(kind: SupportedKind, optional: boolean, isKey: boolean, choices?: string[]) {
   if (kind === "bool") return z.enum(["true", ""]);
   const value = z.string().trim();
   const filled = optional ? value : value.min(1, "Required");
+  if (choices) {
+    return filled.refine((entry) => entry === "" || choices.includes(entry), `Must be one of: ${choices.join(", ")}`);
+  }
   const keyed = isKey ? filled.regex(/^[^\t]*$/, "Must not contain a tab") : filled;
   if (kind === "text") return keyed;
   const { pattern, message } = PATTERN_KINDS[kind];
@@ -141,10 +144,10 @@ function buildColumnSchema(kind: SupportedKind, optional: boolean, isKey: boolea
 export function buildCurationRowSchema(list: CurationList): z.ZodType<CurationRow> {
   return z.object(
     Object.fromEntries(
-      list.columnSpecs.map(({ name, kind, optional }) => {
+      list.columnSpecs.map(({ name, kind, optional, choices }) => {
         const known = supportedKind(kind);
         if (!known) throw new Error(`Unsupported column kind in ${list.name}: ${kind}`);
-        return [name, buildColumnSchema(known, optional, list.keyColumns.includes(name))];
+        return [name, buildColumnSchema(known, optional, list.keyColumns.includes(name), choices)];
       }),
     ),
   ) as z.ZodType<CurationRow>;

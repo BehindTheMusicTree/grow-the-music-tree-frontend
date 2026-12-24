@@ -133,6 +133,29 @@ describe("buildCurationRowSchema kinds", () => {
   });
 });
 
+describe("buildCurationRowSchema choices", () => {
+  const choicesSchema = (optional: boolean) =>
+    buildCurationRowSchema({
+      ...list,
+      keyColumns: [],
+      columns: ["operation"],
+      columnSpecs: [{ name: "operation", kind: "text", optional, choices: ["replace", "merge"] }],
+    });
+
+  it.each([
+    [false, "merge", []],
+    [false, "", ["Required"]],
+    [false, "split", ["Must be one of: replace, merge"]],
+    [true, "replace", []],
+    [true, "", []],
+    [true, "split", ["Must be one of: replace, merge"]],
+  ])("optional %s, value %j: errors %j", (optional, operation, messages) => {
+    const result = choicesSchema(optional).safeParse({ operation });
+
+    expect(result.error?.issues.map((issue) => issue.message) ?? []).toEqual(messages);
+  });
+});
+
 describe("isEditableCurationList", () => {
   it.each(zCurationColumnSpecKindEnum.options)("supports the %s kind of the API client", (kind) => {
     const columnSpecs = [{ name: "value", kind, optional: false }];

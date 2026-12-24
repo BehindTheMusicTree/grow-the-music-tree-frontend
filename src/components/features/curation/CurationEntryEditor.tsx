@@ -1,6 +1,6 @@
 "use client";
 
-import { Checkbox, Input, Textarea } from "@behindthemusictree/ui";
+import { Checkbox, Input, Select, Textarea } from "@behindthemusictree/ui";
 import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
@@ -77,7 +77,7 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
         }}
         className="flex flex-col gap-4"
       >
-        {list.columnSpecs.map(({ name: column, kind }) => {
+        {list.columnSpecs.map(({ name: column, kind, optional, choices }) => {
           const title = curationColumnTitle(column);
           if (kind === "item_id") {
             return (
@@ -125,7 +125,16 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
               <label htmlFor={`${id}-${column}`} className="text-body font-medium text-gray-700">
                 {title}
               </label>
-              {column === "reason" ? (
+              {choices ? (
+                <Select {...fieldProps} onChange={(event) => set(column, event.target.value)}>
+                  <option value="">{optional ? "Aucun" : "Choisir…"}</option>
+                  {choices.map((choice) => (
+                    <option key={choice} value={choice}>
+                      {choice}
+                    </option>
+                  ))}
+                </Select>
+              ) : column === "reason" ? (
                 <Textarea {...fieldProps} onChange={(event) => set(column, event.target.value)} />
               ) : (
                 <Input {...fieldProps} onChange={(event) => set(column, event.target.value)} />
