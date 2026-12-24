@@ -238,6 +238,8 @@ describe("createQueryClient fallback toast", () => {
     ["a rejected input", () => new InvalidInputError(ErrorCode.BACKEND_INVALID_INPUT, {})],
     ["a bad request", () => new BadRequestError(ErrorCode.BACKEND_BAD_REQUEST)],
     ["a client error", () => new ClientError(ErrorCode.CLIENT_UNKNOWN)],
+    ["a conflict", () => new ClientError(ErrorCode.CLIENT_CONFLICT)],
+    ["a rate limit", () => new ClientError(ErrorCode.CLIENT_RATE_LIMITED)],
   ])("does not toast a watched query that fails with %s", async (_, makeError) => {
     const { client, onFallbackError } = fallbackClient();
 
@@ -258,6 +260,9 @@ describe("createQueryClient fallback toast", () => {
   it.each([
     ["an expired session", () => new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED)],
     ["an auth-detail error", () => new BackendError(ErrorCode.BACKEND_GOOGLE_AUTHENTICATION_ERROR)],
+    ["a conflict", () => new ClientError(ErrorCode.CLIENT_CONFLICT)],
+    ["a rate limit", () => new ClientError(ErrorCode.CLIENT_RATE_LIMITED)],
+    ["an unmapped status", () => new ClientError(ErrorCode.CLIENT_UNKNOWN)],
   ])("toasts a mutation that fails with %s", async (_, makeError) => {
     const { client, onFallbackError } = fallbackClient();
     const error = makeError();
@@ -266,6 +271,14 @@ describe("createQueryClient fallback toast", () => {
 
     expect(onFallbackError).toHaveBeenCalledTimes(1);
     expect(onFallbackError).toHaveBeenCalledWith(error, "mutation");
+  });
+
+  it("does not toast a mutation whose input is rejected, which shows inline", async () => {
+    const { client, onFallbackError } = fallbackClient();
+
+    await failMutation(client, new InvalidInputError(ErrorCode.BACKEND_INVALID_INPUT, {}));
+
+    expect(onFallbackError).not.toHaveBeenCalled();
   });
 
   it("does not toast an expired session from a mutation that renders its own failure", async () => {

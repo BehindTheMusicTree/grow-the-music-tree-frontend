@@ -151,6 +151,10 @@ export async function createAppErrorFromResult(result: Response, backendBaseUrl?
     } else {
       return createAppErrorFromErrorCode(ErrorCode.SERVICE_REQUEST_TIMEOUT);
     }
+  } else if (result.status === 409) {
+    return createAppErrorFromErrorCode(ErrorCode.CLIENT_CONFLICT);
+  } else if (result.status === 429) {
+    return createAppErrorFromErrorCode(ErrorCode.CLIENT_RATE_LIMITED);
   } else if (result.status === 500) {
     if (isBackendError) {
       try {

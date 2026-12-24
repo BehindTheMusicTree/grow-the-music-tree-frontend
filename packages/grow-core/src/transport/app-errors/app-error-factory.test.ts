@@ -267,6 +267,17 @@ describe("createAppErrorFromResult", () => {
     });
   });
 
+  it.each([
+    [409, ErrorCode.CLIENT_CONFLICT],
+    [429, ErrorCode.CLIENT_RATE_LIMITED],
+  ])("returns a client error for status %i", async (status, code) => {
+    for (const url of [`${backendBaseUrl}/foo`, "https://other.example.com/foo"]) {
+      const err = await createAppErrorFromResult(makeResponse(status, url), backendBaseUrl);
+      expect(err.code).toBe(code);
+      expect(err).toBeInstanceOf(ClientError);
+    }
+  });
+
   it("returns CLIENT_UNKNOWN for an unhandled status code", async () => {
     const res = makeResponse(418, `${backendBaseUrl}/foo`);
     const err = await createAppErrorFromResult(res, backendBaseUrl);

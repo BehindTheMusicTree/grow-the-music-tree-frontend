@@ -48,6 +48,8 @@ describe.each(actions)("PipelineRunPanel %s failures", (_, latest, button) => {
   it.each([
     [401, ErrorCode.BACKEND_UNAUTHORIZED],
     [503, ErrorCode.BACKEND_UNAVAILABLE],
+    [429, ErrorCode.CLIENT_RATE_LIMITED],
+    [418, ErrorCode.CLIENT_UNKNOWN],
   ])("toasts HTTP %s once", async (status, code) => {
     const { toasts } = await fail(status, {}, latest, button);
 
