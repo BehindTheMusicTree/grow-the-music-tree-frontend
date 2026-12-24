@@ -46,6 +46,11 @@ describe("AboutContent", () => {
     expect(screen.getByRole("link", { name: "Wikidata" })).toHaveAttribute("href", "https://www.wikidata.org");
   });
 
+  it("has no map data section by default", () => {
+    render(<AboutContent onClose={vi.fn()} />);
+    expect(screen.queryByRole("heading", { name: "Map data" })).toBeNull();
+  });
+
   it("keeps a link to the admin area", () => {
     render(<AboutContent onClose={vi.fn()} />);
     expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");

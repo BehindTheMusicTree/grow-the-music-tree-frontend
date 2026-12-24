@@ -49,7 +49,13 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
   );
 }
 
-export default function AboutContent({ onClose }: { onClose: () => void }) {
+type Props = {
+  onClose: () => void;
+  /** The data sources of the view About opened over, when it draws any. */
+  mapSources?: React.ReactNode;
+};
+
+export default function AboutContent({ onClose, mapSources }: Props) {
   return (
     <div className="flex flex-col gap-10 w-full max-w-2xl mx-auto">
       <header className="flex flex-col items-center gap-3 text-center">
@@ -120,6 +126,8 @@ export default function AboutContent({ onClose }: { onClose: () => void }) {
         </p>
         <OrgSocialLinks />
       </section>
+
+      {mapSources}
 
       <footer className="flex flex-col items-center gap-1 text-caption text-center text-gray-400">
         <p>
