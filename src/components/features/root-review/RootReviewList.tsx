@@ -27,7 +27,7 @@ function UnacceptedRootRow({ root }: { root: UnacceptedRoot }) {
     <section className="flex flex-col gap-1 rounded-md border p-4" aria-label={root.name}>
       <div className="flex flex-wrap items-center gap-4">
         <span className="font-medium">{root.name}</span>
-        {root.wikidataId && (
+        {root.wikidataId?.startsWith("Q") ? (
           <a
             href={`https://www.wikidata.org/wiki/${root.wikidataId}`}
             target="_blank"
@@ -36,6 +36,8 @@ function UnacceptedRootRow({ root }: { root: UnacceptedRoot }) {
           >
             {root.wikidataId}
           </a>
+        ) : (
+          root.wikidataId && <span>{root.wikidataId}</span>
         )}
         {root.wikidataId && (
           <Link href={curationGenreHref(root.wikidataId)} className="underline">

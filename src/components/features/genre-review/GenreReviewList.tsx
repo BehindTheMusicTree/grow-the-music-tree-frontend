@@ -53,7 +53,7 @@ function GenreConflictGroupCard({ group }: { group: GenreNameConflictGroup }) {
               onChange={(e) => setNames((current) => ({ ...current, [genre.uuid]: e.target.value }))}
             />
             <span>Parent: {genre.parent?.name ?? "—"}</span>
-            {genre.wikidataId && (
+            {genre.wikidataId?.startsWith("Q") ? (
               <a
                 href={`https://www.wikidata.org/wiki/${genre.wikidataId}`}
                 target="_blank"
@@ -62,6 +62,8 @@ function GenreConflictGroupCard({ group }: { group: GenreNameConflictGroup }) {
               >
                 {genre.wikidataId}
               </a>
+            ) : (
+              genre.wikidataId && <span>{genre.wikidataId}</span>
             )}
             {genre.wikidataId && (
               <Link href={curationGenreHref(genre.wikidataId)} className="underline">
