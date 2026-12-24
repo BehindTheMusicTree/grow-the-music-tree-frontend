@@ -20,6 +20,7 @@ type ChartProps = {
   focus: { ids: readonly string[]; seq: number } | null;
   highlightIds: readonly string[];
   onCameraChange: (camera: { lng: number; lat: number; zoom: number }) => void;
+  onWebglFailed: () => void;
 };
 let lastProps: ChartProps;
 let indexPending = false;
@@ -269,6 +270,42 @@ describe("RegionMapView", () => {
 
     expect(screen.getByText("The map of the world's music.")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/map");
+  });
+
+  it("lists the map data sources in About", () => {
+    data = RegionMapIndexSchema.parse(current);
+    setSearch("about");
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.getByRole("heading", { name: "Map data" })).toBeInTheDocument();
+  });
+
+  it("hides the map credit label once WebGL is refused", () => {
+    data = RegionMapIndexSchema.parse({
+      ...current,
+      sources: {
+        geography: {
+          ...current.sources.geography,
+          credits: [
+            { credit: "© OpenStreetMap contributors", license: "ODbL-1.0", licenseUrl: "https://www.openstreetmap.org/copyright", sourceUrl: null, citation: null },
+          ],
+        },
+      },
+    });
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+    const credit = screen.getByRole("link", { name: "© OpenStreetMap contributors" });
+    expect(credit).toBeInTheDocument();
+
+    act(() => lastProps.onWebglFailed());
+
+    expect(credit).not.toBeInTheDocument();
+  });
+
+  it("leaves the map data section out of About for a map without geography sources", () => {
+    setSearch("about");
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.queryByRole("heading", { name: "Map data" })).not.toBeInTheDocument();
   });
 
   it("closes About with its button, keeping the camera", async () => {

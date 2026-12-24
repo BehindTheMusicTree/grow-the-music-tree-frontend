@@ -137,7 +137,7 @@ const regions = new Map(index.regions.map((region) => [region.id, region]));
 type Props = React.ComponentProps<typeof RegionMapCanvas>;
 
 const mount = (props: Partial<Props> = {}) => {
-  const handlers = { onRegionClick: vi.fn(), onClearSelection: vi.fn(), onCameraChange: vi.fn() };
+  const handlers = { onRegionClick: vi.fn(), onClearSelection: vi.fn(), onCameraChange: vi.fn(), onDrawn: vi.fn(), onWebglFailed: vi.fn() };
   const element = (overrides: Partial<Props>) => (
     <RegionMapCanvas
       tileset={index.tileset}
@@ -349,6 +349,8 @@ describe("RegionMapCanvas", () => {
         onRegionClick={vi.fn()}
         onClearSelection={vi.fn()}
         onCameraChange={vi.fn()}
+        onDrawn={vi.fn()}
+        onWebglFailed={vi.fn()}
       />,
       { container: host }
     );
@@ -369,11 +371,20 @@ describe("RegionMapCanvas", () => {
         onRegionClick={vi.fn()}
         onClearSelection={vi.fn()}
         onCameraChange={vi.fn()}
+        onDrawn={vi.fn()}
+        onWebglFailed={vi.fn()}
       />
     );
 
     expect(map.calls.fitBounds[0][1]).toMatchObject({ padding: { left: 324, right: 24, top: 24, bottom: 24 } });
     host.remove();
+  });
+
+  it("reports that the map is drawn once it is idle", async () => {
+    const { onDrawn } = mount();
+    expect(onDrawn).not.toHaveBeenCalled();
+    await act(() => fakeMap().emit("idle"));
+    expect(onDrawn).toHaveBeenCalled();
   });
 
   it("reports the camera once a move ends", () => {
@@ -724,8 +735,10 @@ describe("RegionMapCanvas", () => {
   it("reports a WebGL failure and offers the region hierarchy instead", () => {
     hoisted.failConstruction = true;
 
-    mount();
+    const { onWebglFailed, onDrawn } = mount();
 
+    expect(onWebglFailed).toHaveBeenCalledTimes(1);
+    expect(onDrawn).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toMatch(/cannot be displayed/);
     expect(screen.getByRole("button", { name: /^France/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Brittany/ })).toBeTruthy();

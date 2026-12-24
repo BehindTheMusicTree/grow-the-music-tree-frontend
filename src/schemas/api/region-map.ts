@@ -47,10 +47,13 @@ const ArchiveRegionMapSchema = z.looseObject({
   tileset: z.string().regex(/^[0-9a-f]{64}$/),
   worldChildIds: z.array(NonEmpty).optional(),
   worldZoneIds: z.array(NonEmpty).optional(),
+  sources: zGrowResponseRegionMap.shape.sources.optional(),
 });
 
 type ArchiveRegion = z.output<typeof ArchiveRegionSchema>;
 type CurrentRegion = z.output<typeof zGrowResponseRegionMap>["regions"][number];
+/** Credits and licensing of the geometries the map draws. */
+export type RegionGeography = NonNullable<z.output<typeof zGrowResponseRegionMap>["sources"]>["geography"];
 
 /**
  * The API serves stored maps byte for byte, so a map without `sources` is a legacy one that predates the current
@@ -125,6 +128,8 @@ export const RegionMapIndexSchema = z
     return {
       regions,
       tileset: parsed.data.tileset,
+      // Null only for an archive, which predates the credits.
+      geography: parsed.data.sources?.geography ?? null,
       // An archive without the world arrays implied the world level through `parentId`.
       worldChildIds:
         parsed.data.worldChildIds ?? regions.filter((region) => region.parentId === WORLD_ID).map((region) => region.id),

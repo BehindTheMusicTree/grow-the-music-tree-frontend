@@ -102,8 +102,10 @@ describe("RegionMapIndexSchema", () => {
   it("reads a map without sources as a legacy archive, into the same shape as the current one", () => {
     const legacy: Partial<typeof current> = { ...current };
     delete legacy.sources;
+    expect(RegionMapIndexSchema.parse(current).geography).toEqual(current.sources.geography);
+    expect(RegionMapIndexSchema.parse(legacy).geography).toBeNull();
 
-    expect(RegionMapIndexSchema.parse(legacy)).toEqual(RegionMapIndexSchema.parse(current));
+    expect(RegionMapIndexSchema.parse(legacy)).toEqual({ ...RegionMapIndexSchema.parse(current), geography: null });
   });
 
   it("keeps the archive shapes of a map that carries sources: no world arrays, or canonical genres", () => {

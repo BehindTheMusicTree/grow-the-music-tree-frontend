@@ -326,9 +326,8 @@ function GenreTreePageContent() {
   const genreByUuid = useMemo(() => new Map(acceptedNodes.map((node) => [node.uuid, node])), [acceptedNodes]);
 
   const showCriteriaCreationPopup = useCallback(
-    (parent: CriteriaMinimum | null = null) =>
-      showPopup(<GenreCreationPopup parent={parent} onClose={hidePopup} onCreated={setSelectedGenreUuid} />),
-    [hidePopup, setSelectedGenreUuid, showPopup],
+    (parent: CriteriaMinimum) => showPopup(<GenreCreationPopup parent={parent} onClose={hidePopup} />),
+    [hidePopup, showPopup],
   );
 
   const showGenreRenamePopup = useCallback(
