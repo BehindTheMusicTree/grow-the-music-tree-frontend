@@ -89,6 +89,8 @@ type Props = {
   onCameraChange: (camera: Camera) => void;
   /** The map finished drawing; called again after each later change. */
   onDrawn: () => void;
+  /** The browser refused WebGL, so the map is replaced by the region hierarchy and never draws. */
+  onWebglFailed: () => void;
 };
 
 const TOOLTIP_OFFSET = 12;
@@ -156,6 +158,7 @@ export default function RegionMapCanvas({
   onClearSelection,
   onCameraChange,
   onDrawn,
+  onWebglFailed,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -165,6 +168,7 @@ export default function RegionMapCanvas({
   const onClearRef = useRef(onClearSelection);
   const onCameraRef = useRef(onCameraChange);
   const onDrawnRef = useRef(onDrawn);
+  const onWebglFailedRef = useRef(onWebglFailed);
   const initialRef = useRef({ initialCamera, selectedId, zoneId, focus, homeCenter });
   const focusSeqRef = useRef(focus?.seq);
   const hoveredRef = useRef<Region | null>(null);
@@ -187,6 +191,7 @@ export default function RegionMapCanvas({
     onClearRef.current = onClearSelection;
     onCameraRef.current = onCameraChange;
     onDrawnRef.current = onDrawn;
+    onWebglFailedRef.current = onWebglFailed;
   });
 
   const depth = useMemo(() => depthColors(regions), [regions]);
@@ -248,6 +253,7 @@ export default function RegionMapCanvas({
         attributionControl: false,
       });
     } catch {
+      onWebglFailedRef.current();
       setWebglFailed(true);
       return;
     }
