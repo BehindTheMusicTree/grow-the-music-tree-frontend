@@ -28,6 +28,22 @@ describe("AboutContent", () => {
     expect(screen.queryByText(/sign in with Google to see your library/i)).not.toBeInTheDocument();
   });
 
+  it("keeps the target data flow collapsed until its summary is clicked", () => {
+    render(<AboutContent onClose={vi.fn()} />);
+    const section = screen.getByRole("group");
+    expect(section).not.toHaveAttribute("open");
+    fireEvent.click(screen.getByRole("heading", { name: "Where our data is heading" }));
+    expect(section).toHaveAttribute("open");
+  });
+
+  it("presents the data flow as a target, with named diagrams", () => {
+    render(<AboutContent onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("heading", { name: "Where our data is heading" }));
+    expect(screen.getByText(/this is the target we are working towards/i)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /^curation loop:/i })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /^publication:/i })).toBeInTheDocument();
+  });
+
   it("links to the genealogy page", () => {
     render(<AboutContent onClose={vi.fn()} />);
     expect(screen.getByRole("link", { name: "genealogy chart" })).toHaveAttribute("href", "/genealogy");
