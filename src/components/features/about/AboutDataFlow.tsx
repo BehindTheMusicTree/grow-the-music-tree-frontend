@@ -14,7 +14,8 @@ const STEPS = [
   },
   {
     title: "Pipeline",
-    description: "It compares the sources with the registries and reports the differences. It never changes a registry on its own.",
+    description:
+      "It compares the sources with the registries and reports the differences. It never changes a registry on its own.",
   },
   {
     title: "Curators",
@@ -47,27 +48,29 @@ function Down() {
 
 function CurationLoopDiagram() {
   return (
-    <div role="img" aria-label={CURATION_LOOP_LABEL} className="flex flex-col gap-2 w-full max-w-sm mx-auto">
-      <div className="flex flex-col gap-2 pr-8">
-        <Node title="Sources" detail="suggest" />
-        <Down />
-      </div>
-      <div className="flex">
-        <div className="flex flex-col gap-2 flex-1">
-          <Node title="Pipeline" detail="compares" />
+    <div className="flex flex-col gap-2 w-full max-w-sm mx-auto">
+      <div role="img" aria-label={CURATION_LOOP_LABEL} className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 pr-8">
+          <Node title="Sources" detail="suggest" />
           <Down />
-          <Node title="Differences" />
-          <Down />
-          <Node title="Curators" detail="accept or reject" />
-          <Down />
-          <Node title="Canonical registries" />
         </div>
-        {/* The return path from the registries to the pipeline. */}
-        <div className="relative w-8 my-6 border-y border-r border-gray-400 rounded-r-lg">
-          <ArrowLeft className="absolute -top-2 -left-1 w-4 h-4 text-gray-400" />
+        <div className="flex">
+          <div className="flex flex-col gap-2 flex-1">
+            <Node title="Pipeline" detail="compares" />
+            <Down />
+            <Node title="Differences" />
+            <Down />
+            <Node title="Curators" detail="accept or reject" />
+            <Down />
+            <Node title="Canonical registries" />
+          </div>
+          {/* The return path from the registries to the pipeline. */}
+          <div className="relative w-8 my-6 border-y border-r border-gray-400 rounded-r-lg">
+            <ArrowLeft className="absolute -top-2 -left-1 w-4 h-4 text-gray-400" />
+          </div>
         </div>
       </div>
-      <p className="text-caption text-center text-gray-400">The next comparison starts from the registries.</p>
+      <p className="text-caption text-center text-gray-600">The next comparison starts from the registries.</p>
     </div>
   );
 }
@@ -87,11 +90,12 @@ function PublicationDiagram() {
         <Down />
         <Node title="Genre tree" />
         <Node title="Map" />
-        <ArrowUp className="w-4 h-4 self-center justify-self-center text-gray-400" />
-        <Down />
+        <ArrowUp className="w-4 h-4 shrink-0 justify-self-center text-gray-400" />
+        <span />
         <Node title="Songs" detail="from MusicBrainz" />
-        <Node title="Regional overviews" detail="from regions and genre places" />
+        <span />
       </div>
+      <Node title="Regional overviews" detail="derived from the region graph and the places of genres" />
     </div>
   );
 }
