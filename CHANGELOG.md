@@ -51,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Grow API client `19.0.0-next.11`: the genre graph contract gains the optional `countries` of an overview place (#1007).
 - Grow API client `19.0.0-next.12`: accept `genre_origins` in curation exports.
 - Editing a genre alias offers only the targets the API accepts, with their tree, and fills the genre name from the pick (#1018).
+- A genre alias review alert opens its entry in the editor and shows how many songs the tag covers (#1019).
 - Grow API client `19.0.0-next.13`: genre graph ids can be `LOCAL:` ids of up to 255 characters; only Wikidata QIDs link to Wikidata (#967).
 - Grow API client `19.0.0-next.14`: genres no longer carry `hasNameConflict` (#1024).
 

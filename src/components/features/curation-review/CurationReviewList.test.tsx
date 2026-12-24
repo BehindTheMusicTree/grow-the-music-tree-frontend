@@ -65,6 +65,49 @@ describe("CurationReviewList", () => {
     expect(screen.getByRole("cell", { name: "Parent" })).toBeInTheDocument();
   });
 
+  const aliasItem = {
+    ...base,
+    list: "genre_alias",
+    key: "aor",
+    column: "target_item_id",
+    itemId: "Q428656",
+    reason: "alias_target_ineligible",
+    target: null,
+  };
+
+  it("takes an alias alert to its entry and shows how many songs it covers", () => {
+    render(
+      <CurationReviewList
+        items={[
+          {
+            ...aliasItem,
+            evidence: {
+              label: "album-oriented rock",
+              entryUuid: "11111111-1111-4111-8111-111111111111",
+              exposure: { recording: 3, releaseGroup: 2, artist: 1, any: 5 },
+            },
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "genre_alias" })).toHaveAttribute(
+      "href",
+      "/admin/curation/genre_alias?edit=11111111-1111-4111-8111-111111111111",
+    );
+    expect(screen.getByRole("cell", { name: "Cible de « aor »" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "aor" })).not.toBeInTheDocument();
+    expect(screen.getByText("5 chansons (enregistrement : 3, album : 2, artiste : 1)")).toBeInTheDocument();
+  });
+
+  it("links an alias alert without an entry or a count to its list only", () => {
+    render(<CurationReviewList items={[aliasItem]} />);
+
+    expect(screen.getByRole("link", { name: "genre_alias" })).toHaveAttribute("href", "/admin/curation/genre_alias");
+    expect(screen.getByRole("cell", { name: "Cible de « aor »" })).toBeInTheDocument();
+    expect(screen.queryByText(/chansons/)).not.toBeInTheDocument();
+  });
+
   it.each([
     ["redirect_conflict", "Fusion en conflit"],
     ["redirect_self_edge", "Fusion auto-référente"],

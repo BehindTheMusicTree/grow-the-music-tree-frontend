@@ -67,6 +67,7 @@ const REASONS: Partial<Record<string, { label: string; explanation: string }>> =
 const UNKNOWN_EXPLANATION = "Raison inconnue de cette version de l'interface.";
 
 const EDGE_LIST = "genre_edges";
+const ALIAS_LIST = "genre_alias";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Europe/Paris" });
 
@@ -126,6 +127,8 @@ function explain({
 function Rule({ list, rowKey, column }: { list: string | null; rowKey: string | null; column: string }) {
   // An edge rule is keyed by its decision id, which names no genre.
   if (list === EDGE_LIST || rowKey === null) return curationColumnTitle(column);
+  // An alias rule is keyed by its MusicBrainz tag, not by a genre id.
+  if (list === ALIAS_LIST) return `Cible de « ${rowKey} »`;
   const owner = <GenreRef id={rowKey} showQid={false} />;
   if (column === "parent_item_id" || column === "parent_id")
     return <span className="flex gap-1">Parent de {owner}</span>;
@@ -137,16 +140,27 @@ function Rule({ list, rowKey, column }: { list: string | null; rowKey: string | 
   );
 }
 
-function ListLink({ list, itemId }: { list: string | null; itemId: string }) {
+function listHref(list: string, itemId: string, entryUuid: string | undefined) {
+  if (list === EDGE_LIST) return `/admin/curation/edges?${new URLSearchParams({ q: itemId })}`;
+  const path = `/admin/curation/${encodeURIComponent(list)}`;
+  return list === ALIAS_LIST && entryUuid ? `${path}?${new URLSearchParams({ edit: entryUuid })}` : path;
+}
+
+function ListLink({ list, itemId, entryUuid }: { list: string | null; itemId: string; entryUuid?: string }) {
   if (!list) return "—";
-  const href =
-    list === EDGE_LIST
-      ? `/admin/curation/edges?${new URLSearchParams({ q: itemId })}`
-      : `/admin/curation/${encodeURIComponent(list)}`;
   return (
-    <Link href={href} className="underline">
+    <Link href={listHref(list, itemId, entryUuid)} className="underline">
       {list}
     </Link>
+  );
+}
+
+// `any` counts each song once: it is not the sum of the three.
+function Exposure({ recording, releaseGroup, artist, any }: NonNullable<CurationReviewEvidence["exposure"]>) {
+  return (
+    <p className="text-body text-gray-600">
+      {any} chanson{any > 1 ? "s" : ""} (enregistrement : {recording}, album : {releaseGroup}, artiste : {artist})
+    </p>
   );
 }
 
@@ -198,7 +212,7 @@ export default function CurationReviewList({ items }: { items: CurationReviewIte
           return (
             <tr key={`${ruleId}|${list}|${key}|${column}|${itemId}|${reason}|${index}`}>
               <td className="pr-4">
-                <ListLink list={list} itemId={itemId} />
+                <ListLink list={list} itemId={itemId} entryUuid={evidence?.entryUuid} />
               </td>
               <td className="pr-4">
                 {itemId ? (
@@ -211,6 +225,7 @@ export default function CurationReviewList({ items }: { items: CurationReviewIte
               <td className="pr-4">
                 <p>{REASONS[reason]?.label ?? reason}</p>
                 <p className="text-body text-gray-600">{explain({ reason, target, evidence })}</p>
+                {evidence?.exposure && <Exposure {...evidence.exposure} />}
               </td>
               <td className="pr-4">{column !== "item_id" && <Rule list={list} rowKey={key} column={column} />}</td>
               <td>{target && <GenreRef id={target} label={evidence?.label} showQid={false} />}</td>
