@@ -15,8 +15,9 @@ import {
   ZONE_LABEL_LAYER,
 } from "@components/features/region-map/regionMapLayers";
 import { installApi } from "./support/api";
-import { ids } from "./support/fixtures";
+import { ids, names } from "./support/fixtures";
 import { installMapTiles } from "./support/map-tiles";
+import { installYoutube } from "./support/youtube";
 
 const regionLayers = [REGION_FILL_LAYER, REGION_LINE_LAYER, REGION_LABEL_LAYER, REGION_HIT_LAYER];
 const country = { id: "FR", name: "France", lng: -2 };
@@ -245,11 +246,12 @@ for (const mobile of [false, true]) {
   test.describe(device, () => {
     test.use({ viewport: mobile ? { width: 390, height: 700 } : { width: 1440, height: 800 }, hasTouch: mobile, isMobile: mobile });
 
-    test(`map credits and the data offer are reachable with a region selected on ${device}`, async ({ page }) => {
+    test(`map credits and the data offer stay reachable with the player open on ${device}`, async ({ page }) => {
       // SwiftShader draws the globe slowly.
       test.slow();
       await installApi(page);
       await installMapTiles(page);
+      await installYoutube(page);
       const version = regionIndex.tileset;
       const offerUrl = `https://tiles.example.org/regions/offers/${"a".repeat(64)}.zip`;
       const osmUrl = "https://www.openstreetmap.org/copyright";
@@ -267,29 +269,50 @@ for (const mobile of [false, true]) {
           ],
         } },
       } }));
-      await page.goto("/map?region=Q30");
+      await page.goto(`/map?region=Q30&song=${ids.song}`);
+      await page.getByRole("complementary", { name: names.song, exact: true }).getByRole("button", { name: "Play", exact: true }).click();
+      await expect(page.getByRole("region", { name: "Player controls" })).toBeVisible();
+
+      const expectCreditsReachable = async () => {
+        const osm = page.getByRole("link", { name: "© OpenStreetMap contributors" });
+        await expect(osm).toHaveAttribute("href", osmUrl);
+        await osm.click({ trial: true });
+        const geoBoundaries = page.getByRole("link", { name: "geoBoundaries", exact: true });
+        await expect(geoBoundaries).toHaveAttribute("href", "https://www.geoboundaries.org/");
+        await geoBoundaries.click({ trial: true });
+        const disclosure = page.getByRole("button", { name: "Map data" });
+        await disclosure.click();
+        const credits = page.getByRole("region", { name: "Map data credits" });
+        await expect(credits.getByText(/Outlines are combined/)).toBeInViewport();
+        expect((await credits.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+        if (!mobile) {
+          // The floating nav pill and the zoom controls share the bottom strip.
+          const button = (await disclosure.boundingBox())!;
+          const nav = (await page.getByRole("navigation", { name: "Main navigation" }).boundingBox())!;
+          expect(button.y + button.height).toBeLessThanOrEqual(nav.y);
+        }
+        const offer = credits.getByRole("link", { name: "Download the ODbL region data" });
+        await expect(offer).toHaveAttribute("href", offerUrl);
+        await offer.click({ trial: true });
+        await expect(credits.getByRole("link", { name: "Natural Earth" })).toBeVisible();
+        const license = credits.getByText(/^Database license:/).getByRole("link");
+        await expect(license).toHaveAttribute("href", odblUrl);
+        await license.click({ trial: true });
+        await disclosure.click();
+        await expect(credits).toBeHidden();
+        if (!mobile) await page.getByRole("button", { name: "Zoom in" }).click({ trial: true });
+      };
+
+      await expectCreditsReachable();
       if (!mobile) {
-        await page.getByRole("button", { name: "Extend panel" }).click();
-        await expect(page.getByRole("button", { name: "Shrink panel" })).toBeVisible();
+        // The narrowest room between the detail panel and the zoom controls.
+        await page.setViewportSize({ width: 768, height: 800 });
+        await expectCreditsReachable();
+        await page.setViewportSize({ width: 1440, height: 800 });
+        await page.getByRole("button", { name: "Extend player panel" }).click();
+        await expect(page.getByRole("button", { name: "Shrink player panel" })).toBeVisible();
+        await expectCreditsReachable();
       }
-      const osm = page.getByRole("link", { name: "© OpenStreetMap contributors" });
-      await expect(osm).toHaveAttribute("href", osmUrl);
-      await osm.click({ trial: true });
-      const geoBoundaries = page.getByRole("link", { name: "geoBoundaries", exact: true });
-      await expect(geoBoundaries).toHaveAttribute("href", "https://www.geoboundaries.org/");
-      await geoBoundaries.click({ trial: true });
-      const disclosure = page.getByRole("button", { name: "Map data" });
-      await disclosure.click();
-      const credits = page.getByRole("region", { name: "Map data credits" });
-      await expect(credits.getByText(/Outlines are combined/)).toBeVisible();
-      const offer = credits.getByRole("link", { name: "Download the ODbL region data" });
-      await expect(offer).toHaveAttribute("href", offerUrl);
-      await offer.click({ trial: true });
-      await expect(credits.getByRole("link", { name: "Natural Earth" })).toBeVisible();
-      await expect(credits.getByText(/^Database license:/).getByRole("link")).toHaveAttribute("href", odblUrl);
-      await disclosure.click();
-      await expect(credits).toBeHidden();
-      await expect(osm).toBeVisible();
     });
   });
 }
