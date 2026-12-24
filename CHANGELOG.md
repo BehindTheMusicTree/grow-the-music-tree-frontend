@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Grow API client `19.0.0-next.12`: accept `genre_origins` in curation exports.
 - Editing a genre alias offers only the targets the API accepts, with their tree, and fills the genre name from the pick (#1018).
 - Grow API client `19.0.0-next.13`: genre graph ids can be `LOCAL:` ids of up to 255 characters; only Wikidata QIDs link to Wikidata (#967).
+- Grow API client `19.0.0-next.14`: genres no longer carry `hasNameConflict` (#1024).
 
 ### Removed
 
@@ -59,9 +60,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dead auth code left from the removed Spotify/Google login: the grow-core `auth` module (`SessionProvider` included) and grow-ui `auth` subpath, the auth and connectivity error popups, the `requiresAuth` request argument, the `SESSION_REQUIRED` error code and popup types. Admin sign-in (`next-auth`) is unchanged.
 - Curation: the regional overview flag is no longer offered when adding or editing a genre addition, as Grow refuses new manual overviews; stored ones show it checked and read-only (#983).
 - Genre curation: the "Alias of…" action, removed from the Grow API (#967).
+- **Breaking:** the genre name review page (`/admin/genre-review`) and its links in the admin page, admin navigation and account menu (#1024).
 
 ### Fixed
 
+- Refused curation edits (such as excluding a genre that a rule still names) show the API's explanation instead of "Invalid input".
 - Undoing a song genre assignment with an expired session asks to sign in again instead of showing a generic error (#1013).
 - Admin imports: an artists recovery answered by a success response whose body is not JSON is now reported as a contract failure (#1008).
 - Writes: a failure with a status the client did not map, such as 409 or 429, now shows a message instead of failing silently; 409 and 429 have their own (#1004).

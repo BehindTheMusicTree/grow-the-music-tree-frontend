@@ -13,7 +13,8 @@ vi.mock("sonner", () => ({
   toast: { success: (...args: unknown[]) => toastSuccess(...args), error: (...args: unknown[]) => toastError(...args) },
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
-vi.mock("@behindthemusictree/grow-core/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()),
   INLINE_ERROR_META: { errorDisplay: "inline" },
   useFetchWrapper: () => ({ fetch: fetchMock }),
   useValidatedMutation: (options: Parameters<typeof useMutation>[0]) => useMutation(options),
