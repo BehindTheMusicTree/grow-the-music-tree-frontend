@@ -3,11 +3,14 @@ import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/re
 import GenrePicker from "./GenrePicker";
 
 const searchMock = vi.fn();
+type Query = { queryKey: string[]; enabled: boolean; queryFn: () => unknown };
+const queryMock = vi.fn<(query: Query) => { data?: unknown; isFetching: boolean; isError?: boolean }>();
+const fetchMock = vi.fn();
 
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
 vi.mock("@behindthemusictree/grow-core/transport", () => ({
-  useFetchWrapper: () => ({ fetch: vi.fn() }),
-  useQueryWithParse: () => ({ data: undefined, isFetching: false }),
+  useFetchWrapper: () => ({ fetch: fetchMock }),
+  useQueryWithParse: (query: Query) => queryMock(query),
 }));
 vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   genreEndpoints: { search: () => "genres/search/" },
@@ -34,6 +37,9 @@ const renderPicker = (props: { warnUmbrellas?: boolean; onChange?: (...args: unk
 describe("GenrePicker", () => {
   beforeEach(() => {
     searchMock.mockReset();
+    fetchMock.mockReset();
+    queryMock.mockReset();
+    queryMock.mockReturnValue({ data: undefined, isFetching: false });
     searchMock.mockReturnValue({ results: [], isError: false, settled: true, pending: false });
   });
   afterEach(cleanup);
@@ -126,5 +132,64 @@ describe("GenrePicker", () => {
     expect(screen.getByRole("option")).not.toHaveTextContent("parapluie");
     fireEvent.mouseDown(screen.getByRole("option"));
     expect(screen.queryByText(/Genre parapluie/)).toBeNull();
+  });
+});
+
+describe("GenrePicker over alias targets", () => {
+  const targets = [
+    { id: "Q1", label: "swing", tree: "global" },
+    { id: "LOCAL:swing", label: "swing", tree: "local" },
+  ];
+  const onChange = vi.fn();
+  const targetQueries = () =>
+    queryMock.mock.calls.map(([query]) => query).filter((query) => query.queryKey[0] === "curationAliasTargetPicker");
+
+  const type = (text: string) => {
+    render(<GenrePicker label="Cible" value="" defaultText="" onChange={onChange} source="aliasTargets" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Cible" }), { target: { value: text } });
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    searchMock.mockReturnValue({ results: [], isError: false, settled: true, pending: false });
+    queryMock.mockImplementation(({ queryKey, enabled }) => ({
+      data: enabled && queryKey[0] === "curationAliasTargetPicker" ? { results: targets } : undefined,
+      isFetching: false,
+    }));
+  });
+  afterEach(cleanup);
+
+  it("searches the alias targets and tells homonyms apart by id and tree", async () => {
+    type("swing");
+
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2));
+    expect(screen.getByRole("option", { name: /Q1 · global/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /LOCAL:swing · local/ })).toBeInTheDocument();
+    targetQueries().at(-1)!.queryFn();
+    expect(fetchMock).toHaveBeenCalledWith("curation/genre-alias-targets/", true, {}, { q: "swing" });
+    expect(lastSearch().text).toBe("");
+  });
+
+  it("looks a typed id up and picks nothing until a result is chosen", async () => {
+    type("Q1");
+
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.mouseDown(screen.getByRole("option", { name: /Q1 · global/ }));
+    expect(onChange).toHaveBeenCalledWith("Q1", "swing", undefined);
+  });
+
+  it("drops the current target once its text is edited", () => {
+    render(<GenrePicker label="Cible" value="Q1" defaultText="swing" onChange={onChange} source="aliasTargets" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Cible" }), { target: { value: "Q5" } });
+
+    expect(onChange).toHaveBeenCalledWith("", "");
+  });
+
+  it("says the search failed", () => {
+    queryMock.mockReturnValue({ data: undefined, isFetching: false, isError: true });
+    type("swing");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Recherche impossible\.$/);
   });
 });
