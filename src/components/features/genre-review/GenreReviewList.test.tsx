@@ -62,6 +62,13 @@ describe("GenreReviewList", () => {
     );
   });
 
+  it("shows a local id without a Wikidata link", () => {
+    render(<GenreReviewList groups={[{ name: "Pub rock", genres: [canonical, { ...flagged, wikidataId: "LOCAL:pub" }] }]} />);
+
+    expect(screen.getByText("LOCAL:pub")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "LOCAL:pub" })).not.toBeInTheDocument();
+  });
+
   it("validates the displayed suggestion without requiring an edit", () => {
     render(<GenreReviewList groups={groups} />);
 

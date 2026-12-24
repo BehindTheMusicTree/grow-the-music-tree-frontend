@@ -154,26 +154,28 @@ function ItemLinks({ itemId, label }: { itemId: string; label?: string }) {
   return (
     <>
       <GenreRef id={itemId} label={label} showQid={false} />
-      <span className="flex gap-2 text-caption">
-        <a
-          href={`${WIKIDATA_URL}${itemId}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${itemId} sur Wikidata`}
-          className="underline"
-        >
-          Wikidata
-        </a>
-        <a
-          href={`${WIKIDATA_URL}${itemId}?action=history`}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Historique de ${itemId} sur Wikidata`}
-          className="underline"
-        >
-          Historique
-        </a>
-      </span>
+      {itemId.startsWith("Q") && (
+        <span className="flex gap-2 text-caption">
+          <a
+            href={`${WIKIDATA_URL}${itemId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${itemId} sur Wikidata`}
+            className="underline"
+          >
+            Wikidata
+          </a>
+          <a
+            href={`${WIKIDATA_URL}${itemId}?action=history`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Historique de ${itemId} sur Wikidata`}
+            className="underline"
+          >
+            Historique
+          </a>
+        </span>
+      )}
     </>
   );
 }
