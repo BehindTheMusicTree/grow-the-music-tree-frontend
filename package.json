@@ -36,7 +36,7 @@
     "@behindthemusictree/grow-core": "workspace:*",
     "@behindthemusictree/grow-ui": "workspace:*",
     "@behindthemusictree/brand": "catalog:",
-    "@behindthemusictree/grow-api": "19.0.0-next.13",
+    "@behindthemusictree/grow-api": "19.0.0-next.14",
     "@behindthemusictree/ui": "catalog:",
     "@fortawesome/fontawesome-svg-core": "6.5.2",
     "@fortawesome/free-solid-svg-icons": "6.5.2",

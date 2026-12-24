@@ -9,7 +9,6 @@ const row = {
   tmtId: "pala",
   wikidataId: "Q15724583",
   parent: null,
-  hasNameConflict: false,
   createdOn: "2026-09-30T10:00:00Z",
   primaryParents: [],
   secondaryParents: [],
