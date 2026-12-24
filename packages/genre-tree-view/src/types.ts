@@ -105,8 +105,8 @@ export interface GenreTreeProps {
    * logarithmic domain from zero to this total, so filtering recalculates each node's size against
    * the filtered total. The total must use the same metric as GenreTreeNode.itemCount. */
   itemCountScaleMax?: number;
-  /** Full node count used to adapt maximum node/card/dot size to visualization density. Defaults
-   * to nodes.length; wheel renderers pass their complete dataset to their selected subtree. */
+  /** Full node count used to adapt maximum node/dot size to visualization density. Defaults to
+   * nodes.length. */
   nodeCountForSizing?: number;
   className?: string;
   playingNodeId?: string | null;

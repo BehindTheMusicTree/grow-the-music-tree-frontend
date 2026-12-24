@@ -733,7 +733,6 @@ button.gtv-ancestry-node {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--gtv-wheel-viewport-height, 34.375rem);
   height: 0;
   transform-origin: 50% 0;
 }
@@ -942,7 +941,7 @@ button.gtv-ancestry-node {
   border-radius: 0.5rem;
   border: 1px solid var(--gtv-border, var(--color-border, #e4e4e7));
   background: var(--gtv-chip-color, #ffffff);
-  color: var(--gtv-chip-text-color, #ffffff);
+  color: #ffffff;
   cursor: pointer;
 }
 
@@ -985,9 +984,9 @@ button.gtv-ancestry-node {
 /* The selected root's chip is filled in its own accent color, so it reads as its tree's origin,
    not just another option. */
 .gtv-wheel-chip--selected {
-  border-color: var(--gtv-chip-border-color, var(--gtv-chip-color));
+  border-color: var(--gtv-chip-color);
   background: var(--gtv-chip-color);
-  color: var(--gtv-chip-text-color, #ffffff);
+  color: #ffffff;
 }
 
 @media (prefers-reduced-motion: no-preference) {
