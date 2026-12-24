@@ -5,10 +5,8 @@ import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import {
   AuthRequired,
-  createServerFailure,
-  ErrorCode,
+  fetchWrapper,
   INLINE_ERROR_META,
-  isReportedByServer,
   useValidatedMutation,
 } from "@behindthemusictree/grow-core/transport";
 import {
@@ -61,23 +59,20 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
     inputSchema: z.string().uuid(),
     outputSchema: PipelineRunRequestSchema,
     meta: { blocking: false, ...INLINE_ERROR_META },
-    mutationFn: async (sourceRunUuid) => {
-      const response = await fetch(`${getGrowBackendBaseUrl()}/pipeline/runs/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "sync_artists", sourceRunUuid }),
-      });
-      if (response.ok) return response.json();
-      if (response.status === 401) throw new AuthRequired(ErrorCode.BACKEND_UNAUTHORIZED);
-      if (response.status === 409) {
-        const conflict = PipelineRunConflictSchema.safeParse(await response.json());
-        if (conflict.success) throw new RecoveryRefused(conflict.data.details.message);
-      }
-      if (response.status >= 500) {
-        throw createServerFailure(response.status, "pipeline/runs/", undefined, isReportedByServer(response));
-      }
-      throw new Error(`Grow returned HTTP ${response.status}`);
-    },
+    mutationFn: (sourceRunUuid) =>
+      fetchWrapper(
+        `${getGrowBackendBaseUrl()}/pipeline/runs/`,
+        { method: "POST", body: JSON.stringify({ kind: "sync_artists", sourceRunUuid }) },
+        undefined,
+        false,
+        getGrowBackendBaseUrl(),
+        // The transport drops the body of a 409, which carries the reason to show.
+        async (response) => {
+          if (response.status !== 409) return;
+          const conflict = PipelineRunConflictSchema.safeParse(await response.json());
+          if (conflict.success) throw new RecoveryRefused(conflict.data.details.message);
+        },
+      ),
     onSuccess: async (updated) => {
       await queryClient.cancelQueries({ queryKey: PIPELINE_RUN_LATEST_QUERY_KEY });
       queryClient.setQueryData<PipelineRunLatest | null>(PIPELINE_RUN_LATEST_QUERY_KEY, (cached) =>
