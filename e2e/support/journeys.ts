@@ -80,14 +80,14 @@ const popDetail = wire(ReferenceGenreDetailedSchema, {
     { parentUuid: journey.left, childUuid: journey.pop }, { parentUuid: journey.right, childUuid: journey.pop },
   ],
   children: [], catalogue: counts, criteriaPlaylist: { uuid: journey.pop, name: journeyNames.pop, ...counts },
-  essentialSongs: [], tracksCount: 0,
+  essentialSongs: [], locations: [], regions: [], tracksCount: 0,
 });
 
 const rockDetail = wire(ReferenceGenreDetailedSchema, {
   ...criteria(journey.rock, journeyNames.rock), side: null, createdOn: NOW, updatedOn: null,
   summary: `${journeyNames.rock} summary. `.repeat(100), parent: null, root: { ...rockRef, wikidataId: null },
   ascendants: [], ancestorEdges: [], children: [leftRef, rightRef], catalogue: counts,
-  criteriaPlaylist: { uuid: journey.rock, name: journeyNames.rock, ...counts }, essentialSongs: [], tracksCount: 0,
+  criteriaPlaylist: { uuid: journey.rock, name: journeyNames.rock, ...counts }, essentialSongs: [], locations: [], regions: [], tracksCount: 0,
 });
 
 const overview = (genreUuid: string, name: string, withImage: boolean) => wire(CriteriaOverviewSchema, {
