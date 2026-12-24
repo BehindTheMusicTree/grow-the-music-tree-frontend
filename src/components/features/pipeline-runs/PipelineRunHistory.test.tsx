@@ -3,9 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PIPELINE_RUN_LATEST_QUERY_KEY, type PipelineRunLatest, type PipelineRunRequest, type PipelineRunsPage } from "@schemas/api/pipeline-runs";
 import PipelineRunHistory from "./PipelineRunHistory";
-import { createQueryClient, setBackendFailureReporter } from "@behindthemusictree/grow-core/transport";
+import { createQueryClient, ErrorCode, setBackendFailureReporter } from "@behindthemusictree/grow-core/transport";
 
 const refresh = vi.fn();
+const notify = vi.fn();
+vi.mock("@lib/backend-error-toast", () => ({ notifyBackendFailure: (error: Error) => notify(error) }));
 const pushMock = vi.fn();
 let search = "";
 vi.mock("next/navigation", () => ({
@@ -31,7 +33,7 @@ function setup(
   render(<QueryClientProvider client={client}><PipelineRunHistory runs={{ overallTotal: 1, page: 1, totalPages: 1, results: [source] }} /></QueryClientProvider>);
   return client;
 }
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); refresh.mockReset(); pushMock.mockClear(); search = ""; });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); refresh.mockReset(); notify.mockReset(); pushMock.mockClear(); search = ""; });
 
 describe("PipelineRunHistory", () => {
   it.each([200, 201])("requests recovery and shares the queued run after HTTP %s", async (status) => {
@@ -69,6 +71,14 @@ describe("PipelineRunHistory", () => {
     fireEvent.click(button());
     expect(await screen.findByRole("alert")).toHaveTextContent("Gold modifié");
     expect(refresh).toHaveBeenCalledOnce();
+  });
+  it("toasts an expired session, since the refreshed page leaves no room for an inline message", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
+    setup();
+    fireEvent.click(button());
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(notify).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: ErrorCode.BACKEND_UNAUTHORIZED }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
   it.each([
     [503, [{ kind: "server", code: "BAC2000", route: "pipeline/runs/", status: 503 }]],

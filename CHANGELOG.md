@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Admin imports: a pipeline launch or cancel that fails on an expired session or a server error now shows a message, and an artists recovery that fails on an expired session keeps it visible through the redirect to sign-in (#1000).
 - Admin writes: curation entry and edge changes, genre and root reviews, and genre creation and deletion that fail because the session expired now say so and ask to sign in again, instead of failing silently (#997).
 - Browser journeys: the Map camera tests get a 90 s limit instead of 30 s, and a new one checks that the map controls do not depend on the tileset loading (#904).
 - Install: a Node version outside `engines.node` now fails `pnpm install` instead of only warning; `engineStrict` moves to `pnpm-workspace.yaml` and the unread `.npmrc` is removed (#975).

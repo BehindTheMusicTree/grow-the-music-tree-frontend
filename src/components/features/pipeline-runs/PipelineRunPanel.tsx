@@ -180,6 +180,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
     refetchInterval: (query) => (isPipelineRunActive(query.state.data) ? POLL_INTERVAL_MS : false),
   });
   // 409 (a run is active, or the run already ended) or 400 (nothing left to curate): show the up-to-date state.
+  // Neither is toasted; other failures get the fallback toast, which survives a refresh that redirects to sign-in.
   const onError = () => {
     refetch();
     router.refresh();
@@ -193,7 +194,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   const launch = useValidatedMutation({
     inputSchema: z.enum(["curation", "full", "sync"]),
     outputSchema: PipelineRunRequestSchema,
-    meta: { blocking: false, ...INLINE_ERROR_META },
+    meta: { blocking: false },
     mutationFn: (kind) =>
       fetch("pipeline/runs/", true, { method: "POST", body: JSON.stringify({ kind }) }, undefined, false),
     onSuccess,
@@ -202,7 +203,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   const cancel = useValidatedMutation({
     inputSchema: z.string().uuid(),
     outputSchema: PipelineRunRequestSchema,
-    meta: { blocking: false, ...INLINE_ERROR_META },
+    meta: { blocking: false },
     mutationFn: (uuid) =>
       fetch(`pipeline/runs/${uuid}/cancel/`, true, { method: "POST" }, undefined, false),
     onSuccess,
