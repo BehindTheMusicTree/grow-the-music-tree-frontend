@@ -30,7 +30,14 @@ type Props = {
   ordering: CurationOrdering;
   showQid: boolean;
   appliedExportOn: string | null;
+  /** Entry to open in the editor on load, which may not be on the current page. */
+  editedEntry?: CurationEntry | null;
+  editedEntryMissing?: boolean;
 };
+
+function isEditableEntry(list: CurationList, entry: CurationEntry) {
+  return isEditableCurationList(list) && toCurationRow(list, entry.row) !== null;
+}
 
 function useUpdateQuery() {
   const router = useRouter();
@@ -94,7 +101,7 @@ function EntryActions({
   const router = useRouter();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const name = entryName(list, entry, labels);
-  const editable = isEditableCurationList(list) && toCurationRow(list, entry.row) !== null;
+  const editable = isEditableEntry(list, entry);
   const remove = useValidatedMutation({
     inputSchema: z.null(),
     outputSchema: z.null(),
@@ -148,7 +155,7 @@ function Toolbar({
   showQid,
   canAdd,
   onAdd,
-}: Omit<Props, "list" | "entries" | "appliedExportOn"> & { canAdd: boolean; onAdd: () => void }) {
+}: Pick<Props, "q" | "ordering" | "showQid"> & { canAdd: boolean; onAdd: () => void }) {
   const updateQuery = useUpdateQuery();
   const [text, setText] = useState(q);
   const search = useDebouncedValue(text.trim(), 300);
@@ -275,10 +282,27 @@ export function CurationEntryRows({
   );
 }
 
-export default function CurationEntries({ list, entries, q, ordering, showQid, appliedExportOn }: Props) {
+export default function CurationEntries({
+  list,
+  entries,
+  q,
+  ordering,
+  showQid,
+  appliedExportOn,
+  editedEntry,
+  editedEntryMissing,
+}: Props) {
   const updateQuery = useUpdateQuery();
-  const [editing, setEditing] = useState<CurationEntry | "new" | null>(null);
+  const searchParams = useSearchParams();
+  const [editing, setEditing] = useState<CurationEntry | "new" | null>(() =>
+    editedEntry && isEditableEntry(list, editedEntry) ? editedEntry : null,
+  );
   const { labels, results } = entries;
+
+  const closeEditor = () => {
+    setEditing(null);
+    if (searchParams.has("edit")) updateQuery({ edit: null });
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -293,6 +317,11 @@ export default function CurationEntries({ list, entries, q, ordering, showQid, a
         {entries.overallTotal} entrée{entries.overallTotal > 1 ? "s" : ""}
         {q && ` pour « ${q} »`}
       </p>
+      {editedEntryMissing && (
+        <p role="alert" className="text-red-500">
+          Cette entrée n&apos;existe plus.
+        </p>
+      )}
       {results.length > 0 && (
         <CurationEntryRows
           list={list}
@@ -313,7 +342,7 @@ export default function CurationEntries({ list, entries, q, ordering, showQid, a
           list={list}
           entry={editing === "new" ? undefined : editing}
           labels={labels}
-          onClose={() => setEditing(null)}
+          onClose={closeEditor}
         />
       )}
     </div>

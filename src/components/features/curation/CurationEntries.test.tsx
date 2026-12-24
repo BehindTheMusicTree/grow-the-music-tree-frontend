@@ -516,3 +516,46 @@ describe("CurationEntries genre alias", () => {
     expect(openNew().getByRole("alert")).toHaveTextContent(/^Cible : Required$/);
   });
 });
+
+describe("CurationEntries entry to edit", () => {
+  const renderEdited = (editedEntry: typeof entry | null, editedEntryMissing = false) =>
+    render(
+      <CurationEntries
+        list={list}
+        entries={{ ...entries, results: [] }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+        editedEntry={editedEntry}
+        editedEntryMissing={editedEntryMissing}
+      />,
+    );
+
+  beforeEach(() => {
+    searchParams = new URLSearchParams("edit=11111111-1111-4111-8111-111111111111&q=rock");
+  });
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    searchParams = new URLSearchParams();
+  });
+
+  it("opens the editor on load and drops the parameter once closed", () => {
+    renderEdited(entry);
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("combobox", { name: "Parent" })).toHaveValue("Rock");
+
+    fireEvent.click(dialog.getByRole("button", { name: "Annuler" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?q=rock");
+  });
+
+  it("says the entry no longer exists", () => {
+    renderEdited(null, true);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Cette entrée n'existe plus.");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
