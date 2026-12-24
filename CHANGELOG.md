@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Admin imports: an artists recovery answered by a success response whose body is not JSON is now reported as a contract failure (#1008).
 - Writes: a failure with a status the client did not map, such as 409 or 429, now shows a message instead of failing silently; 409 and 429 have their own (#1004).
 - A successful response whose body is not JSON now says the server sent an invalid response, and is reported as a contract failure, instead of failing silently or showing the browser's parser message (#1003).
 - Admin imports and curation: a pipeline launch or cancel that fails on an expired session or a server error now shows a message, and an artists recovery that fails on an expired session keeps it visible through the redirect to sign-in (#1000).

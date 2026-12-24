@@ -24,6 +24,9 @@ const source: PipelineRunRequest = {
   artistsRecovery: { eligible: true, reason: null, songsApplied: true, artistsApplied: false, snapshotsFinalized: false },
 };
 const queued: PipelineRunRequest = { ...source, uuid: "22222222-2222-4222-8222-222222222222", kind: "sync_artists", status: "queued", sourceRunUuid: source.uuid };
+// The transport only treats a response as a backend one when its URL is under the backend base URL.
+const backendResponse = (body: string, status: number) =>
+  Object.defineProperty(new Response(body, { status }), "url", { value: "/api/grow-proxy/pipeline/runs/" });
 const button = () => screen.getByRole("button", { name: "Importer les artistes de ce Gold" });
 function setup(
   latest: PipelineRunLatest | null = null,
@@ -37,7 +40,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); refres
 
 describe("PipelineRunHistory", () => {
   it.each([200, 201])("requests recovery and shares the queued run after HTTP %s", async (status) => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(queued), { status }));
+    const fetchMock = vi.fn().mockResolvedValue(backendResponse(JSON.stringify(queued), status));
     vi.stubGlobal("fetch", fetchMock);
     const client = setup();
     fireEvent.click(button());
@@ -48,7 +51,7 @@ describe("PipelineRunHistory", () => {
     expect(button()).toBeDisabled();
   });
   it("does not let an older latest request overwrite the newly queued run", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(queued), { status: 201 })));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(backendResponse(JSON.stringify(queued), 201)));
     const client = setup();
     let resolveLatest!: (value: PipelineRunLatest | null) => void;
     const pending = client.fetchQuery({
@@ -66,19 +69,31 @@ describe("PipelineRunHistory", () => {
     expect(button()).toBeDisabled();
   });
   it("shows the validated conflict reason and refreshes", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: { message: "Gold modifié" } }), { status: 409 })));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(backendResponse(JSON.stringify({ details: { message: "Gold modifié" } }), 409)));
     setup();
     fireEvent.click(button());
     expect(await screen.findByRole("alert")).toHaveTextContent("Gold modifié");
     expect(refresh).toHaveBeenCalledOnce();
   });
   it("toasts an expired session, since the refreshed page leaves no room for an inline message", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(backendResponse("{}", 401)));
     setup();
     fireEvent.click(button());
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
     expect(notify).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: ErrorCode.BACKEND_UNAUTHORIZED }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+  it("reports a success response that is not JSON as a contract failure", async () => {
+    const report = vi.fn();
+    setBackendFailureReporter(report);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(backendResponse("<html></html>", 200)));
+    setup(null, createQueryClient({ onFallbackError: vi.fn() }));
+    fireEvent.click(button());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de demander l’import des artistes.");
+    expect(report.mock.calls.map(([failure]) => failure)).toEqual([
+      expect.objectContaining({ kind: "contract", route: "pipeline/runs/", status: 200 }),
+    ]);
+    setBackendFailureReporter(undefined);
   });
   it.each([
     [503, [{ kind: "server", code: "BAC2000", route: "pipeline/runs/", status: 503 }]],
@@ -86,7 +101,7 @@ describe("PipelineRunHistory", () => {
   ])("reports HTTP %s recovery failures only when unexpected", async (status, expected) => {
     const report = vi.fn();
     setBackendFailureReporter(report);
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: { message: "Gold modifié" } }), { status }));
+    const fetchMock = vi.fn().mockResolvedValue(backendResponse(JSON.stringify({ details: { message: "Gold modifié" } }), status));
     vi.stubGlobal("fetch", fetchMock);
     setup(null, createQueryClient({ onFallbackError: vi.fn() }));
     fireEvent.click(button());
