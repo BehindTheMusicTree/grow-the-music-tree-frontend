@@ -13,5 +13,6 @@ describe("transport barrel", () => {
     expect(transport.PaginatedResponseSchema).toBeTypeOf("function");
     expect(transport.useQueryWithParse).toBeTypeOf("function");
     expect(transport.useValidatedMutation).toBeTypeOf("function");
+    expect(transport.fieldErrorMessages).toBeTypeOf("function");
   });
 });
