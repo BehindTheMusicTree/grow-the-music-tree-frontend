@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Grow API client `19.0.0-next.11`: the genre graph contract gains the optional `countries` of an overview place (#1007).
 - Grow API client `19.0.0-next.12`: accept `genre_origins` in curation exports.
+- Editing a genre alias offers only the targets the API accepts, with their tree, and fills the genre name from the pick (#1018).
 
 ### Removed
 

@@ -11,7 +11,7 @@ import {
 import { Combobox } from "@behindthemusictree/ui";
 import { useDebouncedValue } from "@hooks/useDebouncedValue";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
-import { CurationItemSearchSchema, ITEM_ID_PATTERN } from "@schemas/api/curation";
+import { CurationItemSearchSchema, GenreAliasTargetsSchema, ITEM_ID_PATTERN } from "@schemas/api/curation";
 
 type Props = {
   label: string;
@@ -21,22 +21,27 @@ type Props = {
   onChange: (itemId: string, name?: string, uuid?: GenreUuid) => void;
   /** Tags umbrella genres and warns once one is picked; the pick is still allowed. */
   warnUmbrellas?: boolean;
-  /** Searches every known Wikidata item, pruned ones included, instead of the global genres. */
-  catalog?: boolean;
+  /**
+   * What the text searches: the global genres, every known Wikidata item (pruned ones included), or the targets a
+   * genre alias accepts. Only the last one refuses a typed id: it must be picked from the results.
+   */
+  source?: "global" | "catalog" | "aliasTargets";
 };
 
 const GENRE_LIMIT = 25;
 
-type Option = { key: string; name: string; itemId: string; uuid?: GenreUuid; isUmbrella: boolean };
+type Option = { key: string; name: string; itemId: string; uuid?: GenreUuid; isUmbrella: boolean; tree?: string };
 
-/** Finds a global genre by name, or takes a QID / LOCAL:<slug> typed as is. */
+const TREE_LABELS: Partial<Record<string, string>> = { global: "global", regional: "régional", local: "local" };
+
+/** Finds a genre by name, or takes a QID / LOCAL:<slug> typed as is. */
 export default function GenrePicker({
   label,
   value,
   defaultText,
   onChange,
   warnUmbrellas = false,
-  catalog = false,
+  source = "global",
 }: Props) {
   const id = useId();
   const [text, setText] = useState(defaultText);
@@ -45,7 +50,9 @@ export default function GenrePicker({
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const search = useDebouncedValue(text.trim(), 250);
   const isItemId = ITEM_ID_PATTERN.test(search);
-  const enabled = open && search.length >= 2 && !isItemId;
+  const picksOnly = source === "aliasTargets";
+  // The alias endpoint also finds a target by its exact id.
+  const enabled = open && search.length >= 2 && (picksOnly || !isItemId);
   // Not useGenreRemoteSearch: grow-core 43 types its treeName as canonical | regional.
   const genres = useRemoteSearch(getGrowBackendBaseUrl, {
     queryKey: (q) => ["curationGenreSearch", q],
@@ -53,26 +60,38 @@ export default function GenrePicker({
     params: (q) => ({ q, treeName: "global", limit: GENRE_LIMIT }),
     schema: zV1GenresSearchListResponse,
     context: "GenrePicker",
-    text: enabled && !catalog ? text.trim() : "",
+    text: enabled && source === "global" ? text.trim() : "",
   });
   const items = useQueryWithParse({
     queryKey: ["curationItemPicker", search],
     queryFn: () => fetch("curation/items/", true, {}, { q: search }),
     schema: CurationItemSearchSchema,
     context: "GenrePicker",
-    enabled: enabled && catalog,
+    enabled: enabled && source === "catalog",
     // Keyed on typed text, like useRemoteSearch: a failed catalog search settles at once.
     retry: false,
   });
-  const isFetching = genres.pending || items.isFetching;
-  const options: Option[] = catalog
-    ? (items.data?.results ?? []).map((item) => ({
-        key: item.id,
-        name: item.label,
-        itemId: item.id,
-        isUmbrella: false,
-      }))
-    : genres.results.flatMap((genre): Option[] =>
+  const targets = useQueryWithParse({
+    queryKey: ["curationAliasTargetPicker", search],
+    queryFn: () => fetch("curation/genre-alias-targets/", true, {}, { q: search }),
+    schema: GenreAliasTargetsSchema,
+    context: "GenrePicker",
+    enabled: enabled && picksOnly,
+    retry: false,
+  });
+  const isFetching = genres.pending || items.isFetching || targets.isFetching;
+  const toOption = ({ id, label }: { id: string; label: string }): Option => ({
+    key: id,
+    name: label,
+    itemId: id,
+    isUmbrella: false,
+  });
+  const options: Option[] = {
+    catalog: () => (items.data?.results ?? []).map(toOption),
+    aliasTargets: () =>
+      (targets.data?.results ?? []).map((target) => ({ ...toOption(target), tree: TREE_LABELS[target.tree] ?? target.tree })),
+    global: () =>
+      genres.results.flatMap((genre): Option[] =>
         genre.wikidataId === null
           ? []
           : [
@@ -84,7 +103,8 @@ export default function GenrePicker({
                 isUmbrella: genre.isUmbrella,
               },
             ],
-      );
+      ),
+  }[source]();
 
   const pick = (_groupKey: string, optionKey: string) => {
     const option = options.find((candidate) => candidate.key === optionKey);
@@ -117,7 +137,9 @@ export default function GenrePicker({
                     {option.name}
                     {warnUmbrellas && option.isUmbrella && <span className="ml-2 text-caption text-yellow-900">parapluie</span>}
                   </span>
-                  <span className="font-mono text-caption text-gray-500">{option.itemId}</span>
+                  <span className="font-mono text-caption text-gray-500">
+                    {option.tree ? `${option.itemId} · ${option.tree}` : option.itemId}
+                  </span>
                 </div>
               ),
             })),
@@ -126,7 +148,7 @@ export default function GenrePicker({
         open={open}
         onValueChange={(next) => {
           setText(next);
-          if (ITEM_ID_PATTERN.test(next.trim())) {
+          if (!picksOnly && ITEM_ID_PATTERN.test(next.trim())) {
             setUmbrellaPicked(false);
             onChange(next.trim());
           }
@@ -138,6 +160,11 @@ export default function GenrePicker({
         {value ? `QID : ${value}` : "Aucun genre choisi"}
         {isFetching && " · recherche…"}
       </p>
+      {targets.isError && (
+        <p role="alert" className="text-caption text-red-500">
+          Recherche impossible : le catalogue des cibles est indisponible.
+        </p>
+      )}
       {umbrellaPicked && (
         <p role="status" className="text-caption text-yellow-900">
           Genre parapluie : la chanson sera affectée mais restera à affiner.

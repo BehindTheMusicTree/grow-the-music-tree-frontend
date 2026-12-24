@@ -428,3 +428,77 @@ describe("CurationEntries column with choices", () => {
     expect(mutateMock).toHaveBeenCalledWith({ row: { ...row, operation: "" } });
   });
 });
+
+const genreAlias = {
+  name: "genre_alias",
+  keyColumns: ["musicbrainz_genre_name"],
+  columns: ["musicbrainz_genre_name", "wikidata_genre_name", "target_item_id", "reason"],
+  columnSpecs: [
+    { name: "musicbrainz_genre_name", kind: "text" as const, optional: false },
+    { name: "wikidata_genre_name", kind: "text" as const, optional: false },
+    { name: "target_item_id", kind: "item_id" as const, optional: false },
+    { name: "reason", kind: "text" as const, optional: false },
+  ],
+  description: "Genre aliases.",
+  count: 0,
+};
+
+describe("CurationEntries genre alias", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    searchResultsMock.mockReturnValue({
+      results: [{ id: "Q428656", label: "album-oriented rock", tree: "global" } as { id: string; label: string }],
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.clearAllMocks();
+    formErrorsMock.mockReturnValue([]);
+    searchResultsMock.mockReturnValue({ results: [] });
+  });
+
+  const openNew = () => {
+    render(
+      <CurationEntries
+        list={genreAlias}
+        entries={{ ...entries, results: [], labels: {} }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    return within(screen.getByRole("dialog"));
+  };
+
+  it("saves the picked target with its label, never typed", () => {
+    const dialog = openNew();
+    expect(dialog.queryByRole("textbox", { name: "Genre Wikidata" })).not.toBeInTheDocument();
+    fireEvent.change(dialog.getByRole("textbox", { name: "Genre MusicBrainz" }), { target: { value: "aor" } });
+    fireEvent.change(dialog.getByRole("textbox", { name: "Raison" }), { target: { value: "x" } });
+    fireEvent.change(dialog.getByRole("combobox", { name: "Cible" }), { target: { value: "album" } });
+    act(() => vi.advanceTimersByTime(250));
+    fireEvent.mouseDown(dialog.getByRole("option", { name: /Q428656/ }));
+    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+
+    expect(mutateMock).toHaveBeenCalledWith({
+      row: {
+        musicbrainz_genre_name: "aor",
+        wikidata_genre_name: "album-oriented rock",
+        target_item_id: "Q428656",
+        reason: "x",
+      },
+    });
+  });
+
+  it("does not repeat the target's error for the hidden label", () => {
+    formErrorsMock.mockReturnValue([
+      { field: "row.wikidata_genre_name", message: "Required" },
+      { field: "row.target_item_id", message: "Required" },
+    ]);
+
+    expect(openNew().getByRole("alert")).toHaveTextContent(/^Cible : Required$/);
+  });
+});

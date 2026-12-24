@@ -11,6 +11,7 @@ import {
   zV1CurationListsListResponse,
   zV1CurationReviewListResponse,
   zV1GenresUpdateResponse,
+  zV1CurationGenreAliasTargetsRetrieveResponse,
 } from "@behindthemusictree/grow-api";
 import { z } from "zod";
 
@@ -181,6 +182,8 @@ export function curationValueText(value: unknown): string {
   if (value === undefined || value === null) return "";
   return typeof value === "string" ? value : JSON.stringify(value);
 }
+
+export const GenreAliasTargetsSchema = zV1CurationGenreAliasTargetsRetrieveResponse;
 
 export const CurationItemSearchSchema = z.object({
   results: z.array(z.object({ id: z.string(), label: z.string() })),
