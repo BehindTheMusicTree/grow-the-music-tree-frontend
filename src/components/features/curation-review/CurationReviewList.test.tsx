@@ -320,6 +320,12 @@ describe("CurationReviewList", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("does not link a local id to Wikidata", () => {
+    render(<CurationReviewList items={[{ ...base, list: "a", itemId: "LOCAL:x", reason: "missing", target: null }]} />);
+
+    expect(screen.queryByRole("link", { name: /sur Wikidata/ })).not.toBeInTheDocument();
+  });
+
   it("links the QID to Wikidata and its history in a new tab", () => {
     render(<CurationReviewList items={[{ ...base, list: "a", itemId: "Q7", reason: "missing", target: null }]} />);
 

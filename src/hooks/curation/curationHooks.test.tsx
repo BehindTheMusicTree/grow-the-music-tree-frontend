@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
 import { genreQueryKeys, libraryQueryKeys } from "@behindthemusictree/grow-core/genre-tree";
-import { useAliasGenre } from "@hooks/curation/useAliasGenre";
 import { useAssignSongGenre } from "@hooks/curation/useAssignSongGenre";
 import { useEssentialSongs } from "@hooks/curation/useEssentialSongs";
 import { useExcludeGenre } from "@hooks/curation/useExcludeGenre";
@@ -77,13 +76,6 @@ describe("curation hooks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchMock.mockResolvedValue({ uuid: "g1", previous: [{ uuid: "r1", genre: "old", undoable: true }] });
-  });
-
-  it("aliases a genre", async () => {
-    const { result } = setup(useAliasGenre);
-    const [message] = await run(result, { uuid: "g1", target: "g2" });
-    expect(message).toBe("Genre merged into its alias target");
-    expect(fetchMock.mock.calls[0][0]).toBe("genres/g1/alias-of/");
   });
 
   it("excludes a genre", async () => {

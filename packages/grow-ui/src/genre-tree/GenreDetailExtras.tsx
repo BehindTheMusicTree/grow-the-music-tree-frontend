@@ -86,7 +86,7 @@ export function GenreDetailExtras<O extends CriteriaOverview>({
   if (!overview) return <>{family}</>;
 
   const { summary, summarySourceUrl, essentialSongs, image } = overview;
-  const wikidataUrl = wikidataId ? `https://www.wikidata.org/wiki/${encodeURIComponent(wikidataId)}` : null;
+  const wikidataUrl = wikidataId?.startsWith("Q") ? `https://www.wikidata.org/wiki/${encodeURIComponent(wikidataId)}` : null;
 
   return (
     <>
