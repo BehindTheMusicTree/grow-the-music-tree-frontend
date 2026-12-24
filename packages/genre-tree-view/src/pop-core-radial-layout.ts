@@ -129,8 +129,8 @@ export function calculatePopSubtreeRadialExtent(
  * Lays a pop subtree's hierarchy out in polar coordinates within a wedge centered on
  * `wedgeCenterAngleDegrees` (CSS `rotate()` convention: 0 = top, clockwise — same convention as
  * radial-wheel-geometry.ts's angles), then projects each node onto cartesian (x, y) relative to
- * the wheel's own center — writes the result directly onto each node's `.x`/`.y`, mirroring how
- * tree-renderer.ts's setupTreeLayout overwrites a d3 hierarchy's laid-out coordinates in place.
+ * the wheel's own center — writes the result directly onto each node's `.x`/`.y`, overwriting the
+ * d3 hierarchy's laid-out coordinates in place.
  *
  * Angle spread across siblings/cousins uses d3's tidy-tree balancing (`d3.tree()`), with each
  * neighbour gap measured from the two dots' real arc length on their ring (see `measureWedge`). Radius is NOT taken from that layout's own y — every node's radius climbs INWARD from
@@ -604,12 +604,7 @@ export interface RenderPopSubtreeCallbacks {
 /**
  * Renders an already polar-laid-out pop subtree (see computePopRadialLayout) into `svg`, a `<g>`
  * already translated to the wheel's own center — every node's `.x`/`.y` is that node's true
- * rendered center, unlike tree-renderer.ts's cartesian nodes (which are each node's top-left slot
- * corner, offset by `+ width / 2` at render time). Card drawing, hover toolbar, and reparent-target
- * overlay reuse the exact same NodeHelper/d3-path-helper building blocks tree-renderer.ts's
- * renderTree uses, so pop nodes look and behave identically to every other node in the package —
- * only the positioning math and link shape (radial curves following the wheel's own rings, not
- * tree-renderer's orthogonal links) are specific to this renderer.
+ * rendered center. Links are radial curves following the wheel's own rings.
  */
 export function renderPopSubtree(
   d3Lib: typeof import("d3"),
@@ -936,7 +931,6 @@ export function renderPopSubtree(
     // Toolbar/menu buttons stopPropagation, so this only fires for a click that actually landed
     // on the card body itself (the reparent-target overlay doesn't stopPropagation, but its click
     // only exists while reparentingNodeId is set, which the guard below already suppresses).
-    // See tree-renderer.ts's identical handler.
     const deferredClick = callbacks.deferredClick ?? createDeferredClick();
     group.on("click", (event: MouseEvent) => {
       if (reparentingNodeId) return;

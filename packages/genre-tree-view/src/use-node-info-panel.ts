@@ -30,7 +30,7 @@ export interface UseNodeInfoPanelResult {
 }
 
 /** Owns the "which node's info panel is open, and on which side" state for one renderer instance
- * (see GenreTree.tsx and the wheel renderers' top-level components) — not global, not lifted to
+ * (see the renderer's top-level component) — not global, not lifted to
  * the consumer, mirroring how usePanZoom is instantiated once per viewport. Every open/close goes
  * through here, so this is the one place that notifies the consumer of selection changes. */
 export function useNodeInfoPanel({

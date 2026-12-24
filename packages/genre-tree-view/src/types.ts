@@ -11,7 +11,7 @@ export interface GenreTreeNode {
   parentId: string | null;
   /** Shared identity of a genre that appears under several parents: each occurrence keeps its own
    * `id` and `parentId` and carries the same `genreId`. Omit it for a genre with a single occurrence;
-   * renderers do not read it. */
+   * the renderer does not read it. */
   genreId?: string;
   name: string;
   /** Subtree total: this node's own items plus all its descendants'. Parents must already include
@@ -31,8 +31,8 @@ export interface GenreTreeNode {
   /** Stable grow genre id (`tmtg_…`) that survives wikidata id changes. Read on root nodes only, to
    * pick the root's fixed color (see getGenreTreeColorByTmtId); a root without it gets FALLBACK_ROOT_COLOR. */
   tmtId?: string | null;
-  /** A grouping node that no item is filed under directly. Read by InfoPanel (badge) and the
-   * GenreTree and GenreTreeWheel node labels (italic); the pop-core labels ignore it. */
+  /** A grouping node that no item is filed under directly. Read by InfoPanel (badge); the wheel's
+   * node labels ignore it. */
   umbrella?: boolean;
   /** Which scene a genre belongs to. GenreTreeWheelRadialPopCore draws an "underground" node and its
    * descendants in a darker shade of their usual color, over a darker background slice. */
@@ -52,41 +52,8 @@ export interface GenreTreeNode {
 
 export type GenreTreePlayState = "playing" | "paused" | "loading";
 
-/** The only view mode. It selects the Pop/Core radial layout (GenreTreeWheelRadialPopCore); other renderers stay exported as standalone components. */
+/** The only view mode. It selects the Pop/Core radial layout (GenreTreeWheelRadialPopCore). */
 export type GenreTreeViewMode = "pop-core";
-
-/** "horizontal" grows children rightward from a left root (default). "vertical" grows children
- * upward from a bottom-anchored root — used by GenreTreeWheel. "horizontal-anchored" grows
- * rightward like "horizontal" but anchors the root at a fixed local coordinate
- * (0, svgHeight / 2) regardless of tree shape, instead of "horizontal"'s unanchored top-aligned
- * bounding box — used by GenreTreeWheelRight. "vertical-flipped" mirrors "vertical": children
- * grow downward from a top-anchored root. "horizontal-anchored-flipped" mirrors
- * "horizontal-anchored": children grow leftward from a root anchored at (svgWidth, svgHeight / 2).
- * The four anchored/mirrored variants are used by GenreTreeWheelRadial's top/right/bottom/left
- * cardinals respectively (vertical / horizontal-anchored / vertical-flipped /
- * horizontal-anchored-flipped). */
-export type TreeOrientation =
-  | "horizontal"
-  | "vertical"
-  | "horizontal-anchored"
-  | "vertical-flipped"
-  | "horizontal-anchored-flipped";
-
-/** True for the two orientations whose depth axis is Y (root-to-leaf grows vertically) rather
- * than X. */
-export function isVerticalOrientation(orientation: TreeOrientation): boolean {
-  return orientation === "vertical" || orientation === "vertical-flipped";
-}
-
-/** +1 if depth increases in the positive direction of its axis (down for "vertical-flipped",
- * right for "horizontal"/"horizontal-anchored"); -1 if it increases in the negative direction (up
- * for "vertical", left for "horizontal-anchored-flipped"). Determines which side of a card is
- * "toward the leaves" so the hover toolbar/hit-rect always extends that way, never toward the
- * parent. */
-export function depthAxisSign(orientation: TreeOrientation): 1 | -1 {
-  if (orientation === "vertical" || orientation === "horizontal-anchored-flipped") return -1;
-  return 1;
-}
 
 export interface GenreTreeAction {
   key: string;
@@ -142,15 +109,9 @@ export interface GenreTreeProps {
    * to nodes.length; wheel renderers pass their complete dataset to their selected subtree. */
   nodeCountForSizing?: number;
   className?: string;
-  rootColor?: string;
-  orientation?: TreeOrientation;
-  /** Omits the root node's own card (and its toolbar) from rendering, keeping only its
-   * connecting paths to its children — used when the root is represented elsewhere, e.g.
-   * GenreTreeWheel's chip. Defaults to false. */
-  hideRoot?: boolean;
   playingNodeId?: string | null;
   playState?: GenreTreePlayState;
-  /** Id of the node currently being reassigned to a new parent (owned by the consumer, since it can span multiple GenreTree instances). */
+  /** Id of the node currently being reassigned to a new parent (owned by the consumer, since it can span multiple tree instances). */
   reparentingNodeId?: string | null;
   onPlayPause?: (nodeId: string) => void;
   onAddChild?: (parentId: string) => void;
@@ -160,27 +121,21 @@ export interface GenreTreeProps {
   onReparentRequest?: (node: GenreTreeNode) => void;
   /** Fired when the user picks a target node while `reparentingNodeId` is set. */
   onReparent?: (nodeId: string, newParentId: string) => void | Promise<void>;
-  /** Fired when the user clicks a node's body (its card, or its chip in the wheel renderers) —
+  /** Fired when the user clicks a node's body (its dot, label or chip) —
    * anywhere but a toolbar/menu action or, while `reparentingNodeId` is set, the reparent-target
    * overlay. The library itself opens its own read-only info panel for the clicked node
    * alongside this callback; the consumer owns any additional selection state or highlighting. */
   onNodeClick?: (node: GenreTreeNode, event: MouseEvent) => void;
-  /** Fired when the pointer enters a node, e.g. to prefetch whatever the consumer loads on click.
-   * Fired by `GenreTreeWheelRadialPopCore`; accepted and ignored by the other renderers. */
+  /** Fired when the pointer enters a node, e.g. to prefetch whatever the consumer loads on click. */
   onNodeHover?: (node: GenreTreeNode) => void;
   /** Extra actions rendered alongside the built-in play/add-child/rename/delete/reparent set —
    * placement "primary" renders inline on the node (the upload slot from earlier versions used),
    * "overflow" (the default) renders in the kebab menu alongside rename/delete. */
   additionalActions?: (node: GenreTreeNode) => GenreTreeAction[];
-  /** When true (the default), GenreTree owns its own pan/zoom viewport, zoom buttons, and
-   * wheel/drag listeners. Set to false to render just the bare SVG at its natural size with none
-   * of that — used by GenreTreeWheel, which applies one shared pan/zoom transform to the tree and
-   * its wheel together instead of giving the tree its own independent one. */
-  interactive?: boolean;
   /** "always" (the default): the viewport captures every wheel event — any wheel/pinch zooms at
    * the cursor, drag pans (Google Maps style) — and all touch input. "modifier": only Ctrl/Meta+wheel (or a
    * trackpad pinch) zooms; a plain wheel and one-finger vertical touch scroll the page instead,
-   * for trees embedded in a scrolling list. Ignored when `interactive` is false. */
+   * for trees embedded in a scrolling list. */
   wheelZoom?: WheelZoomMode;
   /** "auto" (the default) keeps only the fit button on touch screens (`pointer: coarse`), where
    * pinch and pan replace zoom in and zoom out; "always" and "never" force the buttons. The
@@ -192,17 +147,10 @@ export interface GenreTreeProps {
   /** Shows a small spinner beside the zoom buttons (after a short delay, so fast operations don't
    * flash) and marks the tree `aria-busy`. Use it while the host is updating the tree in place. */
   busy?: boolean;
-  /** Multiplies the spacing between depth levels along the tree's growth axis. Defaults to 1
-   * (no change). */
-  depthSpacingScale?: number;
-  /** Overrides which node is shown highlighted (with unrelated nodes/links dimmed) instead of
-   * GenreTree's own internally-tracked clicked node — used by `interactive={false}` instances
-   * (e.g. GenreTreeWheel's nested tree) whose own info panel, and thus own selection, is owned
-   * by an ancestor rather than by this instance. On the top-level exported renderers
-   * (`GenreTreeWheel`, `GenreTreeWheelRight`, `GenreTreeWheelRadial`,
-   * `GenreTreeWheelRadialPopCore`, `GenreTree` itself), setting this also opens and centers the
-   * info panel for that node — the same effect a direct click on it would have — swapping in its
-   * owning root/sector first if needed. Leave unset to use the internal selection. */
+  /** Overrides which node is shown highlighted (with unrelated nodes/links dimmed) instead of the
+   * renderer's own internally-tracked clicked node. Setting it also opens and centers the info panel
+   * for that node — the same effect a direct click on it would have — swapping in its owning
+   * root/sector first if needed. Leave unset to use the internal selection. */
   selectedNodeId?: string | null;
   /** Fired when a click on the tree changes the selected node, or with `null` when the selection is
    * cleared inside the tree (the host owns the panel's close button, so closing it does not fire this) — so a consumer driving `selectedNodeId` stays in sync. Not fired when
@@ -229,8 +177,7 @@ export interface GenreTreeProps {
    * directly (React would call it as an updater); wrap it: `(r) => setResolver(() => r)`. */
   onNodeStyleResolverChange?: (resolver: GenreNodeStyleResolver) => void;
   /** Seeds the pan/zoom on mount, replacing the initial fit-to-frame and the centering on an
-   * initial `selectedNodeId`. Read once; later changes are ignored. Ignored when `interactive` is
-   * false. */
+   * initial `selectedNodeId`. Read once; later changes are ignored. */
   defaultViewport?: GenreTreeViewport;
   /** Restores a viewport silently after the target frame has measurable geometry. Change
    * revision for each navigation, and supply its focus/selection in the same props update.

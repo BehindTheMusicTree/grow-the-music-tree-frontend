@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The tree views Grow does not use (`GenreTree`, `GenreTreeWheel`, `GenreTreeWheelRight`, `GenreTreeWheelRadial`, their skeleton `GenreTreeSkeleton` and `TreeOrientation`) from `genre-tree-view` and `grow-ui`, with the code and styles only they used and their playground tabs; `GenreTreeWheelRadialPopCore` is unchanged ([#987](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend/issues/987)).
 - Dead auth code left from the removed Spotify/Google login: the grow-core `auth` module (`SessionProvider` included) and grow-ui `auth` subpath, the auth and connectivity error popups, the `requiresAuth` request argument, the `SESSION_REQUIRED` error code and popup types. Admin sign-in (`next-auth`) is unchanged.
 - Curation: the regional overview flag is no longer offered when adding or editing a genre addition, as Grow refuses new manual overviews; stored ones show it checked and read-only (#983).
 

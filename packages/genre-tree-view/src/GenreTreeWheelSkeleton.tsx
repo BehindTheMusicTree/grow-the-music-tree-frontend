@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useRef } from "react";
 import { NODE_DOT_MIN_RADIUS, TREE_COLORS } from "./constants";
 
 // Neutral grays rather than the real wheel's per-root tints, so the loading state reads as a
-// placeholder — see GenreTreeSkeleton's comment on why these are approximated, not imported.
+// placeholder: these approximate the wheel's visual tokens rather than importing them.
 const SHAPE_COLOR = "#D4D4D8";
 const SECTOR_FILL_OPACITY = 0.22;
 const INNER_TINT_OPACITY = 0.55;

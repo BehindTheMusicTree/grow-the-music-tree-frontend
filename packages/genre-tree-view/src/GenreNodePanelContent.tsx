@@ -21,7 +21,7 @@ const byOverviewThenCount = (a: InfoPanelChild, b: InfoPanelChild) =>
 
 /** A related node styled to match exactly how it renders as its own `gtv-node-rect` out in the
  * tree (solid vs. tinted fill, light vs. dark text). The styling is renderer-specific (e.g.
- * `hideRoot`, pop/core sector), so renderers expose it through `onNodeStyleResolverChange`. */
+ * pop/core sector), so renderers expose it through `onNodeStyleResolverChange`. */
 export interface InfoPanelChild extends GenreNodeStyle {
   node: GenreTreeNode;
 }

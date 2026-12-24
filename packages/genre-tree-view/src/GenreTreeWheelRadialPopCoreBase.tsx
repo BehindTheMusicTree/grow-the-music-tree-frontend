@@ -115,7 +115,7 @@ export type PopCoreFocusProps =
       onFocusChange: (id: string | null, reason: FocusChangeReason) => void;
     };
 
-export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes" | "rootColor" | "orientation"> & {
+export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes"> & {
   nodes: GenreTreeNode[];
   /** Places the zoom breadcrumb inside a host layout. Receives the ready-made, unpositioned trail and
    * returns what to render in its place; returning null hides it. Omitted: the default top-centre trail. */
@@ -147,8 +147,8 @@ export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes" | "rootColor"
   onCollapsibleRootCollapsedChange?: (collapsed: boolean) => void;
 } & PopCoreFocusProps;
 
-// The wheel always lands the just-clicked root on the right (matches WheelRadialCore's own
-// landingAngle=90 convention) — see computeRadialLayout's doc comment for why.
+// The wheel always lands the just-clicked root on the right (90 = right, see
+// computeRadialLayout's doc comment).
 const LANDING_ANGLE = 90;
 // Bottom of the ring (6 h), where a `bottomRootId` root is anchored.
 const BOTTOM_ANGLE = 180;
@@ -159,8 +159,8 @@ const CHIP_GAP = 16;
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 // Unwraps computeRadialLayout's [0, 360)-wrapped angles into each root's own continuous
-// (possibly >360 or negative) angle, nearest to its `previous` value — see WheelRadialCore's own
-// copy of this function for why plain wrapped angles cause a wrong-direction transition.
+// (possibly >360 or negative) angle, nearest to its `previous` value, so each chip's CSS transition takes
+// the shortest path instead of spinning the wrong way through the 360deg/0deg wraparound.
 function computeContinuousAngles(
   groups: GenreTreeRootGroup[],
   layout: RadialSlot[],
@@ -180,8 +180,10 @@ function computeContinuousAngles(
 }
 
 /**
- * Same ring mechanics as `WheelRadialCore`, with two differences: every root's outward subtree
- * renders only its *core* (non-pop) branch (`side !== "pop"`), and — if that root also has a pop
+ * All root genres distributed around a full circle centered in its container, each one's angular
+ * width proportional to its own subtree (see `computeRadialLayout`), every one of them developed at
+ * once. Clicking a chip re-lays-out the ring so that root lands on the right. Every root's outward
+ * subtree renders only its *core* (non-pop) branch (`side !== "pop"`), and — if that root also has a pop
  * branch — that pop subtree renders as a full interactive tree fanned out *inside* the wheel's own
  * circle, in the root's own sector, instead of being hidden. The circle grows past its normal
  * chip-clearance floor as needed to fit the largest pop subtree (see
@@ -1442,10 +1444,10 @@ export function WheelRadialPopCoreCore({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- panZoom re-created on pan/zoom; guarded by the openPanel?.node.id check above
   }, [selectedNodeId, index, openPanel, showNodeInfo, centerSubtreeNodeIds, ringRootById, focusNodeId, collapsed, collapsibleRootIdResolved]);
 
-  // One divider per boundary between two angularly-adjacent ring roots — see WheelRadialCore's own
-  // copy of this computation for why each root's own continuous angle plus half its
-  // weight-proportional width (sectorSpanByRootId) lands exactly on the boundary with its next
-  // neighbor.
+  // One divider per boundary between two angularly-adjacent ring roots — each root's own
+  // continuous angle plus half its weight-proportional width (sectorSpanByRootId) lands exactly on
+  // the boundary with its next neighbor, since computeRadialLayout tiles the roots' widths
+  // contiguously around the circle.
   const dividers = useMemo(() => {
     if (groups.length <= 1) return [];
     return groups.map((group) => {
@@ -1455,8 +1457,8 @@ export function WheelRadialPopCoreCore({
     });
   }, [groups, continuousAngleByRootId, sectorSpanByRootId]);
 
-  // One tinted sector fan per root, bounded by its own weight-proportional width — see
-  // WheelRadialCore's own copy of this computation, and computeSectorWidths's doc comment.
+  // One tinted sector fan per root, bounded by its own weight-proportional width — rather
+  // than bisected neighbor angles (see computeSectorWidths's doc comment).
   // A lone root has no sector wash, but still owns the whole circle its underground rings are cut from.
   const backdropSectors = useMemo(() => {
     const single = groups.length <= 1;
