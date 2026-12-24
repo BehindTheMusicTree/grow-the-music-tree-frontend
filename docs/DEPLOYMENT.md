@@ -70,6 +70,20 @@ The Node server reports with the same `NEXT_PUBLIC_SENTRY_*` identity as the bro
 - **Volume:** identical failures (same error type and route) are capped at 10 per minute per container. A retried request produces one event per attempt, grouped in one issue.
 - **Stack traces:** whether server frames are symbolicated by the source map upload is not verified; check the first staging event.
 
+## 4a-ter. Checking browser reporting (Sentry)
+
+Check on staging only: a production event alerts the responders, and local development sends nothing because `.env` sets `NEXT_PUBLIC_SENTRY_IS_ACTIVE=false`.
+
+1. Open staging without an ad blocker (it can block Sentry requests), then run this in the browser console, with today's date:
+
+   ```js
+   setTimeout(() => { throw new Error("Sentry check 2026-01-31"); });
+   ```
+
+   The `setTimeout` matters: an error thrown directly in the console never reaches the page's error handler.
+2. In Sentry, expect one event with `environment` `staging` and `release` equal to the deployed commit.
+3. Resolve the issue.
+
 ## 4b. Production error alerts (Sentry)
 
 - **Who sees it:** the BTMT responders, by email from Sentry and in the production alerts channel. The channel message can arrive several hours late. Staging alerts nobody.
