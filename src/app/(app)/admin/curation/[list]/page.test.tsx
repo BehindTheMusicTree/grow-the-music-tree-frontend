@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { useEffect } from "react";
 import { render, cleanup } from "@testing-library/react";
 import CurationListPage from "./page";
 
@@ -13,6 +14,7 @@ const fetchListsMock = vi.fn();
 const fetchEntriesMock = vi.fn();
 const fetchEntryMock = vi.fn();
 const entriesPropsMock = vi.fn();
+const entriesMountMock = vi.fn();
 
 vi.mock("@lib/auth", () => ({ auth: () => authMock() }));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => redirectMock(url), notFound: () => notFoundMock() }));
@@ -24,8 +26,9 @@ vi.mock("@lib/curation", () => ({
 }));
 vi.mock("@components/features/curation/CurationStatus", () => ({ default: () => null }));
 vi.mock("@components/features/curation/CurationEntries", () => ({
-  default: (entriesProps: Record<string, unknown>) => {
+  default: function CurationEntriesMock(entriesProps: Record<string, unknown>) {
     entriesPropsMock(entriesProps);
+    useEffect(() => entriesMountMock(), []);
     return null;
   },
 }));
@@ -126,6 +129,17 @@ describe("CurationListPage", () => {
       expect(entriesPropsMock).toHaveBeenCalledWith(
         expect.objectContaining({ editedEntry: entry, editedEntryMissing: false }),
       );
+    });
+
+    it("keeps the list mounted once the parameter is dropped", async () => {
+      fetchEntryMock.mockResolvedValue(entry);
+      const { rerender } = render(await CurationListPage(editProps(uuid)));
+
+      rerender(
+        await CurationListPage({ params: Promise.resolve({ list: "genre_alias" }), searchParams: Promise.resolve({}) }),
+      );
+
+      expect(entriesMountMock).toHaveBeenCalledTimes(1);
     });
 
     it("says the entry to edit no longer exists", async () => {

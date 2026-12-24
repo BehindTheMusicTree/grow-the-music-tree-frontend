@@ -552,6 +552,24 @@ describe("CurationEntries entry to edit", () => {
     expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?q=rock");
   });
 
+  it("opens an entry to edit that arrives after load", () => {
+    const { rerender } = renderEdited(null);
+
+    rerender(
+      <CurationEntries
+        list={list}
+        entries={entries}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+        editedEntry={entry}
+      />,
+    );
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("says the entry no longer exists", () => {
     renderEdited(null, true);
 

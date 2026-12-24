@@ -294,10 +294,15 @@ export default function CurationEntries({
 }: Props) {
   const updateQuery = useUpdateQuery();
   const searchParams = useSearchParams();
-  const [editing, setEditing] = useState<CurationEntry | "new" | null>(() =>
-    editedEntry && isEditableEntry(list, editedEntry) ? editedEntry : null,
-  );
+  const [editing, setEditing] = useState<CurationEntry | "new" | null>(null);
+  const [openedUuid, setOpenedUuid] = useState<string>();
   const { labels, results } = entries;
+
+  // Not a `key` on this component: dropping the parameter would remount it and lose what was typed meanwhile.
+  if (editedEntry?.uuid !== openedUuid) {
+    setOpenedUuid(editedEntry?.uuid);
+    if (editedEntry && isEditableEntry(list, editedEntry)) setEditing(editedEntry);
+  }
 
   const closeEditor = () => {
     setEditing(null);

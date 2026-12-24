@@ -52,7 +52,6 @@ export default async function CurationListPage({ params, searchParams }: Props) 
         <CurationStatus status={status} />
         <p>{list.description}</p>
         <CurationEntries
-          key={edit ?? "list"}
           list={list}
           entries={entries}
           q={q}
