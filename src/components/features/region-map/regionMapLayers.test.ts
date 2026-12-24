@@ -250,14 +250,27 @@ describe("fillColorExpression", () => {
     expect(fillColorExpression(new Map())).toBe(EMPTY_FILL);
   });
 
-  it("matches region ids to colours", () => {
-    expect(fillColorExpression(new Map([["Q142", "#123456"]]))).toEqual([
+  it("groups region ids by colour and leaves out the regions on the fallback", () => {
+    const colors = new Map([
+      ["Q142", "#123456"],
+      ["Q30", EMPTY_FILL],
+      ["Q145", "#123456"],
+      ["Q183", "#abcdef"],
+    ]);
+
+    expect(fillColorExpression(colors)).toEqual([
       "match",
       ["get", "id"],
-      "Q142",
+      ["Q142", "Q145"],
       "#123456",
+      ["Q183"],
+      "#abcdef",
       EMPTY_FILL,
     ]);
+  });
+
+  it("uses the empty fill when every region is on it", () => {
+    expect(fillColorExpression(new Map([["Q142", EMPTY_FILL]]))).toBe(EMPTY_FILL);
   });
 });
 
@@ -369,7 +382,7 @@ describe("buildStyle", () => {
     expect(layer("region-labels").filter).toEqual(inBand);
     expect(layer("zone-labels").filter).toEqual(inBand);
     expect(layer("region-fill").paint).toMatchObject({
-      "fill-color": ["match", ["get", "id"], "Q12130", "#123456", EMPTY_FILL],
+      "fill-color": ["match", ["get", "id"], ["Q12130"], "#123456", EMPTY_FILL],
     });
   });
 
@@ -382,7 +395,7 @@ describe("buildStyle", () => {
       ["in", ["get", "id"], ["literal", ["Q142"]]],
     ]);
     expect(layer("region-backdrop").paint).toMatchObject({
-      "fill-color": ["match", ["get", "id"], "Q142", "#abcdef", EMPTY_FILL],
+      "fill-color": ["match", ["get", "id"], ["Q142"], "#abcdef", EMPTY_FILL],
     });
   });
 
