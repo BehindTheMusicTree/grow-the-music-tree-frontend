@@ -41,7 +41,7 @@ grow-api verifies the ID token independently. Its errors: `401` with `details.co
 ## UI
 
 `useIsAdmin()` (`src/hooks/useIsAdmin.ts`) is true only for a signed-in session without an error.
-The header `UserMenu` shows a sign-in button when signed out and an account dropdown (admin pages, Sign out) when signed in. Write controls are hidden (not disabled) otherwise. Today that's the genre tree's add root, load
+The header `UserMenu` shows a sign-in button when signed out and an account dropdown (admin pages, Sign out) when signed in. Write controls are hidden (not disabled) otherwise. Today that's the genre tree's load
 example tree, add child, rename and reparent controls, all gated by `GenreTreeView`'s `readOnly` prop.
 
 ## Setup

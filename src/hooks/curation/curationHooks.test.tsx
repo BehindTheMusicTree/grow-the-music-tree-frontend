@@ -61,6 +61,8 @@ const genreDetailed = (uuid: string, parent: { uuid: string; name: string } | nu
   tracksCount: 0,
   side: null,
   essentialSongs: [],
+  locations: [],
+  regions: [],
   createdOn: "2026-01-01T00:00:00Z",
   updatedOn: null,
   catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 0 } },

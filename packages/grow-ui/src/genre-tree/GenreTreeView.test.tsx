@@ -297,7 +297,6 @@ describe("GenreTreeView", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the genre tree.");
     expect(screen.queryByTestId("genre-tree-wheel-skeleton")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add root" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledTimes(1);
@@ -357,13 +356,10 @@ describe("GenreTreeView", () => {
     expect(treeWheelRadialPopCorePropsMock).not.toHaveBeenCalled();
   });
 
-  it("calls handleGenreCreationAction(null) when Add root is clicked", () => {
-    const handleGenreCreationAction = vi.fn();
-    renderView({ handleGenreCreationAction });
+  it("offers an admin no way to create a root genre", () => {
+    renderView();
 
-    fireEvent.click(screen.getByRole("button", { name: /Add root/ }));
-
-    expect(handleGenreCreationAction).toHaveBeenCalledWith(null);
+    expect(screen.queryByRole("button", { name: /Add root/ })).not.toBeInTheDocument();
   });
 
 
@@ -647,14 +643,6 @@ describe("GenreTreeView", () => {
 
 
 
-
-  it("hides the Add root button when readOnly", () => {
-    renderView({ readOnly: true });
-
-    expect(
-      screen.queryByRole("button", { name: /Add root/ }),
-    ).not.toBeInTheDocument();
-  });
 
   it("passes readOnly through to the tree components", () => {
     useVisibleGenresMock.mockReturnValue({

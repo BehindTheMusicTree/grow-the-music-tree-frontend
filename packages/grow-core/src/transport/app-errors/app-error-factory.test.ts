@@ -65,6 +65,23 @@ describe("createAppErrorFromErrorCode", () => {
 describe("createAppErrorFromResult", () => {
   const backendBaseUrl = "https://api.example.com";
 
+  describe("409", () => {
+    const url = `${backendBaseUrl}/foo`;
+
+    it("keeps the backend's detail", async () => {
+      const err = await createAppErrorFromResult(makeResponse(409, url, { detail: "Already imported" }), backendBaseUrl);
+      expect(err).toMatchObject({ code: ErrorCode.CLIENT_CONFLICT, detail: "Already imported" });
+    });
+
+    it.each([
+      ["without a detail", {}],
+      ["with an unreadable body", undefined],
+    ])("has none %s", async (_case, body) => {
+      const err = await createAppErrorFromResult(makeResponse(409, url, body), backendBaseUrl);
+      expect(err).toMatchObject({ code: ErrorCode.CLIENT_CONFLICT, detail: undefined });
+    });
+  });
+
   describe("status 400", () => {
     it("backend: parses json and returns BACKEND_INVALID_INPUT", async () => {
       const res = makeResponse(400, `${backendBaseUrl}/foo`, { code: "bad" });
