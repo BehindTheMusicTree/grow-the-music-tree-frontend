@@ -378,9 +378,8 @@ function GenreTreePageContent() {
           return (
             <GenreDangerZone
               key={genre.uuid}
-              genre={{ uuid: GenreUuidSchema.parse(genre.uuid), name: genre.name, wikidataId: genre.wikidataId }}
+              genre={{ uuid: GenreUuidSchema.parse(genre.uuid), name: genre.name }}
               parent={parent ? { uuid: parent.uuid, name: parent.name } : null}
-              onAliased={(targetUuid) => setSelectedGenreUuid(GenreUuidSchema.parse(targetUuid))}
               onRemoved={() => setSelectedGenreUuid(parent ? GenreUuidSchema.parse(parent.uuid) : null, "replace")}
             />
           );

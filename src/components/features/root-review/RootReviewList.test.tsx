@@ -31,6 +31,13 @@ describe("RootReviewList", () => {
     );
   });
 
+  it("shows a local id without a Wikidata link", () => {
+    render(<RootReviewList roots={[{ ...pala, wikidataId: "LOCAL:pala" }]} />);
+
+    expect(screen.getByText("LOCAL:pala")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "LOCAL:pala" })).not.toBeInTheDocument();
+  });
+
   it("accepts the root by uuid", () => {
     render(<RootReviewList roots={[pala]} />);
 

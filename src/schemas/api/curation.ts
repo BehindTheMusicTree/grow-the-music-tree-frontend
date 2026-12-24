@@ -11,6 +11,7 @@ import {
   zV1CurationListsListResponse,
   zV1CurationReviewListResponse,
   zV1GenresUpdateResponse,
+  zV1CurationGenreAliasTargetsRetrieveResponse,
 } from "@behindthemusictree/grow-api";
 import { z } from "zod";
 
@@ -182,6 +183,8 @@ export function curationValueText(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
+export const GenreAliasTargetsSchema = zV1CurationGenreAliasTargetsRetrieveResponse;
+
 export const CurationItemSearchSchema = z.object({
   results: z.array(z.object({ id: z.string(), label: z.string() })),
 });
@@ -263,15 +266,6 @@ export const GenreTreeRowsSchema = z.array(
       .nullable(),
   }),
 );
-
-export const AliasGenreInputSchema = z.object({ uuid: z.string(), target: z.string() });
-export type AliasGenreInput = z.infer<typeof AliasGenreInputSchema>;
-export const AliasGenreOutputSchema = UuidOutputSchema;
-export const AliasPreviewSchema = z.object({
-  songs: z.number(),
-  essentialSongs: z.number(),
-  children: z.number(),
-});
 
 // Mirrors grow-api's EXCLUDED_GENRE_LISTS keys.
 export const EXCLUDE_CATEGORIES = {

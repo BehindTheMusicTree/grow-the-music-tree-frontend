@@ -3,11 +3,9 @@
 import { useState } from "react";
 import { useDeleteGenre, type GenreUuid } from "@behindthemusictree/grow-core/genre-tree";
 import { ActionBand, ActionButton, PanelBleed, Select } from "@behindthemusictree/ui";
-import { ArrowUpToLine, Ban, Merge, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowUpToLine, Ban, Trash2, type LucideIcon } from "lucide-react";
 import { BasePopup } from "@behindthemusictree/grow-ui/popup";
-import GenrePicker from "@components/features/curation/GenrePicker";
 import { useGenreCuration } from "@components/features/genre-curation/GenreCurationProvider";
-import { useAliasGenre, useAliasPreview } from "@hooks/curation/useAliasGenre";
 import { useExcludeGenre } from "@hooks/curation/useExcludeGenre";
 import { useSetGenreRoot } from "@hooks/curation/useSetGenreRoot";
 import { BANNER_HEIGHT } from "@lib/constants/layout";
@@ -19,7 +17,6 @@ type ExcludeCategory = keyof typeof EXCLUDE_CATEGORIES;
 interface Genre {
   uuid: GenreUuid;
   name: string;
-  wikidataId?: string | null;
 }
 
 interface PopupProps {
@@ -30,58 +27,7 @@ interface PopupProps {
 interface DangerZoneProps {
   genre: Genre;
   parent?: { uuid: string; name: string } | null;
-  onAliased?: (targetUuid: string) => void;
   onRemoved?: () => void;
-}
-
-function AliasPopup({ genre, onClose, onAliased }: PopupProps & Pick<DangerZoneProps, "onAliased">) {
-  const [target, setTarget] = useState<{ uuid: string; name: string } | null>(null);
-  const preview = useAliasPreview(genre.uuid, target?.uuid ?? null);
-  const { mutate, isPending } = useAliasGenre();
-
-  return (
-    <BasePopup
-      title={`Make ${genre.name} an alias of…`}
-      type="warning"
-      topOffset={BANNER_HEIGHT}
-      isDismissable
-      showOkButton
-      showCancelButton
-      okButtonText="Merge"
-      okButtonDisabled={!target || !preview.data}
-      okButtonPending={isPending}
-      onOk={() => {
-        if (!target) return;
-        mutate(
-          { uuid: genre.uuid, target: target.uuid },
-          {
-            onSuccess: () => {
-              onClose();
-              onAliased?.(target.uuid);
-            },
-          },
-        );
-      }}
-      onCancel={onClose}
-      onClose={onClose}
-    >
-      <div className="flex flex-col gap-3 min-w-[320px]">
-        <GenrePicker
-          label="Target genre"
-          value={target?.name ?? ""}
-          defaultText=""
-          onChange={(_itemId, name, uuid) => setTarget(uuid && name ? { uuid, name } : null)}
-        />
-        {preview.data && (
-          <p>
-            Moves {preview.data.songs} song{preview.data.songs === 1 ? "" : "s"}, {preview.data.essentialSongs}{" "}
-            essential song{preview.data.essentialSongs === 1 ? "" : "s"} and {preview.data.children} child genre
-            {preview.data.children === 1 ? "" : "s"} to {target?.name}.
-          </p>
-        )}
-      </div>
-    </BasePopup>
-  );
 }
 
 function SetRootPopup({ genre, parent, onClose }: PopupProps & { parent: { name: string } }) {
@@ -187,7 +133,7 @@ function DeletePopup({ genre, onClose, onRemoved }: PopupProps & Pick<DangerZone
   );
 }
 
-export default function GenreDangerZone({ genre, parent, onAliased, onRemoved }: DangerZoneProps) {
+export default function GenreDangerZone({ genre, parent, onRemoved }: DangerZoneProps) {
   const { openDialog } = useGenreCuration();
   const icon = (Icon: LucideIcon) => <Icon size={18} className="text-red-600" />;
 
@@ -198,16 +144,6 @@ export default function GenreDangerZone({ genre, parent, onAliased, onRemoved }:
           title: "Danger zone",
           children: (
             <>
-              {!genre.wikidataId && (
-                <ActionButton
-                  icon={icon(Merge)}
-                  label="Alias"
-                  aria-label="Alias of…"
-                  onClick={() =>
-                    openDialog((close) => <AliasPopup genre={genre} onClose={close} onAliased={onAliased} />)
-                  }
-                />
-              )}
               {parent && (
                 <ActionButton
                   icon={icon(ArrowUpToLine)}
