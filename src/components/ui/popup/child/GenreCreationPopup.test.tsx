@@ -83,6 +83,16 @@ describe("GenreCreationPopup", () => {
     expect(toast.success).toHaveBeenCalledWith('Creation of "Jazz" cancelled');
   });
 
+  it("does not reuse the Save button for the cancel action, so a second Enter cannot cancel", () => {
+    const { rerender } = render(<GenreCreationPopup onClose={vi.fn()} parent={parent} />);
+    const save = screen.getByRole("button", { name: "Save" });
+
+    create.data = created;
+    rerender(<GenreCreationPopup onClose={vi.fn()} parent={parent} />);
+
+    expect(screen.getByRole("button", { name: "Cancel creation" })).not.toBe(save);
+  });
+
   it("shows why a cancellation was refused", () => {
     create.data = created;
     cancel.error = new ClientError(ErrorCode.CLIENT_CONFLICT, "Already imported");

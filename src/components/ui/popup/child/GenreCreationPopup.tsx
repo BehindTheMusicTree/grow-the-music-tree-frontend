@@ -44,9 +44,11 @@ export default function GenreCreationPopup({ onClose, parent, ...rest }: GenreCr
     submit();
   };
 
+  // Distinct keys: the confirmation must not reuse the Save button, or a second Enter would cancel the creation.
   if (created) {
     return (
       <BasePopup
+        key="created"
         {...rest}
         onClose={onClose}
         title="Genre saved"
@@ -77,6 +79,7 @@ export default function GenreCreationPopup({ onClose, parent, ...rest }: GenreCr
 
   return (
     <BasePopup
+      key="form"
       {...rest}
       onClose={onClose}
       title="Create Genre"
