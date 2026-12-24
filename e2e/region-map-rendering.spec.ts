@@ -247,8 +247,8 @@ for (const mobile of [false, true]) {
     test.use({ viewport: mobile ? { width: 390, height: 700 } : { width: 1440, height: 800 }, hasTouch: mobile, isMobile: mobile });
 
     test(`map credits and the data offer stay reachable with the player open on ${device}`, async ({ page }) => {
-      // SwiftShader draws the globe slowly.
-      test.slow();
+      // SwiftShader draws the globe slowly, and desktop checks the credits at three sizes.
+      test.setTimeout(240_000);
       await installApi(page);
       await installMapTiles(page);
       await installYoutube(page);
@@ -312,6 +312,13 @@ for (const mobile of [false, true]) {
         await page.getByRole("button", { name: "Extend player panel" }).click();
         await expect(page.getByRole("button", { name: "Shrink player panel" })).toBeVisible();
         await expectCreditsReachable();
+        // The player's controls stay on screen when the window is short; the player scrolls inside the reserve above the credits.
+        await page.setViewportSize({ width: 1440, height: 500 });
+        const playPause = page.locator("#player-panel").getByRole("button", { name: /^(Pause|Play)$/ });
+        await playPause.scrollIntoViewIfNeeded();
+        await expect(playPause).toBeInViewport();
+        await playPause.click({ trial: true });
+        await page.setViewportSize({ width: 1440, height: 800 });
       }
     });
   });
