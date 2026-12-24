@@ -45,7 +45,12 @@ function source(entries: Fixture[], polygons = false): GeoJSONSourceSpecificatio
   };
 }
 
-function fixtureStyle(hiddenIds: string[], selectedFillId: string | null = null, polygons = [country, former]): StyleSpecification {
+function fixtureStyle(
+  hiddenIds: string[],
+  selectedFillId: string | null = null,
+  polygons = [country, former],
+  colors: ReadonlyMap<string, string> = new Map(),
+): StyleSpecification {
   const { layers, projection } = buildStyle({
     hiddenIds,
     tilesetUrl: "unused",
@@ -54,7 +59,7 @@ function fixtureStyle(hiddenIds: string[], selectedFillId: string | null = null,
     supranationalIds: [],
     selectedId: null,
     selectedFillId,
-    colors: new Map(),
+    colors,
     backdrop: new Map(),
     zoneFill: null,
     sun: [1, 0, 0],
@@ -156,7 +161,7 @@ testRendering("renders emerald over the selected country and its subdivisions at
     { ...country, maxZoom: 5 },
     { id: "subdivision", name: "Subdivision", lng: country.lng, minZoom: 5, halfSize: 0.5 },
   ];
-  const style = fixtureStyle([], country.id, polygons);
+  const style = fixtureStyle([], country.id, polygons, new Map([[country.id, "#123456"], ["subdivision", "#123456"]]));
   style.layers = style.layers.filter(({ id }) => id !== REGION_LABEL_LAYER && id !== ZONE_LABEL_LAYER);
   const samples = await page.evaluate(async ({ moduleUrl, styleJson, center, selectionLayer, baseLayer }) => {
     const { Map }: typeof import("maplibre-gl") = await import(moduleUrl);
@@ -185,7 +190,10 @@ testRendering("renders emerald over the selected country and its subdivisions at
       const detail = sample();
       map.setFilter(selectionLayer, ["==", ["get", "id"], ""]);
       await map.once("idle");
-      return { overview, detail, cleared: sample() };
+      const clearedDetail = sample();
+      map.jumpTo({ zoom: 4 });
+      await map.once("idle");
+      return { overview, detail, clearedDetail, clearedOverview: sample() };
     } finally {
       map.remove();
     }
@@ -200,7 +208,9 @@ testRendering("renders emerald over the selected country and its subdivisions at
   const emerald = [16, 185, 129, 255];
   expect(samples.overview).toEqual({ color: emerald, baseIds: [country.id] });
   expect(samples.detail).toEqual({ color: emerald, baseIds: ["subdivision"] });
-  expect(samples.cleared).toEqual({ color: [229, 231, 235, 255], baseIds: ["subdivision"] });
+  const groupedColor = [18, 52, 86, 255];
+  expect(samples.clearedDetail).toEqual({ color: groupedColor, baseIds: ["subdivision"] });
+  expect(samples.clearedOverview).toEqual({ color: groupedColor, baseIds: [country.id] });
 });
 
 test("the app's map looks the same after the browser restores a lost WebGL context", async ({ page }) => {
