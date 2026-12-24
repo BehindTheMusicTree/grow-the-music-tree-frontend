@@ -3,8 +3,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { z } from "zod";
-import { Plus } from "lucide-react";
-import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, RingLoader, measureOpenPanelInset, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, type DetailPanelProps, Button, RingLoader, measureOpenPanelInset, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 import { usePhoneLandscape } from "./usePhoneLandscape";
 import InlineError from "../feedback/InlineError";
 
@@ -79,7 +78,7 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   scope: GenreScope;
   /** "regions" lays the info panel out in the brand's left/center/right columns (see brand `--layout-center-*`). */
   placement?: "default" | "regions";
-  handleGenreCreationAction: (parent: CriteriaMinimum | null) => void;
+  handleGenreCreationAction: (parent: CriteriaMinimum) => void;
   handleGenreRenameAction: (genre: CriteriaMinimum) => void;
   getBackendBaseUrl: () => string;
   /** Called after the Parent popup moved a genre; `from` and `to` are genre (criteria) uuids, `from` null for a root genre, `to` null when the genre was made a root. */
@@ -99,8 +98,7 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   viewportRestore?: GenreTreeProps["viewportRestore"];
   /** Fires after a user-driven pan/zoom settles. */
   onViewportChange?: (viewport: GenreTreeViewport) => void;
-  /** When true, hides the "Add root" button and suppresses per-node
-   * create/rename affordances, for a read-only consumer. Defaults to false. */
+  /** When true, suppresses per-node create/rename affordances, for a read-only consumer. Defaults to false. */
   readOnly?: boolean;
   /** Further result groups (e.g. places) shown in the search box next to genres, artists and songs. */
   extraSearchGroups?: SearchGroup[];
@@ -114,8 +112,6 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   className?: string;
   /** Shows the "Tree display options" group (e.g. Rotation). Defaults to true. */
   showDisplayOptions?: boolean;
-  /** Shows the "Add root" button (still hidden when `readOnly`). Defaults to true; a host rendering its own passes false. */
-  showAddRoot?: boolean;
   /** Controlled wheel rotation. When provided, the internal Rotation toggle is not rendered — the consumer owns that UI. */
   allowWheelRotation?: boolean;
   /** Parses the selected genre's overview; pass an extended schema to keep consumer-specific fields. */
@@ -212,7 +208,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   readOnly = false,
   className,
   showDisplayOptions = true,
-  showAddRoot = true,
   allowWheelRotation: controlledAllowWheelRotation,
   criteriaOverviewSchema,
   renderGenreDetailExtras,
@@ -702,13 +697,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
               </Button>
             )}
           </div>
-        )}
-        {!isLoading && !isError && !readOnly && showAddRoot && (
-          <IconTextButton
-            icon={Plus}
-            text="Add root"
-            onClick={() => handleGenreCreationAction(null)}
-          />
         )}
       </div>
     </>

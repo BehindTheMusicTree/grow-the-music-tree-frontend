@@ -120,6 +120,8 @@ const genreDetail = (key: GenreKey, parent: GenreKey | null, root: GenreKey) => 
   catalogue,
   criteriaPlaylist: { ...playlistRef(key), ...counts },
   essentialSongs: [],
+  locations: [],
+  regions: [],
   tracksCount: 1,
   updatedOn: NOW,
 });

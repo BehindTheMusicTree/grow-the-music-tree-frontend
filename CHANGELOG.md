@@ -58,8 +58,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A genre alias review alert opens its entry in the editor and shows how many songs the tag covers (#1019).
 - Grow API client `19.0.0-next.13`: genre graph ids can be `LOCAL:` ids of up to 255 characters; only Wikidata QIDs link to Wikidata (#967).
 - Grow API client `19.0.0-next.14`: genres no longer carry `hasNameConflict` (#1024).
+- Grow API client `19.0.0-next.17`: creating a genre now records it in the curation, so it appears after the next graph import; the popup confirms it and can cancel it (#967).
 
 ### Removed
+
+- The "Add root" button of the genre tree and the `showAddRoot` prop of grow-ui: a genre is now created under a parent (#967).
 
 - Dead auth code left from the removed Spotify/Google login: the grow-core `auth` module (`SessionProvider` included) and grow-ui `auth` subpath, the auth and connectivity error popups, the `requiresAuth` request argument, the `SESSION_REQUIRED` error code and popup types. Admin sign-in (`next-auth`) is unchanged.
 - Curation: the regional overview flag is no longer offered when adding or editing a genre addition, as Grow refuses new manual overviews; stored ones show it checked and read-only (#983).

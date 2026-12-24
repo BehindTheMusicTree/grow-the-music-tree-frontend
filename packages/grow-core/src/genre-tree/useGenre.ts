@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  zV1CurationGenresCreateResponse,
   zV1GenresListResponse,
   zV1GenresOverviewRetrieveResponse,
 } from "@behindthemusictree/grow-api";
@@ -188,22 +189,33 @@ function useRefreshGenreTree() {
   };
 }
 
+/** Declares a genre in the curation; it only enters the tree at the next graph import, so nothing is refreshed. */
 export function useCreateGenre(scope: GenreScope, getBackendBaseUrl: () => string) {
   assertReferenceScope(scope);
-  const refreshGenreTree = useRefreshGenreTree();
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
 
   return useValidatedMutation({
     inputSchema: CriteriaCreationSchema,
-    outputSchema: CriteriaDetailedSchema,
-    mutationFn: async (data) => {
-      const response = await fetch(genreEndpoints.reference.create(), true, {
+    outputSchema: zV1CurationGenresCreateResponse,
+    mutationFn: (data) =>
+      fetch(genreEndpoints.declare(), true, {
         method: "POST",
         body: JSON.stringify(data),
-      });
-      return response;
-    },
-    onSuccess: () => refreshGenreTree(),
+      }),
+    meta: { blocking: false },
+  });
+}
+
+/** Cancels a declared genre that the graph has not imported yet. */
+export function useCancelGenreCreation(scope: GenreScope, getBackendBaseUrl: () => string) {
+  assertReferenceScope(scope);
+  const { fetch } = useFetchWrapper(getBackendBaseUrl);
+
+  return useValidatedMutation({
+    inputSchema: z.object({ itemId: z.string().min(1) }),
+    outputSchema: z.null(),
+    mutationFn: ({ itemId }) => fetch(genreEndpoints.cancelDeclaration(itemId), true, { method: "DELETE" }),
+    meta: { blocking: false, ...INLINE_ERROR_META },
   });
 }
 

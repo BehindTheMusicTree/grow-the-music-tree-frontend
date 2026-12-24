@@ -32,6 +32,6 @@ Cannot be statically generated - requires authenticated user session and dynamic
 ## Notes
 
 - Features interactive tree visualization with color-coded root genres
-- Supports genre creation through popup interface
+- Supports genre creation through popup interface; a new genre shows in the tree after the next graph import
 - Includes loading skeletons for better UX
 - Allows users to contribute to the genre taxonomy by adding new genres
