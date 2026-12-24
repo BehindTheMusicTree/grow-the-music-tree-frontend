@@ -64,10 +64,7 @@ describe("UserMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
     expect(screen.getByRole("menuitem", { name: "Admin" })).toHaveAttribute("href", "/admin");
     expect(screen.getByRole("menuitem", { name: "Curation" })).toHaveAttribute("href", "/admin/curation");
-    expect(screen.getByRole("menuitem", { name: "Genre review" })).toHaveAttribute(
-      "href",
-      "/admin/genre-review",
-    );
+    expect(screen.queryByRole("menuitem", { name: "Genre review" })).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Root review" })).toHaveAttribute(
       "href",
       "/admin/root-review",

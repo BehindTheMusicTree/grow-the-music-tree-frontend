@@ -142,7 +142,7 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
             value={input.item_id}
             defaultText={labels[input.item_id] || input.item_id}
             onChange={(value) => set("item_id", value)}
-            catalog
+            source="catalog"
           />
         )}
         <GenrePicker
@@ -150,7 +150,7 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
           value={input.target_item_id}
           defaultText={labels[input.target_item_id] || input.target_item_id}
           onChange={(value) => set("target_item_id", value)}
-          catalog
+          source="catalog"
         />
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-action`} className="text-body font-medium text-gray-700">
