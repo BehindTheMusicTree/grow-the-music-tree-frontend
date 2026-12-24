@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { PlayerPanel, type MobilePresentation } from "@behindthemusictree/grow-ui/genre-tree";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
@@ -27,7 +26,6 @@ export default function Player({ className }: PlayerProps) {
   const { isVisible, isExpanded, setExpanded } = usePlayerPanel();
   const { isMobile, phoneLandscape, presentation, expand, collapse } = useMobilePlayer();
   const trackId = playerTrackObject?.track?.id;
-  const onRegionMap = usePathname() === "/map";
 
   useEffect(() => {
     if (trackId) trackEvent("track_play");
@@ -85,8 +83,6 @@ export default function Player({ className }: PlayerProps) {
           "inset-x-0 top-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-nav-h))] z-50 h-auto max-h-none w-full rounded-none pt-[env(safe-area-inset-top)]",
         !isMobile &&
           "z-40 phone-landscape:max-h-[calc(100dvh-var(--layout-band-top)-var(--mobile-nav-h)-env(safe-area-inset-bottom)-var(--layout-gutter))] phone-landscape:[&>div:last-child]:overflow-y-auto max-md:max-h-[calc(100dvh-var(--layout-band-top)-var(--mobile-nav-h)-env(safe-area-inset-bottom)-var(--layout-gutter))] max-md:[&>div:last-child]:overflow-y-auto",
-        // Leaves two rows above the zoom controls and nav pill for the map's geography credits, which wrap when narrow.
-        !isMobile && onRegionMap && "max-h-[calc(100vh-var(--layout-band-top)-8rem)] [&>div:last-child]:overflow-y-auto",
         className,
       )}
       isVisible={panelIsVisible}

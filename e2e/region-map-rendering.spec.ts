@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { GeoJSONSourceSpecification, StyleSpecification } from "maplibre-gl";
 import regionIndex from "@schemas/api/region-map.current.fixture.json";
 import {
@@ -241,100 +241,78 @@ test("the app's map looks the same after the browser restores a lost WebGL conte
   expect(unstubbed, "API calls with no stub").toEqual([]);
 });
 
+const offerUrl = `https://tiles.example.org/regions/offers/${"a".repeat(64)}.zip`;
+const osmUrl = "https://www.openstreetmap.org/copyright";
+const odblUrl = "https://opendatacommons.org/licenses/odbl/1-0/";
+
+const installOdblRegionMap = (page: Page) =>
+  page.route(/\/api\/grow-proxy\/regions\/map\/?(?:\?.*)?$/, (route) => route.fulfill({ json: {
+    ...regionIndex,
+    sources: { geography: {
+      notice: "Outlines are combined and simplified for vector tiles.",
+      databaseLicense: { name: "ODbL-1.0", url: odblUrl },
+      dataOffer: { url: offerUrl, version: regionIndex.tileset },
+      credits: [
+        ...regionIndex.sources.geography.credits,
+        { credit: "© OpenStreetMap contributors", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
+        { credit: "Easter Island Province via geoBoundaries", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
+      ],
+    } },
+  } }));
+
+async function expectCreditsOnOpeningThenInAbout(page: Page) {
+  const osm = page.getByRole("link", { name: "© OpenStreetMap contributors" });
+  const geoBoundaries = page.getByRole("link", { name: "geoBoundaries", exact: true });
+  await expect(osm).toHaveAttribute("href", osmUrl);
+  // Focus holds the label while its links are checked.
+  await osm.focus();
+  await osm.click({ trial: true });
+  await expect(geoBoundaries).toHaveAttribute("href", "https://www.geoboundaries.org/");
+  await geoBoundaries.click({ trial: true });
+  await osm.blur();
+  await page.mouse.move(0, 0);
+  await expect(osm).toBeHidden({ timeout: 90_000 });
+
+  await page.getByRole("link", { name: "About", exact: true }).click();
+  const about = page.getByRole("complementary", { name: "TheMusicTree", exact: true });
+  await expect(about.getByRole("heading", { name: "Map data" })).toBeAttached();
+  const offer = about.getByRole("link", { name: "Download the ODbL region data" });
+  await expect(offer).toHaveAttribute("href", offerUrl);
+  await offer.click({ trial: true });
+  const license = about.getByText(/^Database license:/).getByRole("link");
+  await expect(license).toHaveAttribute("href", odblUrl);
+  await license.click({ trial: true });
+}
+
 for (const mobile of [false, true]) {
   const device = mobile ? "mobile" : "desktop";
   test.describe(device, () => {
     test.use({ viewport: mobile ? { width: 390, height: 700 } : { width: 1440, height: 800 }, hasTouch: mobile, isMobile: mobile });
 
-    test(`map credits and the data offer stay reachable with the player open on ${device}`, async ({ page }) => {
-      // SwiftShader draws the globe slowly, and desktop checks the credits at three sizes.
+    test(`map credits show on opening, then stay in About on ${device}`, async ({ page }) => {
+      // SwiftShader draws the globe slowly.
       test.setTimeout(240_000);
       await installApi(page);
       await installMapTiles(page);
-      await installYoutube(page);
-      const version = regionIndex.tileset;
-      const offerUrl = `https://tiles.example.org/regions/offers/${"a".repeat(64)}.zip`;
-      const osmUrl = "https://www.openstreetmap.org/copyright";
-      const odblUrl = "https://opendatacommons.org/licenses/odbl/1-0/";
-      await page.route(/\/api\/grow-proxy\/regions\/map\/?(?:\?.*)?$/, (route) => route.fulfill({ json: {
-        ...regionIndex,
-        sources: { geography: {
-          notice: "Outlines are combined and simplified for vector tiles.",
-          databaseLicense: { name: "ODbL-1.0", url: odblUrl },
-          dataOffer: { url: offerUrl, version },
-          credits: [
-            ...regionIndex.sources.geography.credits,
-            { credit: "© OpenStreetMap contributors", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
-            { credit: "Easter Island Province via geoBoundaries", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
-          ],
-        } },
-      } }));
-      await page.goto(`/map?region=Q30&song=${ids.song}`);
-      await page.getByRole("complementary", { name: names.song, exact: true }).getByRole("button", { name: "Play", exact: true }).click();
-      await expect(page.getByRole("region", { name: "Player controls" })).toBeVisible();
-
-      const expectCreditsReachable = async () => {
-        const osm = page.getByRole("link", { name: "© OpenStreetMap contributors" });
-        await expect(osm).toHaveAttribute("href", osmUrl);
-        await osm.click({ trial: true });
-        const geoBoundaries = page.getByRole("link", { name: "geoBoundaries", exact: true });
-        await expect(geoBoundaries).toHaveAttribute("href", "https://www.geoboundaries.org/");
-        await geoBoundaries.click({ trial: true });
-        const disclosure = page.getByRole("button", { name: "Map data" });
-        await disclosure.click();
-        const credits = page.getByRole("region", { name: "Map data credits" });
-        await expect(credits.getByText(/Outlines are combined/)).toBeInViewport();
-        expect((await credits.boundingBox())!.y).toBeGreaterThanOrEqual(0);
-        if (!mobile) {
-          // The floating nav pill and the zoom controls share the bottom strip.
-          const button = (await disclosure.boundingBox())!;
-          const nav = (await page.getByRole("navigation", { name: "Main navigation" }).boundingBox())!;
-          expect(button.y + button.height).toBeLessThanOrEqual(nav.y);
-        }
-        const offer = credits.getByRole("link", { name: "Download the ODbL region data" });
-        await expect(offer).toHaveAttribute("href", offerUrl);
-        await offer.click({ trial: true });
-        await expect(credits.getByRole("link", { name: "Natural Earth" })).toBeVisible();
-        const license = credits.getByText(/^Database license:/).getByRole("link");
-        await expect(license).toHaveAttribute("href", odblUrl);
-        await license.click({ trial: true });
-        await disclosure.click();
-        await expect(credits).toBeHidden();
-        if (!mobile) await page.getByRole("button", { name: "Zoom in" }).click({ trial: true });
-      };
-
-      await expectCreditsReachable();
-      if (!mobile) {
-        // The narrowest room between the detail panel and the zoom controls.
-        await page.setViewportSize({ width: 768, height: 800 });
-        await expectCreditsReachable();
-        await page.setViewportSize({ width: 1440, height: 800 });
-        await page.getByRole("button", { name: "Extend player panel" }).click();
-        await expect(page.getByRole("button", { name: "Shrink player panel" })).toBeVisible();
-        await expectCreditsReachable();
-      }
+      await installOdblRegionMap(page);
+      await page.goto("/map");
+      await expectCreditsOnOpeningThenInAbout(page);
     });
   });
 }
 
-test("the map's player scrolls to its controls on a short desktop window", async ({ page }) => {
+test("map credits show above a player that is already open", async ({ page }) => {
   // SwiftShader draws the globe slowly.
   test.setTimeout(240_000);
-  await page.setViewportSize({ width: 1440, height: 500 });
   await installApi(page);
   await installMapTiles(page);
   await installYoutube(page);
-  await page.goto(`/map?song=${ids.song}`);
+  await installOdblRegionMap(page);
+  await page.goto(`/?song=${ids.song}`);
   await page.getByRole("complementary", { name: names.song, exact: true }).getByRole("button", { name: "Play", exact: true }).click();
-  const player = page.locator("#player-panel");
-  const playPause = player.getByRole("button", { name: /^(Pause|Play)$/ });
-  await expect(playPause).toBeVisible();
-  await expect(playPause).not.toBeInViewport({ ratio: 1 });
-  // A wheel scroll, because scripted scrolling also moves clipped (overflow hidden) boxes.
-  await player.hover({ position: { x: 200, y: 20 } });
-  await page.mouse.wheel(0, 500);
-  await expect(playPause).toBeInViewport({ ratio: 1 });
-  await playPause.click({ trial: true });
+  await expect(page.getByRole("region", { name: "Player controls" })).toBeVisible();
+  await page.getByRole("link", { name: "Region map" }).click();
+  await expectCreditsOnOpeningThenInAbout(page);
 });
 
 test("the map controls do not wait for the tileset and survive its failure", async ({ page }) => {

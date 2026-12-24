@@ -271,6 +271,21 @@ describe("RegionMapView", () => {
     expect(window.location.pathname).toBe("/map");
   });
 
+  it("lists the map data sources in About", () => {
+    data = RegionMapIndexSchema.parse(current);
+    setSearch("about");
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.getByRole("heading", { name: "Map data" })).toBeInTheDocument();
+  });
+
+  it("leaves the map data section out of About for a map without geography sources", () => {
+    setSearch("about");
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.queryByRole("heading", { name: "Map data" })).not.toBeInTheDocument();
+  });
+
   it("closes About with its button, keeping the camera", async () => {
     setSearch("about&at=2.5,46,5");
     render(<RegionMapView />, { wrapper: ViewStateProvider });

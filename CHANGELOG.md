@@ -48,7 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- The region map credits its geographic data: the OpenStreetMap and geoBoundaries credit stays visible, and "Map data" opens every source and license with the ODbL data download (#533).
+- The region map credits its geographic data: the OpenStreetMap and geoBoundaries credit shows when the map opens, and About lists every source and license with the ODbL data download (#533).
 
 ### Changed
 

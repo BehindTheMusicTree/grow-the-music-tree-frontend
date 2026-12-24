@@ -137,7 +137,7 @@ const regions = new Map(index.regions.map((region) => [region.id, region]));
 type Props = React.ComponentProps<typeof RegionMapCanvas>;
 
 const mount = (props: Partial<Props> = {}) => {
-  const handlers = { onRegionClick: vi.fn(), onClearSelection: vi.fn(), onCameraChange: vi.fn() };
+  const handlers = { onRegionClick: vi.fn(), onClearSelection: vi.fn(), onCameraChange: vi.fn(), onDrawn: vi.fn() };
   const element = (overrides: Partial<Props>) => (
     <RegionMapCanvas
       tileset={index.tileset}
@@ -349,6 +349,7 @@ describe("RegionMapCanvas", () => {
         onRegionClick={vi.fn()}
         onClearSelection={vi.fn()}
         onCameraChange={vi.fn()}
+        onDrawn={vi.fn()}
       />,
       { container: host }
     );
@@ -369,11 +370,19 @@ describe("RegionMapCanvas", () => {
         onRegionClick={vi.fn()}
         onClearSelection={vi.fn()}
         onCameraChange={vi.fn()}
+        onDrawn={vi.fn()}
       />
     );
 
     expect(map.calls.fitBounds[0][1]).toMatchObject({ padding: { left: 324, right: 24, top: 24, bottom: 24 } });
     host.remove();
+  });
+
+  it("reports that the map is drawn once it is idle", async () => {
+    const { onDrawn } = mount();
+    expect(onDrawn).not.toHaveBeenCalled();
+    await act(() => fakeMap().emit("idle"));
+    expect(onDrawn).toHaveBeenCalled();
   });
 
   it("reports the camera once a move ends", () => {

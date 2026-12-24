@@ -87,6 +87,8 @@ type Props = {
   onRegionClick: (region: Region) => void;
   onClearSelection: () => void;
   onCameraChange: (camera: Camera) => void;
+  /** The map finished drawing; called again after each later change. */
+  onDrawn: () => void;
 };
 
 const TOOLTIP_OFFSET = 12;
@@ -153,6 +155,7 @@ export default function RegionMapCanvas({
   onRegionClick,
   onClearSelection,
   onCameraChange,
+  onDrawn,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -161,6 +164,7 @@ export default function RegionMapCanvas({
   const onClickRef = useRef(onRegionClick);
   const onClearRef = useRef(onClearSelection);
   const onCameraRef = useRef(onCameraChange);
+  const onDrawnRef = useRef(onDrawn);
   const initialRef = useRef({ initialCamera, selectedId, zoneId, focus, homeCenter });
   const focusSeqRef = useRef(focus?.seq);
   const hoveredRef = useRef<Region | null>(null);
@@ -182,6 +186,7 @@ export default function RegionMapCanvas({
     onClickRef.current = onRegionClick;
     onClearRef.current = onClearSelection;
     onCameraRef.current = onCameraChange;
+    onDrawnRef.current = onDrawn;
   });
 
   const depth = useMemo(() => depthColors(regions), [regions]);
@@ -325,6 +330,7 @@ export default function RegionMapCanvas({
     };
     map.on("zoom", syncZoomLimits);
     map.on("idle", listVisible);
+    map.on("idle", () => onDrawnRef.current());
     map.on("moveend", () => {
       const { lng, lat } = map.getCenter();
       onCameraRef.current({ lng, lat, zoom: map.getZoom() });
