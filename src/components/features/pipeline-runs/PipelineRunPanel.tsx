@@ -5,7 +5,14 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { Button, StepList } from "@behindthemusictree/ui";
-import { INLINE_ERROR_META, useFetchWrapper, useQueryWithParse, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import {
+  AuthRequired,
+  BackendError,
+  INLINE_ERROR_META,
+  useFetchWrapper,
+  useQueryWithParse,
+  useValidatedMutation,
+} from "@behindthemusictree/grow-core/transport";
 import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 import { formatDuration } from "@components/features/import-runs/importedOn";
 import {
@@ -21,6 +28,7 @@ import {
   wikidataRetryLabel,
   wikidataStepsOf,
 } from "@components/features/pipeline-runs/labels";
+import { notifyBackendFailure } from "@lib/backend-error-toast";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import {
   PIPELINE_RUN_LATEST_QUERY_KEY,
@@ -180,8 +188,9 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
     refetchInterval: (query) => (isPipelineRunActive(query.state.data) ? POLL_INTERVAL_MS : false),
   });
   // 409 (a run is active, or the run already ended) or 400 (nothing left to curate): show the up-to-date state.
-  // Neither is toasted; other failures get the fallback toast, which survives a refresh that redirects to sign-in.
-  const onError = () => {
+  // Field errors render inline; a toast is for what they miss and survives the refresh redirecting to sign-in.
+  const onError = (error: Error) => {
+    if (error instanceof AuthRequired || error instanceof BackendError) notifyBackendFailure(error);
     refetch();
     router.refresh();
   };
@@ -194,7 +203,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   const launch = useValidatedMutation({
     inputSchema: z.enum(["curation", "full", "sync"]),
     outputSchema: PipelineRunRequestSchema,
-    meta: { blocking: false },
+    meta: { blocking: false, ...INLINE_ERROR_META },
     mutationFn: (kind) =>
       fetch("pipeline/runs/", true, { method: "POST", body: JSON.stringify({ kind }) }, undefined, false),
     onSuccess,
@@ -203,7 +212,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   const cancel = useValidatedMutation({
     inputSchema: z.string().uuid(),
     outputSchema: PipelineRunRequestSchema,
-    meta: { blocking: false },
+    meta: { blocking: false, ...INLINE_ERROR_META },
     mutationFn: (uuid) =>
       fetch(`pipeline/runs/${uuid}/cancel/`, true, { method: "POST" }, undefined, false),
     onSuccess,

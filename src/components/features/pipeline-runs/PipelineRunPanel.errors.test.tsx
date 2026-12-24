@@ -7,6 +7,8 @@ import PipelineRunPanel from "./PipelineRunPanel";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const notify = vi.fn();
+vi.mock("@lib/backend-error-toast", () => ({ notifyBackendFailure: (error: Error) => notify(error) }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
 
 const running: PipelineRunLatest = {
@@ -37,33 +39,40 @@ async function fail(status: number, body: object, latest: PipelineRunLatest | nu
   render(<QueryClientProvider client={client}><PipelineRunPanel pendingCount={1} initialRequest={latest} /></QueryClientProvider>);
   fireEvent.click(screen.getByRole("button", { name: button }));
   await waitFor(() => expect(refresh).toHaveBeenCalled());
-  return onFallbackError;
+  return { onFallbackError, toasts: () => [...onFallbackError.mock.calls, ...notify.mock.calls].map(([error]) => error) };
 }
 
 describe.each(actions)("PipelineRunPanel %s failures", (_, latest, button) => {
-  afterEach(() => { cleanup(); vi.unstubAllGlobals(); refresh.mockReset(); });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); refresh.mockReset(); notify.mockReset(); });
 
   it.each([
     [401, ErrorCode.BACKEND_UNAUTHORIZED],
     [503, ErrorCode.BACKEND_UNAVAILABLE],
   ])("toasts HTTP %s once", async (status, code) => {
-    const onFallbackError = await fail(status, {}, latest, button);
+    const { toasts } = await fail(status, {}, latest, button);
 
-    expect(onFallbackError).toHaveBeenCalledTimes(1);
-    expect(onFallbackError).toHaveBeenCalledWith(expect.objectContaining({ code }), "mutation");
+    expect(toasts()).toEqual([expect.objectContaining({ code })]);
   });
 
   it("does not toast a 409, which only refreshes the state", async () => {
-    const onFallbackError = await fail(409, {}, latest, button);
+    const { toasts } = await fail(409, {}, latest, button);
 
-    expect(onFallbackError).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([]);
   });
 
   it("shows field errors of a 400 without a toast", async () => {
     const body = { details: { fieldErrors: { pendingCount: [{ message: "No curation edit to apply" }] } } };
-    const onFallbackError = await fail(400, body, latest, button);
+    const { toasts } = await fail(400, body, latest, button);
 
     expect(await screen.findByText("No curation edit to apply")).toBeInTheDocument();
-    expect(onFallbackError).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([]);
+  });
+
+  it("shows an invalid response inline only", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { toasts } = await fail(200, {}, latest, button);
+
+    expect(await screen.findByText("Invalid response from server")).toBeInTheDocument();
+    expect(toasts()).toEqual([]);
   });
 });
