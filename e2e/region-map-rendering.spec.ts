@@ -240,49 +240,57 @@ test("the app's map looks the same after the browser restores a lost WebGL conte
   expect(unstubbed, "API calls with no stub").toEqual([]);
 });
 
-for (const [device, viewport] of Object.entries({ desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 700 } })) {
-  test(`map credits and the data offer are reachable with a region selected on ${device}`, async ({ page }) => {
-    // SwiftShader draws the globe slowly.
-    test.slow();
-    await page.setViewportSize(viewport);
-    await installApi(page);
-    await installMapTiles(page);
-    const version = regionIndex.tileset;
-    const offerUrl = `https://tiles.example.org/regions/offers/${"a".repeat(64)}.zip`;
-    const osmUrl = "https://www.openstreetmap.org/copyright";
-    const odblUrl = "https://opendatacommons.org/licenses/odbl/1-0/";
-    await page.route(/\/api\/grow-proxy\/regions\/map\/?(?:\?.*)?$/, (route) => route.fulfill({ json: {
-      ...regionIndex,
-      sources: { geography: {
-        notice: "Outlines are combined and simplified for vector tiles.",
-        databaseLicense: { name: "ODbL-1.0", url: odblUrl },
-        dataOffer: { url: offerUrl, version },
-        credits: [
-          ...regionIndex.sources.geography.credits,
-          { credit: "© OpenStreetMap contributors", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
-          { credit: "Easter Island Province via geoBoundaries", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
-        ],
-      } },
-    } }));
-    await page.goto("/map?region=Q30");
-    const osm = page.getByRole("link", { name: "© OpenStreetMap contributors" });
-    await expect(osm).toHaveAttribute("href", osmUrl);
-    await osm.click({ trial: true });
-    const geoBoundaries = page.getByRole("link", { name: "geoBoundaries", exact: true });
-    await expect(geoBoundaries).toHaveAttribute("href", "https://www.geoboundaries.org/");
-    await geoBoundaries.click({ trial: true });
-    const disclosure = page.getByRole("button", { name: "Map data" });
-    await disclosure.click();
-    const credits = page.getByRole("region", { name: "Map data credits" });
-    await expect(credits.getByText(/Outlines are combined/)).toBeVisible();
-    const offer = credits.getByRole("link", { name: "Download the ODbL region data" });
-    await expect(offer).toHaveAttribute("href", offerUrl);
-    await offer.click({ trial: true });
-    await expect(credits.getByRole("link", { name: "Natural Earth" })).toBeVisible();
-    await expect(credits.getByText(/^Database license:/).getByRole("link")).toHaveAttribute("href", odblUrl);
-    await disclosure.click();
-    await expect(credits).toBeHidden();
-    await expect(osm).toBeVisible();
+for (const mobile of [false, true]) {
+  const device = mobile ? "mobile" : "desktop";
+  test.describe(device, () => {
+    test.use({ viewport: mobile ? { width: 390, height: 700 } : { width: 1440, height: 800 }, hasTouch: mobile, isMobile: mobile });
+
+    test(`map credits and the data offer are reachable with a region selected on ${device}`, async ({ page }) => {
+      // SwiftShader draws the globe slowly.
+      test.slow();
+      await installApi(page);
+      await installMapTiles(page);
+      const version = regionIndex.tileset;
+      const offerUrl = `https://tiles.example.org/regions/offers/${"a".repeat(64)}.zip`;
+      const osmUrl = "https://www.openstreetmap.org/copyright";
+      const odblUrl = "https://opendatacommons.org/licenses/odbl/1-0/";
+      await page.route(/\/api\/grow-proxy\/regions\/map\/?(?:\?.*)?$/, (route) => route.fulfill({ json: {
+        ...regionIndex,
+        sources: { geography: {
+          notice: "Outlines are combined and simplified for vector tiles.",
+          databaseLicense: { name: "ODbL-1.0", url: odblUrl },
+          dataOffer: { url: offerUrl, version },
+          credits: [
+            ...regionIndex.sources.geography.credits,
+            { credit: "© OpenStreetMap contributors", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
+            { credit: "Easter Island Province via geoBoundaries", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
+          ],
+        } },
+      } }));
+      await page.goto("/map?region=Q30");
+      if (!mobile) {
+        await page.getByRole("button", { name: "Extend panel" }).click();
+        await expect(page.getByRole("button", { name: "Shrink panel" })).toBeVisible();
+      }
+      const osm = page.getByRole("link", { name: "© OpenStreetMap contributors" });
+      await expect(osm).toHaveAttribute("href", osmUrl);
+      await osm.click({ trial: true });
+      const geoBoundaries = page.getByRole("link", { name: "geoBoundaries", exact: true });
+      await expect(geoBoundaries).toHaveAttribute("href", "https://www.geoboundaries.org/");
+      await geoBoundaries.click({ trial: true });
+      const disclosure = page.getByRole("button", { name: "Map data" });
+      await disclosure.click();
+      const credits = page.getByRole("region", { name: "Map data credits" });
+      await expect(credits.getByText(/Outlines are combined/)).toBeVisible();
+      const offer = credits.getByRole("link", { name: "Download the ODbL region data" });
+      await expect(offer).toHaveAttribute("href", offerUrl);
+      await offer.click({ trial: true });
+      await expect(credits.getByRole("link", { name: "Natural Earth" })).toBeVisible();
+      await expect(credits.getByText(/^Database license:/).getByRole("link")).toHaveAttribute("href", odblUrl);
+      await disclosure.click();
+      await expect(credits).toBeHidden();
+      await expect(osm).toBeVisible();
+    });
   });
 }
 

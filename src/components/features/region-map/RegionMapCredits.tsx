@@ -34,9 +34,8 @@ export function RegionMapCredits({ geography }: { geography: RegionGeography }) 
   return (
     <div
       className={cn(
-        "absolute bottom-[calc(0.75rem+var(--mobile-player-overlap,0px))] left-3 z-10 flex max-w-[calc(100%-theme(spacing.20))] flex-col items-start gap-1 text-caption text-gray-700 transition-[left] duration-200 desktop-layout:bottom-16 motion-reduce:transition-none",
-        // Same panel clearances as the zoom controls, mirrored to the left side.
-        "group-has-[[data-detail-panel][data-side=left]:not([data-collapsed=true])]:md:left-[calc(var(--layout-detail-panel-w)+0.75rem)]",
+        // On desktop, sit above the zoom controls on the side the detail panel leaves exposed.
+        "absolute bottom-[calc(0.75rem+var(--mobile-player-overlap,0px))] left-3 z-10 flex max-w-[calc(100%-theme(spacing.20))] flex-col items-start gap-1 text-caption text-gray-700 md:bottom-16 md:left-auto md:right-3 md:items-end",
         "group-has-[[data-detail-panel][data-sheet=true]:not([data-collapsed=true])]:max-md:bottom-[calc(var(--region-sheet-inset,0px)+0.75rem)]",
         "group-has-[[data-detail-panel][data-sheet-full=true]]:max-md:hidden",
       )}
