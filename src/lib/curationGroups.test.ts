@@ -25,6 +25,7 @@ const REGISTRY = [
   "region_overrides",
   "location_aliases",
   "iso_3166_qids",
+  "genre_origins",
 ];
 
 describe("curationGroups", () => {
@@ -38,6 +39,7 @@ describe("curationGroups", () => {
     ["forced_global_genres", "Genres maintenus globaux"],
     ["global_genre_pop_side", "Côté pop des racines"],
     ["global_roots", "Racines acceptées"],
+    ["genre_origins", "Lieux d'origine des genres"],
   ])("titles %s", (name, title) => {
     expect(curationListTitle(name)).toBe(title);
   });
