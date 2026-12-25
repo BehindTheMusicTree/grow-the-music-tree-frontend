@@ -97,7 +97,7 @@ const overview = (genreUuid: string, name: string, withImage: boolean) => wire(C
 
 const searchResult = (genreUuid: string, name: string) => ({
   uuid: genreUuid, name, wikidataId: null, tmtId: null, treeName: "global", genrePlaylistUuid: uuid(100 + Number(genreUuid.slice(-12))), root: { uuid: journey.rock, name: journeyNames.rock, wikidataId: null, tmtId: null },
-  isUmbrella: false, viewsCount: 0,
+  classificationRoot: null, isUmbrella: false, viewsCount: 0,
 });
 
 function wire<T>(schema: { parse: (input: unknown) => unknown }, input: T): T {
