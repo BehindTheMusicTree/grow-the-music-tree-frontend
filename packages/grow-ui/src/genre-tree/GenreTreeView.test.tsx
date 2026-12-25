@@ -15,6 +15,7 @@ const {
   useFetchGenreOverviewMock,
   prefetchGenreOverviewMock,
   treeWheelRadialPopCorePropsMock,
+  treeMergedRadialPropsMock,
   setIsPlayingMock,
   trackListState,
   playNewTrackListFromGenreSelectionMock,
@@ -33,6 +34,7 @@ const {
   useFetchGenreOverviewMock: vi.fn(),
   prefetchGenreOverviewMock: vi.fn(),
   treeWheelRadialPopCorePropsMock: vi.fn(),
+  treeMergedRadialPropsMock: vi.fn(),
   setIsPlayingMock: vi.fn(),
   trackListState: { value: null as unknown },
   playNewTrackListFromGenreSelectionMock: vi.fn(() => Promise.resolve()),
@@ -143,6 +145,13 @@ vi.mock("./playlist-tree/TreeWheelRadialPopCore", () => ({
     // The real tree publishes how it draws each node; the host's panel waits for it.
     useEffect(() => props.onNodeStyleResolverChange?.(nodeStyleResolver), [props.onNodeStyleResolverChange]);
     return <div data-testid="tree-wheel-radial-pop-core" />;
+  },
+}));
+
+vi.mock("./playlist-tree/TreeMergedRadial", () => ({
+  default: (props: object) => {
+    treeMergedRadialPropsMock(props);
+    return <div data-testid="tree-merged-radial" />;
   },
 }));
 
@@ -651,6 +660,26 @@ describe("GenreTreeView", () => {
 
 
 
+
+  it("frames a layout switch on the new tree, not on the page-load viewport", () => {
+    useVisibleGenresMock.mockReturnValue({ data: [popRoot, makeGenre()], isPending: false });
+    const defaultViewport = { x: 10, y: 20, zoom: 1.5 };
+    const props: GenreTreeViewProps = {
+      scope: "reference",
+      handleGenreCreationAction: vi.fn(),
+      handleGenreRenameAction: vi.fn(),
+      getBackendBaseUrl,
+      artistSearch: false,
+      defaultViewport,
+      layout: "duplicates",
+    };
+    const { rerender } = render(<GenreTreeView {...props} />);
+    expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].defaultViewport).toBe(defaultViewport);
+
+    rerender(<GenreTreeView {...props} layout="merged" />);
+
+    expect(treeMergedRadialPropsMock.mock.calls.at(-1)?.[0].defaultViewport).toBeUndefined();
+  });
 
   it("passes readOnly through to the tree components", () => {
     useVisibleGenresMock.mockReturnValue({

@@ -345,6 +345,11 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     if (controlledLayout === undefined) setInternalLayout(next);
     onLayoutChange?.(next);
   };
+  // The page-load viewport frames the first layout only: a switch remounts the tree, which must frame its own geometry.
+  const [viewportSeed, setViewportSeed] = useState<{ layout: GenreTreeLayout; viewport: GenreTreeViewport | undefined }>(
+    () => ({ layout, viewport: defaultViewport }),
+  );
+  if (viewportSeed.layout !== layout) setViewportSeed({ layout, viewport: undefined });
 
   const { mutate: updateGenre, updatingUuids } = useUpdateGenre(scope, getBackendBaseUrl);
   // The artist detail can load after the filtered counts, so use the UUID as the filter state.
@@ -653,7 +658,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     onSelectedNodeChange: handleSelectedNodeChange,
     onNodeHover: handleNodeHover,
     ...hostPanel,
-    defaultViewport,
+    defaultViewport: viewportSeed.viewport,
     viewportRestore,
     onViewportChange,
     floatingControlsLeading: (
