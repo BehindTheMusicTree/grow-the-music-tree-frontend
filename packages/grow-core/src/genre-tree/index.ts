@@ -17,6 +17,7 @@ export * from "./useVisibleGenrePlaylists";
 export * from "./useVisibleGenres";
 export * from "./useGenreSelection";
 export * from "./lib/genre-selection";
+export * from "./lib/classification";
 export * from "./lib/reference-scope";
 
 // Playback/track-list plumbing
