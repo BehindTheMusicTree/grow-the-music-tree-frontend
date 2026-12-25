@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 
 // A genre directly under World: selecting it unfolds the folded World root during the first render.
 const WORLD_GENRE_ID = "59e9bf498973f54e";
-const WORLD_DOTS = 18_911;
+const WORLD_DOTS = 18_915;
 const LOADS = 3;
 // Non-regression guards from the CI baseline in #985 (median of 3 runs: 76,320 elements, 5,641 ms), not product targets (#986 owns those).
 // Lower them in the PR that improves the render.

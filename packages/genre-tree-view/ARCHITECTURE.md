@@ -8,6 +8,7 @@ Two members of the repository's pnpm workspace:
 - `apps/genre-tree-view-playground` — a Vite app for manually exercising the component against mock data; not
   published, depends on the library via `workspace:*`.
   Its pop/core wheel loads `fixture=world` (default, 18,934 rows) or the frozen `fixture=control` (1,739 rows, the gesture budgets); `playground-fixture.ts` resolves the choice once at boot.
+  `?merged` draws the merged layout on a small shared DAG (`fixtures/merged-graph.json`) and `?merged=world` on the World fixture merged by genre, checked by `browser/merged-layout.spec.ts`.
   `browser/world-first-render.spec.ts` guards the first render of the unfolded World wheel; a PR that improves that render lowers its ceilings.
 
 ## Two layouts of the genre graph
