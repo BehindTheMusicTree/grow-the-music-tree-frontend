@@ -73,6 +73,22 @@
       "all": 40085
     }
   },
-  "classificationParents": [],
+  "classificationParents": [
+    {
+      "uuid": "307fd49b-5e54-4154-b9f7-7d1bb796d4d5",
+      "name": "Club/dance music",
+      "type": "classification"
+    },
+    {
+      "uuid": "4ffa77cd-6e4c-4001-8de4-0d52780b45fa",
+      "name": "Disco/Funk (grouping)",
+      "type": "classification"
+    },
+    {
+      "uuid": "e827affb-c39c-4692-beea-9b526aa162db",
+      "name": "Rhythm and blues",
+      "type": "classification"
+    }
+  ],
   "classificationRoot": null
 }

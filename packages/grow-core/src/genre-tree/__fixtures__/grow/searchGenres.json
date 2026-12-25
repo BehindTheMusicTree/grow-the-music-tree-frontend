@@ -13,7 +13,10 @@
     },
     "viewsCount": 389939922631,
     "classificationParents": [],
-    "classificationRoot": null
+    "classificationRoot": {
+      "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
+      "name": "Rock music"
+    }
   },
   {
     "uuid": "49fe02e7-c062-4db4-8451-965cc8faf86c",
@@ -28,8 +31,17 @@
       "name": "Rock music"
     },
     "viewsCount": 1432444917,
-    "classificationParents": [],
-    "classificationRoot": null
+    "classificationParents": [
+      {
+        "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
+        "name": "Rock music",
+        "type": "classification"
+      }
+    ],
+    "classificationRoot": {
+      "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
+      "name": "Rock music"
+    }
   },
   {
     "uuid": "24620a6f-a560-4f7a-b3a8-000437383456",
@@ -44,7 +56,16 @@
       "name": "Rock music"
     },
     "viewsCount": 819280804,
-    "classificationParents": [],
-    "classificationRoot": null
+    "classificationParents": [
+      {
+        "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
+        "name": "Rock music",
+        "type": "classification"
+      }
+    ],
+    "classificationRoot": {
+      "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
+      "name": "Rock music"
+    }
   }
 ]
