@@ -28,19 +28,20 @@ export type SongPanelContentProps = {
   renderArtistLink: RenderArtistLink;
 } & (
   | {
-      /** Root-to-leaf nodes of the song's genre in the loaded tree; empty when the tree doesn't hold it. */
-      genrePath: GenreSelectionNode[];
-      onSelectGenreNode: (node: GenreSelectionNode) => void;
+      /** One root-to-genre trail per placement of the song's genre; empty when the tree doesn't hold it. */
+      genrePaths: GenreSelectionNode[][];
+      onSelectGenreNode: (node: GenreSelectionNode, trail: GenreSelectionNode[]) => void;
       onSelectGenre?: never;
     }
   | {
       /** The genre alone opens, for a host without a tree. */
       onSelectGenre: (genre: CriteriaMinimum) => void;
-      genrePath?: never;
+      genrePaths?: never;
       onSelectGenreNode?: never;
     }
 );
 
+const MAX_GENRE_TRAILS = 5;
 const numberFormat = new Intl.NumberFormat("en");
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
@@ -99,7 +100,7 @@ export default function SongPanelContent(props: SongPanelContentProps) {
 
   const fields: { label: string; value: ReactNode }[] = [];
   if (song.genre) {
-    const path = props.genrePath && props.genrePath.length > 0 ? props.genrePath : null;
+    const paths = props.genrePaths && props.genrePaths.length > 0 ? props.genrePaths.slice(0, MAX_GENRE_TRAILS) : null;
     const { onSelectGenre } = props;
     const genre = song.genre;
     fields.push({
@@ -108,14 +109,22 @@ export default function SongPanelContent(props: SongPanelContentProps) {
         <button type="button" onClick={() => onSelectGenre(genre)} className="hover:underline">
           {genre.name}
         </button>
-      ) : path ? (
-        <span className="flex flex-wrap items-center gap-x-1">
-          {path.map((node, index) => (
-            <span key={node.uuid}>
-              {index > 0 && <span aria-hidden="true">› </span>}
-              <button type="button" onClick={() => props.onSelectGenreNode?.(node)} className="hover:underline">
-                {node.name}
-              </button>
+      ) : paths ? (
+        <span className="flex flex-col gap-1">
+          {paths.map((path) => (
+            <span key={path.map((node) => node.uuid).join()} className="flex flex-wrap items-center gap-x-1">
+              {path.map((node, index) => (
+                <span key={node.uuid}>
+                  {index > 0 && <span aria-hidden="true">› </span>}
+                  <button
+                    type="button"
+                    onClick={() => props.onSelectGenreNode?.(node, path.slice(0, index + 1))}
+                    className="hover:underline"
+                  >
+                    {node.name}
+                  </button>
+                </span>
+              ))}
             </span>
           ))}
         </span>

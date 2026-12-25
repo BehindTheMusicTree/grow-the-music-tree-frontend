@@ -36,7 +36,7 @@ const props: SongPanelContentProps = {
   scope: "reference",
   getBackendBaseUrl: () => "/api",
   renderArtistLink: ({ name }) => name,
-  genrePath: [],
+  genrePaths: [],
   onSelectGenreNode: vi.fn(),
 };
 

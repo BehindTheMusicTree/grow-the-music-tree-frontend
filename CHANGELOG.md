@@ -51,9 +51,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Curation shows the genre origins list under Géohistoire, with a titled place column (#1010).
 - The region map credits its geographic data: the OpenStreetMap and geoBoundaries credit shows when the map opens, and About lists every source and license with the ODbL data download (#533).
 - About explains, in a section that opens on demand, where the data is heading: curation through the pipeline and the canonical registries, then publication of the tree and the map.
+- The genre tree shows every classification path of a genre instead of one preferred parent: a genre is drawn under each of its parents, its panel lists its placements, and `?path=` keeps the chosen one. A merged layout (`?layout=merged`) draws each genre once, linked to all its parents (#830).
 
 ### Changed
 
+- A genre with several parents, a regional genre or a genre under a non-classification parent can no longer be moved from the app, and parent chips no longer show the overview globe (#830).
+- Grow API client `19.0.0-next.18`: the genre graph gives typed edges and classification parents and root; the app no longer reads the deprecated placement fields (#830).
 - Genre wheel: a genre with several pop children can be zoomed into (it becomes a label-only center), and Mainstream Pop draws its pop children (#830).
 - `GenreNodeFamily` takes `parentNodes` and draws several parents as a row above the node (#830).
 - `genre-tree-view` adds `GenreTreeMergedRadial`, a radial layout that draws each genre once with a link to every parent (#830).

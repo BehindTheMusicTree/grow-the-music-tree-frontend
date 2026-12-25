@@ -52,9 +52,9 @@ const artist = {
 const rock = { uuid: "gp-rock", name: "Rock" };
 
 type Entities = Partial<Pick<EntityDetailPanelProps, "songUuid" | "artistUuid">>;
-type TreeNavigation = Extract<EntityDetailPanelProps, { getGenrePath: unknown }>;
+type TreeNavigation = Extract<EntityDetailPanelProps, { getGenrePaths: unknown }>;
 
-function renderPanel(props: Entities = {}, treeNavigation?: Pick<TreeNavigation, "getGenrePath" | "onSelectGenreNode">) {
+function renderPanel(props: Entities = {}, treeNavigation?: Pick<TreeNavigation, "getGenrePaths" | "onSelectGenreNode">) {
   const onSongUuidChange = vi.fn();
   const onArtistUuidChange = vi.fn();
   const onSelectGenre = vi.fn();
@@ -133,11 +133,11 @@ describe("EntityDetailPanel", () => {
   it("opens a genre playlist from the tree lineage when the host has a tree", () => {
     useSongMock.mockReturnValue({ status: "success", song });
     const onSelectGenreNode = vi.fn();
-    renderPanel({ songUuid: "s1" }, { getGenrePath: () => [rock] as never, onSelectGenreNode });
+    renderPanel({ songUuid: "s1" }, { getGenrePaths: () => [[rock]] as never, onSelectGenreNode });
 
     fireEvent.click(screen.getByRole("button", { name: "Rock" }));
 
-    expect(onSelectGenreNode).toHaveBeenCalledWith(rock);
+    expect(onSelectGenreNode).toHaveBeenCalledWith(rock, [rock]);
   });
 
   it("opens the artist from a song's artist name and clears the song on close", () => {

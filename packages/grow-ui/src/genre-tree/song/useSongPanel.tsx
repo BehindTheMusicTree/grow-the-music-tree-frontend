@@ -16,14 +16,15 @@ import InlineError from "../../feedback/InlineError";
 /** How the song's genre is opened: through the loaded tree's playlists, or by the genre alone for a host without a tree. */
 export type SongGenreNavigation =
   | {
-      /** Root-to-leaf nodes of a genre in the loaded tree; empty when the tree doesn't hold it. */
-      getGenrePath: (genre: CriteriaMinimum) => GenreSelectionNode[];
-      onSelectGenreNode: (node: GenreSelectionNode) => void;
+      /** One root-to-genre trail per placement of the genre in the loaded tree; empty when the tree doesn't hold it. */
+      getGenrePaths: (genre: CriteriaMinimum) => GenreSelectionNode[][];
+      /** `trail` runs from the root to the picked node. */
+      onSelectGenreNode: (node: GenreSelectionNode, trail: GenreSelectionNode[]) => void;
       onSelectGenre?: never;
     }
   | {
       onSelectGenre: (genre: CriteriaMinimum) => void;
-      getGenrePath?: never;
+      getGenrePaths?: never;
       onSelectGenreNode?: never;
     };
 
@@ -89,9 +90,9 @@ export function useSongPanel({
             getBackendBaseUrl={getBackendBaseUrl}
             shareUrl={shareUrl ?? undefined}
             renderArtistLink={renderArtistLink}
-            {...(navigation.getGenrePath
+            {...(navigation.getGenrePaths
               ? {
-                  genrePath: song.genre ? navigation.getGenrePath(song.genre) : [],
+                  genrePaths: song.genre ? navigation.getGenrePaths(song.genre) : [],
                   onSelectGenreNode: navigation.onSelectGenreNode,
                 }
               : { onSelectGenre: navigation.onSelectGenre })}

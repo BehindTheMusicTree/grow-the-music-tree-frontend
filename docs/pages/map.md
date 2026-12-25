@@ -4,12 +4,13 @@ The URL is the source of truth for both views. Two rules:
 
 - **Entity params** (`genre`, `artist`, `song`) travel between the tree `/` and the map `/map`
   (`viewSwitchHref` in `src/lib/searchHrefs.ts`).
-- **View-state params** (`at`, `region`, `view`, `zoom`, `size`, `about`) never leave their page.
+- **View-state params** (`at`, `region`, `view`, `zoom`, `layout`, `path`, `size`, `about`) never leave their page.
   `updateUrlQuery` takes the writer's rendered pathname and drops a write whose page has been left, so a late
   camera or viewport report cannot land on the other view.
 
-Tree view-state params (`view`, `zoom`) and the World subtree choice stay out of Map URLs. They are remembered in app
-state (`ViewStateProvider`), and the Tree link from the map (`viewSwitchHref`, `/` target only) restores them.
+Tree view-state params (`view`, `zoom`, `layout`, `path`) and the World subtree choice stay out of Map URLs. They are
+remembered in app state (`ViewStateProvider`), and the Tree link from the map (`viewSwitchHref`, `/` target only)
+restores them; `path` only when the Map returns with the genre it leads to.
 A Tree URL that is opened directly, or a Map reached without a Tree visit, starts from the default framing.
 
 The Map camera (`at`) is also kept out of the Tree URL, and stays on Map URLs. The Map remembers its last settled camera in
@@ -53,15 +54,19 @@ Written by `useGenreTreeUrlState` and `GenreTreePage`.
 
 | Param | Meaning | Crosses views | History | Setting it clears | In share links |
 |---|---|---|---|---|---|
-| `genre` | Genre UUID | yes | push | `about`, `song` | yes |
-| `artist` | Artist UUID (filters the tree) | yes | push | `genre`, `about`, `song` | yes |
-| `song` | Song UUID | yes | push | `genre`, `artist`, `about` | yes |
+| `genre` | Genre UUID | yes | push | `about`, `song`, `path` | yes |
+| `artist` | Artist UUID (filters the tree) | yes | push | `genre`, `about`, `song`, `path` | yes |
+| `song` | Song UUID | yes | push | `genre`, `artist`, `about`, `path` | yes |
 | `view` | Viewport `x,y,zoom` | no | replace | nothing | no |
-| `zoom` | Focused genre UUID (playlist UUIDs are not accepted) | no | push (replace when rejected) | `view` | no |
+| `zoom` | Focused node: a genre UUID in the merged layout, an occurrence in the repeated one (playlist UUIDs are not accepted) | no | push (replace when rejected) | `view` | no |
+| `layout` | `merged` draws each genre once; default (absent) repeats a genre under each parent | no | push | `path`, `view`; `zoom` is renamed for the new layout or cleared | no |
+| `path` | The selected placement of `genre`: its genre UUIDs from the root, joined by `.` | no | replace | nothing | no |
 | `size` | Node size metric, `views` or default `songs` | no | replace | nothing | no |
 | `about` | About panel | no | push (close) | nothing | no |
 
-A malformed `view` is dropped with replace.
+A malformed `view` is dropped with replace. Once the tree has loaded, a `path` that does not lead from a root to
+`genre` through the tree's edges is dropped with replace. A genre UUID in `zoom` still resolves in the repeated layout
+when the genre has a single place.
 
 ## First load of About URLs
 

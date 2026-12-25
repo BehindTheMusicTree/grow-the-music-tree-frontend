@@ -8,6 +8,10 @@ export default defineConfig({
     alias: [
       { find: /^@behindthemusictree\/grow-core\/(transport|popup|player|genre-tree)$/, replacement: growCoreSrc("$1") },
       {
+        find: "@behindthemusictree/grow-core/genre-tree/classification-fixture",
+        replacement: fileURLToPath(new URL("../grow-core/src/genre-tree/classification-fixture.ts", import.meta.url)),
+      },
+      {
         find: "@behindthemusictree/grow-core/genre-tree/testing",
         replacement: fileURLToPath(new URL("../grow-core/src/genre-tree/testing.ts", import.meta.url)),
       },
