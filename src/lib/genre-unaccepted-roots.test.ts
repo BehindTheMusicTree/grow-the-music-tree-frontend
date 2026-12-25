@@ -12,6 +12,8 @@ const row = {
   createdOn: "2026-09-30T10:00:00Z",
   primaryParents: [],
   secondaryParents: [],
+  classificationParents: [],
+  classificationRoot: null,
   side: null,
   summary: null,
   treeName: "global",

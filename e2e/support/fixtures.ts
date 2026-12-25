@@ -96,6 +96,7 @@ const treeNode = (key: GenreKey, displayParent: GenreKey | null, root: GenreKey)
   treeName: "global",
   displayParentId: displayParent ? ids[displayParent] : null,
   rootId: ids[root],
+  classificationRootId: null,
   scene: null,
   isUnacceptedRoot: false,
   tmtId: null,
@@ -115,6 +116,8 @@ const genreDetail = (key: GenreKey, parent: GenreKey | null, root: GenreKey) => 
   parent: parent ? criteria(parent) : null,
   ascendants: parent ? [{ ascendant: criteria(parent), degree: 1 }] : [],
   ancestorEdges: parent ? [{ parentUuid: ids[parent], childUuid: ids[key] }] : [],
+  classificationParents: [],
+  classificationRoot: null,
   root: criteria(root),
   children: (childrenByKey[key] ?? []).map(criteria),
   catalogue,
@@ -148,8 +151,8 @@ export const tree = wire(zV1GenresTreeRetrieveResponse, {
     treeNode("andes", "world", "world"),
   ],
   edges: [
-    { parentId: ids.rock, childId: ids.punk },
-    { parentId: ids.world, childId: ids.andes },
+    { parentId: ids.rock, childId: ids.punk, type: null },
+    { parentId: ids.world, childId: ids.andes, type: null },
   ],
 });
 

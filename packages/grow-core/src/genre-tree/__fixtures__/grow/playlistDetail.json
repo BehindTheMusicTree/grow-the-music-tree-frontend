@@ -4,7 +4,9 @@
   "tracksCount": 4387,
   "criteria": {
     "uuid": "af8fe27a-68d1-4d51-82d7-d6241592674b",
-    "name": "Disco"
+    "name": "Disco",
+    "classificationParents": [],
+    "classificationRoot": null
   },
   "parent": {
     "uuid": "98cc58fb-4878-4993-b8c2-769c4441a38a",

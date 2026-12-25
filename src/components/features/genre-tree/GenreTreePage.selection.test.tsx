@@ -46,6 +46,7 @@ function treeNode(uuid: string, name: string, displayParentId: string | null) {
     treeName: "global",
     displayParentId,
     rootId: POP_UUID,
+    classificationRootId: null,
     scene: null,
     isUnacceptedRoot: false,
     tmtId: null,
@@ -59,7 +60,7 @@ function treeNode(uuid: string, name: string, displayParentId: string | null) {
 const selectionTree = {
   revision: "00000000-0000-4000-8000-0000000000ff",
   nodes: [treeNode(POP_UUID, "Mainstream Pop", null), treeNode(DANCE_POP_UUID, "Dance Pop", POP_UUID)],
-  edges: [{ parentId: POP_UUID, childId: DANCE_POP_UUID }],
+  edges: [{ parentId: POP_UUID, childId: DANCE_POP_UUID, type: null }],
 };
 
 const searchHit = {
@@ -71,6 +72,7 @@ const searchHit = {
   genrePlaylistUuid: null,
   isUmbrella: false,
   root: { uuid: POP_UUID, name: "Mainstream Pop" },
+  classificationRoot: null,
   viewsCount: 0,
 };
 

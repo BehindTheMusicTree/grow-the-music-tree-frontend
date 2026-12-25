@@ -53,6 +53,7 @@ function makeNode(overrides: Partial<GenreSelectionNode> = {}): GenreSelectionNo
     treeName: "global",
     displayParentId: null,
     rootId: null,
+    classificationRootId: null,
     scene: null,
     isUnacceptedRoot: false,
     tmtId: null,

@@ -72,5 +72,7 @@
       "regional": 26620,
       "all": 40085
     }
-  }
+  },
+  "classificationParents": [],
+  "classificationRoot": null
 }
