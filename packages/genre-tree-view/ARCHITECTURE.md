@@ -123,9 +123,9 @@ Two members of the repository's pnpm workspace:
     pop-core node (chip, dot, info-panel header) a fill/text color that depends only on the full tree,
     so a genre keeps its color in every zoom frame.
   - `pop-core-frame.ts` — `resolvePopCoreFrame` picks the pop-core wheel's center node (the
-    "Mainstream Pop" root, or a focused node's single pop child / the focused node itself) and its
+    "Mainstream Pop" root, or a focused node's only pop child, else the focused node itself) and its
     ring nodes, so `focusNodeId` can render any subtree as its own wheel; `isZoomableNode` is the
-    rule for which nodes may be that focus (any node with children and at most one pop child).
+    rule for which nodes may be that focus (any node with children).
     `GenreTreeWheelRadialPopCoreBase.tsx` offers "Zoom in" on every zoomable node's info panel (which stays open on the zoomed node),
     the same zoom on a node or chip double-click — or double-tap, which `defer-click.ts` detects itself as a second
     click on the same target within `DOUBLE_CLICK_DELAY_MS`, since touch browsers don't reliably fire `dblclick`; pop-core

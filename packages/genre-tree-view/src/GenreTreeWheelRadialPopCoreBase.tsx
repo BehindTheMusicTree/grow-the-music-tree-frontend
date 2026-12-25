@@ -101,8 +101,8 @@ export type FocusChangeReason =
 export type PopCoreFocusProps =
   | { focusNodeId?: undefined; onFocusChange?: undefined }
   | {
-      /** Renders this node's subtree as its own wheel instead of the whole tree (null) — its single
-       * pop child (if any) becomes the center disc, its other children the ring roots. An id that
+      /** Renders this node's subtree as its own wheel instead of the whole tree (null) — its only pop
+       * child (when there is exactly one) becomes the center disc, its other children the ring roots. An id that
        * isn't zoomable (see `isZoomableNode`) renders the whole tree and fires
        * `onFocusChange(null, "rejected")` once. */
       focusNodeId: string | null;
@@ -284,41 +284,18 @@ export function WheelRadialPopCoreCore({
   // The frame rewrites a focused view's center/ring roots to parentId: null for layout only —
   // anything handed to the consumer or the info panel gets the original node instead.
   const centerNode = index.byId.get(layoutCenterNode.id)!;
-  // A parent with several pop children can't be a focus, so Root view is the only way up from there.
 
   const centerSubtreeNodeIds = useMemo(
     () => new Set(centerSubtreeNodes.map((node) => node.id)),
     [centerSubtreeNodes],
   );
 
-  // computeCenterRadialLayout spreads each depth-1 child's wedge proportional to its own subtree
-  // size (d3.tree's default separation) — feeding it the center node's pop-side children too would
-  // let their descendant counts inflate their core siblings' neighboring wedges, so they're
-  // excluded here the same way splitRootGroupBySide excludes a ring root's pop branch from its core
-  // one. Unlike the ring roots, the center node's own pop branch (if any) has no dedicated wedge
-  // rendering path today, so excluding it here also drops it from view entirely.
-  const centerCoreSubtreeNodes = useMemo(() => {
-    if (!centerHasPopDisc) return [layoutCenterNode];
-    const { childrenByParentId } = index;
-    const coreChildren = (childrenByParentId.get(layoutCenterNode.id) ?? []).filter(
-      (child) => child.side !== "pop",
-    );
-    const subtree: GenreTreeNode[] = [layoutCenterNode];
-    const stack = [...coreChildren];
-    while (stack.length > 0) {
-      const current = stack.pop()!;
-      subtree.push(current);
-      stack.push(...(childrenByParentId.get(current.id) ?? []));
-    }
-    return subtree;
-  }, [index, layoutCenterNode, centerHasPopDisc]);
-
   const centerSubtreeHierarchy = useMemo(
     () =>
-      centerCoreSubtreeNodes.length > 1
-        ? buildTreeHierarchyStructure(d3, centerCoreSubtreeNodes)
+      centerSubtreeNodes.length > 1
+        ? buildTreeHierarchyStructure(d3, centerSubtreeNodes)
         : null,
-    [centerCoreSubtreeNodes],
+    [centerSubtreeNodes],
   );
   // The center "Mainstream Pop" node's own subtree is always shown when it has one; without one the
   // center chip stays a plain disc.
@@ -1494,7 +1471,7 @@ export function WheelRadialPopCoreCore({
         },
       }}
       items={[
-        ...index.ancestorsOf(focusNodeId).filter((ancestor) => isZoomableNode(nodes, ancestor.id)),
+        ...index.ancestorsOf(focusNodeId),
         ...(index.byId.has(focusNodeId) ? [index.byId.get(focusNodeId)!] : []),
       ].map(({ id, name }) => ({ id, label: name }))}
       onSelect={(id) => {
