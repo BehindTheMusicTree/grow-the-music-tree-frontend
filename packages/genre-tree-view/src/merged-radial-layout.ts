@@ -205,7 +205,7 @@ export function computeMergedRadialLayout(
     if (rank > 0) (rings[rank - 1] ??= []).push(id);
   }
   const radii: number[] = [];
-  for (const ring of rings) radii.push(Math.max((radii.at(-1) ?? 0) + ringGap, (ring.length * minArc) / TAU));
+  for (const ring of rings) radii.push(Math.max((radii[radii.length - 1] ?? 0) + ringGap, (ring.length * minArc) / TAU));
 
   const angles = new Map<string, number>();
   const byName = (a: string, b: string) => byId.get(a)!.name.localeCompare(byId.get(b)!.name) || a.localeCompare(b);
@@ -264,5 +264,5 @@ export function computeMergedRadialLayout(
   const drawnLinks = laidOut.flatMap(({ node }) =>
     parentsById.get(node.id)!.map((parentId) => ({ parentId, childId: node.id })),
   );
-  return { nodes: laidOut, links: drawnLinks, radius: radii.at(-1) ?? 0 };
+  return { nodes: laidOut, links: drawnLinks, radius: radii[radii.length - 1] ?? 0 };
 }
