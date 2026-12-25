@@ -17,12 +17,12 @@ vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
 
 vi.mock("@components/features/curation/GenrePicker", () => ({
   default: ({ label, value, onChange }: { label: string; value: string; onChange: (id: string) => void }) => (
-    <Input aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+    <Input aria-label={`${label} (genre picker)`} value={value} onChange={(event) => onChange(event.target.value)} />
   ),
 }));
 vi.mock("@components/features/curation/EntityPicker", () => ({
   default: ({ label, value, onChange }: { label: string; value: string; onChange: (id: string) => void }) => (
-    <Input aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+    <Input aria-label={`${label} (entity picker)`} value={value} onChange={(event) => onChange(event.target.value)} />
   ),
 }));
 
@@ -94,8 +94,8 @@ describe("CurationEntryEditor", () => {
         <CurationEntryEditor list={originsList} entry={edited} labels={{}} onClose={vi.fn()} />
       </QueryClientProvider>,
     );
-    fireEvent.change(screen.getByRole("textbox", { name: "Genre" }), { target: { value: "Q2" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Lieu" }), { target: { value: "Q84" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Genre (genre picker)" }), { target: { value: "Q2" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Lieu (entity picker)" }), { target: { value: "Q84" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Raison" }), { target: { value: "Moved" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
 
