@@ -770,7 +770,7 @@ describe("GenreTreePage", () => {
     });
 
     it("keeps ?layout= out of the share link", async () => {
-      setSearch("layout=merged&other=1");
+      setSearch("layout=merged&other=1&view=1,2,3&zoom=" + makeGenreUuid("rock"));
 
       renderGenreTreePage();
 

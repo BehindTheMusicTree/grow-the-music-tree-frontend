@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { updateUrlQuery } from "@lib/urlQuery";
@@ -47,8 +47,9 @@ export function useGenreTreeUrlState() {
   const path = readQueryParam(searchParams, PATH_PARAM);
   const layout: GenreTreeLayout = searchParams.get(LAYOUT_PARAM) === "merged" ? "merged" : "duplicates";
   const sizeMetric: SizeMetric = searchParams.get(SIZE_PARAM) === "views" ? "views" : "songs";
-  // Mount-only seed: the library ignores later changes, and later URL writes must not feed back.
-  const [defaultViewport] = useState(() => parseViewport(view));
+  // The library reads defaultViewport only at mount. setLayout drops view, so a layout switch frames the new tree
+  // and Back restores the entry's view, which the remount then frames.
+  const defaultViewport = useMemo(() => parseViewport(view), [view]);
   const currentView = parseViewport(view) === undefined ? null : view;
   const setSelectedGenreUuid = useCallback(
     (id: string | null, method: "push" | "replace" = "push") =>

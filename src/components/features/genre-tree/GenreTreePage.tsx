@@ -45,7 +45,9 @@ import {
   LAYOUT_PARAM,
   PATH_PARAM,
   SONG_PARAM,
+  VIEW_PARAM,
   WORLD_ROOT_WIKIDATA_ID,
+  ZOOM_PARAM,
   useGenreTreeUrlState,
 } from "@hooks/useGenreTreeUrlState";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
@@ -131,6 +133,8 @@ function ZoomableGenreTreeView({
       params.delete(SONG_PARAM);
       params.delete(PATH_PARAM);
       params.delete(LAYOUT_PARAM);
+      params.delete(VIEW_PARAM);
+      params.delete(ZOOM_PARAM);
       if (target.kind === "genre") {
         params.set(GENRE_PARAM, target.genreUuid);
         params.delete(ARTIST_PARAM);

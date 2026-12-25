@@ -349,4 +349,21 @@ describe("useGenreTreeUrlState layout and path", () => {
 
     expect(pushState).toHaveBeenCalledWith(null, "", "/");
   });
+
+  it("frames the tree from the live view, so a layout switch drops it and Back restores it", async () => {
+    const viewQuery = "1.0,2.0,1.50";
+    setSearch(`genre=${rock}&view=${viewQuery}`);
+    const { result, rerender } = renderHook(() => useGenreTreeUrlState());
+    expect(result.current.defaultViewport).toEqual({ x: 1, y: 2, zoom: 1.5 });
+
+    result.current.setLayout("merged", rock);
+    await flushNavigation();
+    setSearch(`genre=${rock}&layout=merged`);
+    rerender();
+    expect(result.current.defaultViewport).toBeUndefined();
+
+    setSearch(`genre=${rock}&view=${viewQuery}`);
+    rerender();
+    expect(result.current.defaultViewport).toEqual({ x: 1, y: 2, zoom: 1.5 });
+  });
 });
