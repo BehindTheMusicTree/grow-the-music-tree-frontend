@@ -65,6 +65,8 @@ function makeNode(overrides: Partial<GenreSelectionNode> = {}): GenreSelectionNo
   };
 }
 
+const treeNode = (id: string, genreId: string) => ({ id, parentId: null, genreId, name: genreId, itemCount: 0 });
+
 const countsFor = (...entries: [string, number][]) =>
   new Map<string | null, GenreSelectionCount>(
     entries.map(([genreId, playableCount]) => [genreId, { genreId, catalogueCount: playableCount, playableCount }]),
@@ -77,6 +79,7 @@ function renderWheelRadialPopCore(
   const props: GenrePlaylistTreeWheelRadialPopCoreProps<TrackBase> = {
     scope: "reference",
     nodes: [makeNode()],
+    treeNodes: (overrides.nodes ?? [makeNode()]).map((node) => treeNode(node.uuid, node.uuid)),
     countsByGenreId: countsFor([ROCK, 3]),
     handleGenreCreationAction: vi.fn(),
     handleGenreRenameAction: vi.fn(),
@@ -107,30 +110,10 @@ describe("GenrePlaylistTreeWheelRadialPopCore", () => {
     expect(container.querySelector('svg[viewBox="0 0 551 567"]')).toBeInTheDocument();
   });
 
-  it("maps the genres to tree nodes sized by their catalogue counts", () => {
-    renderWheelRadialPopCore({
-      nodes: [makeNode({ uuid: JAZZ, name: "Jazz", displayParentId: ROCK, side: "pop", wikidataId: "Q8341" })],
-      countsByGenreId: countsFor([JAZZ, 3]),
-    });
-
-    expect(wheelProps().nodes).toEqual([
-      expect.objectContaining({ id: JAZZ, parentId: ROCK, name: "Jazz", itemCount: 3, side: "pop", wikidataId: "Q8341" }),
-    ]);
-  });
-
-  it("sizes nodes by views when the views metric is selected", () => {
-    renderWheelRadialPopCore({ sizeMetric: "views", nodes: [makeNode({ viewsCount: 900 })] });
-
-    expect(wheelProps().nodes[0].itemCount).toBe(900);
-  });
-
-  it("forwards scene to the tree nodes, null as undefined", () => {
-    renderWheelRadialPopCore({
-      nodes: [makeNode({ scene: "underground" }), makeNode({ uuid: JAZZ, name: "Jazz", scene: null })],
-      countsByGenreId: countsFor([ROCK, 1], [JAZZ, 1]),
-    });
-
-    expect(wheelProps().nodes.map((node: { scene?: string }) => node.scene)).toEqual(["underground", undefined]);
+  it("forwards the tree nodes to the wheel", () => {
+    const treeNodes = [treeNode(`${JAZZ}.${ROCK}`, ROCK)];
+    renderWheelRadialPopCore({ treeNodes });
+    expect(wheelProps().nodes).toBe(treeNodes);
   });
 
   it("has no playing node when there is no track list", () => {
@@ -154,6 +137,25 @@ describe("GenrePlaylistTreeWheelRadialPopCore", () => {
     });
     renderWheelRadialPopCore();
     expect(wheelProps().playingNodeId).toBe(ROCK);
+  });
+
+  it("shows one occurrence of the playing genre, preferring the selected one", () => {
+    useTrackListMock.mockReturnValue({
+      trackList: { origin: { type: "GENRE_SELECTION", scope: "reference", selection: { genre: ROCK } } },
+      playNewTrackListFromGenreSelection: vi.fn(),
+    });
+    const treeNodes = [treeNode(ROCK, ROCK), treeNode(`${JAZZ}.${ROCK}`, ROCK)];
+    renderWheelRadialPopCore({ treeNodes, selectedNodeId: `${JAZZ}.${ROCK}` });
+    expect(wheelProps().playingNodeId).toBe(`${JAZZ}.${ROCK}`);
+  });
+
+  it("acts on the genre at the end of an occurrence path", () => {
+    const handleGenreCreationAction = vi.fn();
+    renderWheelRadialPopCore({ handleGenreCreationAction });
+
+    wheelProps().onAddChild(`${JAZZ}.${ROCK}`);
+
+    expect(handleGenreCreationAction).toHaveBeenCalledWith(expect.objectContaining({ uuid: ROCK }));
   });
 
   it("passes playState based on isPlaying", () => {

@@ -34,6 +34,10 @@
       "types": "./src/genre-tree/index.ts",
       "default": "./src/genre-tree/index.ts"
     },
+    "./genre-tree/classification-fixture": {
+      "types": "./src/genre-tree/classification-fixture.ts",
+      "default": "./src/genre-tree/classification-fixture.ts"
+    },
     "./genre-tree/testing": {
       "types": "./src/genre-tree/testing.ts",
       "default": "./src/genre-tree/testing.ts"
