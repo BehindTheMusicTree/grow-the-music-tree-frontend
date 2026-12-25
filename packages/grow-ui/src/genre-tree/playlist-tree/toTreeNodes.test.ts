@@ -11,6 +11,7 @@ const genre = (overrides: Partial<GenreSelectionNode>): GenreSelectionNode => ({
   treeName: "global",
   displayParentId: null,
   rootId: null,
+  classificationRootId: null,
   scene: null,
   isUnacceptedRoot: false,
   tmtId: "tmtg_zs7ty43dt0",

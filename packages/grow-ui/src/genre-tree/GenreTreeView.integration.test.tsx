@@ -134,11 +134,11 @@ const sharedChildDetail = {
 const getBackendBaseUrl = () => "https://backend.test";
 const REVISION = "00000000-0000-4000-8000-000000000001";
 const treeNode = (uuid: string, name: string, displayParentId: string | null) => ({
-  uuid, name, treeName: "global", displayParentId, rootId: displayParentId ?? uuid,
+  uuid, name, treeName: "global", displayParentId, rootId: displayParentId ?? uuid, classificationRootId: null,
   scene: null, isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false,
   wikidataId: null, viewsCount: 0,
 });
-const selectionTree = (nodes: ReturnType<typeof treeNode>[], edges: { parentId: string; childId: string }[]) => ({ revision: REVISION, nodes, edges });
+const selectionTree = (nodes: ReturnType<typeof treeNode>[], edges: { parentId: string; childId: string; type: null }[]) => ({ revision: REVISION, nodes, edges });
 const groupedCounts = (genreIds: string[]) => ({
   results: genreIds.map((genreId) => ({ genreId, catalogueCount: 3, playableCount: 3 })),
 });
@@ -229,7 +229,7 @@ describe("GenreTreeView with the real renderer", () => {
   it("renders a shared child once and selects it by genre UUID without playlist routes", async () => {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON() {} });
     const child = sharedChild;
-    const edges = [primary, secondary].map((parentId) => ({ parentId, childId: child }));
+    const edges = [primary, secondary].map((parentId) => ({ parentId, childId: child, type: null }));
     fetchMock.mockImplementation((input: string) => {
       switch (new URL(input).pathname) {
         case "/genres/tree/":
@@ -257,7 +257,7 @@ describe("GenreTreeView with the real renderer", () => {
     const child = sharedChild;
     // The catalogue's default coverage, derived from the child's counts.
     const selection = { genre: child, selection: { coverage: "genreAndSubgenres" as const, subgenres: "global" as const } };
-    const edges = [primary, secondary].map((parentId) => ({ parentId, childId: child }));
+    const edges = [primary, secondary].map((parentId) => ({ parentId, childId: child, type: null }));
     const tree = selectionTree([
       treeNode(primary, "Mainstream Pop", null), treeNode(secondary, "Secondary", null), treeNode(child, "Shared", primary),
     ], edges);
