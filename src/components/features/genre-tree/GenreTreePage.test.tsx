@@ -142,6 +142,7 @@ vi.mock("@behindthemusictree/grow-ui/genre-tree", async (importOriginal) => {
       data-focus={props.focusNodeId === undefined ? "absent" : String(props.focusNodeId)}
     >
       {props.getBackendBaseUrl()}
+      <span data-testid="share-url">{props.getShareUrl?.({ kind: "genre", genreUuid: makeGenreUuid("rock") } as never)}</span>
       {props.renderGenreDetailExtras?.({ uuid: makeGenreUuid("rock") } as never)}
       {props.renderDangerZone?.({ id: makeGenreUuid("criteria-core") } as never)}
       <span data-testid="artist-filter">{String(props.artistUuid ?? "none")}</span>
@@ -766,6 +767,14 @@ describe("GenreTreePage", () => {
       renderGenreTreePage();
 
       expect(await screen.findByTestId("default-viewport")).toHaveTextContent('{"x":12.5,"y":-3,"zoom":0.75}');
+    });
+
+    it("keeps ?layout= out of the share link", async () => {
+      setSearch("layout=merged&other=1");
+
+      renderGenreTreePage();
+
+      expect(await screen.findByTestId("share-url")).toHaveTextContent(`/?other=1&genre=${makeGenreUuid("rock")}`);
     });
 
     it("replaces a malformed ?view= away without seeding", async () => {

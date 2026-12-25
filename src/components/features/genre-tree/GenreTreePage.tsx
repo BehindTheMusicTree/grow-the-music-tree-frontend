@@ -42,6 +42,7 @@ import {
   ABOUT_PARAM,
   ARTIST_PARAM,
   GENRE_PARAM,
+  LAYOUT_PARAM,
   PATH_PARAM,
   SONG_PARAM,
   WORLD_ROOT_WIKIDATA_ID,
@@ -129,6 +130,7 @@ function ZoomableGenreTreeView({
       const params = new URLSearchParams(searchParams.toString());
       params.delete(SONG_PARAM);
       params.delete(PATH_PARAM);
+      params.delete(LAYOUT_PARAM);
       if (target.kind === "genre") {
         params.set(GENRE_PARAM, target.genreUuid);
         params.delete(ARTIST_PARAM);
