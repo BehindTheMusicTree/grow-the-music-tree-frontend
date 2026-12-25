@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookOpen, Compass, Headphones } from "lucide-react";
 import { TipeeeSocialLinkColored } from "@behindthemusictree/brand/components";
 import OrgSocialLinks from "@components/features/menu/OrgSocialLinks";
+import AboutDataFlow from "@components/features/about/AboutDataFlow";
 import { AboutTheMusicTreeLockup } from "@components/features/about/AboutTheMusicTreeLockup";
 import { trackEvent } from "@lib/analytics";
 import { GENEALOGY_HREF } from "@lib/constants/routes";
@@ -102,6 +103,8 @@ export default function AboutContent({ onClose, mapSources }: Props) {
           ))}
         </ul>
       </section>
+
+      <AboutDataFlow />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-heading text-gray-900">Support TheMusicTree</h2>
