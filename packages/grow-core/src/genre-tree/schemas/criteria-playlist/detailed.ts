@@ -3,7 +3,6 @@ import { GenreCountsSchema, GenreCatalogueCountsSchema } from "../genre-music";
 
 import { GenrePlaylistUuidSchema } from "../ids";
 import { CriteriaMinimumSchema } from "../criteria/minimum";
-import { CriteriaPlaylistMinimumSchema } from "./minimum";
 
 // Metadata only — tracks are paged separately via `genrePlaylistEndpoints.*.tracks(uuid)`.
 export const CriteriaPlaylistDetailedSchema = z.object({
@@ -19,8 +18,6 @@ export const CriteriaPlaylistDetailedSchema = z.object({
   durationStrInHourMinSec: z.string().nullable().optional(),
   // Nullable: the "Genreless" root playlist has no criteria attached and is never updated.
   criteria: CriteriaMinimumSchema.nullable(),
-  parent: CriteriaPlaylistMinimumSchema.nullable(),
-  root: CriteriaPlaylistMinimumSchema,
   createdOn: z.string(),
   updatedOn: z.string().nullable(),
 });

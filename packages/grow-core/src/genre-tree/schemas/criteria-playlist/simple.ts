@@ -5,8 +5,6 @@ export const CriteriaPlaylistSimpleSchema = CriteriaPlaylistDetailedSchema.pick(
   uuid: true,
   name: true,
   criteria: true,
-  parent: true,
-  root: true,
   tracksCount: true,
   genreOnlyTracksCount: true,
   genreAndSubgenresTracksCount: true,
