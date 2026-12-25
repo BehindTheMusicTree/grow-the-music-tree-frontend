@@ -296,7 +296,7 @@ describe("GenreDetailPanel", () => {
       const panel = content(new Map([[detail.uuid, style("#123456", "#abcdef")], [west, style("#111111", "#eeeeee")]]));
       expect(panel.headerAccent).toEqual({ background: "#123456", color: "#abcdef" });
       render(<>{panel.content}</>);
-      expect(familyProps().parentNode).toMatchObject(style("#111111", "#eeeeee"));
+      expect(familyProps().parentNodes[0]).toMatchObject(style("#111111", "#eeeeee"));
     });
 
     it("falls back to the root color for a relative the tree does not draw", () => {

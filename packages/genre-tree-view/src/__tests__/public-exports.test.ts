@@ -16,6 +16,12 @@ describe("public exports for standalone detail panels", () => {
   });
 });
 
+describe("public exports for the merged genre graph", () => {
+  it("exposes the radial renderer that draws each genre once", () => {
+    expect(typeof api.GenreTreeMergedRadial).toBe("function");
+  });
+});
+
 describe("styles.css", () => {
   // Section padding, titles and borders belong to PanelSection / FieldList in @behindthemusictree/ui.
   // A generic section rule here is a second source that drifts from it (and was removed once already).

@@ -3,8 +3,7 @@ import { hideCollidingLabels } from "./pop-core-radial-layout";
 import { createRadialLabel, radialLabelSpec, type RadialLabelSpec } from "./radial-label";
 import type { Box } from "@behindthemusictree/ui";
 import type { ItemCountRange } from "./constants";
-import type { GenreTreeNode } from "./types";
-import type { PanZoomView, UsePanZoomResult } from "./use-pan-zoom";
+import type { PanZoomView, PanZoomViewListener, UsePanZoomResult } from "./use-pan-zoom";
 
 /** A label's collision-pass result: its center in layout units and its anchor and font size. */
 interface Placement {
@@ -112,7 +111,7 @@ export function mountRadialScreenLabels(
       owner: this,
       index: ordered.length,
       isRoot,
-      nodeId: isRoot ? (owner.datum() as { id: string }).id : (owner.datum() as d3.HierarchyNode<GenreTreeNode>).data.id,
+      nodeId: isRoot ? (owner.datum() as { id: string }).id : (owner.datum() as { data: { id: string } }).data.id,
       rootId: owner.attr("data-gtv-root-id") ?? undefined,
       className: owner.attr("class"),
       style: owner.attr("style"),
@@ -257,4 +256,39 @@ export function mountRadialScreenLabels(
     }
     svg.replaceChildren();
   };
+}
+
+/** `mountRadialScreenLabels` with its view held back: the first placement waits for `release`, called
+ * once the commit's fit is applied. A subscription replays the pre-fit view synchronously, and placing
+ * labels there costs a full pass the fit replaces. */
+export function mountHeldRadialScreenLabels(
+  origin: Parameters<typeof mountRadialScreenLabels>[0],
+  svg: SVGSVGElement,
+  range: ItemCountRange,
+  subscribeView: UsePanZoomResult["subscribeView"],
+) {
+  let holdingView = true;
+  let heldListener: PanZoomViewListener | undefined;
+  const unmount = mountRadialScreenLabels(origin, svg, range, (listener) => {
+    heldListener = listener;
+    const unsubscribe = subscribeView((view, settled) => {
+      if (!holdingView) listener(view, settled);
+    });
+    return () => {
+      heldListener = undefined;
+      unsubscribe();
+    };
+  });
+  /** Delivers the view as it is now, then follows it. */
+  const release = () => {
+    holdingView = false;
+    const listener = heldListener;
+    if (!listener) return;
+    let current: PanZoomView | undefined;
+    subscribeView((view) => {
+      current = view;
+    })();
+    if (current) listener(current, true);
+  };
+  return { release, unmount };
 }

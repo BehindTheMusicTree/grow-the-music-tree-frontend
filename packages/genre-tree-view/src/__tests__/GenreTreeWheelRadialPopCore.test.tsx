@@ -1219,6 +1219,16 @@ describe("GenreTreeWheelRadialPopCore", () => {
     expect([pop1X, pop1Y]).not.toEqual([pop2X, pop2Y]);
   });
 
+  it("draws the pop children of the Mainstream Pop center", () => {
+    const nodes: GenreTreeNode[] = [
+      ...NODES_WITH_POP,
+      { id: "teen-pop", parentId: CENTER_NODE.id, name: "Teen Pop", itemCount: 1, side: "pop" },
+    ];
+    const { container } = render(<GenreTreeWheelRadialPopCore nodes={nodes} />);
+
+    expect(container.querySelector("#group-teen-pop")).toBeTruthy();
+  });
+
   describe("node info panel", () => {
 
     it("ignores an externally-controlled selectedNodeId equal to the center node itself", () => {
@@ -1844,7 +1854,7 @@ describe("GenreTreeWheelRadialPopCore", () => {
       expect(onFocusChange).not.toHaveBeenCalled();
     });
 
-    it("leaves out ancestors that can't be a focus", () => {
+    it("keeps an ancestor with several pop children in the trail", () => {
       const nodes: GenreTreeNode[] = [
         ...NODES_WITH_POP,
         { id: "a-pop-2", parentId: "root-a", name: "Power Pop", itemCount: 1, side: "pop" },
@@ -1855,6 +1865,7 @@ describe("GenreTreeWheelRadialPopCore", () => {
       const crumbs = within(getByRole("navigation", { name: "Breadcrumb" }));
       expect(crumbs.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
         "All genres",
+        "Rock",
         "Punk",
       ]);
     });

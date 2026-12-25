@@ -50,6 +50,18 @@ export interface GenreTreeNode {
   forceMaxRootRadius?: boolean;
 }
 
+/** A genre drawn once however many parents it has, as in the merged renderer. */
+export interface GenreGraphNode extends Omit<GenreTreeNode, "id" | "parentId" | "genreId" | "side"> {
+  id: string;
+  /** Root whose color the node takes; null draws it neutral. */
+  colorRootId: string | null;
+}
+
+export interface GenreGraphLink {
+  parentId: string;
+  childId: string;
+}
+
 export type GenreTreePlayState = "playing" | "paused" | "loading";
 
 /** The only view mode. It selects the Pop/Core radial layout (GenreTreeWheelRadialPopCore); other renderers stay exported as standalone components. */

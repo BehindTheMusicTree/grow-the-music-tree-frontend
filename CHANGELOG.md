@@ -53,6 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Genre wheel: a genre with several pop children can be zoomed into (it becomes a label-only center), and Mainstream Pop draws its pop children (#830).
+- `GenreNodeFamily` takes `parentNodes` and draws several parents as a row above the node (#830).
+- `genre-tree-view` adds `GenreTreeMergedRadial`, a radial layout that draws each genre once with a link to every parent (#830).
 - Grow API client `19.0.0-next.11`: the genre graph contract gains the optional `countries` of an overview place (#1007).
 - Grow API client `19.0.0-next.12`: accept `genre_origins` in curation exports.
 - Editing a genre alias offers only the targets the API accepts, with their tree, and fills the genre name from the pick (#1018).

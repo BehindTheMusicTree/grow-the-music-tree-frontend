@@ -34,25 +34,25 @@ const relative = (id: string, name: string): InfoPanelChild => ({
   textColor: TEXT,
 });
 
-type Case = { title: string; name: string; parent: InfoPanelChild | null; children: InfoPanelChild[] };
+type Case = { title: string; name: string; parents: InfoPanelChild[]; children: InfoPanelChild[] };
 
 const cases: Case[] = [
   {
     title: "Parent + 47 children",
     name: "Hip-hop",
-    parent: relative("music", "Music"),
+    parents: [relative("music", "Music")],
     children: HIP_HOP_CHILDREN.map((name, i) => child(name, i, "hip-hop")),
   },
   {
     title: "Root (no parent) + 12 children",
     name: "Electronic music",
-    parent: null,
+    parents: [],
     children: [...HIP_HOP_CHILDREN.slice(0, 11), "Progressive electronic dance music"].map((name, i) => child(name, i, "electronic")),
   },
   {
     title: "Long names + overview children (globe icon)",
     name: "A genre with a fairly long name",
-    parent: relative("long-parent", "Parent genre with a long name"),
+    parents: [relative("long-parent", "Parent genre with a long name")],
     children: [
       ...LONG_NAMES.map((name, i) => child(name, i, "long")),
       child("Electronic music of Europe", 90, "long", true),
@@ -62,25 +62,35 @@ const cases: Case[] = [
   {
     title: "Parent + 3 children",
     name: "Techno",
-    parent: relative("electronic", "Electronic music"),
+    parents: [relative("electronic", "Electronic music")],
     children: ["Detroit techno", "Minimal techno", "Acid techno"].map((name, i) => child(name, i, "techno")),
   },
   {
     title: "Parent + 2 children",
     name: "House",
-    parent: relative("electronic", "Electronic music"),
+    parents: [relative("electronic", "Electronic music")],
     children: ["Deep house", "Progressive house"].map((name, i) => child(name, i, "house")),
   },
   {
     title: "Parent + 1 child",
     name: "Trip hop",
-    parent: relative("electronic", "Electronic music"),
+    parents: [relative("electronic", "Electronic music")],
     children: [child("Bristol sound", 0, "trip-hop")],
+  },
+  {
+    title: "Three parents with long names",
+    name: "Funk",
+    parents: [
+      relative("p1", "Progressive electronic dance music"),
+      relative("p2", "Supercalifragilisticexpialidocious-core"),
+      relative("p3", "Música popular brasileira"),
+    ],
+    children: [],
   },
   {
     title: "Leaf (parent, no children)",
     name: "Bristol sound",
-    parent: relative("trip-hop", "Trip hop"),
+    parents: [relative("trip-hop", "Trip hop")],
     children: [],
   },
 ];
@@ -97,10 +107,10 @@ function Panel({ example, width, onSelect }: { example: Case; width: number; onS
     >
       <h2 style={{ margin: "0 0 12px", fontSize: 12, color: "#71717a" }}>{example.title}</h2>
       <GenreNodeFamily
-        node={{ id: `${example.name}-node`, parentId: example.parent?.node.id ?? null, name: example.name, itemCount: 1 }}
+        node={{ id: `${example.name}-node`, parentId: example.parents[0]?.node.id ?? null, name: example.name, itemCount: 1 }}
         fill={ROOT_FILL}
         textColor="#fff"
-        parentNode={example.parent}
+        parentNodes={example.parents}
         childNodes={example.children}
         onSelectNode={onSelect}
         renderNodeIcon={renderIcon}
