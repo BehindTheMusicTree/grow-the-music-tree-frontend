@@ -79,8 +79,9 @@ describe("GenreTreeMergedRadial", () => {
       <GenreTreeMergedRadial nodes={NODES} links={LINKS} onSelectedNodeChange={onSelectedNodeChange} />,
     );
     fireEvent.click(dot(container, "x")!);
-    await waitFor(() => expect(onSelectedNodeChange).toHaveBeenCalledWith(expect.objectContaining({ id: "x" })));
-    expect(linkCount(container, "path.gtv-link--ancestor")).toBe(6);
+    // The callback fires before React draws the selection, so wait for the highlight itself.
+    await waitFor(() => expect(linkCount(container, "path.gtv-link--ancestor")).toBe(6));
+    expect(onSelectedNodeChange).toHaveBeenCalledWith(expect.objectContaining({ id: "x" }));
     expect(dot(container, "x")).not.toHaveClass("gtv-node--dimmed");
     expect(dot(container, "a")).toHaveClass("gtv-node--dimmed-related");
     expect(dot(container, "y")).toHaveClass("gtv-node--dimmed");
