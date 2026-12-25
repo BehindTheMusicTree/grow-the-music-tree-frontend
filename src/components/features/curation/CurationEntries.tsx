@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { z } from "zod";
 import { Button, Checkbox, Input, Pagination, Select } from "@behindthemusictree/ui";
-import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import { useCancelGenreCreation } from "@behindthemusictree/grow-core/genre-tree";
+import { ClientError, useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import CurationEntryEditor from "@components/features/curation/CurationEntryEditor";
 import { isPendingCurationEntry } from "@components/features/curation/CurationStatus";
 import GenreRef from "@components/features/curation/GenreRef";
@@ -89,19 +90,22 @@ function EntryActions({
   list,
   entry,
   labels,
-  pending,
+  appliedExportOn,
   onEdit,
 }: {
   list: CurationList;
   entry: CurationEntry;
   labels: Record<string, string>;
-  pending: boolean;
+  appliedExportOn: string | null;
   onEdit: () => void;
 }) {
   const router = useRouter();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const name = entryName(list, entry, labels);
   const editable = isEditableEntry(list, entry);
+  const pending = isPendingCurationEntry(entry, appliedExportOn);
+  const creation = entry.pendingGenreCreation;
+  const cancel = useCancelGenreCreation("reference", getGrowBackendBaseUrl);
   const remove = useValidatedMutation({
     inputSchema: z.null(),
     outputSchema: z.null(),
@@ -109,6 +113,11 @@ function EntryActions({
     mutationFn: () => fetch(`curation/${list.name}/entries/${entry.uuid}/`, true, { method: "DELETE" }),
     onSuccess: () => router.refresh(),
   });
+
+  const cancelCreation = () => {
+    if (!window.confirm(`Annuler la création de ${name} ?`)) return;
+    cancel.mutate({ itemId: String(entry.row.item_id) }, { onSettled: () => router.refresh() });
+  };
 
   return (
     <div className="flex flex-col gap-1">
@@ -121,17 +130,28 @@ function EntryActions({
         </span>
       )}
       <div className="flex gap-2">
-        <Button onClick={onEdit} disabled={!editable || remove.isPending} aria-label={`Modifier ${name}`}>
+        <Button onClick={onEdit} disabled={!editable || remove.isPending || cancel.isPending} aria-label={`Modifier ${name}`}>
           Modifier
         </Button>
-        <Button
-          variant="secondary"
-          onClick={() => window.confirm(`Supprimer ${name} ?`) && remove.mutate(null)}
-          pending={remove.isPending}
-          aria-label={`Supprimer ${name}`}
-        >
-          Supprimer
-        </Button>
+        {creation ? (
+          <Button
+            variant="secondary"
+            onClick={cancelCreation}
+            pending={cancel.isPending}
+            aria-label={`Annuler la création de ${name}`}
+          >
+            Annuler la création
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => window.confirm(`Supprimer ${name} ?`) && remove.mutate(null)}
+            pending={remove.isPending}
+            aria-label={`Supprimer ${name}`}
+          >
+            Supprimer
+          </Button>
+        )}
         <Link
           href={`/admin/curation/history?${new URLSearchParams({ list: list.name, entry: entry.uuid })}`}
           aria-label={`Historique de ${name}`}
@@ -145,6 +165,11 @@ function EntryActions({
           {error.message}
         </p>
       ))}
+      {cancel.error && (
+        <p role="alert" className="text-red-500">
+          {(cancel.error instanceof ClientError && cancel.error.detail) || cancel.error.message}
+        </p>
+      )}
     </div>
   );
 }
@@ -244,7 +269,7 @@ export function CurationEntryRows({
                     list={list}
                     entry={entry}
                     labels={labels}
-                    pending={isPendingCurationEntry(entry, appliedExportOn)}
+                    appliedExportOn={appliedExportOn}
                     onEdit={() => onEdit(entry)}
                   />
                 </td>
@@ -271,7 +296,7 @@ export function CurationEntryRows({
                 list={list}
                 entry={entry}
                 labels={labels}
-                pending={isPendingCurationEntry(entry, appliedExportOn)}
+                appliedExportOn={appliedExportOn}
                 onEdit={() => onEdit(entry)}
               />
             </article>

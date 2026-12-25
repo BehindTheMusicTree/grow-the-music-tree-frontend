@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within, act } from "@testing-library/react";
+import { ClientError, ErrorCode } from "@behindthemusictree/grow-core/transport";
 import { curationColumnTitle } from "@lib/curationColumns";
 import CurationEntries from "./CurationEntries";
 
 const replaceMock = vi.fn();
 const pushMock = vi.fn();
+const refreshMock = vi.fn();
 const mutateMock = vi.fn();
+const cancelMock = vi.fn();
+const cancelErrorMock = vi.fn((): Error | null => null);
 const formErrorsMock = vi.fn((): { field: string; message: string }[] => []);
 const searchResultsMock = vi.fn(() => ({ results: [] as { id: string; label: string }[] }));
 let searchParams = new URLSearchParams();
@@ -13,18 +17,21 @@ let searchParams = new URLSearchParams();
 vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useRemoteSearch: () => ({ results: [], isError: false, settled: true, pending: false }),
+  useCancelGenreCreation: () => ({ mutate: cancelMock, error: cancelErrorMock(), isPending: false }),
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useInfiniteQuery: () => ({ data: undefined, isFetching: false, hasNextPage: false }),
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: replaceMock, push: pushMock, refresh: vi.fn() }),
+  useRouter: () => ({ replace: replaceMock, push: pushMock, refresh: refreshMock }),
   usePathname: () => "/admin/curation/global_parent_additions",
   useSearchParams: () => searchParams,
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/grow-core/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
+  ClientError: (await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()).ClientError,
+  ErrorCode: (await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()).ErrorCode,
   useFetchWrapper: () => ({ fetch: vi.fn() }),
   useValidatedMutation: () => ({ mutate: mutateMock, formErrors: formErrorsMock(), isPending: false }),
   useQueryWithParse: ({ enabled }: { enabled: boolean }) => ({
@@ -51,6 +58,7 @@ const entry = {
   row: { item_id: "Q1", reason: "Because", parent_item_id: "Q2", exclude_other_parents: true },
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
+  pendingGenreCreation: false,
 };
 const entries = {
   overallTotal: 1,
@@ -321,6 +329,70 @@ const genreAdditions = {
   description: "Added genres.",
   count: 1,
 };
+
+describe("CurationEntries pending genre creation", () => {
+  afterEach(() => {
+    cleanup();
+    cancelMock.mockClear();
+    cancelErrorMock.mockReset();
+    cancelErrorMock.mockReturnValue(null);
+    vi.restoreAllMocks();
+  });
+
+  const renderCreation = (pendingGenreCreation = true, appliedExportOn: string | null = null) => {
+    const row = { item_id: "LOCAL:dub", is_overview: false, label: "Dub", reason: "Because" };
+    render(
+      <CurationEntries
+        list={genreAdditions}
+        entries={{ ...entries, results: [{ ...entry, row, pendingGenreCreation }], labels: {} }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={appliedExportOn}
+      />,
+    );
+    return within(screen.getByRole("table"));
+  };
+
+  it("cancels the creation by item id instead of deleting the entry", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const table = renderCreation();
+    expect(table.queryByRole("button", { name: "Supprimer LOCAL:dub" })).toBeNull();
+    fireEvent.click(table.getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
+    expect(window.confirm).toHaveBeenCalledWith("Annuler la création de LOCAL:dub ?");
+    expect(cancelMock).toHaveBeenCalledWith({ itemId: "LOCAL:dub" }, expect.anything());
+  });
+
+  it("refreshes the list whether the cancellation succeeds or fails", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(renderCreation().getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
+    const [, options] = cancelMock.mock.calls[0];
+    options.onSettled();
+    expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it("does nothing when the confirmation is refused", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    fireEvent.click(renderCreation().getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
+    expect(cancelMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the reason the API refused the cancellation", () => {
+    cancelErrorMock.mockReturnValue(new ClientError(ErrorCode.CLIENT_CONFLICT, "Already imported."));
+    expect(renderCreation().getByRole("alert").textContent).toBe("Already imported.");
+  });
+
+  it("keeps the generic delete for a LOCAL item without a pending creation", () => {
+    const table = renderCreation(false);
+    expect(table.getByRole("button", { name: "Supprimer LOCAL:dub" })).toBeTruthy();
+    expect(table.queryByRole("button", { name: /Annuler la création/ })).toBeNull();
+  });
+
+  it("offers cancellation of a pending creation older than the last applied export", () => {
+    const table = renderCreation(true, "2026-11-01T00:00:00Z");
+    expect(table.getByRole("button", { name: "Annuler la création de LOCAL:dub" })).toBeTruthy();
+  });
+});
 
 describe("CurationEntries regional overview flag", () => {
   afterEach(() => {
