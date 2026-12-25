@@ -498,8 +498,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     focus.onFocusGenreChange !== undefined &&
     selectedUuid !== undefined &&
     focus.focusGenreUuid !== selectedUuid &&
-    selectedChildren.length > 0 &&
-    selectedChildren.filter((child) => child.side === "pop").length <= 1;
+    selectedChildren.length > 0;
   const handleGenreSearchZoomIn = () => {
     if (selectedUuid) focus.onFocusGenreChange?.(selectedUuid, "zoom-in");
   };

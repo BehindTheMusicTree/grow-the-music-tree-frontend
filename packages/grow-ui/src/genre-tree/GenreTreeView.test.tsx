@@ -1580,6 +1580,21 @@ describe("GenreTreeView", () => {
       expect(onFocusGenreChange).toHaveBeenCalledWith(makeGenreUuid("c1"), "zoom-in");
     });
 
+    it("zooms from the action band in pop-core when the selected genre has several pop children", () => {
+      const parent = makeGenre({ uuid: makeGenreUuid("c1"), name: "Mainstream Pop" });
+      const bebop = makeGenre({ uuid: makeGenreUuid("c2"), name: "Bebop", parent: makeGenreUuid("c1"), side: "pop" });
+      const synthpop = makeGenre({ uuid: makeGenreUuid("c3"), name: "Synthpop", parent: makeGenreUuid("c1"), side: "pop" });
+      useVisibleGenresMock.mockReturnValue({ data: [parent, bebop, synthpop], isPending: false });
+      const onFocusGenreChange = vi.fn();
+      renderView({ focusGenreUuid: null, onFocusGenreChange });
+
+      fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Main" } });
+      fireEvent.mouseDown(screen.getByRole("option", { name: "Mainstream Pop" }));
+      fireEvent.click(screen.getByRole("button", { name: "Focus" }));
+
+      expect(onFocusGenreChange).toHaveBeenCalledWith(makeGenreUuid("c1"), "zoom-in");
+    });
+
     it("wires the action band's Add, Rename and Parent actions to the host callbacks", () => {
       const jazz = makeGenre({ uuid: makeGenreUuid("c1"), name: "Jazz" });
       useVisibleGenresMock.mockReturnValue({ data: [popRoot, jazz], isPending: false });
