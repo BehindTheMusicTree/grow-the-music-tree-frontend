@@ -1,5 +1,16 @@
 import { REGION_MAP_HREF } from "@lib/constants/routes";
-import { ARTIST_PARAM, AT_PARAM, GENRE_PARAM, SONG_PARAM, VIEW_PARAM, ZOOM_PARAM, readQueryParam } from "@lib/entityParams";
+import {
+  ARTIST_PARAM,
+  AT_PARAM,
+  GENRE_PARAM,
+  LAYOUT_PARAM,
+  PATH_PARAM,
+  SONG_PARAM,
+  VIEW_PARAM,
+  ZOOM_PARAM,
+  readQueryParam,
+} from "@lib/entityParams";
+import { pathEndsAt } from "@lib/genrePaths";
 import type { MapSnapshot, TreeFraming } from "@contexts/ViewStateProvider";
 
 /** Both visualizations identify genre entities independently of their playlists. */
@@ -37,6 +48,8 @@ export const viewSwitchHref = (
   if (framing) {
     if (framing.zoom) carried.set(ZOOM_PARAM, framing.zoom);
     if (framing.view) carried.set(VIEW_PARAM, framing.view);
+    if (framing.layout) carried.set(LAYOUT_PARAM, framing.layout);
+    if (framing.path && pathEndsAt(framing.path, carried.get(GENRE_PARAM))) carried.set(PATH_PARAM, framing.path);
   }
   // The camera returns only to the selection it was settled with; any other selection gets the map's normal framing.
   const snapshot = target === REGION_MAP_HREF ? remembered?.map : undefined;

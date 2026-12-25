@@ -30,6 +30,7 @@ describe("private kit export contract", () => {
       "./track-noun",
       "./player",
       "./genre-tree",
+      "./genre-tree/classification-fixture",
       "./genre-tree/testing",
     ]);
     for (const [key, entry] of Object.entries(exports)) {

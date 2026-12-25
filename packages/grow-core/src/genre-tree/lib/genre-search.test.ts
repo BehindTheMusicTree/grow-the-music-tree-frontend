@@ -7,8 +7,6 @@ const makeGenrePlaylist = (name: string): CriteriaPlaylistSimple => ({
   uuid: makeGenrePlaylistUuid(name),
   name,
   criteria: null,
-  parent: null,
-  root: { uuid: makeGenrePlaylistUuid("root"), name: "root" },
   tracksCount: 0,
   viewsCount: 0,
   createdOn: "2026-01-01T00:00:00Z",

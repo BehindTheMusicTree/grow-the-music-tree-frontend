@@ -21,18 +21,27 @@ describe("searchHrefs", () => {
 
   it("restores the tree's remembered zoom and view on the way back, and never from the map query", () => {
     const mapParams = new URLSearchParams("genre=g1&at=2,46,5&region=Q1&view=1,2,3&zoom=rock");
-    expect(viewSwitchHref("/", mapParams, { tree: { view: "12.0,34.0,1.50", zoom: null } })).toBe(
+    expect(viewSwitchHref("/", mapParams, { tree: { view: "12.0,34.0,1.50", zoom: null, layout: null, path: null } })).toBe(
       "/?genre=g1&view=12.0%2C34.0%2C1.50",
     );
-    expect(viewSwitchHref("/", mapParams, { tree: { view: null, zoom: "rock" } })).toBe("/?genre=g1&zoom=rock");
-    expect(viewSwitchHref("/", mapParams, { tree: { view: "12.0,34.0,1.50", zoom: "rock" } })).toBe(
+    expect(viewSwitchHref("/", mapParams, { tree: { view: null, zoom: "rock", layout: null, path: null } })).toBe("/?genre=g1&zoom=rock");
+    expect(viewSwitchHref("/", mapParams, { tree: { view: "12.0,34.0,1.50", zoom: "rock", layout: null, path: null } })).toBe(
       "/?genre=g1&zoom=rock&view=12.0%2C34.0%2C1.50",
     );
-    expect(viewSwitchHref("/", mapParams, { tree: { view: null, zoom: null } })).toBe("/?genre=g1");
+    expect(viewSwitchHref("/", mapParams, { tree: { view: null, zoom: null, layout: null, path: null } })).toBe("/?genre=g1");
+  });
+
+  it("restores the remembered layout, and the path only to the genre it leads to", () => {
+    const tree = { view: null, zoom: null, layout: "merged", path: "root.g1" };
+    expect(viewSwitchHref("/", new URLSearchParams("genre=g1"), { tree })).toBe(
+      "/?genre=g1&layout=merged&path=root.g1",
+    );
+    expect(viewSwitchHref("/", new URLSearchParams("genre=g2"), { tree })).toBe("/?genre=g2&layout=merged");
+    expect(viewSwitchHref("/", new URLSearchParams(), { tree })).toBe("/?layout=merged");
   });
 
   it("keeps the remembered framing out of the map and out of links that do not restore it", () => {
-    const framing = { view: "12.0,34.0,1.50", zoom: "rock" };
+    const framing = { view: "12.0,34.0,1.50", zoom: "rock", layout: null, path: null };
     expect(viewSwitchHref("/map", new URLSearchParams("genre=g1"), { tree: framing })).toBe("/map?genre=g1");
     expect(viewSwitchHref("/", new URLSearchParams("genre=g1"))).toBe("/?genre=g1");
   });

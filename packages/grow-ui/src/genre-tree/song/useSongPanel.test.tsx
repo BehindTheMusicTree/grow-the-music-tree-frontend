@@ -36,13 +36,13 @@ const song = {
 const rock = { uuid: "gp-rock", name: "Rock" };
 const alt = { uuid: "gp-alt", name: "Alternative rock" };
 
-function Harness({ uuid, onSelectGenre = vi.fn(), genrePath = [rock, alt] }: { uuid: string | null; onSelectGenre?: (g: unknown) => void; genrePath?: unknown[] }) {
+function Harness({ uuid, onSelectGenre = vi.fn(), genrePaths = [[rock, alt]] }: { uuid: string | null; onSelectGenre?: (g: unknown) => void; genrePaths?: unknown[][] }) {
   const panel = useSongPanel({
     uuid,
     scope: "reference",
     getBackendBaseUrl: () => "/api",
     renderArtistLink: ({ name }) => name,
-    getGenrePath: () => genrePath as never,
+    getGenrePaths: () => genrePaths as never,
     onSelectGenreNode: onSelectGenre as never,
     expanded: false,
     onExpandedChange: vi.fn(),
@@ -112,12 +112,25 @@ describe("useSongPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Rock" }));
 
-    expect(onSelectGenre).toHaveBeenCalledWith(rock);
+    expect(onSelectGenre).toHaveBeenCalledWith(rock, [rock]);
+  });
+
+  it("shows one trail per placement and selects the clicked trail", () => {
+    useSongMock.mockReturnValue({ status: "success", song });
+    const onSelectGenre = vi.fn();
+    const pop = { uuid: "gp-pop", name: "Pop" };
+    render(<Harness uuid={UUID} onSelectGenre={onSelectGenre} genrePaths={[[rock, alt], [pop, alt]]} />);
+
+    const trails = screen.getAllByRole("button", { name: "Alternative rock" });
+    expect(trails).toHaveLength(2);
+    fireEvent.click(trails[1]);
+
+    expect(onSelectGenre).toHaveBeenCalledWith(alt, [pop, alt]);
   });
 
   it("shows a song without a genre as having none", () => {
     useSongMock.mockReturnValue({ status: "success", song: { ...song, genre: null } });
-    render(<Harness uuid={UUID} genrePath={[]} />);
+    render(<Harness uuid={UUID} genrePaths={[]} />);
 
     expect(screen.getByText("No genre")).toBeInTheDocument();
   });
