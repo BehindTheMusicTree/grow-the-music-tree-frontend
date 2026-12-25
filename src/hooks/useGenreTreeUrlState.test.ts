@@ -366,4 +366,18 @@ describe("useGenreTreeUrlState layout and path", () => {
     rerender();
     expect(result.current.defaultViewport).toEqual({ x: 1, y: 2, zoom: 1.5 });
   });
+
+  it("ignores a viewport the outgoing layout reports after a switch", async () => {
+    setSearch(`genre=${rock}`);
+    const { result } = renderState();
+    const outgoingReport = result.current.onViewportChange;
+
+    result.current.setLayout("merged", rock);
+    await flushNavigation();
+    replaceState.mockClear();
+    outgoingReport({ x: 1, y: 2, zoom: 1.5 });
+    await flushNavigation();
+
+    expect(replaceState).not.toHaveBeenCalled();
+  });
 });

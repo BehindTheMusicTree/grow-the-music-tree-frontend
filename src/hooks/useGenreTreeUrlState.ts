@@ -15,6 +15,10 @@ import {
 } from "@lib/entityParams";
 import type { FocusChangeReason, GenreTreeLayout, GenreTreeViewport } from "@behindthemusictree/grow-ui/genre-tree";
 
+function readLayout(params: Pick<URLSearchParams, "get">): GenreTreeLayout {
+  return params.get(LAYOUT_PARAM) === "merged" ? "merged" : "duplicates";
+}
+
 export const SIZE_PARAM = "size";
 /** Wikidata identifier of the World root, collapsible to its maximum radius without its descendants. */
 export const WORLD_ROOT_WIKIDATA_ID = "Q205049";
@@ -45,7 +49,7 @@ export function useGenreTreeUrlState() {
   const artist = readQueryParam(searchParams, ARTIST_PARAM);
   const song = readQueryParam(searchParams, SONG_PARAM);
   const path = readQueryParam(searchParams, PATH_PARAM);
-  const layout: GenreTreeLayout = searchParams.get(LAYOUT_PARAM) === "merged" ? "merged" : "duplicates";
+  const layout = readLayout(searchParams);
   const sizeMetric: SizeMetric = searchParams.get(SIZE_PARAM) === "views" ? "views" : "songs";
   // The library reads defaultViewport only at mount. setLayout drops view, so a layout switch frames the new tree
   // and Back restores the entry's view, which the remount then frames.
@@ -141,10 +145,20 @@ export function useGenreTreeUrlState() {
     [pathname],
   );
 
-  const onViewportChange = useCallback((viewport: GenreTreeViewport) => {
-    const formatted = formatViewport(viewport);
-    updateUrlQuery((params) => params.set(VIEW_PARAM, formatted), "replace", pathname);
-  }, [pathname]);
+  // The outgoing tree can report after setLayout or Back has changed the URL; its view belongs to its own layout.
+  const onViewportChange = useCallback(
+    (viewport: GenreTreeViewport) => {
+      const formatted = formatViewport(viewport);
+      updateUrlQuery(
+        (params) => {
+          if (readLayout(params) === layout) params.set(VIEW_PARAM, formatted);
+        },
+        "replace",
+        pathname,
+      );
+    },
+    [pathname, layout],
+  );
 
   const onWorldSubtreeToggle = useCallback(
     () =>
