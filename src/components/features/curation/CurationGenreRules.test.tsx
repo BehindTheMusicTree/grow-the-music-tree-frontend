@@ -49,6 +49,7 @@ const rule = {
   row: { item_id: "Q2", reason: "Because", parent_item_id: "Q1" },
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
+  pendingGenreCreation: false,
 };
 
 describe("CurationGenreRules", () => {

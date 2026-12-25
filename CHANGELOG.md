@@ -48,7 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Curation admin: a pending genre creation can be cancelled from its genre addition entry, in place of "Delete", which Grow refuses for it (#1039).
+- Curation admin: a pending genre creation can be cancelled from its genre addition entry, in place of "Delete", which Grow refuses for it. The action follows the entry's `pendingGenreCreation` flag (Grow API client `19.0.0-next.19`) (#1039).
 - The region map credits its geographic data: the OpenStreetMap and geoBoundaries credit shows when the map opens, and About lists every source and license with the ODbL data download (#533).
 - About explains, in a section that opens on demand, where the data is heading: curation through the pipeline and the canonical registries, then publication of the tree and the map.
 

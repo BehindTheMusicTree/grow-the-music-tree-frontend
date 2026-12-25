@@ -58,6 +58,7 @@ const entry = {
   row: { item_id: "Q1", reason: "Because", parent_item_id: "Q2", exclude_other_parents: true },
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
+  pendingGenreCreation: false,
 };
 const entries = {
   overallTotal: 1,
@@ -338,12 +339,12 @@ describe("CurationEntries pending genre creation", () => {
     vi.restoreAllMocks();
   });
 
-  const renderCreation = (itemId: string, isOverview = false, appliedExportOn: string | null = null) => {
-    const row = { item_id: itemId, is_overview: isOverview, label: "Dub", reason: "Because" };
+  const renderCreation = (pendingGenreCreation = true, appliedExportOn: string | null = null) => {
+    const row = { item_id: "LOCAL:dub", is_overview: false, label: "Dub", reason: "Because" };
     render(
       <CurationEntries
         list={genreAdditions}
-        entries={{ ...entries, results: [{ ...entry, row }], labels: {} }}
+        entries={{ ...entries, results: [{ ...entry, row, pendingGenreCreation }], labels: {} }}
         q=""
         ordering="key"
         showQid={false}
@@ -355,7 +356,7 @@ describe("CurationEntries pending genre creation", () => {
 
   it("cancels the creation by item id instead of deleting the entry", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    const table = renderCreation("LOCAL:dub");
+    const table = renderCreation();
     expect(table.queryByRole("button", { name: "Supprimer LOCAL:dub" })).toBeNull();
     fireEvent.click(table.getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
     expect(window.confirm).toHaveBeenCalledWith("Annuler la création de LOCAL:dub ?");
@@ -364,7 +365,7 @@ describe("CurationEntries pending genre creation", () => {
 
   it("refreshes the list whether the cancellation succeeds or fails", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    fireEvent.click(renderCreation("LOCAL:dub").getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
+    fireEvent.click(renderCreation().getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
     const [, options] = cancelMock.mock.calls[0];
     options.onSettled();
     expect(refreshMock).toHaveBeenCalled();
@@ -372,24 +373,24 @@ describe("CurationEntries pending genre creation", () => {
 
   it("does nothing when the confirmation is refused", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
-    fireEvent.click(renderCreation("LOCAL:dub").getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
+    fireEvent.click(renderCreation().getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
     expect(cancelMock).not.toHaveBeenCalled();
   });
 
   it("shows the reason the API refused the cancellation", () => {
     cancelErrorMock.mockReturnValue(new ClientError(ErrorCode.CLIENT_CONFLICT, "Already imported."));
-    expect(renderCreation("LOCAL:dub").getByRole("alert").textContent).toBe("Already imported.");
+    expect(renderCreation().getByRole("alert").textContent).toBe("Already imported.");
   });
 
-  it.each([
-    ["a Wikidata item", "Q1", false, null],
-    ["a region node", "LOCAL:region-fr", false, null],
-    ["a regional overview", "LOCAL:dub", true, null],
-    ["a creation older than the last applied export", "LOCAL:dub", false, "2026-11-01T00:00:00Z"],
-  ])("keeps the generic delete for %s", (_, itemId, isOverview, appliedExportOn) => {
-    const table = renderCreation(itemId, isOverview, appliedExportOn);
-    expect(table.getByRole("button", { name: `Supprimer ${itemId}` })).toBeTruthy();
+  it("keeps the generic delete for a LOCAL item without a pending creation", () => {
+    const table = renderCreation(false);
+    expect(table.getByRole("button", { name: "Supprimer LOCAL:dub" })).toBeTruthy();
     expect(table.queryByRole("button", { name: /Annuler la création/ })).toBeNull();
+  });
+
+  it("offers cancellation of a pending creation older than the last applied export", () => {
+    const table = renderCreation(true, "2026-11-01T00:00:00Z");
+    expect(table.getByRole("button", { name: "Annuler la création de LOCAL:dub" })).toBeTruthy();
   });
 });
 

@@ -86,20 +86,6 @@ function entryName(list: CurationList, entry: CurationEntry, labels: Record<stri
     .join(" / ");
 }
 
-// A region node has a LOCAL id too, but is not a declared genre.
-function isPendingGenreCreation(list: CurationList, entry: CurationEntry, appliedExportOn: string | null) {
-  const itemId = entry.row.item_id;
-  return (
-    list.name === "genre_additions" &&
-    typeof itemId === "string" &&
-    itemId.startsWith("LOCAL:") &&
-    !itemId.startsWith("LOCAL:region-") &&
-    entry.row.is_overview !== true &&
-    // Not `updatedOn`: an imported genre stays imported after its entry is edited.
-    (appliedExportOn === null || Date.parse(entry.createdOn) > Date.parse(appliedExportOn))
-  );
-}
-
 function EntryActions({
   list,
   entry,
@@ -118,7 +104,7 @@ function EntryActions({
   const name = entryName(list, entry, labels);
   const editable = isEditableEntry(list, entry);
   const pending = isPendingCurationEntry(entry, appliedExportOn);
-  const creation = isPendingGenreCreation(list, entry, appliedExportOn);
+  const creation = entry.pendingGenreCreation;
   const cancel = useCancelGenreCreation("reference", getGrowBackendBaseUrl);
   const remove = useValidatedMutation({
     inputSchema: z.null(),
