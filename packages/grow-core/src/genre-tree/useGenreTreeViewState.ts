@@ -9,6 +9,13 @@ import { usePrefetchGenreOverview } from "./useGenre";
 import { useVisibleGenres } from "./useVisibleGenres";
 import type { GenreSelectionCount, GenreSelectionEdge, GenreSelectionNode } from "./useGenreSelection";
 import { hasMainstreamPopRoot } from "./lib/genre-playlist-helpers";
+import {
+  buildGenreClassification,
+  expandOccurrences,
+  occurrencePathOf,
+  type GenreClassification,
+  type GenreOccurrences,
+} from "./lib/classification";
 
 const HOVER_PREFETCH_DELAY_MS = 100;
 
@@ -23,6 +30,10 @@ export interface UseGenreTreeViewStateOptions<O extends CriteriaOverview = Crite
    */
   selectedGenreUuid?: string | null;
   onSelectedGenreUuidChange?: (genreUuid: GenreUuid | null, method?: "push" | "replace") => void;
+  /** The occurrence of the selected genre (see `GenreOccurrence.id`); may be a stale or invalid URL value. */
+  selectedPath?: string | null;
+  /** Called after `onSelectedGenreUuidChange` when a node is selected, with null for a selection without a path. */
+  onSelectedPathChange?: (path: string | null) => void;
   criteriaOverviewSchema?: z.ZodType<O, unknown>;
   /** Wikidata identifier of the root that folds to its maximum radius (e.g. World, Q205049). */
   worldSubtreeRootWikidataId?: string;
@@ -43,8 +54,13 @@ export interface UseGenreTreeViewStateResult {
   refetch: () => void;
   /** True while the visible tree is being refreshed or re-projected; the previous tree stays in `nodes`. */
   isFetching: boolean;
-  /** Visible genres: unaccepted roots and their subtrees are hidden. */
+  /** Genres placed under an accepted root; unaccepted roots and genres reachable only through them are hidden. */
   nodes: GenreSelectionNode[];
+  classification: GenreClassification;
+  /** Every path from a root to a genre. */
+  occurrences: GenreOccurrences;
+  /** The occurrence of the selected genre; null when it has several and `selectedPath` names none. */
+  selectedOccurrenceId: string | null;
   /** UUID of the World root, folded or unfolded; null when absent. */
   worldRootId: string | null;
   hasWorldSubtree: boolean;
@@ -60,6 +76,7 @@ export interface UseGenreTreeViewStateResult {
   selectedGenreUuid: string | null;
   selectedNode: GenreSelectionNode | undefined;
   selectGenre: (genreUuid: GenreUuid | null, method?: "push" | "replace") => void;
+  /** Takes an occurrence id or a genre uuid. */
   selectNode: (node: { id: string } | null) => void;
   clearSelection: () => void;
   /** False when the tree has no root named "Mainstream Pop"; the tree then cannot be rendered. */
@@ -76,6 +93,8 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   artistUuid,
   selectedGenreUuid: controlledSelectedGenreUuid,
   onSelectedGenreUuidChange,
+  selectedPath: controlledSelectedPath,
+  onSelectedPathChange,
   criteriaOverviewSchema,
   worldSubtreeRootWikidataId,
   onWorldSubtreeToggle,
@@ -85,11 +104,14 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   const [allowWheelRotation, setAllowWheelRotation] = useState(false);
   const [internalSelectedGenreUuid, setInternalSelectedGenreUuid] = useState<GenreUuid | null>(null);
 
+  const [internalSelectedPath, setInternalSelectedPath] = useState<string | null>(null);
+
   const isSelectionControlled = controlledSelectedGenreUuid !== undefined;
   const selectedGenreUuid: string | null = isSelectionControlled ? controlledSelectedGenreUuid : internalSelectedGenreUuid;
   const selectGenre = useCallback(
     (genreUuid: GenreUuid | null, method?: "push" | "replace") => {
       if (!isSelectionControlled) setInternalSelectedGenreUuid(genreUuid);
+      setInternalSelectedPath(null);
       // Omitted when unset, so hosts that only read the uuid see the call they always got.
       if (method) onSelectedGenreUuidChange?.(genreUuid, method);
       else onSelectedGenreUuidChange?.(genreUuid);
@@ -100,19 +122,20 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   const visible = useVisibleGenres({ scope, getBackendBaseUrl, artistUuid });
   const { isLoading, isCountsPending, isError, isFetching, countsByGenreId, focusUuids, edges, refetch } = visible;
 
-  // Unaccepted roots (and their subtrees) stay hidden until an admin accepts them.
-  const nodes = useMemo(() => {
-    const unacceptedRootIds = new Set(visible.nodes.filter((node) => node.isUnacceptedRoot).map((node) => node.uuid));
-    return visible.nodes.filter((node) => !node.isUnacceptedRoot && !(node.rootId !== null && unacceptedRootIds.has(node.rootId)));
-  }, [visible.nodes]);
-  const visibleUuids = useMemo(() => new Set(nodes.map((node) => node.uuid)), [nodes]);
+  const classification = useMemo(() => buildGenreClassification(visible.nodes, edges), [visible.nodes, edges]);
+  const occurrences = useMemo(() => expandOccurrences(classification), [classification]);
+  const nodes = useMemo(() => Array.from(classification.nodesByUuid.values()), [classification]);
+  const rootNodes = useMemo(
+    () => classification.rootIds.map((uuid) => classification.nodesByUuid.get(uuid)!),
+    [classification],
+  );
 
   const [worldSubtreeExpanded, setWorldSubtreeExpanded] = useState(defaultWorldSubtreeExpanded);
   const worldRootId = useMemo(() => {
     if (worldSubtreeRootWikidataId === undefined) return null;
-    const root = nodes.find((node) => node.displayParentId === null && node.wikidataId === worldSubtreeRootWikidataId);
+    const root = rootNodes.find((node) => node.wikidataId === worldSubtreeRootWikidataId);
     return root?.uuid ?? null;
-  }, [nodes, worldSubtreeRootWikidataId]);
+  }, [rootNodes, worldSubtreeRootWikidataId]);
   const toggleWorldSubtree = useCallback(() => {
     setWorldSubtreeExpanded(!worldSubtreeExpanded);
     onWorldSubtreeToggle?.();
@@ -121,14 +144,26 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
     onWorldSubtreeExpandedChange?.(worldSubtreeExpanded);
   }, [worldSubtreeExpanded, onWorldSubtreeExpandedChange]);
 
-  const selectedNode = useMemo(() => nodes.find((node) => node.uuid === selectedGenreUuid), [nodes, selectedGenreUuid]);
+  const selectedNode = selectedGenreUuid === null ? undefined : classification.nodesByUuid.get(selectedGenreUuid);
+  const selectedPath = controlledSelectedPath !== undefined ? controlledSelectedPath : internalSelectedPath;
+  const selectedOccurrenceId = useMemo(() => {
+    if (selectedGenreUuid === null) return null;
+    if (selectedPath !== null && occurrences.byId.get(selectedPath)?.genreUuid === selectedGenreUuid) return selectedPath;
+    const ids = occurrences.idsByGenre.get(selectedGenreUuid);
+    return ids?.length === 1 ? ids[0] : null;
+  }, [occurrences, selectedGenreUuid, selectedPath]);
   const selectNode = useCallback((node: { id: string } | null) => {
-    if (!node) selectGenre(null);
-    else {
-      const genreUuid = toGenreUuid(node.id);
-      if (genreUuid && visibleUuids.has(genreUuid)) selectGenre(genreUuid);
+    if (!node) {
+      selectGenre(null);
+      return;
     }
-  }, [selectGenre, visibleUuids]);
+    const genreUuid = toGenreUuid(occurrencePathOf(node.id).at(-1)!);
+    if (!genreUuid || !classification.nodesByUuid.has(genreUuid)) return;
+    const path = occurrences.byId.has(node.id) ? node.id : null;
+    selectGenre(genreUuid);
+    setInternalSelectedPath(path);
+    onSelectedPathChange?.(path);
+  }, [selectGenre, classification, occurrences, onSelectedPathChange]);
   const clearSelection = useCallback(() => selectGenre(null), [selectGenre]);
 
   const prefetchGenreOverview = usePrefetchGenreOverview<O>(scope, getBackendBaseUrl, criteriaOverviewSchema);
@@ -143,19 +178,16 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   const onNodeHover = useCallback(
     (node: { id: string }) => {
       if (hoverPrefetchTimerRef.current) clearTimeout(hoverPrefetchTimerRef.current);
-      const genreUuid = toGenreUuid(node.id);
-      if (!genreUuid || !visibleUuids.has(genreUuid)) return;
+      const genreUuid = toGenreUuid(occurrencePathOf(node.id).at(-1)!);
+      if (!genreUuid || !classification.nodesByUuid.has(genreUuid)) return;
       hoverPrefetchTimerRef.current = setTimeout(() => {
         void prefetchGenreOverview(genreUuid);
       }, HOVER_PREFETCH_DELAY_MS);
     },
-    [visibleUuids, prefetchGenreOverview],
+    [classification, prefetchGenreOverview],
   );
 
-  const canShowPopCore = useMemo(
-    () => hasMainstreamPopRoot(nodes.map((node) => ({ parentId: node.displayParentId, name: node.name }))),
-    [nodes],
-  );
+  const canShowPopCore = useMemo(() => hasMainstreamPopRoot(rootNodes), [rootNodes]);
 
   return {
     isLoading,
@@ -164,6 +196,9 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
     refetch: () => void refetch(),
     isFetching,
     nodes,
+    classification,
+    occurrences,
+    selectedOccurrenceId,
     worldRootId,
     hasWorldSubtree: worldRootId !== null,
     worldSubtreeExpanded,

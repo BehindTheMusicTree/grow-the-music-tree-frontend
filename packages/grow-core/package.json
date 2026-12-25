@@ -34,6 +34,10 @@
       "types": "./src/genre-tree/index.ts",
       "default": "./src/genre-tree/index.ts"
     },
+    "./genre-tree/classification-fixture": {
+      "types": "./src/genre-tree/classification-fixture.ts",
+      "default": "./src/genre-tree/classification-fixture.ts"
+    },
     "./genre-tree/testing": {
       "types": "./src/genre-tree/testing.ts",
       "default": "./src/genre-tree/testing.ts"
@@ -44,7 +48,7 @@
     "test": "vitest run --coverage"
   },
   "peerDependencies": {
-    "@behindthemusictree/grow-api": ">=19.0.0-next.17 <20.0.0",
+    "@behindthemusictree/grow-api": ">=19.0.0-next.18 <20.0.0",
     "@tanstack/react-query": ">=5.0.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"

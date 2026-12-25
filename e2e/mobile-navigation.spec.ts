@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { installApi } from "./support/api";
-import { ids, names } from "./support/fixtures";
+import { ids, names, punkNodeId } from "./support/fixtures";
 import { dragSheet } from "./support/touch";
 import { installMapTiles } from "./support/map-tiles";
 import { installYoutube } from "./support/youtube";
@@ -139,7 +139,7 @@ for (const width of [667, 844]) {
     const navBox = (await navigation.boundingBox())!;
     expect(navBox.x).toBe(0);
     expect(navBox.width).toBeCloseTo(width / 2, 0);
-    const selectedNode = page.locator(`[id="group-${ids.punk}"]`);
+    const selectedNode = page.locator(`[id="group-${punkNodeId}"]`);
     await expect(selectedNode).toBeVisible();
     await expect.poll(async () => {
       const box = (await selectedNode.boundingBox())!;
@@ -401,11 +401,13 @@ for (const [width, height] of [[844, 390], [667, 375]]) {
     await expect(page.locator("#player-panel")).toHaveAttribute("data-presentation", "side");
     await panel.getByRole("button", { name: names.punk, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`genre=${ids.punk}`));
-    const node = page.locator(`[id="group-${ids.punk}"]`);
+    const node = page.locator(`[id="group-${punkNodeId}"]`);
     await expect
       .poll(
         async () => {
-          const box = (await node.boundingBox())!;
+          // Selecting the genre redraws the tree, so the node can be absent from one sample.
+          const box = await node.boundingBox();
+          if (!box) return false;
           const search = (await page.getByRole("combobox").boundingBox())!;
           const sheet = (await page.locator("[data-detail-panel]").boundingBox())!;
           const y = box.y + box.height / 2;

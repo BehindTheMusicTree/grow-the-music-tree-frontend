@@ -13,7 +13,8 @@ describe("CriteriaSimpleSchema", () => {
   const valid = {
     uuid,
     name: "Rock",
-    parent: null,
+    classificationParents: [],
+    classificationRoot: null,
     createdOn: "2024-01-01T00:00:00.000Z",
     summary: "A genre summary",
   };
@@ -37,10 +38,10 @@ describe("CriteriaDetailedSchema", () => {
     uuid,
     name: "Rock",
     summary: "A genre summary",
-    parent: null,
+    classificationParents: [],
     ascendants: [],
     descendants: [],
-    root: minimumCriteria,
+    classificationRoot: minimumCriteria,
     children: [],
     criteriaPlaylist: minimumCriteria,
     tracks: [],

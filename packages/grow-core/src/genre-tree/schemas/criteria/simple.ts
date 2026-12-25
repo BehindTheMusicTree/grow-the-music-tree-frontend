@@ -6,7 +6,8 @@ import { CriteriaMinimumSchema } from "./minimum";
 export const CriteriaSimpleSchema = z.object({
   uuid: GenreUuidSchema,
   name: z.string(),
-  parent: CriteriaMinimumSchema.nullable(),
+  classificationParents: z.array(CriteriaMinimumSchema),
+  classificationRoot: CriteriaMinimumSchema.nullable(),
   createdOn: z.string().datetime(),
   summary: z.string().nullable(),
 });

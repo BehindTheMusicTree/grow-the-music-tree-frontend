@@ -14,10 +14,10 @@ export const CriteriaDetailedSchema = z.object({
   summary: z.string().nullable(),
   // Optional until every deployed API serves it.
   wikidataId: z.string().nullable().optional(),
-  parent: CriteriaMinimumSchema.nullable(),
+  classificationParents: z.array(CriteriaMinimumSchema),
   ascendants: z.array(CriteriaLineageRelWithoutDescendantSchema),
   descendants: z.array(CriteriaLineageRelWithoutAscendantSchema).optional(),
-  root: CriteriaMinimumSchema,
+  classificationRoot: CriteriaMinimumSchema.nullable(),
   children: z.array(CriteriaMinimumSchema),
   catalogue: GenreCatalogueCountsSchema.optional(),
   criteriaPlaylist: z.union([GenrePlaylistSummarySchema, CriteriaPlaylistMinimumSchema]).nullable(),
