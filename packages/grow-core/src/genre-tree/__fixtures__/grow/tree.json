@@ -42,7 +42,10 @@
       "primaryParents": [],
       "secondaryParents": [],
       "classificationParents": [],
-      "classificationRoot": null
+      "classificationRoot": {
+        "uuid": "4ffa77cd-6e4c-4001-8de4-0d52780b45fa",
+        "name": "Disco/Funk (grouping)"
+      }
     },
     "parent": null,
     "root": {
@@ -87,7 +90,10 @@
       "primaryParents": [],
       "secondaryParents": [],
       "classificationParents": [],
-      "classificationRoot": null
+      "classificationRoot": {
+        "uuid": "b0d32144-67cd-4ce6-a9b6-7ba31ae82fe1",
+        "name": "Reggae/Dub (grouping)"
+      }
     },
     "parent": null,
     "root": {

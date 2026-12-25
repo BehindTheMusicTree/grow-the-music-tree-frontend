@@ -5,7 +5,23 @@
   "criteria": {
     "uuid": "af8fe27a-68d1-4d51-82d7-d6241592674b",
     "name": "Disco",
-    "classificationParents": [],
+    "classificationParents": [
+      {
+        "uuid": "307fd49b-5e54-4154-b9f7-7d1bb796d4d5",
+        "name": "Club/dance music",
+        "type": "classification"
+      },
+      {
+        "uuid": "4ffa77cd-6e4c-4001-8de4-0d52780b45fa",
+        "name": "Disco/Funk (grouping)",
+        "type": "classification"
+      },
+      {
+        "uuid": "e827affb-c39c-4692-beea-9b526aa162db",
+        "name": "Rhythm and blues",
+        "type": "classification"
+      }
+    ],
     "classificationRoot": null
   },
   "parent": {

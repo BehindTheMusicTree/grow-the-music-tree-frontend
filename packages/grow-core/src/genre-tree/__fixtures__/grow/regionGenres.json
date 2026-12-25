@@ -8,8 +8,17 @@
     "genrePlaylistUuid": "ddceb675-6a4c-47c9-b807-d6a1127a6bd8",
     "isUmbrella": true,
     "viewsCount": 0,
-    "classificationParents": [],
-    "classificationRoot": null
+    "classificationParents": [
+      {
+        "uuid": "9f4154ad-1f94-4405-9b90-258de231fcdd",
+        "name": "music of Asia",
+        "type": "classification"
+      }
+    ],
+    "classificationRoot": {
+      "uuid": "d703ca24-4cd3-42c1-b261-fc04e1080c66",
+      "name": "world music"
+    }
   },
   {
     "itemId": "LOCAL:region-q100",
@@ -20,8 +29,17 @@
     "genrePlaylistUuid": "ce2844d4-1326-4448-bb12-1c4463acdaa9",
     "isUmbrella": true,
     "viewsCount": 0,
-    "classificationParents": [],
-    "classificationRoot": null
+    "classificationParents": [
+      {
+        "uuid": "49434a9a-b242-4bde-aab9-14a011eaf2f3",
+        "name": "music of Massachusetts",
+        "type": "classification"
+      }
+    ],
+    "classificationRoot": {
+      "uuid": "d703ca24-4cd3-42c1-b261-fc04e1080c66",
+      "name": "world music"
+    }
   },
   {
     "itemId": "LOCAL:region-q10126",
