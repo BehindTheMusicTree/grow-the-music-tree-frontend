@@ -24,7 +24,7 @@ const PENDING_ROOT = "00000000-0000-4000-8000-000000000003";
 const PENDING_CHILD = "00000000-0000-4000-8000-000000000004";
 
 const node = (uuid: string, name: string, overrides: Partial<GenreSelectionNode> = {}): GenreSelectionNode => ({
-  uuid, name, treeName: "global", displayParentId: null, rootId: uuid, scene: null, isUnacceptedRoot: false,
+  uuid, name, treeName: "global", displayParentId: null, rootId: uuid, classificationRootId: null, scene: null, isUnacceptedRoot: false,
   tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0, ...overrides,
 });
 

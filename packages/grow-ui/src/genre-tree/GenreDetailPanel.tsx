@@ -199,7 +199,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       node={view.node}
       fill={view.fill}
       textColor={view.textColor}
-      parentNode={view.parentNode}
+      parentNodes={view.parentNode ? [view.parentNode] : []}
       childNodes={view.childNodes}
       onSelectNode={selectGenre}
       renderNodeIcon={renderOverviewIcon}
