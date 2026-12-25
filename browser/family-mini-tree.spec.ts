@@ -66,3 +66,30 @@ for (const width of ["grow", "narrow"]) {
     }
   });
 }
+
+for (const width of ["grow", "narrow"]) {
+  test(`keeps three parents with long names apart and inside a ${width} panel`, async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto("/?family");
+    await page.getByLabel("Panel width").selectOption(width);
+    const panel = page.getByRole("region", { name: "Three parents with long names" });
+    const parents = panel.getByRole("list", { name: "Parents" }).getByRole("button");
+    await expect(parents).toHaveCount(3);
+
+    const geometry = await panel.evaluate((section) => {
+      const boxes = Array.from(section.querySelectorAll(".gtv-info-panel-parents-list li")).map((item) =>
+        item.getBoundingClientRect(),
+      );
+      const tree = section.querySelector(".gtv-info-panel-mini-tree")!.getBoundingClientRect();
+      const bounds = section.getBoundingClientRect();
+      return {
+        overlap: boxes.some((a, i) =>
+          boxes.slice(i + 1).some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+        ),
+        inside: boxes.every((box) => box.left >= bounds.left && box.right <= bounds.right),
+        aboveNode: boxes.every((box) => box.bottom <= tree.top),
+      };
+    });
+    expect(geometry).toEqual({ overlap: false, inside: true, aboveNode: true });
+  });
+}
