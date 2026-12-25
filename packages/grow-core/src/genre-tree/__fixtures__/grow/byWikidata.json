@@ -34,7 +34,9 @@
       ],
       "isUnacceptedRoot": false,
       "isUmbrella": false,
-      "scene": null
+      "scene": null,
+      "classificationParents": [],
+      "classificationRoot": null
     }
   ],
   "page": 1,
