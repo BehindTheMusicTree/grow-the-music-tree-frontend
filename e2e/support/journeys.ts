@@ -50,7 +50,7 @@ const leftRef = criteria(journey.left, journeyNames.left);
 const rightRef = criteria(journey.right, journeyNames.right);
 
 const treeNode = (genreUuid: string, name: string, displayParentId: string | null) => ({
-  uuid: genreUuid, name, treeName: "global", displayParentId, rootId: journey.rock, scene: null,
+  uuid: genreUuid, name, treeName: "global", displayParentId, rootId: journey.rock, classificationRootId: null, scene: null,
   isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0,
 });
 
@@ -64,9 +64,9 @@ export const journeyTree = wire(zV1GenresTreeRetrieveResponse, {
     treeNode(journey.pop, journeyNames.pop, journey.left),
   ],
   edges: [
-    { parentId: journey.rock, childId: journey.left },
-    { parentId: journey.rock, childId: journey.right },
-    { parentId: journey.left, childId: journey.pop },
+    { parentId: journey.rock, childId: journey.left, type: null },
+    { parentId: journey.rock, childId: journey.right, type: null },
+    { parentId: journey.left, childId: journey.pop, type: null },
   ],
 });
 
@@ -79,14 +79,14 @@ const popDetail = wire(ReferenceGenreDetailedSchema, {
     { parentUuid: journey.rock, childUuid: journey.left }, { parentUuid: journey.rock, childUuid: journey.right },
     { parentUuid: journey.left, childUuid: journey.pop }, { parentUuid: journey.right, childUuid: journey.pop },
   ],
-  children: [], catalogue: counts, criteriaPlaylist: { uuid: journey.pop, name: journeyNames.pop, ...counts },
+  children: [], classificationParents: [], classificationRoot: null, catalogue: counts, criteriaPlaylist: { uuid: journey.pop, name: journeyNames.pop, ...counts },
   essentialSongs: [], locations: [], regions: [], tracksCount: 0,
 });
 
 const rockDetail = wire(ReferenceGenreDetailedSchema, {
   ...criteria(journey.rock, journeyNames.rock), side: null, createdOn: NOW, updatedOn: null,
   summary: `${journeyNames.rock} summary. `.repeat(100), parent: null, root: { ...rockRef, wikidataId: null },
-  ascendants: [], ancestorEdges: [], children: [leftRef, rightRef], catalogue: counts,
+  ascendants: [], ancestorEdges: [], children: [leftRef, rightRef], classificationParents: [], classificationRoot: null, catalogue: counts,
   criteriaPlaylist: { uuid: journey.rock, name: journeyNames.rock, ...counts }, essentialSongs: [], locations: [], regions: [], tracksCount: 0,
 });
 
