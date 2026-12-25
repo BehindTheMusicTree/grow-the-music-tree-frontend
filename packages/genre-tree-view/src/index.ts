@@ -3,6 +3,7 @@ export { GenreTreeWheel } from "./GenreTreeWheel";
 export { GenreTreeWheelRight } from "./GenreTreeWheelRight";
 export { GenreTreeWheelRadial } from "./GenreTreeWheelRadial";
 export { GenreTreeWheelRadialPopCore } from "./GenreTreeWheelRadialPopCore";
+export { GenreTreeMergedRadial } from "./GenreTreeMergedRadial";
 export { GenreTreeSkeleton } from "./GenreTreeSkeleton";
 export { GenreTreeWheelSkeleton } from "./GenreTreeWheelSkeleton";
 export { GenreTreeViewSkeleton } from "./GenreTreeViewSkeleton";
@@ -29,6 +30,8 @@ export { groupNodesByRoot } from "./root-grouping";
 export { isZoomableNode } from "./pop-core-frame";
 export type {
   GenreTreeNode,
+  GenreGraphNode,
+  GenreGraphLink,
   GenreTreeProps,
   GenreTreePlayState,
   GenreTreeViewMode,
@@ -54,6 +57,7 @@ export type { GenreTreeWheelProps } from "./GenreTreeWheel";
 export type { GenreTreeWheelRightProps } from "./GenreTreeWheelRight";
 export type { GenreTreeWheelRadialProps } from "./GenreTreeWheelRadial";
 export type { GenreTreeWheelRadialPopCoreProps } from "./GenreTreeWheelRadialPopCore";
+export type { GenreTreeMergedRadialProps } from "./GenreTreeMergedRadial";
 export type { FocusChangeReason } from "./GenreTreeWheelRadialPopCoreBase";
 export type { SelectedNodeChangeDetails } from "./types";
 export type { GenreTreeRootGroup } from "./root-grouping";

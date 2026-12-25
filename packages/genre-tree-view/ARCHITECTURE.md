@@ -10,6 +10,13 @@ Two members of the repository's pnpm workspace:
   Its pop/core wheel loads `fixture=world` (default, 18,934 rows) or the frozen `fixture=control` (1,739 rows, the gesture budgets); `playground-fixture.ts` resolves the choice once at boot.
   `browser/world-first-render.spec.ts` guards the first render of the unfolded World wheel; a PR that improves that render lowers its ceilings.
 
+## Two layouts of the genre graph
+
+A genre with several parents is drawn either once per classification path (`GenreTreeWheelRadialPopCore`, fed one node per occurrence) or once in total with every parent link (`GenreTreeMergedRadial`, fed `GenreGraphNode` and `GenreGraphLink`). Neither picks a preferred parent.
+
+- `GenreTreeMergedRadial.tsx` renders the merged graph; `merged-radial-layout.ts` is its pure layout. Links are batched into one path per color, with one overlay path for the selected genre's ancestor links, and only merged roots and the focused genre are keyboard buttons.
+- It shares with the pop/core wheel `use-collapsible-root.ts` (the fold, auto-unfold and clearing on fold), `use-fit-labels.ts` (cached label fitting) and `mountHeldRadialScreenLabels` in `radial-screen-labels.ts`.
+
 ## Four renderers sharing one tree engine
 
 - **`GenreTree.tsx`** renders one connected hierarchy as an interactive D3/SVG tree. It owns
@@ -295,12 +302,12 @@ fit, the label owners are read once and each candidate scale only re-runs the zo
 `index.ts` is the sole export boundary:
 
 - Components: `GenreTree`, `GenreTreeWheel`, `GenreTreeWheelRight`, `GenreTreeWheelRadial`,
-  `GenreTreeWheelRadialPopCore`, `GenreTreeViewSkeleton` (no props; the loading placeholder for the Pop/Core view), `GenreNodeAncestors`, `GenreNodeFamily`,
+  `GenreTreeWheelRadialPopCore`, `GenreTreeMergedRadial`, `GenreTreeViewSkeleton` (no props; the loading placeholder for the Pop/Core view), `GenreNodeAncestors`, `GenreNodeFamily`,
   `GenreNodeItemCount`, `NodeToolbar` (content only; the shell is ui's `DetailPanel`; load `styles.css`).
 - Helpers: `getGenreTreeColorByTmtId(tmtId?)` (fixed root colors keyed by `tmtId` only; FALLBACK_ROOT_COLOR otherwise), `getTextColorOnFill`, `tintSurface`, `ROOT_TINT_RATIO`, `TEXT_COLOR`, `ACCENT_TEXT_COLOR`, `DEFAULT_FRAME_WIDTH`, `DEFAULT_FRAME_HEIGHT`,
   `groupNodesByRoot`, `isZoomableNode`, `useGenreNodeRelations`.
-- A genre under several parents is passed as one node per occurrence: each has its own `id` and `parentId`, and they share `genreId`. Selection, focus and callbacks identify the occurrence by `id`; `genreId` is informational and no renderer reads it.
-- Types: `GenreTreeNode`, `GenreTreeProps`, `GenreTreePlayState`, `TreeOrientation`,
+- A genre under several parents is passed as one node per occurrence: each has its own `id` and `parentId`, and they share `genreId`. Selection, focus and callbacks identify the occurrence by `id`; `genreId` is informational and no renderer reads it. `GenreTreeMergedRadial` takes each genre once instead, with its parents as links.
+- Types: `GenreTreeNode`, `GenreGraphNode`, `GenreGraphLink`, `GenreTreeMergedRadialProps`, `GenreTreeProps`, `GenreTreePlayState`, `TreeOrientation`,
   `GenreTreeAction`, `InfoPanelChild`, `GenreNodeRelations`, `GenreNodeStyle`, `GenreNodeStyleResolver`, `ObscuredInset`, `GenreNodeAncestorsProps`, `GenreNodeFamilyProps`, `GenreNodeIconRenderer`, `GenreNodeItemCountProps`, `NodeToolbarProps`, `GenreTreeWheelProps`, `GenreTreeWheelRightProps`,
   `GenreTreeWheelRadialProps`, `GenreTreeWheelRadialPopCoreProps`, `GenreTreeViewMode` (`"pop-core"`, the only view mode), `FocusChangeReason`, `GenreTreeRootGroup`,
   `WheelZoomMode`, `ZoomControlsVisibility`.
