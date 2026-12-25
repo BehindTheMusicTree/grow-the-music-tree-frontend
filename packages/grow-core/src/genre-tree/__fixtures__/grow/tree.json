@@ -40,7 +40,9 @@
       "wikidataId": "LOCAL:disco-funk",
       "treeName": "global",
       "primaryParents": [],
-      "secondaryParents": []
+      "secondaryParents": [],
+      "classificationParents": [],
+      "classificationRoot": null
     },
     "parent": null,
     "root": {
@@ -83,7 +85,9 @@
       "wikidataId": "LOCAL:reggae-dub",
       "treeName": "global",
       "primaryParents": [],
-      "secondaryParents": []
+      "secondaryParents": [],
+      "classificationParents": [],
+      "classificationRoot": null
     },
     "parent": null,
     "root": {

@@ -11,7 +11,9 @@
       "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
       "name": "Rock music"
     },
-    "viewsCount": 389939922631
+    "viewsCount": 389939922631,
+    "classificationParents": [],
+    "classificationRoot": null
   },
   {
     "uuid": "49fe02e7-c062-4db4-8451-965cc8faf86c",
@@ -25,7 +27,9 @@
       "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
       "name": "Rock music"
     },
-    "viewsCount": 1432444917
+    "viewsCount": 1432444917,
+    "classificationParents": [],
+    "classificationRoot": null
   },
   {
     "uuid": "24620a6f-a560-4f7a-b3a8-000437383456",
@@ -39,6 +43,8 @@
       "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
       "name": "Rock music"
     },
-    "viewsCount": 819280804
+    "viewsCount": 819280804,
+    "classificationParents": [],
+    "classificationRoot": null
   }
 ]

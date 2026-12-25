@@ -9,6 +9,7 @@ const makeNode = (uuid: string, parentUuid: string | null): GenreSelectionNode =
   treeName: "global",
   displayParentId: parentUuid ? makeGenreUuid(parentUuid) : null,
   rootId: null,
+  classificationRootId: null,
   scene: null,
   isUnacceptedRoot: false,
   tmtId: null,
