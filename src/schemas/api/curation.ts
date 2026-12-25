@@ -3,6 +3,7 @@ import {
   zGenreEdgeActionEnum,
   zGrowResponseCurationEdgesPage,
   zGrowResponseCurationEntriesPage,
+  zGrowResponseCurationEntry,
   zGrowResponseCurationHistoryPage,
   zGrowResponseCurationRule,
   zGrowResponseCurationRules,
@@ -41,7 +42,7 @@ export type CurationList = z.infer<typeof CurationListsSchema>[number];
 export type CurationColumnSpec = CurationList["columnSpecs"][number];
 
 /** `row` keeps the list's own columns: `toCurationRow` reads it against the list. */
-export const CurationEntrySchema = zGrowResponseCurationRule;
+export const CurationEntrySchema = zGrowResponseCurationEntry;
 
 export type CurationEntry = z.infer<typeof CurationEntrySchema>;
 

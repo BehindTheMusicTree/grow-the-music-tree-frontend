@@ -5,6 +5,7 @@ import CurationGenreRules from "./CurationGenreRules";
 vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useRemoteSearch: () => ({ results: [], isError: false, settled: true, pending: false }),
+  useCancelGenreCreation: () => ({ mutate: vi.fn(), error: null, isPending: false }),
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
@@ -48,6 +49,7 @@ const rule = {
   row: { item_id: "Q2", reason: "Because", parent_item_id: "Q1" },
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
+  pendingGenreCreation: false,
 };
 
 describe("CurationGenreRules", () => {
