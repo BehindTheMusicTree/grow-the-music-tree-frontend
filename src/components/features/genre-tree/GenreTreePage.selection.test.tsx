@@ -72,6 +72,7 @@ const searchHit = {
   genrePlaylistUuid: null,
   isUmbrella: false,
   root: { uuid: POP_UUID, name: "Mainstream Pop" },
+  classificationRoot: null,
   viewsCount: 0,
 };
 
