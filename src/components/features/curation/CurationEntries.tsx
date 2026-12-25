@@ -130,7 +130,7 @@ function EntryActions({
 
   const cancelCreation = () => {
     if (!window.confirm(`Annuler la création de ${name} ?`)) return;
-    cancel.mutate({ itemId: String(entry.row.item_id) }, { onSuccess: () => router.refresh() });
+    cancel.mutate({ itemId: String(entry.row.item_id) }, { onSettled: () => router.refresh() });
   };
 
   return (

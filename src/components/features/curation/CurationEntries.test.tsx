@@ -6,6 +6,7 @@ import CurationEntries from "./CurationEntries";
 
 const replaceMock = vi.fn();
 const pushMock = vi.fn();
+const refreshMock = vi.fn();
 const mutateMock = vi.fn();
 const cancelMock = vi.fn();
 const cancelErrorMock = vi.fn((): Error | null => null);
@@ -23,7 +24,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
   useInfiniteQuery: () => ({ data: undefined, isFetching: false, hasNextPage: false }),
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: replaceMock, push: pushMock, refresh: vi.fn() }),
+  useRouter: () => ({ replace: replaceMock, push: pushMock, refresh: refreshMock }),
   usePathname: () => "/admin/curation/global_parent_additions",
   useSearchParams: () => searchParams,
 }));
@@ -361,6 +362,14 @@ describe("CurationEntries pending genre creation", () => {
     expect(cancelMock).toHaveBeenCalledWith({ itemId: "LOCAL:dub" }, expect.anything());
   });
 
+  it("refreshes the list whether the cancellation succeeds or fails", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(renderCreation("LOCAL:dub").getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
+    const [, options] = cancelMock.mock.calls[0];
+    options.onSettled();
+    expect(refreshMock).toHaveBeenCalled();
+  });
+
   it("does nothing when the confirmation is refused", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     fireEvent.click(renderCreation("LOCAL:dub").getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
@@ -368,7 +377,7 @@ describe("CurationEntries pending genre creation", () => {
   });
 
   it("shows the reason the API refused the cancellation", () => {
-    cancelErrorMock.mockReturnValue(new ClientError(ErrorCode.BACKEND_BAD_REQUEST, "Already imported."));
+    cancelErrorMock.mockReturnValue(new ClientError(ErrorCode.CLIENT_CONFLICT, "Already imported."));
     expect(renderCreation("LOCAL:dub").getByRole("alert").textContent).toBe("Already imported.");
   });
 
