@@ -281,3 +281,72 @@ describe("useGenreTreeUrlState World subtree toggle", () => {
     expect(replaceState).toHaveBeenLastCalledWith(null, "", `/?genre=${pop}`);
   });
 });
+
+describe("useGenreTreeUrlState layout and path", () => {
+  const rock = makeGenreUuid("rock");
+  const path = `${makeGenreUuid("root")}.${rock}`;
+
+  beforeEach(() => {
+    pushState.mockClear();
+    replaceState.mockClear();
+    setSearch("");
+  });
+
+  it.each([
+    ["", "duplicates"],
+    ["layout=merged", "merged"],
+    ["layout=radial", "duplicates"],
+  ])("reads %j as the %s layout", (query, layout) => {
+    setSearch(query);
+
+    expect(renderState().result.current.layout).toBe(layout);
+  });
+
+  it("reads ?path=", () => {
+    setSearch(`genre=${rock}&path=${path}`);
+
+    expect(renderState().result.current.selectedPath).toBe(path);
+  });
+
+  it.each([
+    ["genre", (state: ReturnType<typeof useGenreTreeUrlState>) => state.setSelectedGenreUuid(rock), `/?genre=${rock}`],
+    ["artist", (state: ReturnType<typeof useGenreTreeUrlState>) => state.setArtistUuid("band"), "/?artist=band"],
+    ["song", (state: ReturnType<typeof useGenreTreeUrlState>) => state.setSongUuid("song-1"), "/?song=song-1"],
+  ])("drops the path when the %s is set", async (_, set, url) => {
+    setSearch(`genre=${rock}&path=${path}`);
+
+    set(renderState().result.current);
+    await flushNavigation();
+
+    expect(pushState).toHaveBeenLastCalledWith(null, "", url);
+  });
+
+  it("pushes one entry for a genre and its path selected in the same tick", async () => {
+    const state = renderState().result.current;
+
+    state.setSelectedGenreUuid(rock);
+    state.setSelectedPath(path);
+    await flushNavigation();
+
+    expect(pushState).toHaveBeenCalledTimes(1);
+    expect(pushState).toHaveBeenCalledWith(null, "", `/?genre=${rock}&path=${path}`);
+  });
+
+  it("switches layout keeping the genre, and dropping the path and view", async () => {
+    setSearch(`genre=${rock}&path=${path}&zoom=${path}&view=1.0,2.0,1.50`);
+
+    renderState().result.current.setLayout("merged", rock);
+    await flushNavigation();
+
+    expect(pushState).toHaveBeenCalledWith(null, "", `/?genre=${rock}&zoom=${rock}&layout=merged`);
+  });
+
+  it("drops the layout and a zoom the other layout cannot name", async () => {
+    setSearch(`layout=merged&zoom=${rock}`);
+
+    renderState().result.current.setLayout("duplicates", null);
+    await flushNavigation();
+
+    expect(pushState).toHaveBeenCalledWith(null, "", "/");
+  });
+});

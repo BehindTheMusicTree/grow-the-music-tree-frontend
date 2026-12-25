@@ -12,12 +12,14 @@ import {
   useVisibleGenres,
   CriteriaMinimum,
   hasMainstreamPopRoot,
+  buildGenreClassification,
   GenreUuidSchema,
   type GenreUuid,
 } from "@behindthemusictree/grow-core/genre-tree";
 import {
   GenreTreeViewSkeleton,
   type FocusChangeReason,
+  type GenreTreeLayout,
   type ParentChange,
   type GenreTreeShareTarget,
   type GenreSearchGroupsProps,
@@ -40,6 +42,7 @@ import {
   ABOUT_PARAM,
   ARTIST_PARAM,
   GENRE_PARAM,
+  PATH_PARAM,
   SONG_PARAM,
   WORLD_ROOT_WIKIDATA_ID,
   useGenreTreeUrlState,
@@ -57,6 +60,7 @@ import { regionMapLookup } from "@lib/region-map-index";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
 import { usePlaceSearchGroup } from "@components/features/search/useRegionSearchGroups";
 import { mapRegionHref } from "@lib/searchHrefs";
+import { isGenrePath, zoomForLayout } from "@lib/genrePaths";
 import type { Region } from "@schemas/api/region-map";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { trackEvent } from "@lib/analytics";
@@ -84,8 +88,8 @@ const GenreTreeView = dynamic(
 type ZoomableGenreTreeViewProps = Omit<
   ComponentProps<typeof GenreTreeView>,
   | "onSelectedGenreUuidChange"
-  | "focusGenreUuid"
-  | "onFocusGenreChange"
+  | "focusNodeId"
+  | "onFocusNodeChange"
   | "artistSearch"
   | "onArtistSelect"
   | "artistSearchBaseUrl"
@@ -104,8 +108,8 @@ type ZoomableGenreTreeViewProps = Omit<
   songUuid: string | null;
   setSongUuid: (uuid: string | null, method?: "push" | "replace") => void;
   focus?: {
-    focusGenreUuid: string | null;
-    onFocusGenreChange: (uuid: string | null, reason: FocusChangeReason) => void;
+    focusNodeId: string | null;
+    onFocusNodeChange: (nodeId: string | null, reason: FocusChangeReason) => void;
   };
 };
 
@@ -124,6 +128,7 @@ function ZoomableGenreTreeView({
     (target: GenreTreeShareTarget) => {
       const params = new URLSearchParams(searchParams.toString());
       params.delete(SONG_PARAM);
+      params.delete(PATH_PARAM);
       if (target.kind === "genre") {
         params.set(GENRE_PARAM, target.genreUuid);
         params.delete(ARTIST_PARAM);
@@ -285,8 +290,12 @@ function GenreTreePageContent() {
     setSongUuid,
     sizeMetric,
     setSizeMetric,
-    focusGenreUuid,
+    focusNodeId,
     setFocus,
+    selectedPath,
+    setSelectedPath,
+    layout,
+    setLayout,
     defaultViewport,
     currentView,
     onViewportChange,
@@ -296,34 +305,51 @@ function GenreTreePageContent() {
 
   // Only the Tree URL writes this memory: Map reads it on the link back, so a cleared param must clear it here too.
   useEffect(() => {
-    rememberFraming({ view: currentView, zoom: focusGenreUuid });
-  }, [currentView, focusGenreUuid, rememberFraming]);
+    rememberFraming({
+      view: currentView,
+      zoom: focusNodeId,
+      layout: layout === "merged" ? layout : null,
+      path: selectedPath,
+    });
+  }, [currentView, focusNodeId, layout, selectedPath, rememberFraming]);
 
   // Shares the react-query cache with GenreTreeView's internal fetches (same queryKeys), so this
   // doesn't trigger extra network requests. Also checks the tree can be shown in pop-core.
   // Same query as the rendered view, so node ids are genre UUIDs and the admin slots see what is drawn.
-  const { nodes: treeNodes, isLoading: isLoadingTree } = useVisibleGenres({
+  const {
+    nodes: treeNodes,
+    edges: treeEdges,
+    isLoading: isLoadingTree,
+  } = useVisibleGenres({
     scope: "reference",
     getBackendBaseUrl,
     artistUuid,
   });
 
-  const acceptedNodes = useMemo(() => {
-    const unacceptedRootIds = new Set(treeNodes.filter((node) => node.isUnacceptedRoot).map((node) => node.uuid));
-    return treeNodes.filter((node) => !node.isUnacceptedRoot && !(node.rootId !== null && unacceptedRootIds.has(node.rootId)));
-  }, [treeNodes]);
+  const classification = useMemo(() => buildGenreClassification(treeNodes, treeEdges), [treeNodes, treeEdges]);
+  const genreByUuid = classification.nodesByUuid;
 
   const canShowPopCore = useMemo(
-    () => hasMainstreamPopRoot(acceptedNodes.map((node) => ({ parentId: node.displayParentId, name: node.name }))),
-    [acceptedNodes],
+    () => hasMainstreamPopRoot(classification.rootIds.map((uuid) => classification.nodesByUuid.get(uuid)!)),
+    [classification],
   );
 
   // No data after loading means the fetch failed; GenreTreeView surfaces that error itself.
-  if (!isLoadingTree && acceptedNodes.length > 0 && !canShowPopCore) {
+  if (!isLoadingTree && treeNodes.length > 0 && !canShowPopCore) {
     throw new Error('Cannot show "pop-core" view: the loaded genre tree has no "Mainstream Pop" root');
   }
 
-  const genreByUuid = useMemo(() => new Map(acceptedNodes.map((node) => [node.uuid, node])), [acceptedNodes]);
+  // Only the loaded tree can tell a stale or hand-edited path from a valid one.
+  useEffect(() => {
+    if (!selectedPath || isLoadingTree || treeNodes.length === 0) return;
+    if (!isGenrePath(classification, selectedPath, selectedGenreUuid)) setSelectedPath(null);
+  }, [classification, isLoadingTree, treeNodes, selectedPath, selectedGenreUuid, setSelectedPath]);
+
+  const handleLayoutChange = useCallback(
+    (next: GenreTreeLayout) =>
+      setLayout(next, focusNodeId ? zoomForLayout(classification, focusNodeId, next) : null),
+    [classification, focusNodeId, setLayout],
+  );
 
   const showCriteriaCreationPopup = useCallback(
     (parent: CriteriaMinimum) => showPopup(<GenreCreationPopup parent={parent} onClose={hidePopup} />),
@@ -370,10 +396,11 @@ function GenreTreePageContent() {
         expanded,
         onExpandedChange: setExpanded,
         onParentChanged: handleParentChanged,
-        renderDangerZone: (node: { id: string }) => {
-          const genre = genreByUuid.get(node.id);
+        renderDangerZone: (node: { id: string; genreId?: string }) => {
+          const genre = genreByUuid.get(node.genreId ?? node.id);
           if (!genre) return null;
-          const parent = genre.displayParentId ? genreByUuid.get(genre.displayParentId) : undefined;
+          const parentUuids = classification.parentIdsByChild.get(genre.uuid) ?? [];
+          const parent = parentUuids.length === 1 ? genreByUuid.get(parentUuids[0]) : undefined;
           return (
             <GenreDangerZone
               key={genre.uuid}
@@ -412,7 +439,11 @@ function GenreTreePageContent() {
       setSongUuid={setSongUuid}
       sizeMetric={sizeMetric}
       onSizeMetricChange={setSizeMetric}
-      focus={{ focusGenreUuid, onFocusGenreChange: setFocus }}
+      focus={{ focusNodeId, onFocusNodeChange: setFocus }}
+      selectedPath={selectedPath}
+      onSelectedPathChange={setSelectedPath}
+      layout={layout}
+      onLayoutChange={handleLayoutChange}
       defaultViewport={defaultViewport}
       onViewportChange={onViewportChange}
       worldSubtree={{
