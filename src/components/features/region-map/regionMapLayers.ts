@@ -117,8 +117,18 @@ export const backdropFilter = (colors: ReadonlyMap<string, string>): ExpressionS
 ];
 
 export function fillColorExpression(colors: ReadonlyMap<string, string>): string | ExpressionSpecification {
-  if (colors.size === 0) return EMPTY_FILL;
-  return ["match", ["get", "id"], ...Array.from(colors).flat(), EMPTY_FILL] as unknown as ExpressionSpecification;
+  // Ids are grouped by colour because MapLibre's worker copies the parsed expression back to the main thread with every
+  // tile, one object per output: one output per region made panning and zooming stutter on phones.
+  const idsByColor = new Map<string, string[]>();
+  for (const [id, color] of Array.from(colors)) {
+    if (color === EMPTY_FILL) continue;
+    const ids = idsByColor.get(color);
+    if (ids) ids.push(id);
+    else idsByColor.set(color, [id]);
+  }
+  if (idsByColor.size === 0) return EMPTY_FILL;
+  const branches = Array.from(idsByColor).flatMap(([color, ids]) => [ids, color]);
+  return ["match", ["get", "id"], ...branches, EMPTY_FILL] as unknown as ExpressionSpecification;
 }
 
 /**
