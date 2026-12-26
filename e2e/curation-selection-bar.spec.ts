@@ -39,6 +39,8 @@ for (const viewport of [
   for (const image of [null, cover]) {
     const layout = `${viewport.name}${image ? ", cover image" : ""}`;
     test(`genre panel: selection actions stay visible while scrolling the songs (${layout})`, async ({ page }) => {
+      // The keyboard walk presses Tab a few hundred times.
+      test.slow();
       if (image) {
         await page.route(image.url, (route) =>
           route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"/>' }),
@@ -67,6 +69,25 @@ for (const viewport of [
         const box = (await action.boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual(visibleBottom);
       }
+
+      // Tabbing down the list must not leave the focused row control behind the bar.
+      const bar = (await page.getByRole("button", { name: "Clear selection", exact: true }).locator("..").elementHandle())!;
+      await page.getByRole("checkbox", { name: "Select Listed song 1", exact: true }).focus();
+      const last = page.getByRole("checkbox", { name: `Select Listed song ${songs.length}`, exact: true });
+      const covered: string[] = [];
+      for (let presses = 0; presses < songs.length * 8; presses++) {
+        await page.keyboard.press("Tab");
+        const focused = await bar.evaluate((barElement) => {
+          const element = document.activeElement!;
+          const name = element.getAttribute("aria-label") ?? element.textContent ?? "";
+          return { name, overlap: element.getBoundingClientRect().bottom - barElement.getBoundingClientRect().top };
+        });
+        // Half a pixel absorbs subpixel layout.
+        if (focused.overlap > 0.5) covered.push(`${focused.name}: ${Math.round(focused.overlap)}px`);
+        if (focused.name === `Select Listed song ${songs.length}`) break;
+      }
+      await expect(last).toBeFocused();
+      expect(covered).toEqual([]);
     });
   }
 }

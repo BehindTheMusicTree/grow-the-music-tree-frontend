@@ -131,7 +131,11 @@ export function GenreSelectionTracks({
       ) : tracks.length === 0 ? (
         <p>—</p>
       ) : (
-        <ul className="mt-1 text-body [container-type:inline-size]" aria-label={`${genreName} ${trackNoun.plural}`}>
+        <ul
+          // A toolbar may stick over the bottom of the list: a control focused under it has to scroll above it.
+          className={`mt-1 text-body [container-type:inline-size] ${renderTracksToolbar ? "[&_:is(a,button,input)]:scroll-mb-28" : ""}`}
+          aria-label={`${genreName} ${trackNoun.plural}`}
+        >
           {tracks.map((track, index) => {
             const artistNames = track.artists?.map((artist) => artist.name).join(", ");
             const isCurrent = playerTrackObject?.track.id === track.uuid;
