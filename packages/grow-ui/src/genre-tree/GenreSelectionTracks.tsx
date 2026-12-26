@@ -27,7 +27,7 @@ export type GenreSelectionTracksSlots = {
   renderSongLeading?: (song: TrackBase, index: number) => ReactNode;
   /** Rendered last in each row. The song's own genre is `song.genre`. */
   renderSongActions?: (song: TrackBase) => ReactNode;
-  /** Rendered between the title and the list, e.g. a "+ Link" button or a selection bar. */
+  /** Rendered after the list, e.g. a "+ Link" button or a selection bar, which can stick to the panel's bottom. */
   renderTracksToolbar?: () => ReactNode;
 };
 
@@ -124,7 +124,6 @@ export function GenreSelectionTracks({
   return (
     <PanelSection title={`${capitalize(trackNoun.plural)}${total !== undefined ? ` (${total})` : ""}`}>
       <div>
-      {renderTracksToolbar?.()}
       {isPending ? (
         <Skeleton className="h-4 w-3/4" aria-busy="true" />
       ) : isError && tracks.length === 0 ? (
@@ -177,6 +176,7 @@ export function GenreSelectionTracks({
       ) : (
         <InlineError message={`Couldn't refresh ${trackNoun.plural}.`} onRetry={() => void refetch()} />
       ))}
+      {renderTracksToolbar?.()}
       </div>
     </PanelSection>
   );
