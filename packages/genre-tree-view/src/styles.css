@@ -312,170 +312,88 @@ nav.gtv-wheel-breadcrumb {
   opacity: 0.85;
 }
 
-/* Several parents: a wrapping row above the mini tree, which then draws the node as parentless. */
-.gtv-info-panel-parents-list {
-  justify-content: center;
-  gap: 0.5rem 1rem;
-  margin: 0 0 0.5rem;
-}
-
-.gtv-info-panel-parents-list li {
-  max-width: 100%;
-}
-
-/* The selected node's label wraps below its dot, out of flow: reserve its measured height so a
-   long name stays inside the section. No clip here: the children title overhangs the top edge. */
+/* Three fixed columns (parents, node, children) whatever their content, all starting on the same
+   row: every first dot is centered `--gtv-mini-axis` below it, where the connectors run. */
 .gtv-info-panel-mini-tree {
-  display: flex;
-  align-items: center;
-  margin-top: 0;
-  padding: 0;
-  padding-bottom: calc(var(--gtv-mini-node-label-height, 0px) + 0.125rem);
-  /* The children column's title box: its line plus its bottom margin. */
-  --gtv-mini-children-title-height: calc(0.6875rem * 1.5 + 0.25rem);
+  --gtv-mini-axis: 1.25rem;
+  --gtv-mini-line: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
 }
 
-/* Room for the parent's label, which wraps above its dot: its measured height (one line box until
-   measured) plus its margin, so the label keeps the panel's title-to-content gap. */
-.gtv-info-panel-mini-tree:has(> .gtv-info-panel-mini-tree-parent) {
-  padding-top: calc(var(--gtv-mini-parent-label-height, calc(var(--gtv-mini-parent-font-size) * 1.15)) + 0.125rem);
-}
-
-/* From three children on, the children column's absolute title also overhangs the mini tree:
-   reserve whichever of that title and the parent's label is taller. */
-.gtv-info-panel-mini-tree:has(> .gtv-info-panel-mini-tree-parent):has(.gtv-info-panel-children-list > li:nth-child(3)) {
-  padding-top: max(
-    var(--gtv-mini-children-title-height),
-    calc(var(--gtv-mini-parent-label-height, calc(var(--gtv-mini-parent-font-size) * 1.15)) + 0.125rem)
-  );
-}
-
-/* No parent: size the children to their content and center the node + children as a group,
-   rather than letting the children stretch and pin the node (and its overhanging label) to the
-   panel's left edge. */
-.gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)) {
-  justify-content: center;
-}
-
-/* Without a parent nothing else reserves room above the children, so their absolute title would
-   cover the section header and swallow its clicks. */
-.gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)):has(.gtv-info-panel-children-list) {
-  padding-top: var(--gtv-mini-children-title-height);
-}
-
-.gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)) > .gtv-info-panel-mini-tree-children {
-  flex: 0 1 auto;
-}
-
-/* The node's label hangs left of its dot (right-aligned under it): widen the node to the label's
-   measured width, dot at its right end, so a wide children column shrinks instead of pushing the
-   label past the mini tree's left edge. content-box keeps the node's right padding out of that
-   width under a consumer's global border-box reset (Tailwind preflight). */
-.gtv-info-panel-mini-tree:not(:has(> .gtv-info-panel-mini-tree-parent)) > .gtv-info-panel-mini-tree-node {
-  box-sizing: content-box;
-  justify-content: flex-end;
-  min-width: var(--gtv-mini-node-label-width, 0px);
+.gtv-info-panel-mini-tree-children-title {
+  grid-column: 3;
+  grid-row: 1;
+  margin: 0 0 0.25rem;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--gtv-text-muted, var(--color-text-muted, #71717a));
+  text-align: center;
+  white-space: nowrap;
 }
 
 .gtv-info-panel-mini-tree-parent,
-.gtv-info-panel-mini-tree-node {
-  position: relative;
-  flex: 0 1 auto;
+.gtv-info-panel-mini-tree-node,
+.gtv-info-panel-mini-tree-children {
+  grid-row: 2;
   min-width: 0;
-  max-width: 30%;
-  display: flex;
-}
-
-.gtv-info-panel-mini-tree-node {
-  max-width: none;
-}
-
-.gtv-info-panel-mini-tree-node .gtv-info-panel-mini-label {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  left: auto;
-  margin-top: 0.125rem;
-  text-align: right;
-}
-
-.gtv-info-panel-mini-tree-parent,
-.gtv-info-panel-mini-tree-node:not(:last-child) {
-  padding-right: 2.5rem;
-}
-
-.gtv-info-panel-mini-tree-parent::after,
-.gtv-info-panel-mini-tree-node:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 50%;
-  width: 40px;
-  border-top: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
-}
-
-.gtv-info-panel-mini-tree-node:not(:last-child) {
-  padding-right: 2.25rem;
-}
-
-.gtv-info-panel-mini-tree-node:not(:last-child)::after {
-  width: 36px;
-}
-
-.gtv-info-panel-mini-tree-node.gtv-info-panel-mini-tree-node--leaf:not(:last-child) {
-  padding-right: 0;
-}
-
-.gtv-info-panel-mini-tree-node.gtv-info-panel-mini-tree-node--leaf:not(:last-child)::after {
-  content: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .gtv-info-panel-mini-tree-parent {
-  margin-bottom: 3.75rem;
+  grid-column: 1;
 }
 
-.gtv-info-panel-mini-tree-parent::before,
-.gtv-info-panel-mini-tree-parent::after {
-  content: "";
-  position: absolute;
-  width: 20px;
-  height: 15px;
+.gtv-info-panel-mini-tree-node {
+  grid-column: 2;
+}
+
+.gtv-info-panel-mini-tree-children {
+  grid-column: 3;
+}
+
+.gtv-info-panel-mini-tree li,
+.gtv-info-panel-mini-tree-node {
+  position: relative;
   box-sizing: border-box;
-  left: auto;
-  right: auto;
-  border: 0 solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
+  padding: 0.25rem 0;
 }
 
-.gtv-info-panel-mini-tree-parent::before {
-  left: calc(100% - 2.5rem);
-  top: 50%;
-  border-top-width: 1.5px;
-  border-right-width: 1.5px;
-  border-top-right-radius: 8px;
-}
-
-.gtv-info-panel-mini-tree-parent::after {
-  left: calc(100% - 1.25rem);
-  top: calc(50% + 0.9375rem);
-  border-bottom-width: 1.5px;
-  border-left-width: 1.5px;
-  border-bottom-left-radius: 8px;
+.gtv-info-panel-mini-tree-children li {
+  padding-left: 0.75rem;
 }
 
 .gtv-info-panel-mini-tree .gtv-info-panel-child,
-.gtv-info-panel-ancestors-list .gtv-info-panel-child,
-.gtv-info-panel-parents-list .gtv-info-panel-child {
+.gtv-info-panel-ancestors-list .gtv-info-panel-child {
   display: flex;
   align-items: center;
   position: relative;
   overflow: visible;
-  align-items: center;
   gap: 0.375rem;
   min-width: 0;
   padding: 0;
   border: 0;
   background: none;
   box-sizing: border-box;
+}
+
+/* Parents and the node put their label under the dot; children put it beside. Both align on the
+   top, so a touch target or a wrapped label never moves a dot off the connector. */
+.gtv-info-panel-mini-tree-parent .gtv-info-panel-child,
+.gtv-info-panel-mini-tree-node .gtv-info-panel-child {
+  flex-direction: column;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 0.125rem;
+}
+
+.gtv-info-panel-mini-tree-children .gtv-info-panel-child {
+  align-items: flex-start;
 }
 
 .gtv-info-panel-mini-dot {
@@ -495,121 +413,89 @@ nav.gtv-wheel-breadcrumb {
   height: 100%;
 }
 
-.gtv-info-panel-mini-tree-parent .gtv-info-panel-mini-label {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  margin-bottom: 0.125rem;
-  max-width: 8rem;
-}
-
 .gtv-info-panel-mini-tree-current .gtv-info-panel-mini-dot {
   border-width: 2px;
 }
 
 .gtv-info-panel-mini-label {
-  max-width: 96px;
   text-align: left;
   color: var(--gtv-text, var(--color-text, #3f3f46));
-  width: max-content;
   line-height: 1.15;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-/* A child's label sits beside its dot with the rest of the column free: wrap only where the
-   column ends, not at the 96px cap that the parent's and the node's out-of-flow labels need. */
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list .gtv-info-panel-mini-label {
-  width: auto;
-  max-width: none;
+.gtv-info-panel-mini-tree-parent .gtv-info-panel-mini-label,
+.gtv-info-panel-mini-tree-node .gtv-info-panel-mini-label {
+  max-width: 100%;
+  padding: 0 0.25rem;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+/* One line of label is centered on its dot; more lines grow downwards. */
+.gtv-info-panel-mini-tree-children .gtv-info-panel-mini-label {
+  margin-top: calc(1rem - 0.575em);
 }
 
 .gtv-info-panel-mini-tree-current {
   cursor: default;
 }
 
-.gtv-info-panel-mini-tree-children {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
+/* Horizontal connectors: parent dot to column edge, node column edge to dot (and dot to edge
+   towards the children), then the rail to each child. 1rem is half a dot. */
+.gtv-info-panel-mini-tree-parent li::before,
+.gtv-info-panel-mini-tree-node--has-parent::before,
+.gtv-info-panel-mini-tree-node--has-child::after,
+.gtv-info-panel-mini-tree-children li::before {
+  content: "";
+  position: absolute;
+  top: var(--gtv-mini-axis);
+  border-top: var(--gtv-mini-line);
 }
 
-.gtv-info-panel-mini-tree-children-title {
-  position: absolute;
-  bottom: 100%;
-  left: 0.75rem;
+.gtv-info-panel-mini-tree-parent li::before,
+.gtv-info-panel-mini-tree-node--has-child::after {
+  left: calc(50% + 1rem);
   right: 0;
-  margin: 0 0 0.25rem;
-  display: block;
-  font-size: 0.6875rem;
-  line-height: 1.5;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--gtv-text-muted, var(--color-text-muted, #71717a));
-  text-align: center;
-  white-space: nowrap;
 }
 
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list {
-  flex: 1 1 0;
-  min-width: 0;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: 0;
-  margin: 0;
+.gtv-info-panel-mini-tree-node--has-parent::before {
+  left: 0;
+  right: calc(50% + 1rem);
 }
 
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li {
-  position: relative;
-  max-width: 100%;
-  padding: 0.25rem 0 0.25rem 0.75rem;
-  box-sizing: border-box;
+.gtv-info-panel-mini-tree-children li::before {
+  left: 0;
+  width: 0.75rem;
 }
 
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li::before {
+/* Vertical rails: on the right of several parents, on the left of several children. */
+.gtv-info-panel-mini-tree-parent li:not(:only-child)::after,
+.gtv-info-panel-mini-tree-children li:not(:only-child)::after {
   content: "";
   position: absolute;
-  left: 0;
-  top: 50%;
-  width: 12px;
-  border-top: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
-}
-
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li::after {
-  content: "";
-  position: absolute;
-  left: 0;
   top: 0;
   bottom: 0;
-  border-left: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
 }
 
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:first-child::after,
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:last-child::after {
-  width: 12px;
-  box-sizing: border-box;
+.gtv-info-panel-mini-tree-parent li:not(:only-child)::after {
+  right: 0;
+  border-right: var(--gtv-mini-line);
 }
 
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:first-child::after {
-  top: 50%;
-  border-top: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
-  border-top-left-radius: 8px;
+.gtv-info-panel-mini-tree-children li:not(:only-child)::after {
+  left: 0;
+  border-left: var(--gtv-mini-line);
 }
 
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:last-child::after {
-  bottom: 50%;
-  border-bottom: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
-  border-bottom-left-radius: 8px;
+.gtv-info-panel-mini-tree li:first-child:not(:only-child)::after {
+  top: var(--gtv-mini-axis);
 }
 
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:first-child:not(:only-child)::before,
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:last-child:not(:only-child)::before {
-  display: none;
-}
-
-.gtv-info-panel-mini-tree .gtv-info-panel-children-list li:only-child::after {
-  display: none;
+.gtv-info-panel-mini-tree li:last-child:not(:only-child)::after {
+  bottom: auto;
+  height: var(--gtv-mini-axis);
 }
 
 /* Ancestors as a root-first vertical chain. Dots sit centered in a fixed column as wide as the

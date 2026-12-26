@@ -1,5 +1,5 @@
 import { FieldList, PanelSection } from "@behindthemusictree/ui";
-import { CSSProperties, ReactNode, Ref, useLayoutEffect, useMemo, useRef } from "react";
+import { ReactNode, useMemo } from "react";
 
 import { buildTreeIndex } from "./tree-index";
 import { GenreNodeStyle, GenreNodeStyleResolver, GenreTreeNode } from "./types";
@@ -61,7 +61,6 @@ export function useGenreNodeRelations(
 function miniNodeContent(
   target: GenreTreeNode,
   background: string,
-  labelRef?: Ref<HTMLSpanElement>,
   icon?: ReactNode,
 ) {
   return (
@@ -79,7 +78,7 @@ function miniNodeContent(
           style={{ background, width: MINI_NODE_DIAMETER, height: MINI_NODE_DIAMETER }}
         />
       )}
-      <span ref={labelRef} className="gtv-info-panel-mini-label" style={{ fontSize: MINI_NODE_FONT_SIZE }}>
+      <span className="gtv-info-panel-mini-label" style={{ fontSize: MINI_NODE_FONT_SIZE }}>
         {target.name}
       </span>
     </>
@@ -89,11 +88,10 @@ function miniNodeContent(
 interface NodeChipProps {
   related: InfoPanelChild;
   onSelectNode: (nodeId: string) => void;
-  labelRef?: Ref<HTMLSpanElement>;
   renderNodeIcon?: GenreNodeIconRenderer;
 }
 
-function NodeChip({ related, onSelectNode, labelRef, renderNodeIcon }: NodeChipProps) {
+function NodeChip({ related, onSelectNode, renderNodeIcon }: NodeChipProps) {
   return (
     <button
       type="button"
@@ -101,7 +99,7 @@ function NodeChip({ related, onSelectNode, labelRef, renderNodeIcon }: NodeChipP
       title={related.node.name}
       onClick={() => onSelectNode(related.node.id)}
     >
-      {miniNodeContent(related.node, related.fill, labelRef, renderNodeIcon?.(related.node))}
+      {miniNodeContent(related.node, related.fill, renderNodeIcon?.(related.node))}
     </button>
   );
 }
@@ -110,17 +108,15 @@ function NodeChip({ related, onSelectNode, labelRef, renderNodeIcon }: NodeChipP
 function CurrentNodeChip({
   node,
   fill,
-  labelRef,
   renderNodeIcon,
 }: {
   node: GenreTreeNode;
   fill: string;
-  labelRef?: Ref<HTMLSpanElement>;
   renderNodeIcon?: GenreNodeIconRenderer;
 }) {
   return (
     <span className="gtv-info-panel-child gtv-info-panel-mini-tree-current" title={node.name} aria-current="true">
-      {miniNodeContent(node, fill, labelRef, renderNodeIcon?.(node))}
+      {miniNodeContent(node, fill, renderNodeIcon?.(node))}
     </span>
   );
 }
@@ -154,7 +150,7 @@ export function GenreNodeAncestors({ node, fill, ancestorNodes, onSelectNode }: 
 
 export interface GenreNodeFamilyProps extends GenreNodeStyle {
   node: GenreTreeNode;
-  /** Every direct parent. One is drawn beside the node, several as a row above it. */
+  /** Every direct parent, stacked in the left column. */
   parentNodes: InfoPanelChild[];
   childNodes: InfoPanelChild[];
   /** Fired with the id of the parent or child chip that was clicked. */
@@ -165,7 +161,8 @@ export interface GenreNodeFamilyProps extends GenreNodeStyle {
   renderNodeIcon?: GenreNodeIconRenderer;
 }
 
-/** Collapsible "Family" section: a mini tree of the node's parent, itself and its children.
+/** Collapsible "Family" section: a mini tree in three fixed columns (parents, node, children), all
+ * starting on one row so the node stays in view whatever the number of children.
  * Children are sorted by `itemCount`, with `isOverview` children after the others. */
 export function GenreNodeFamily({
   node,
@@ -175,81 +172,42 @@ export function GenreNodeFamily({
   onSelectNode,
   renderNodeIcon,
 }: GenreNodeFamilyProps) {
-  const parentNode = parentNodes.length === 1 ? parentNodes[0] : null;
   const sortedChildNodes = [...childNodes].sort(byOverviewThenCount);
-  const miniTreeRef = useRef<HTMLDivElement>(null);
-  const parentLabelRef = useRef<HTMLSpanElement>(null);
-  const nodeLabelRef = useRef<HTMLSpanElement>(null);
-  const parentLabelSpace = parentNode
-    ? ({ "--gtv-mini-parent-font-size": `${MINI_NODE_FONT_SIZE}px` } as CSSProperties)
-    : undefined;
-
-  // The parent's and the selected node's labels wrap out of flow, above and below their dots:
-  // publish each measured height so the mini tree reserves exactly the lines they take, and the
-  // node label's width so a parentless node keeps it inside the mini tree.
-  useLayoutEffect(() => {
-    const miniTree = miniTreeRef.current;
-    if (!miniTree) return;
-    const labels = [
-      { label: parentLabelRef.current, property: "--gtv-mini-parent-label-height" },
-      { label: nodeLabelRef.current, property: "--gtv-mini-node-label-height" },
-    ].filter((entry): entry is { label: HTMLSpanElement; property: string } => entry.label !== null);
-    const publish = () => {
-      for (const { label, property } of labels) {
-        miniTree.style.setProperty(property, `${label.getBoundingClientRect().height}px`);
-      }
-      if (nodeLabelRef.current) {
-        miniTree.style.setProperty("--gtv-mini-node-label-width", `${nodeLabelRef.current.getBoundingClientRect().width}px`);
-      }
-    };
-    publish();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(publish);
-    for (const { label } of labels) observer.observe(label);
-    return () => observer.disconnect();
-  }, [parentNode, node.id]);
+  const nodeClassName = [
+    "gtv-info-panel-mini-tree-node",
+    parentNodes.length > 0 && "gtv-info-panel-mini-tree-node--has-parent",
+    childNodes.length > 0 && "gtv-info-panel-mini-tree-node--has-child",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <PanelSection title="Family">
-      {parentNodes.length > 1 && (
-        <ul className="gtv-info-panel-children-list gtv-info-panel-parents-list" aria-label="Parents">
-          {parentNodes.map((parent) => (
-            <li key={parent.node.id}>
-              <NodeChip related={parent} onSelectNode={onSelectNode} renderNodeIcon={renderNodeIcon} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <div ref={miniTreeRef} className="gtv-info-panel-mini-tree" style={parentLabelSpace}>
-        {parentNode && (
-          <div className="gtv-info-panel-mini-tree-parent">
-            <NodeChip
-              related={parentNode}
-              onSelectNode={onSelectNode}
-              labelRef={parentLabelRef}
-              renderNodeIcon={renderNodeIcon}
-            />
-          </div>
+      <div className="gtv-info-panel-mini-tree">
+        <span className="gtv-info-panel-mini-tree-children-title">
+          {childNodes.length} {childNodes.length <= 1 ? "child" : "children"}
+        </span>
+        {parentNodes.length > 0 && (
+          <ul className="gtv-info-panel-mini-tree-parent" aria-label="Parents">
+            {parentNodes.map((parent) => (
+              <li key={parent.node.id}>
+                <NodeChip related={parent} onSelectNode={onSelectNode} renderNodeIcon={renderNodeIcon} />
+              </li>
+            ))}
+          </ul>
         )}
-        <div
-          className={`gtv-info-panel-mini-tree-node${childNodes.length === 0 ? " gtv-info-panel-mini-tree-node--leaf" : ""}`}
-        >
-          <CurrentNodeChip node={node} fill={fill} labelRef={nodeLabelRef} renderNodeIcon={renderNodeIcon} />
+        <div className={nodeClassName}>
+          <CurrentNodeChip node={node} fill={fill} renderNodeIcon={renderNodeIcon} />
         </div>
-        <div className="gtv-info-panel-mini-tree-children">
-          <span className="gtv-info-panel-mini-tree-children-title">
-            {childNodes.length} {childNodes.length <= 1 ? "child" : "children"}
-          </span>
-          {childNodes.length > 0 && (
-            <ul className="gtv-info-panel-children-list">
-              {sortedChildNodes.map((child) => (
-                <li key={child.node.id}>
-                  <NodeChip related={child} onSelectNode={onSelectNode} renderNodeIcon={renderNodeIcon} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {childNodes.length > 0 && (
+          <ul className="gtv-info-panel-mini-tree-children" aria-label="Children">
+            {sortedChildNodes.map((child) => (
+              <li key={child.node.id}>
+                <NodeChip related={child} onSelectNode={onSelectNode} renderNodeIcon={renderNodeIcon} />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </PanelSection>
   );
