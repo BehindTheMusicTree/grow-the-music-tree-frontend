@@ -86,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Genre tree: share links no longer carry the sharer's node size choice (`?size=`), nor their viewport or zoom.
+- Artist panel songs and the to-refine list: after a failed page or sort request, the sort and pagination controls stay usable next to the error and Retry (#813).
 - The song panel history dates use the `en-GB` format (#1058).
 - Curation history: the former `child_item_id` and `origin_item_id` columns have a heading (#1059).
 - Curation history: snapshots of former lists show their parent as a genre link instead of a bare QID, and their yes/no values are no longer blank (#1054).

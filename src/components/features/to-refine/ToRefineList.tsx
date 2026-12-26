@@ -64,25 +64,28 @@ export default function ToRefineList() {
     meta: INLINE_ERROR_META,
   });
 
+  // A failed page request has no data, so the pagination needs the last known count.
+  const [totalPages, setTotalPages] = useState(0);
+  if (data && data.totalPages !== totalPages) setTotalPages(data.totalPages);
+
   if (isPending) return <Skeleton className="h-14" aria-busy="true" />;
-  if (isError) {
-    return (
-      <InlineError message="Could not load songs." retryLabel="Retry" onRetry={() => void refetch()} />
-    );
-  }
-  if (data.results.length === 0) return <p>Nothing to refine</p>;
+  if (!isError && data.results.length === 0) return <p>Nothing to refine</p>;
 
   return (
     <div className="flex flex-col gap-4">
-      <ul
-        aria-busy={isPlaceholderData}
-        className="flex flex-col gap-3 transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
-      >
-        {data.results.map((song) => (
-          <ToRefineRow key={song.uuid} song={song} />
-        ))}
-      </ul>
-      <Pagination currentPage={page} totalPages={data.totalPages} onPageChange={setPage} />
+      {isError ? (
+        <InlineError message="Could not load songs." retryLabel="Retry" onRetry={() => void refetch()} />
+      ) : (
+        <ul
+          aria-busy={isPlaceholderData}
+          className="flex flex-col gap-3 transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
+        >
+          {data.results.map((song) => (
+            <ToRefineRow key={song.uuid} song={song} />
+          ))}
+        </ul>
+      )}
+      <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
   );
 }
