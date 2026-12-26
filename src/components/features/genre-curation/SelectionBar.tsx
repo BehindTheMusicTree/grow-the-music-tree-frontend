@@ -12,7 +12,12 @@ export default function SelectionBar() {
   const songs = Array.from(selected);
 
   return (
-    <PanelBleed padded className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 py-2 bg-white border-t">
+    // A plain panel body pads its scroller by 1rem, which the shadow fills and which clears the docked player on phones.
+    // A cover panel's scroller has no padding, so there the bar takes that offset itself.
+    <PanelBleed
+      padded
+      className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 py-2 bg-white border-t shadow-[0_1rem_0_white] max-md:[[data-panel-cover-scroll]_&]:bottom-4"
+    >
       {genre && (
         <button
           type="button"
