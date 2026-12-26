@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Genre panel: playable songs are listed first, then the others (#1077).
 - Map labels: a tileset label can ask to sit above or below its point, so France and metropolitan France show together, each selecting its own region.
 - Tree browser checks cover labels during a drag that reverses with the pointer down and during a zoom-out in progress (#986).
+- Unfolding World opens faster: genre colors are computed once per parent instead of once per descendant (#1069).
 - New issues are no longer given a `priority:` label guessed from words in their text; priority is the organization's `Priority` issue field.
 - Tests pin how the API's 400, 401 and 403 errors are handled in the browser: not retried, not reported as server faults (#1041).
 - `AGENTS.md`: all UI text is English and dates use `en-GB` (#1055).
