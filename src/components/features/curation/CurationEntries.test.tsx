@@ -107,12 +107,12 @@ describe("CurationEntries", () => {
     expect(row.queryByText("Pending") !== null).toBe(pending);
   });
 
-  it("shows genre names with French headers, and QIDs only once toggled on", () => {
+  it("shows genre names with column headers, and QIDs only once toggled on", () => {
     renderEntries();
     const table = within(screen.getByRole("table"));
     expect(table.getByRole("columnheader", { name: "Genre" })).toBeInTheDocument();
     expect(table.getByRole("columnheader", { name: "Parent" })).toBeInTheDocument();
-    expect(table.queryByRole("columnheader", { name: "Nom du genre" })).not.toBeInTheDocument();
+    expect(table.queryByRole("columnheader", { name: "Genre name" })).not.toBeInTheDocument();
     expect(table.getByText("Rock")).toBeInTheDocument();
     expect(table.queryByText("Q2")).not.toBeInTheDocument();
     cleanup();
@@ -547,7 +547,7 @@ describe("CurationEntries genre alias", () => {
 
   it("saves the picked target with its label, never typed", () => {
     const dialog = openNew();
-    expect(dialog.queryByRole("textbox", { name: "Genre Wikidata" })).not.toBeInTheDocument();
+    expect(dialog.queryByRole("textbox", { name: "Wikidata genre" })).not.toBeInTheDocument();
     fireEvent.change(dialog.getByRole("textbox", { name: "MusicBrainz genre" }), { target: { value: "aor" } });
     fireEvent.change(dialog.getByRole("textbox", { name: "Reason" }), { target: { value: "x" } });
     fireEvent.change(dialog.getByRole("combobox", { name: "Target" }), { target: { value: "album" } });

@@ -7,7 +7,7 @@ const base = { ruleId: null, key: "Q1", column: "item_id", evidence: null, repor
 describe("CurationReviewList", () => {
   afterEach(cleanup);
 
-  it("shows list, QID, French reason and target of each item", () => {
+  it("shows list, QID, reason and target of each item", () => {
     render(
       <CurationReviewList
         items={[
@@ -105,7 +105,7 @@ describe("CurationReviewList", () => {
 
     expect(screen.getByRole("link", { name: "genre_alias" })).toHaveAttribute("href", "/admin/curation/genre_alias");
     expect(screen.getByRole("cell", { name: "Target of “aor”" })).toBeInTheDocument();
-    expect(screen.queryByText(/chansons/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/songs?\b/)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -181,7 +181,7 @@ describe("CurationReviewList", () => {
 
     expect(
       screen.getByText(
-        "No longer an instance of “music genre” (Modified on 12/10/2026). Today: instance of “danse”, “Q123”, subclass of “musique folk”.",
+        "No longer an instance of “music genre” (modified on 12/10/2026). Today: instance of “danse”, “Q123”, subclass of “musique folk”.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Foo rock" })).toBeInTheDocument();
@@ -292,7 +292,7 @@ describe("CurationReviewList", () => {
     );
 
     expect(screen.getByText(/No more “indigenous to” \(P2341\)\./)).toBeInTheDocument();
-    expect(screen.queryByText(/Toujours un genre musical/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Still a music genre/i)).not.toBeInTheDocument();
   });
 
   it("says an item is still a music genre instead of claiming it lost the type", () => {
@@ -339,7 +339,7 @@ describe("CurationReviewList", () => {
     expect(
       screen.getByText("Merged into the item that carries the rule itself (self-referencing rule)."),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/déjà présent/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/already in the list/)).not.toBeInTheDocument();
   });
 
   it("names a kept genre without a QID and links nowhere", () => {
@@ -366,7 +366,7 @@ describe("CurationReviewList", () => {
   it("does not link a local id to Wikidata", () => {
     render(<CurationReviewList items={[{ ...base, list: "a", itemId: "LOCAL:x", reason: "missing", target: null }]} />);
 
-    expect(screen.queryByRole("link", { name: /sur Wikidata/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /on Wikidata/ })).not.toBeInTheDocument();
   });
 
   it("links the QID to Wikidata and its history in a new tab", () => {

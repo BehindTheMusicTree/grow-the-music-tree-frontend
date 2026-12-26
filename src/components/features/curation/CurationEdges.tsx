@@ -75,7 +75,7 @@ export default function CurationEdges({ edges, q, relation, showQid, appliedExpo
         <Button onClick={() => setEditing("new")}>Add</Button>
       </div>
       <p className="text-body text-gray-600">
-        {edges.overallTotal} edge{edges.overallTotal > 1 ? "s" : ""}
+        {edges.overallTotal} edge{edges.overallTotal === 1 ? "" : "s"}
         {q && ` for “${q}”`}
       </p>
       {edges.results.length > 0 && (

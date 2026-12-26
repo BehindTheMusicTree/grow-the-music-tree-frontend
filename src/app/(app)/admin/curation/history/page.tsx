@@ -66,7 +66,7 @@ export default async function CurationHistoryPage({ searchParams }: Props) {
           </p>
         )}
         <p className="text-body text-gray-600">
-          {history.overallTotal} change{history.overallTotal > 1 ? "s" : ""}
+          {history.overallTotal} change{history.overallTotal === 1 ? "" : "s"}
         </p>
         <CurationHistory items={history.results} lists={lists} labels={history.labels} />
         {history.totalPages > 1 && (

@@ -344,7 +344,7 @@ export default function CurationEntries({
         onAdd={() => setEditing("new")}
       />
       <p className="text-body text-gray-600">
-        {entries.overallTotal} {entries.overallTotal > 1 ? "entries" : "entry"}
+        {entries.overallTotal} {entries.overallTotal === 1 ? "entry" : "entries"}
         {q && ` for “${q}”`}
       </p>
       {editedEntryMissing && (

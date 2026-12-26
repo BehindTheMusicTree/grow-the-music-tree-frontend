@@ -108,7 +108,7 @@ describe("CurationHistory", () => {
     );
     expect(screen.getByRole("deletion")).toHaveTextContent("Pop");
     expect(screen.getByRole("insertion")).toHaveTextContent("Jazz");
-    expect(screen.queryByText("Décision")).not.toBeInTheDocument();
+    expect(screen.queryByText("Decision")).not.toBeInTheDocument();
   });
 
   it("shows an unknown action and relation as is, without a link", () => {

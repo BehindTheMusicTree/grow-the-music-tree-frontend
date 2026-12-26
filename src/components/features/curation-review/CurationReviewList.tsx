@@ -114,7 +114,7 @@ function explain({
         : "No longer an instance of “music genre”";
   const sentences = [`${lead}${lost}`];
   if (modified)
-    sentences[0] += ` (${redirected ? "target modified" : "Modified"} on ${DATE_FORMAT.format(new Date(modified))})`;
+    sentences[0] += ` (${redirected ? "target modified" : "modified"} on ${DATE_FORMAT.format(new Date(modified))})`;
   sentences[0] += ".";
   const now = [
     instanceOf?.length && `instance of ${joinLabels(instanceOf)}`,
@@ -159,7 +159,7 @@ function ListLink({ list, itemId, entryUuid }: { list: string | null; itemId: st
 function Exposure({ recording, releaseGroup, artist, any }: NonNullable<CurationReviewEvidence["exposure"]>) {
   return (
     <p className="text-body text-gray-600">
-      {any} song{any > 1 ? "s" : ""} (recording: {recording}, album: {releaseGroup}, artist: {artist})
+      {any} song{any === 1 ? "" : "s"} (recording: {recording}, album: {releaseGroup}, artist: {artist})
     </p>
   );
 }

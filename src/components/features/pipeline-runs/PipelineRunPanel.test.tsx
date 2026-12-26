@@ -378,7 +378,7 @@ describe("PipelineRunPanel", () => {
       renderImport(importProgress());
 
       expect(screen.getByText("Merge: step write for 29 min · attempt 1 · last sign of life 18 s ago")).toBeInTheDocument();
-      expect(screen.queryByText(/attente SQL/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/SQL wait/)).not.toBeInTheDocument();
       expect(screen.queryByText(/bootstrap/)).not.toBeInTheDocument();
     });
 
