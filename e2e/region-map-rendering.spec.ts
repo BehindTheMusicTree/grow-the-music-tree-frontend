@@ -24,7 +24,7 @@ const country = { id: "FR", name: "France", lng: -2 };
 const former = { id: ids.formerState, name: "Soviet Union", lng: 2 };
 const zone = { id: "zone", name: "Cultural zone", lng: 0, lat: 1.6 };
 
-type Fixture = typeof country & { lat?: number; minZoom?: number; maxZoom?: number; halfSize?: number };
+type Fixture = typeof country & { lat?: number; minZoom?: number; maxZoom?: number; halfSize?: number; anchor?: "top" | "bottom" };
 
 function source(entries: Fixture[], polygons = false): GeoJSONSourceSpecification {
   return {
@@ -32,9 +32,13 @@ function source(entries: Fixture[], polygons = false): GeoJSONSourceSpecificatio
     promoteId: "id",
     data: {
       type: "FeatureCollection",
-      features: entries.map(({ id, name, lng, lat = 0, minZoom = 0, maxZoom, halfSize = 1 }) => ({
+      features: entries.map(({ id, name, lng, lat = 0, minZoom = 0, maxZoom, halfSize = 1, anchor }) => ({
         type: "Feature",
-        properties: { id, name, min_zoom: minZoom, depth: 0, ...(maxZoom === undefined ? {} : { max_zoom: maxZoom }) },
+        properties: {
+          id, name, min_zoom: minZoom, depth: 0,
+          ...(maxZoom === undefined ? {} : { max_zoom: maxZoom }),
+          ...(anchor === undefined ? {} : { label_anchor: anchor }),
+        },
         geometry: polygons ? {
           type: "Polygon",
           coordinates: [[
@@ -339,4 +343,34 @@ test("the map controls do not wait for the tileset and survive its failure", asy
   await failed;
   await expect(zoomIn).toBeVisible();
   expect(unstubbed, "API calls with no stub").toEqual([]);
+});
+
+testRendering("draws both names of a shared label point, one above the other", async ({ fixtureUrl, page }) => {
+  await page.goto(fixtureUrl);
+  const style = fixtureStyle([]);
+  style.sources.region_labels = source([
+    { ...country, anchor: "top" },
+    { id: "mainland", name: "metropolitan France", lng: country.lng, anchor: "bottom" },
+  ]);
+  const hits = await page.evaluate(async ({ moduleUrl, styleJson, center, layer }) => {
+    const { Map }: typeof import("maplibre-gl") = await import(moduleUrl);
+    const style: StyleSpecification = JSON.parse(styleJson);
+    const map = new Map({ container: "map", style, center, zoom: 4, interactive: false });
+    try {
+      await Promise.race([map.once("idle"), map.once("error").then(({ error }) => { throw error; })]);
+      const { x, y } = map.project(center);
+      const at = (offset: number) => map.queryRenderedFeatures([x, y + offset], { layers: [layer] })
+        .map(({ properties }) => String(properties.id));
+      return { above: at(-10), below: at(10) };
+    } finally {
+      map.remove();
+    }
+  }, {
+    moduleUrl: "/maplibre-gl.mjs",
+    styleJson: JSON.stringify(style),
+    center: [country.lng, 0] as [number, number],
+    layer: REGION_LABEL_LAYER,
+  });
+
+  expect(hits).toEqual({ above: ["mainland"], below: [country.id] });
 });
