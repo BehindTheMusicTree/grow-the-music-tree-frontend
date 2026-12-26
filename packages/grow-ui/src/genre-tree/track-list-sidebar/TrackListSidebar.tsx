@@ -1,9 +1,10 @@
 "use client";
 
-import { ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { ListMusic } from "lucide-react";
 
 import TrackItem from "./TrackItem";
+import { LOAD_AHEAD_ROWS, useLoadNearEnd } from "../useLoadNearEnd";
 import { useTrackList } from "@behindthemusictree/grow-core/genre-tree";
 import { TrackListOriginType } from "@behindthemusictree/grow-core/genre-tree";
 import { TrackBase } from "@behindthemusictree/grow-core/genre-tree";
@@ -47,20 +48,11 @@ export default function TrackListSidebar<T extends TrackBase>({
   const programmaticScrollTopRef = useRef<number | null>(null);
   const userScrollIntentRef = useRef(false);
   const userScrollIntentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loadMoreSentinelRef = useRef<HTMLLIElement>(null);
   const hasMore = !!trackList && trackList.nextPage !== null;
-
-  useEffect(() => {
-    const sentinel = loadMoreSentinelRef.current;
-    if (!hasMore || !sentinel) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        loadMore().catch((error) => console.error("Failed to load more tracks:", error));
-      }
-    });
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [hasMore, loadMore]);
+  const loadNextPage = useCallback(() => {
+    loadMore().catch((error) => console.error("Failed to load more tracks:", error));
+  }, [loadMore]);
+  const { nearEndRowRef, endRef } = useLoadNearEnd(hasMore, loadNextPage);
 
   useBrowserLayoutEffect(() => {
     const origin = trackList?.origin ?? null;
@@ -194,8 +186,12 @@ export default function TrackListSidebar<T extends TrackBase>({
               : "track-list flex-1 min-h-0 overflow-auto list-none p-0 m-0"
           }
         >
-          {trackList.tracks.map((track) => (
-            <li key={track.uuid} data-track-uuid={track.uuid}>
+          {trackList.tracks.map((track, index) => (
+            <li
+              key={track.uuid}
+              data-track-uuid={track.uuid}
+              ref={index === Math.max(0, trackList.tracks.length - LOAD_AHEAD_ROWS) ? nearEndRowRef : undefined}
+            >
               <TrackItem
                 track={track}
                 renderDuration={renderDuration}
@@ -205,7 +201,7 @@ export default function TrackListSidebar<T extends TrackBase>({
               />
             </li>
           ))}
-          {hasMore && <li ref={loadMoreSentinelRef} aria-hidden="true" className="h-px" />}
+          {hasMore && <li ref={endRef} aria-hidden="true" className="h-px" />}
         </ul>
       )}
     </div>

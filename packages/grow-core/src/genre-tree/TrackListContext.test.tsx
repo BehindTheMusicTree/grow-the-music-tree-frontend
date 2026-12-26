@@ -271,7 +271,7 @@ describe("TrackListContext", () => {
     await waitFor(() => expect(result.current.selectedTrack?.title).toBe("Refreshed"));
     expect(result.current.trackList?.tracks.map((track) => track.uuid)).toEqual(["t1", "t2"]);
     expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, {}, {
-      genre: makeGenreUuid("p1"), page_size: 100, playable: true, from: "t1", with_total: true,
+      genre: makeGenreUuid("p1"), page_size: 30, playable: true, from: "t1", with_total: true,
     }, false);
   });
 
@@ -285,7 +285,7 @@ describe("TrackListContext", () => {
     rerender();
     await waitFor(() => expect(result.current.selectedTrack?.uuid).toBe("t2"));
     expect(fetchMock).toHaveBeenLastCalledWith(expect.any(String), true, {}, {
-      genre: makeGenreUuid("p1"), page_size: 100, playable: true, with_total: true,
+      genre: makeGenreUuid("p1"), page_size: 30, playable: true, with_total: true,
     }, false);
   });
 
@@ -964,7 +964,7 @@ describe("TrackListContext", () => {
         await result.current.playNewTrackListFromGenreSelection(selection, "reference", { label: "Jazz" });
       });
       expect(fetchMock.mock.calls[0][0]).toBe("library/songs/selection/");
-      expect(fetchMock.mock.calls[0][3]).toEqual(expect.objectContaining({ playable: true, with_total: true }));
+      expect(fetchMock.mock.calls[0][3]).toEqual(expect.objectContaining({ playable: true, with_total: true, page_size: 30 }));
       expect(result.current.trackList?.nextPage).toBe("a+b");
 
       fetchMock.mockResolvedValueOnce(selectionPage(makeTracks(1, "b"), { total: 13 }));
@@ -1032,9 +1032,9 @@ describe("TrackListContext", () => {
       });
       // The start track is near the end of the loaded page, so auto-load fetches the second one.
       expect(fetchMock).toHaveBeenCalledTimes(2);
-      const shared = { genre: selection.genre, artist: "a1", coverage: "genre_and_subgenres", subgenres: "regional", page_size: 100, playable: true };
-      expect(fetchMock.mock.calls[0][3]).toEqual({ ...shared, from: "b0", with_total: true });
-      expect(fetchMock.mock.calls[1][3]).toEqual({ ...shared, cursor: "c2" });
+      const shared = { genre: selection.genre, artist: "a1", coverage: "genre_and_subgenres", subgenres: "regional", playable: true };
+      expect(fetchMock.mock.calls[0][3]).toEqual({ ...shared, page_size: 30, from: "b0", with_total: true });
+      expect(fetchMock.mock.calls[1][3]).toEqual({ ...shared, page_size: 100, cursor: "c2" });
       expect(result.current.trackList?.tracks.map((track) => track.uuid)).toEqual(["b0", "b1", "b2", "u0"]);
       expect(result.current.trackList?.total).toBe(250);
       expect(result.current.trackList?.origin).toMatchObject({ selection: { selection: music, artistUuid: "a1" }, from: "b0" });
@@ -1047,7 +1047,7 @@ describe("TrackListContext", () => {
       await playGenre(result, makePage([trackA, trackB], { next: true, total: 250 }));
 
       expect(fetchMock).toHaveBeenCalledWith("library/songs/selection/", true, {}, {
-        genre: makeGenreUuid("p1"), page_size: 100, playable: true, with_total: true,
+        genre: makeGenreUuid("p1"), page_size: 30, playable: true, with_total: true,
       }, false);
       expect(result.current.trackList?.tracks).toEqual([trackA, trackB]);
       expect(result.current.trackList?.total).toBe(250);
@@ -1206,6 +1206,19 @@ describe("TrackListContext", () => {
       ]);
       expect(result.current.trackList?.total).toBe(40);
       expect(result.current.trackList?.nextPage).toBeNull();
+    });
+
+    it("loads the next page once ten songs are left of the short first page", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      await playGenre(result, makePage(makeTracks(30), { next: true, total: 60 }));
+      for (let index = 0; index < 19; index++) act(() => result.current.playNextTrack());
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      fetchMock.mockResolvedValueOnce(makePage(makeTracks(30, "u"), { page: 2 }));
+      await act(async () => result.current.playNextTrack());
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(result.current.trackList?.tracks).toHaveLength(60);
     });
 
     it("fetches a page only once while a load is in flight", async () => {
