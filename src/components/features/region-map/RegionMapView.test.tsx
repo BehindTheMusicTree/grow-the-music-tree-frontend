@@ -91,10 +91,11 @@ vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
       <button onClick={() => onSelectGenre({ uuid: makeGenreUuid("relative") })}>Open song genre</button>
     </section>
   ),
-  GenreDetailPanel: ({ genreUuid, onClose, onSelectGenre, collapsed, expanded, onExpandedChange, edgeTab, extras }: { expanded?: boolean; onExpandedChange?: (expanded: boolean) => void; extras?: { renderGenreDetailExtras?: (overview: { uuid: string }) => React.ReactNode }; genreUuid: string; onClose: () => void; onSelectGenre: (uuid: string) => void; collapsed: boolean; edgeTab: { edge: { label: string; onClick: () => void } | null; center: { label: string; onClick: () => void } | null } }) => (
+  GenreDetailPanel: ({ genreUuid, onClose, onSelectGenre, collapsed, expanded, onExpandedChange, edgeTab, extras, shareUrl }: { shareUrl?: string; expanded?: boolean; onExpandedChange?: (expanded: boolean) => void; extras?: { renderGenreDetailExtras?: (overview: { uuid: string }) => React.ReactNode }; genreUuid: string; onClose: () => void; onSelectGenre: (uuid: string) => void; collapsed: boolean; edgeTab: { edge: { label: string; onClick: () => void } | null; center: { label: string; onClick: () => void } | null } }) => (
     <section aria-label="Genre detail" data-collapsed={String(collapsed)} data-expanded={String(expanded)}>
       <button onClick={() => onExpandedChange?.(true)}>Extend genre</button>
       {genreUuid}<button onClick={onClose}>Close genre</button>
+      <span data-testid="share-url">{shareUrl}</span>
       {extras?.renderGenreDetailExtras?.({ uuid: genreUuid })}
       <button onClick={() => onSelectGenre(makeGenreUuid("relative"))}>Relative</button>
       <button onClick={(edgeTab.edge ?? edgeTab.center)!.onClick}>{(edgeTab.edge ?? edgeTab.center)!.label}</button>
@@ -618,6 +619,14 @@ describe("RegionMapView", () => {
     render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(lastProps.highlightIds).toEqual([]);
+  });
+
+  it("shares only the genre from the genre panel", () => {
+    const genre = makeGenreUuid("relative");
+    setSearch("region=Q142&at=2,46,5&artist=" + makeGenreUuid("regional") + "&genre=" + genre);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.getByTestId("share-url")).toHaveTextContent(new RegExp(`^/map\\?genre=${genre}$`));
   });
 
   it("keeps a shared camera instead of framing the genre on opening", () => {
