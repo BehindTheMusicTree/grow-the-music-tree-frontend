@@ -40,7 +40,7 @@ export function genreSelectionTrackParams(
   return {
     ...genreSelectionParams(selection),
     page_size: page.pageSize,
-    ...(mode === "playable" && { playable: true }),
+    ...(mode === "playable" ? { playable: true } : { playable_first: true }),
     ...(page.ordering && { ordering: page.ordering }),
     // The cursor already encodes the starting position. Grow rejects `from` with `cursor`.
     ...(page.cursor ? { cursor: page.cursor } : {

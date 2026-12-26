@@ -19,7 +19,8 @@ import { capitalize, useTrackNoun } from "@behindthemusictree/grow-core/track-no
 import TrackRow from "./TrackRow";
 import { useIsTrackUnplayable } from "./useIsTrackUnplayable";
 
-// Artist lists are read and queued by title; the genre's own lists use the backend's order.
+// Artist lists are read and queued by title; the genre's own lists use the backend's order. The catalogue puts
+// playable songs first within either.
 const ARTIST_ORDERING: GenreSelectionOrdering = "title";
 
 export type GenreSelectionTracksSlots = {
@@ -46,8 +47,8 @@ export type GenreSelectionTracksProps = GenreSelectionTracksSlots & {
 };
 
 /**
- * Lists the selection's catalogue (unplayable songs included) page by page. Playing a row queues the
- * selection's playable songs from that row, through the same selection endpoint that serves the list.
+ * Lists the selection's catalogue page by page, playable songs first, then unplayable ones. Playing a row queues
+ * the selection's playable songs from that row, through the same selection endpoint that serves the list.
  */
 export function GenreSelectionTracks({
   selection,
