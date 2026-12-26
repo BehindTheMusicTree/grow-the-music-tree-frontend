@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { AppError, BackendError, ClientError, isRetryableError } from "./app-errors/app-error";
+import { AppError, AuthRequired, BackendError, ClientError, isRetryableError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
 
 const { createAppErrorFromResultMock, createNetworkOrBackendErrorMock } = vi.hoisted(() => ({
@@ -143,6 +143,7 @@ describe("fetchWrapper", () => {
       ).catch((thrown: unknown) => thrown);
 
       expect(error).toMatchObject({ code: errorCode });
+      expect(error instanceof AuthRequired).toBe(status === 401);
       expect(isRetryableError(error)).toBe(false);
       expect(classifyBackendFailure(error, "query")?.kind).toBe(failureKind);
       expect(classifyBackendFailure(error, "mutation")?.kind).toBe(failureKind);

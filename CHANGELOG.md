@@ -56,7 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Tests pin how the API's 400, 401 and 403 errors are handled: not retried, not reported as server faults (#1041).
+- Tests pin how the API's 400, 401 and 403 errors are handled in the browser: not retried, not reported as server faults (#1041).
 - `AGENTS.md`: all UI text is English and dates use `en-GB` (#1055).
 - Curation: every list has a title and a group instead of falling under "Non classées" (#1049). Links to the lists merged into genre additions (global parents, regional overviews, local identities) open that list (#645).
 - The whole interface is in English, admin pages included (list titles and columns, forms, run stages, messages); dates use the `en-GB` format.
