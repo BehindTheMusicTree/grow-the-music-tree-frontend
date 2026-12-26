@@ -145,9 +145,9 @@ and its subtrees.
   `ancestry-routing.ts` turns measured card boxes into SVG paths (pure, so it is unit-tested without a layout engine).
   Other content-only pieces for the host's panel live in `GenreNodePanelContent.tsx`:
   `useGenreNodeRelations(nodes, nodeId, resolver)` (node, parent, children, root-first ancestors, each
-  styled), `GenreNodeAncestors`, `GenreNodeFamily` (the mini tree: children sorted by `itemCount`,
-  `GenreTreeNode.isOverview` children last, each child's label beside its dot wrapping only at the column's
-  edge while the parent's and the node's labels wrap at a fixed width above and below theirs; the
+  styled), `GenreNodeAncestors`, `GenreNodeFamily` (the mini tree: three fixed columns for the parents, the node and its
+  children, all starting on the same row; children sorted by `itemCount`,
+  `GenreTreeNode.isOverview` children last; parent and node labels wrap under their dots, child labels beside theirs; the
   playground's `/?family` page renders its cases for visual checks; its optional `renderNodeIcon` draws a host-supplied icon in
   place of a chip's dot, at the dot's size with the node's fill as `color`, so a host can inject an
   icon this package cannot import) and `GenreNodeItemCount`, built on
