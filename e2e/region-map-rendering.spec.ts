@@ -357,7 +357,7 @@ testRendering("draws both names of a shared label point, one above the other", a
     const style: StyleSpecification = JSON.parse(styleJson);
     const map = new Map({ container: "map", style, center, zoom: 4, interactive: false });
     try {
-      await map.once("idle");
+      await Promise.race([map.once("idle"), map.once("error").then(({ error }) => { throw error; })]);
       const { x, y } = map.project(center);
       const at = (offset: number) => map.queryRenderedFeatures([x, y + offset], { layers: [layer] })
         .map(({ properties }) => String(properties.id));
