@@ -432,6 +432,8 @@ test("a drag that reverses with the pointer down remounts the labels it brings b
     expect(start.filter((id) => far.includes(id)).length).toBeLessThan(start.length / 2);
     // Not the same set as at the start: the last window refresh may be centred up to its guard away.
     await page.mouse.move(from.x, from.y, { steps: 20 });
+    await frame(page);
+    expect(await mountedLabels(page)).toContain(centerRoot);
   });
   await page.mouse.up();
 
