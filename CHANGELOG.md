@@ -85,6 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Curation admin: every column has an English heading instead of showing its raw name, and a missing one fails the type check (#1061).
 - Genre tree: share links no longer carry the sharer's node size choice (`?size=`), nor their viewport or zoom.
 - Artist panel songs and the to-refine list: after a failed page or sort request, the sort and pagination controls stay usable next to the error and Retry (#813).
 - The song panel history dates use the `en-GB` format (#1058).
