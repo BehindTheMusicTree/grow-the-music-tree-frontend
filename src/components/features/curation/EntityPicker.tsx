@@ -46,7 +46,7 @@ export default function EntityPicker({ label, value, onChange }: Props) {
         {data?.map((target) => (
           <option key={target.id} value={target.id}>
             {target.name}
-            {target.hidden ? " (masquée)" : ""}
+            {target.hidden ? " (hidden)" : ""}
           </option>
         ))}
       </datalist>

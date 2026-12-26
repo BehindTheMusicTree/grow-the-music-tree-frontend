@@ -27,7 +27,7 @@ const queued: PipelineRunRequest = { ...source, uuid: "22222222-2222-4222-8222-2
 // The transport only treats a response as a backend one when its URL is under the backend base URL.
 const backendResponse = (body: string, status: number) =>
   Object.defineProperty(new Response(body, { status }), "url", { value: "/api/grow-proxy/pipeline/runs/" });
-const button = () => screen.getByRole("button", { name: "Importer les artistes de ce Gold" });
+const button = () => screen.getByRole("button", { name: "Import the artists of this Gold" });
 function setup(
   latest: PipelineRunLatest | null = null,
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }),
@@ -89,7 +89,7 @@ describe("PipelineRunHistory", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(backendResponse("<html></html>", 200)));
     setup(null, createQueryClient({ onFallbackError: vi.fn() }));
     fireEvent.click(button());
-    expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de demander l’import des artistes.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not request the artist import.");
     expect(report.mock.calls.map(([failure]) => failure)).toEqual([
       expect.objectContaining({ kind: "contract", route: "pipeline/runs/", status: 200 }),
     ]);
@@ -165,10 +165,10 @@ describe("PipelineRunHistory", () => {
 
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      "12 Oct 2026, 04:00CurationManuel · admin@example.comEn cours—",
-      "12 Oct 2026, 04:00Ingestion complèteNightlyRéussi3 h 12 min",
-      "12 Oct 2026, 04:00Réimport du dernier GoldManuelRéussi3 h 12 min",
-      "12 Oct 2026, 08:30CurationManuelEn file d'attente—",
+      "12 Oct 2026, 04:00CurationManual · admin@example.comRunning—",
+      "12 Oct 2026, 04:00Full ingestionNightlySucceeded3 h 12 min",
+      "12 Oct 2026, 04:00Reimport of the latest GoldManualSucceeded3 h 12 min",
+      "12 Oct 2026, 08:30CurationManualQueued—",
     ]);
   });
 
@@ -193,7 +193,7 @@ describe("PipelineRunHistory", () => {
   it("says when there is no run yet", () => {
     renderHistory({ overallTotal: 0, page: 1, totalPages: 1, results: [] });
 
-    expect(screen.getByText("Aucun run pour l'instant")).toBeInTheDocument();
+    expect(screen.getByText("No run yet")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });

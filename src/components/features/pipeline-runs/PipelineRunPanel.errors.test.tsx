@@ -26,8 +26,8 @@ const respond = (status: number, body: object | string) => {
 };
 
 const actions = [
-  ["launch", null, "Réimporter le dernier Gold"],
-  ["cancel", running, "Annuler"],
+  ["launch", null, "Reimport the latest Gold"],
+  ["cancel", running, "Cancel"],
 ] as const;
 
 async function fail(status: number, body: object | string, latest: PipelineRunLatest | null, button: string) {

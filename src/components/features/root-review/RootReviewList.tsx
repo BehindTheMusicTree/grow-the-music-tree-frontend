@@ -41,7 +41,7 @@ function UnacceptedRootRow({ root }: { root: UnacceptedRoot }) {
         )}
         {root.wikidataId && (
           <Link href={curationGenreHref(root.wikidataId)} className="underline">
-            Règles de curation
+            Curation rules
           </Link>
         )}
         <Button onClick={() => mutate({ genres: [{ uuid: root.uuid }] })} pending={isPending}>

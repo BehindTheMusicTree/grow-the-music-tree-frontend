@@ -70,7 +70,7 @@ function Cell({
 }) {
   const value = entry.row[column];
   const kind = curationColumnKind(list, column);
-  if (kind === "bool" && typeof value === "boolean") return value ? "Oui" : "Non";
+  if (kind === "bool" && typeof value === "boolean") return value ? "Yes" : "No";
   if (kind === "item_id" && typeof value === "string" && value) {
     return <GenreRef id={value} label={labels[value]} showQid={showQid} />;
   }
@@ -115,7 +115,7 @@ function EntryActions({
   });
 
   const cancelCreation = () => {
-    if (!window.confirm(`Annuler la création de ${name} ?`)) return;
+    if (!window.confirm(`Cancel the creation of ${name}?`)) return;
     cancel.mutate({ itemId: String(entry.row.item_id) }, { onSettled: () => router.refresh() });
   };
 
@@ -123,41 +123,41 @@ function EntryActions({
     <div className="flex flex-col gap-1">
       {pending && (
         <span
-          title="Modifiée depuis le dernier run du pipeline"
+          title="Changed since the last pipeline run"
           className="self-start px-2 py-0.5 text-caption font-medium text-yellow-900 bg-yellow-100 rounded-full"
         >
-          En attente
+          Pending
         </span>
       )}
       <div className="flex gap-2">
-        <Button onClick={onEdit} disabled={!editable || remove.isPending || cancel.isPending} aria-label={`Modifier ${name}`}>
-          Modifier
+        <Button onClick={onEdit} disabled={!editable || remove.isPending || cancel.isPending} aria-label={`Edit ${name}`}>
+          Edit
         </Button>
         {creation ? (
           <Button
             variant="secondary"
             onClick={cancelCreation}
             pending={cancel.isPending}
-            aria-label={`Annuler la création de ${name}`}
+            aria-label={`Cancel the creation of ${name}`}
           >
-            Annuler la création
+            Cancel creation
           </Button>
         ) : (
           <Button
             variant="secondary"
-            onClick={() => window.confirm(`Supprimer ${name} ?`) && remove.mutate(null)}
+            onClick={() => window.confirm(`Delete ${name}?`) && remove.mutate(null)}
             pending={remove.isPending}
-            aria-label={`Supprimer ${name}`}
+            aria-label={`Delete ${name}`}
           >
-            Supprimer
+            Delete
           </Button>
         )}
         <Link
           href={`/admin/curation/history?${new URLSearchParams({ list: list.name, entry: entry.uuid })}`}
-          aria-label={`Historique de ${name}`}
+          aria-label={`History of ${name}`}
           className="self-center text-body underline"
         >
-          Historique
+          History
         </Link>
       </div>
       {remove.formErrors.map((error, index) => (
@@ -193,32 +193,32 @@ function Toolbar({
   return (
     <div className="flex flex-wrap items-end gap-3">
       <label className="flex flex-col flex-1 min-w-48 gap-1 text-body font-medium text-gray-700">
-        Rechercher
+        Search
         <Input
           type="search"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Genre, QID, raison…"
+          placeholder="Genre, QID, reason…"
         />
       </label>
       <label className="flex flex-col gap-1 text-body font-medium text-gray-700">
-        Trier par
+        Sort by
         <Select
           value={ordering}
           onChange={(event) =>
             updateQuery({ ordering: event.target.value === "key" ? null : event.target.value, page: null })
           }
         >
-          <option value="key">Clé</option>
-          <option value="-updated_on">Dernière modification</option>
+          <option value="key">Key</option>
+          <option value="-updated_on">Last change</option>
         </Select>
       </label>
       <label className="flex items-center gap-2 py-2 text-body">
         <Checkbox checked={showQid} onChange={(event) => updateQuery({ qid: event.target.checked ? "1" : null })} />
-        Afficher les QID
+        Show QIDs
       </label>
       <Button onClick={onAdd} disabled={!canAdd}>
-        Ajouter
+        Add
       </Button>
     </div>
   );
@@ -344,12 +344,12 @@ export default function CurationEntries({
         onAdd={() => setEditing("new")}
       />
       <p className="text-body text-gray-600">
-        {entries.overallTotal} entrée{entries.overallTotal > 1 ? "s" : ""}
-        {q && ` pour « ${q} »`}
+        {entries.overallTotal} {entries.overallTotal > 1 ? "entries" : "entry"}
+        {q && ` for “${q}”`}
       </p>
       {editedEntryMissing && (
         <p role="alert" className="text-red-500">
-          Cette entrée n&apos;existe plus.
+          This entry no longer exists.
         </p>
       )}
       {results.length > 0 && (

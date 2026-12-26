@@ -43,12 +43,12 @@ export default function CurationEdges({ edges, q, relation, showQid, appliedExpo
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col flex-1 min-w-48 gap-1 text-body font-medium text-gray-700">
-          Rechercher
+          Search
           <Input
             type="search"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Genre, QID, raison…"
+            placeholder="Genre, QID, reason…"
           />
         </label>
         <label className="flex flex-col gap-1 text-body font-medium text-gray-700">
@@ -57,7 +57,7 @@ export default function CurationEdges({ edges, q, relation, showQid, appliedExpo
             value={relation ?? ""}
             onChange={(event) => updateQuery({ relation: event.target.value || null, page: null })}
           >
-            <option value="">Toutes</option>
+            <option value="">All</option>
             {Object.entries(EDGE_RELATIONS).map(([value, title]) => (
               <option key={value} value={value}>
                 {title}
@@ -70,13 +70,13 @@ export default function CurationEdges({ edges, q, relation, showQid, appliedExpo
             checked={showQid}
             onChange={(event) => updateQuery({ qid: event.target.checked ? "1" : null })}
           />
-          Afficher les QID
+          Show QIDs
         </label>
-        <Button onClick={() => setEditing("new")}>Ajouter</Button>
+        <Button onClick={() => setEditing("new")}>Add</Button>
       </div>
       <p className="text-body text-gray-600">
-        {edges.overallTotal} arête{edges.overallTotal > 1 ? "s" : ""}
-        {q && ` pour « ${q} »`}
+        {edges.overallTotal} edge{edges.overallTotal > 1 ? "s" : ""}
+        {q && ` for “${q}”`}
       </p>
       {edges.results.length > 0 && (
         <CurationEdgeRows

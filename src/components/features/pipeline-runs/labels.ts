@@ -12,29 +12,29 @@ import {
 
 export const KIND_LABELS: Record<PipelineRunKind, string> = {
   curation: "Curation",
-  full: "Ingestion complète",
-  sync: "Réimport du dernier Gold",
-  sync_artists: "Import des artistes du Gold",
+  full: "Full ingestion",
+  sync: "Reimport of the latest Gold",
+  sync_artists: "Import of the Gold artists",
 };
 
 export const STAGE_LABELS: Record<PipelineRunStage, string> = {
-  fetching_rules: "Récupération des règles",
-  ingesting_discogs: "Ingestion Discogs",
-  ingesting_musicbrainz: "Ingestion MusicBrainz",
-  ingesting_geohistory: "Ingestion Geohistory",
-  ingesting_wikidata: "Ingestion Wikidata",
-  building_songs: "Construction des morceaux",
-  building_genres: "Ingestion Wikidata et construction des genres",
-  matching_songs: "Rattachement des morceaux",
-  building_gold: "Construction du Gold",
-  importing_tree: "Import des arbres de genres",
-  importing_graph: "Import du graphe des genres",
-  uploading_songs: "Envoi des morceaux",
-  merging_songs: "Fusion des morceaux",
-  uploading_artists: "Envoi des artistes",
-  merging_artists: "Fusion des artistes",
-  uploading_region_map: "Envoi de la carte des régions",
-  merging_region_map: "Fusion de la carte des régions",
+  fetching_rules: "Fetching rules",
+  ingesting_discogs: "Discogs ingestion",
+  ingesting_musicbrainz: "MusicBrainz ingestion",
+  ingesting_geohistory: "Geohistory ingestion",
+  ingesting_wikidata: "Wikidata ingestion",
+  building_songs: "Building songs",
+  building_genres: "Wikidata ingestion and genre building",
+  matching_songs: "Matching songs",
+  building_gold: "Building Gold",
+  importing_tree: "Importing genre trees",
+  importing_graph: "Importing the genre graph",
+  uploading_songs: "Uploading songs",
+  merging_songs: "Merging songs",
+  uploading_artists: "Uploading artists",
+  merging_artists: "Merging artists",
+  uploading_region_map: "Uploading the region map",
+  merging_region_map: "Merging the region map",
 };
 
 export const UPLOAD_STAGES: readonly PipelineRunStage[] = [
@@ -48,18 +48,18 @@ export const isPipelineRunActive = (request: PipelineRunRequest | null | undefin
 
 export function originOf({ trigger, requestedBy }: Pick<PipelineRunRequest, "trigger" | "requestedBy">) {
   if (trigger === "scheduled") return "Nightly";
-  return requestedBy ? `Manuel · ${requestedBy}` : "Manuel";
+  return requestedBy ? `Manual · ${requestedBy}` : "Manual";
 }
 
 export type RunStepStatus = "pending" | "current" | "done" | "failed";
 export type RunStep = { key: PipelineRunStage; label: string; status: RunStepStatus; detail?: string };
 
 const WIKIDATA_LABELS: Record<WikidataStage, string> = {
-  ingesting_geohistory: "Ingestion Geohistory",
-  ingesting_wikidata: "Ingestion Wikidata",
-  building_geohistory_silver: "Construction du Silver Geohistory",
-  resolving_wikidata_silver: "Résolution Wikidata",
-  anchoring_wikidata_silver: "Ancrage Wikidata",
+  ingesting_geohistory: "Geohistory ingestion",
+  ingesting_wikidata: "Wikidata ingestion",
+  building_geohistory_silver: "Building Geohistory Silver",
+  resolving_wikidata_silver: "Resolving Wikidata",
+  anchoring_wikidata_silver: "Anchoring Wikidata",
 };
 
 /** The latest-only keys of a run returned by launch or cancel: kept from the cached latest run when it is the same run, else empty until the next poll. */
@@ -68,7 +68,7 @@ export function asLatest(updated: PipelineRunRequest, cached: PipelineRunLatest 
   return { ...updated, activeImport: same ? cached.activeImport : null, typicalStageSeconds: same ? cached.typicalStageSeconds : null };
 }
 
-export const WIKIDATA_JOIN_LABEL = "Attente de la chaîne Wikidata";
+export const WIKIDATA_JOIN_LABEL = "Waiting for the Wikidata chain";
 
 const BRONZE_FOREGROUND_STAGES: readonly PipelineRunStage[] = [
   "fetching_rules",
@@ -87,11 +87,11 @@ export const isSlowStage = (elapsedSeconds: number, medianSeconds: number) =>
 function timingDetail(step: StepTiming, now: number | null, medianSeconds?: number): string | undefined {
   if (step.finishedAt) return formatDuration(step.startedAt, step.finishedAt);
   if (step.state !== "running" || now === null) return;
-  const elapsed = `depuis ${formatDuration(step.startedAt, now)}`;
+  const elapsed = `for ${formatDuration(step.startedAt, now)}`;
   if (medianSeconds === undefined) return elapsed;
-  const usual = `habituellement ~${formatDuration(EPOCH, medianSeconds * 1000)}`;
+  const usual = `usually ~${formatDuration(EPOCH, medianSeconds * 1000)}`;
   return isSlowStage((now - Date.parse(step.startedAt)) / 1000, medianSeconds)
-    ? `${elapsed} · ${usual} · plus long que d'habitude`
+    ? `${elapsed} · ${usual} · longer than usual`
     : `${elapsed} · ${usual}`;
 }
 
@@ -103,7 +103,7 @@ export function foregroundStepDetails(steps: RunStep[], request: PipelineRunLate
   const bootstrapping = request.activeImport?.bootstrap === true;
   const hasRunningStep = telemetry.foreground.at(-1)?.state === "running";
   // A step with no timing before the last recorded one never ran (e.g. `building_genres` when the Wikidata chain
-  // finished before the join); hiding it beats showing it as "à venir" forever.
+  // finished before the join); hiding it beats showing it as "upcoming" forever.
   const lastRecorded = steps.findLastIndex((step) => telemetry.foreground.some(({ stage }) => stage === step.key));
   return steps.flatMap((step, index) => {
     const timing = telemetry.foreground.find(({ stage }) => stage === step.key);
@@ -144,8 +144,8 @@ export function wikidataRetryLabel(request: PipelineRunRequest): string | null {
   const retry = request.status === "running" ? request.stepTelemetry?.wikidataRetry : null;
   const step = request.stepTelemetry?.wikidata.at(-1);
   if (!retry || step?.stage !== "ingesting_wikidata" || step.state !== "running") return null;
-  const reason = retry.reason === "http" ? retry.httpStatus ? `HTTP ${retry.httpStatus}` : "erreur HTTP" : retry.reason === "timeout" ? "délai dépassé" : "erreur réseau";
-  return `WDQS (${reason}) · nouvelle tentative après l’échec de la tentative ${retry.attempt}`;
+  const reason = retry.reason === "http" ? retry.httpStatus ? `HTTP ${retry.httpStatus}` : "HTTP error" : retry.reason === "timeout" ? "timeout" : "network error";
+  return `WDQS (${reason}) · retrying after failed attempt ${retry.attempt}`;
 }
 
 /** Every stage of the run with its state; null when the run has no stage list (superseded). */

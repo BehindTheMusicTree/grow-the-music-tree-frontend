@@ -79,7 +79,7 @@ describe("CurationEntryEditor", () => {
         <CurationEntryEditor list={list} entry={edited} initialRow={{ item_id: "Q1" }} labels={{}} onClose={vi.fn()} />
       </QueryClientProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(refusal);
     expect(fetchMock.mock.calls[0]?.[2]).toMatchObject({ method });
@@ -95,9 +95,9 @@ describe("CurationEntryEditor", () => {
       </QueryClientProvider>,
     );
     fireEvent.change(screen.getByRole("textbox", { name: "Genre (genre picker)" }), { target: { value: "Q2" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Lieu (entity picker)" }), { target: { value: "Q84" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Raison" }), { target: { value: "Moved" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Place (entity picker)" }), { target: { value: "Q84" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Reason" }), { target: { value: "Moved" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const [calledPath, , init] = fetchMock.mock.calls[0]!;

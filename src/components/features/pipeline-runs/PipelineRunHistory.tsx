@@ -35,13 +35,13 @@ import {
 class RecoveryRefused extends Error {}
 
 const STATUS_LABELS: Record<PipelineRunRequest["status"], string> = {
-  queued: "En file d'attente",
-  running: "En cours",
-  succeeded: "Réussi",
-  failed: "Échec",
-  superseded: "Remplacé par le nightly",
-  cancelled: "Annulé",
-  expired: "Expiré",
+  queued: "Queued",
+  running: "Running",
+  succeeded: "Succeeded",
+  failed: "Failed",
+  superseded: "Superseded by the nightly",
+  cancelled: "Cancelled",
+  expired: "Expired",
 };
 
 export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage }) {
@@ -98,16 +98,16 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
   return (
     <div className="flex flex-col gap-2">
       {runs.results.length === 0 ? (
-        <p>Aucun run pour l&apos;instant</p>
+        <p>No run yet</p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Type</TableHead>
-              <TableHead>Origine</TableHead>
-              <TableHead>Statut</TableHead>
-              <TableHead>Durée</TableHead>
+              <TableHead>Origin</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Duration</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -122,7 +122,7 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
                   <div className="flex flex-col items-start gap-1">
                     <span>{STATUS_LABELS[run.status]}</span>
                     {run.artistsRecovery?.songsApplied && !run.artistsRecovery.artistsApplied && (
-                      <span>Chansons importées · Artistes en attente</span>
+                      <span>Songs imported · Artists pending</span>
                     )}
                     {run.artistsRecovery?.eligible ? (
                       <Button
@@ -133,7 +133,7 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
                         pending={recovery.isPending && recovery.variables === run.uuid}
                         onClick={() => recovery.mutate(run.uuid)}
                       >
-                        Importer les artistes de ce Gold
+                        Import the artists of this Gold
                       </Button>
                     ) : (
                       run.artistsRecovery?.reason && <span>{run.artistsRecovery.reason}</span>
@@ -142,7 +142,7 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
                       <span role="alert">
                         {recovery.error instanceof RecoveryRefused
                           ? recovery.error.message
-                          : "Impossible de demander l’import des artistes."}
+                          : "Could not request the artist import."}
                       </span>
                     )}
                   </div>

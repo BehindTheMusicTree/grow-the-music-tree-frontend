@@ -59,11 +59,11 @@ describe("CurationHistoryPage", () => {
       { list: "genre_additions", entry: undefined, itemId: undefined },
       { page: 2, pageSize: 50 },
     );
-    expect(screen.getByRole("link", { name: "Précédent" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
       "href",
       "/admin/curation/history?list=genre_additions",
     );
-    expect(screen.getByRole("link", { name: "Suivant" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
       "href",
       "/admin/curation/history?list=genre_additions&page=3",
     );

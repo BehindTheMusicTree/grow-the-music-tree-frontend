@@ -65,8 +65,8 @@ describe("CurationGenreRules", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Genres ajoutés" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Genres ajoutés" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Added genres" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Added genres" })).toHaveAttribute(
       "href",
       "/admin/curation/genre_additions",
     );
@@ -74,7 +74,7 @@ describe("CurationGenreRules", () => {
       "href",
       "/admin/curation/genre/Q2",
     );
-    expect(screen.queryByText(/aucune règle/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no curation rule/i)).not.toBeInTheDocument();
   });
 
   it("says when no rule concerns the genre, and adds one prefilled with it", () => {
@@ -87,19 +87,19 @@ describe("CurationGenreRules", () => {
       />,
     );
 
-    expect(screen.getByText(/aucune règle/i)).toBeInTheDocument();
-    const select = screen.getByRole("combobox", { name: "Ajouter une règle pour ce genre" });
+    expect(screen.getByText(/no curation rule/i)).toBeInTheDocument();
+    const select = screen.getByRole("combobox", { name: "Add a rule for this genre" });
     expect(
       within(select)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["Genres ajoutés"]);
+    ).toEqual(["Added genres"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("combobox", { name: "Genre" })).toHaveValue("Q1");
-    expect(dialog.getByText("QID : Q1")).toBeInTheDocument();
+    expect(dialog.getByText("QID: Q1")).toBeInTheDocument();
   });
 
   it("lists the genre's edges and opens the edge editor prefilled", () => {
@@ -125,14 +125,14 @@ describe("CurationGenreRules", () => {
       />,
     );
 
-    expect(screen.queryByText(/aucune règle/i)).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Modifier Palaeo → Rock" })).not.toHaveLength(0);
+    expect(screen.queryByText(/no curation rule/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Edit Palaeo → Rock" })).not.toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter une arête" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add edge" }));
 
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("combobox", { name: "Relation" })).toHaveValue("classification");
     expect(dialog.getByRole("combobox", { name: "Genre" })).toHaveValue("Rock");
-    expect(dialog.getByText("QID : Q1")).toBeInTheDocument();
+    expect(dialog.getByText("QID: Q1")).toBeInTheDocument();
   });
 });

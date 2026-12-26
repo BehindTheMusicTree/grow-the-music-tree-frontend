@@ -11,13 +11,13 @@ export default async function CurationReviewPage() {
   const items = await fetchCurationReview();
 
   return (
-    <Page title="Curation à revoir" data-page="admin-curation-review">
+    <Page title="Curation review" data-page="admin-curation-review">
       <div className="flex flex-col gap-4 p-4">
         <p>
-          Éléments curés dont le QID Wikidata n&apos;a pas pu être remappé automatiquement par le pipeline. Corrigez-les
-          dans la curation.
+          Curated items whose Wikidata QID the pipeline could not remap automatically. Fix them
+          in the curation.
         </p>
-        {items.length === 0 ? <p>Rien à revoir</p> : <CurationReviewList items={items} />}
+        {items.length === 0 ? <p>Nothing to review</p> : <CurationReviewList items={items} />}
       </div>
     </Page>
   );

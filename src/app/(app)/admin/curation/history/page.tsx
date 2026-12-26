@@ -51,29 +51,29 @@ export default async function CurationHistoryPage({ searchParams }: Props) {
   if (!history) redirect(historyHref(filter));
 
   return (
-    <Page title="Historique de curation" data-page="admin-curation-history">
+    <Page title="Curation history" data-page="admin-curation-history">
       <div className="flex flex-col gap-4 p-4">
         <CurationStatus status={status} />
         {(list || entry || itemId) && (
           <p className="flex flex-wrap items-center gap-2 text-body text-gray-600">
-            Filtré sur
+            Filtered on
             {list && <span className="font-medium text-gray-900">{curationListTitle(list)}</span>}
-            {entry && <span>une entrée</span>}
+            {entry && <span>one entry</span>}
             {itemId && <GenreRef id={itemId} showQid />}
             <Link href={historyHref({})} className="underline">
-              Tout l&apos;historique
+              Full history
             </Link>
           </p>
         )}
         <p className="text-body text-gray-600">
-          {history.overallTotal} modification{history.overallTotal > 1 ? "s" : ""}
+          {history.overallTotal} change{history.overallTotal > 1 ? "s" : ""}
         </p>
         <CurationHistory items={history.results} lists={lists} labels={history.labels} />
         {history.totalPages > 1 && (
           <nav aria-label="Pagination" className="flex items-center justify-center gap-4">
             {history.page > 1 && (
               <Link href={historyHref(filter, history.page - 1)} className="underline">
-                Précédent
+                Previous
               </Link>
             )}
             <span className="text-body text-gray-600">
@@ -81,7 +81,7 @@ export default async function CurationHistoryPage({ searchParams }: Props) {
             </span>
             {history.page < history.totalPages && (
               <Link href={historyHref(filter, history.page + 1)} className="underline">
-                Suivant
+                Next
               </Link>
             )}
           </nav>

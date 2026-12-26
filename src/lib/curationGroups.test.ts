@@ -20,11 +20,11 @@ describe("curationGroups", () => {
   });
 
   it.each([
-    ["genre_additions", "Genres ajoutés"],
-    ["forced_global_genres", "Genres maintenus globaux"],
-    ["global_genre_pop_side", "Côté pop des racines"],
-    ["global_roots", "Racines acceptées"],
-    ["genre_origins", "Lieux d'origine des genres"],
+    ["genre_additions", "Added genres"],
+    ["forced_global_genres", "Genres kept global"],
+    ["global_genre_pop_side", "Pop side of roots"],
+    ["global_roots", "Accepted roots"],
+    ["genre_origins", "Genre origins"],
   ])("titles %s", (name, title) => {
     expect(curationListTitle(name)).toBe(title);
   });
@@ -32,7 +32,7 @@ describe("curationGroups", () => {
   it("puts unmapped lists in a trailing ungrouped group and drops empty groups", () => {
     const groups = groupCurationLists([{ name: "genre_alias" }, { name: "brand_new" }]);
     expect(groups).toEqual([
-      { title: "Matching des chansons", lists: [{ name: "genre_alias" }] },
+      { title: "Song matching", lists: [{ name: "genre_alias" }] },
       { title: UNGROUPED_TITLE, lists: [{ name: "brand_new" }] },
     ]);
   });

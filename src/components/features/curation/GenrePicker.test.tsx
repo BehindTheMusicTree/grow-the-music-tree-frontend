@@ -82,8 +82,8 @@ describe("GenrePicker", () => {
 
     const options = screen.getAllByRole("option");
     expect(options).toHaveLength(2);
-    expect(options[1]).toHaveTextContent("parapluie");
-    expect(options[0]).not.toHaveTextContent("parapluie");
+    expect(options[1]).toHaveTextContent("umbrella");
+    expect(options[0]).not.toHaveTextContent("umbrella");
   });
 
   it("shows the umbrella warning once an umbrella is picked, and passes the pick on", () => {
@@ -96,11 +96,11 @@ describe("GenrePicker", () => {
     });
     renderPicker({ warnUmbrellas: true, onChange });
 
-    expect(screen.queryByText(/Genre parapluie/)).toBeNull();
+    expect(screen.queryByText(/Umbrella genre/)).toBeNull();
     fireEvent.mouseDown(screen.getByRole("option", { name: /Genre 2/ }));
 
     expect(onChange).toHaveBeenCalledWith("Q2", "Genre 2", genre(2).uuid);
-    expect(screen.getByText(/Genre parapluie/)).toHaveTextContent("Genre parapluie");
+    expect(screen.getByText(/Umbrella genre/)).toHaveTextContent("Umbrella genre");
   });
 
   it("drops the umbrella warning when a leaf is picked instead", () => {
@@ -113,11 +113,11 @@ describe("GenrePicker", () => {
     renderPicker({ warnUmbrellas: true });
 
     fireEvent.mouseDown(screen.getByRole("option", { name: /Genre 2/ }));
-    expect(screen.getByText(/Genre parapluie/)).toBeInTheDocument();
+    expect(screen.getByText(/Umbrella genre/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Main parent" }), { target: { value: "genre" } });
     fireEvent.mouseDown(screen.getByRole("option", { name: /Genre 1/ }));
 
-    expect(screen.queryByText(/Genre parapluie/)).toBeNull();
+    expect(screen.queryByText(/Umbrella genre/)).toBeNull();
   });
 
   it("does not tag or warn about umbrellas without warnUmbrellas", () => {
@@ -129,9 +129,9 @@ describe("GenrePicker", () => {
     });
     renderPicker();
 
-    expect(screen.getByRole("option")).not.toHaveTextContent("parapluie");
+    expect(screen.getByRole("option")).not.toHaveTextContent("umbrella");
     fireEvent.mouseDown(screen.getByRole("option"));
-    expect(screen.queryByText(/Genre parapluie/)).toBeNull();
+    expect(screen.queryByText(/Umbrella genre/)).toBeNull();
   });
 });
 
@@ -145,8 +145,8 @@ describe("GenrePicker over alias targets", () => {
     queryMock.mock.calls.map(([query]) => query).filter((query) => query.queryKey[0] === "curationAliasTargetPicker");
 
   const type = (text: string) => {
-    render(<GenrePicker label="Cible" value="" defaultText="" onChange={onChange} source="aliasTargets" />);
-    fireEvent.change(screen.getByRole("combobox", { name: "Cible" }), { target: { value: text } });
+    render(<GenrePicker label="Target" value="" defaultText="" onChange={onChange} source="aliasTargets" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Target" }), { target: { value: text } });
   };
 
   beforeEach(() => {
@@ -180,8 +180,8 @@ describe("GenrePicker over alias targets", () => {
   });
 
   it("drops the current target once its text is edited", () => {
-    render(<GenrePicker label="Cible" value="Q1" defaultText="swing" onChange={onChange} source="aliasTargets" />);
-    fireEvent.change(screen.getByRole("combobox", { name: "Cible" }), { target: { value: "Q5" } });
+    render(<GenrePicker label="Target" value="Q1" defaultText="swing" onChange={onChange} source="aliasTargets" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Target" }), { target: { value: "Q5" } });
 
     expect(onChange).toHaveBeenCalledWith("", "");
   });
@@ -190,6 +190,6 @@ describe("GenrePicker over alias targets", () => {
     queryMock.mockReturnValue({ data: undefined, isFetching: false, isError: true });
     type("swing");
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/^Recherche impossible\.$/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Search failed\.$/);
   });
 });

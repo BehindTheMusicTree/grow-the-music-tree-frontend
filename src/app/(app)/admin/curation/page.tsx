@@ -28,10 +28,10 @@ export default async function CurationPage() {
         <CurationGenreSearch />
         <section aria-labelledby="curation-group-edges">
           <h2 id="curation-group-edges" className="mb-2 text-heading">
-            Arêtes de genres
+            Genre edges
           </h2>
           <Link href="/admin/curation/edges" className="font-medium underline">
-            Parents canoniques, parents régionaux, vues régionales, parents secondaires
+            Canonical parents, regional parents, regional overviews, secondary parents
           </Link>
         </section>
         {groups.map((group, index) => (

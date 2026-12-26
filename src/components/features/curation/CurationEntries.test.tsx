@@ -104,7 +104,7 @@ describe("CurationEntries", () => {
   ])("flags entries edited since the last applied run (applied %s)", (appliedExportOn, pending) => {
     renderEntries({ appliedExportOn });
     const row = within(screen.getByRole("table"));
-    expect(row.queryByText("En attente") !== null).toBe(pending);
+    expect(row.queryByText("Pending") !== null).toBe(pending);
   });
 
   it("shows genre names with French headers, and QIDs only once toggled on", () => {
@@ -124,14 +124,14 @@ describe("CurationEntries", () => {
   it("toggles the QID display through the URL", () => {
     searchParams = new URLSearchParams("page=2");
     renderEntries();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Afficher les QID" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show QIDs" }));
     expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?page=2&qid=1");
   });
 
   it("searches once typing settles, back on page 1", () => {
     searchParams = new URLSearchParams("page=3&qid=1");
     renderEntries();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher" }), { target: { value: " rock " } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), { target: { value: " rock " } });
     expect(replaceMock).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(300));
     expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?qid=1&q=rock");
@@ -140,14 +140,14 @@ describe("CurationEntries", () => {
   it("deletes an entry after confirmation", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     renderEntries();
-    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Supprimer Palaeo" }));
-    expect(window.confirm).toHaveBeenCalledWith("Supprimer Palaeo ?");
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Delete Palaeo" }));
+    expect(window.confirm).toHaveBeenCalledWith("Delete Palaeo?");
     expect(mutateMock).toHaveBeenCalledWith(null);
   });
 
   it("links an entry to its history", () => {
     renderEntries();
-    expect(within(screen.getByRole("table")).getByRole("link", { name: "Historique de Palaeo" })).toHaveAttribute(
+    expect(within(screen.getByRole("table")).getByRole("link", { name: "History of Palaeo" })).toHaveAttribute(
       "href",
       "/admin/curation/history?list=global_parent_additions&entry=11111111-1111-4111-8111-111111111111",
     );
@@ -161,16 +161,16 @@ describe("CurationEntries", () => {
       ],
     });
     renderEntries();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     const dialog = within(screen.getByRole("dialog"));
 
     fireEvent.change(dialog.getByRole("combobox", { name: "Genre" }), { target: { value: "jaz" } });
     act(() => vi.advanceTimersByTime(250));
     expect(dialog.getAllByRole("option")).toHaveLength(2);
     fireEvent.mouseDown(dialog.getByRole("option", { name: /Q8341/ }));
-    expect(dialog.getByText("QID : Q8341")).toBeInTheDocument();
+    expect(dialog.getByText("QID: Q8341")).toBeInTheDocument();
 
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({
       row: expect.objectContaining({ item_id: "Q8341" }),
     });
@@ -179,12 +179,12 @@ describe("CurationEntries", () => {
 
   it("takes a QID typed as is and opens existing entries on their names", () => {
     renderEntries();
-    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Modifier Palaeo" }));
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Edit Palaeo" }));
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("combobox", { name: "Parent" })).toHaveValue("Rock");
 
     fireEvent.change(dialog.getByRole("combobox", { name: "Parent" }), { target: { value: "Q11399" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({
       row: expect.objectContaining({ item_id: "Q1", parent_item_id: "Q11399", exclude_other_parents: "true" }),
     });
@@ -193,8 +193,8 @@ describe("CurationEntries", () => {
   it("shows save errors under their column title", () => {
     formErrorsMock.mockReturnValue([{ field: "row.parent_item_id", message: "Invalid item id" }]);
     renderEntries();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("Parent : Invalid item id");
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("Parent: Invalid item id");
   });
 });
 
@@ -228,16 +228,16 @@ describe.each([
   {
     list: locationAliases,
     row: { alias_qid: "Q18288155", canonical_qid: "Q15121", reason: "Same place" },
-    editName: "Modifier Q18288155",
-    field: "QID canonique",
+    editName: "Edit Q18288155",
+    field: "Canonical QID",
     errorColumn: "canonical_qid",
     error: "Location alias targets must not themselves be aliases: Q15121",
   },
   {
     list: isoQids,
     row: { code: "FR", decision: "map", wikidata_id: "Q142", reason: "France" },
-    editName: "Modifier FR",
-    field: "QID Wikidata",
+    editName: "Edit FR",
+    field: "Wikidata QID",
     errorColumn: "wikidata_id",
     error: "Required when decision is map",
   },
@@ -264,31 +264,31 @@ describe.each([
     renderList();
     const table = within(screen.getByRole("table"));
     Object.values(row).forEach((value) => expect(table.getByText(value)).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Ajouter" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add" })).toBeEnabled();
 
     fireEvent.click(table.getByRole("button", { name: editName }));
     const dialog = within(screen.getByRole("dialog"));
     fireEvent.change(dialog.getByRole("textbox", { name: field }), { target: { value: "Q90" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row: { ...row, [errorColumn]: "Q90" } });
   });
 
   it("creates an entry from the typed values", () => {
     renderList();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     const dialog = within(screen.getByRole("dialog"));
     Object.entries(row).forEach(([column, value]) =>
       fireEvent.change(dialog.getByRole("textbox", { name: curationColumnTitle(column) }), { target: { value } }),
     );
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row });
   });
 
   it("shows the API row error under its column title", () => {
     formErrorsMock.mockReturnValue([{ field: `row.${errorColumn}`, message: error }]);
     renderList();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(`${field} : ${error}`);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(`${field}: ${error}`);
   });
 });
 
@@ -310,8 +310,8 @@ describe("CurationEntries unmapped ISO 3166 entry", () => {
         appliedExportOn={null}
       />,
     );
-    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Modifier XK" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Edit XK" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row });
   });
 });
@@ -357,15 +357,15 @@ describe("CurationEntries pending genre creation", () => {
   it("cancels the creation by item id instead of deleting the entry", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const table = renderCreation();
-    expect(table.queryByRole("button", { name: "Supprimer LOCAL:dub" })).toBeNull();
-    fireEvent.click(table.getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
-    expect(window.confirm).toHaveBeenCalledWith("Annuler la création de LOCAL:dub ?");
+    expect(table.queryByRole("button", { name: "Delete LOCAL:dub" })).toBeNull();
+    fireEvent.click(table.getByRole("button", { name: "Cancel the creation of LOCAL:dub" }));
+    expect(window.confirm).toHaveBeenCalledWith("Cancel the creation of LOCAL:dub?");
     expect(cancelMock).toHaveBeenCalledWith({ itemId: "LOCAL:dub" }, expect.anything());
   });
 
   it("refreshes the list whether the cancellation succeeds or fails", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    fireEvent.click(renderCreation().getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
+    fireEvent.click(renderCreation().getByRole("button", { name: "Cancel the creation of LOCAL:dub" }));
     const [, options] = cancelMock.mock.calls[0];
     options.onSettled();
     expect(refreshMock).toHaveBeenCalled();
@@ -373,7 +373,7 @@ describe("CurationEntries pending genre creation", () => {
 
   it("does nothing when the confirmation is refused", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
-    fireEvent.click(renderCreation().getByRole("button", { name: "Annuler la création de LOCAL:dub" }));
+    fireEvent.click(renderCreation().getByRole("button", { name: "Cancel the creation of LOCAL:dub" }));
     expect(cancelMock).not.toHaveBeenCalled();
   });
 
@@ -384,13 +384,13 @@ describe("CurationEntries pending genre creation", () => {
 
   it("keeps the generic delete for a LOCAL item without a pending creation", () => {
     const table = renderCreation(false);
-    expect(table.getByRole("button", { name: "Supprimer LOCAL:dub" })).toBeTruthy();
-    expect(table.queryByRole("button", { name: /Annuler la création/ })).toBeNull();
+    expect(table.getByRole("button", { name: "Delete LOCAL:dub" })).toBeTruthy();
+    expect(table.queryByRole("button", { name: /Cancel creation/ })).toBeNull();
   });
 
   it("offers cancellation of a pending creation older than the last applied export", () => {
     const table = renderCreation(true, "2026-11-01T00:00:00Z");
-    expect(table.getByRole("button", { name: "Annuler la création de LOCAL:dub" })).toBeTruthy();
+    expect(table.getByRole("button", { name: "Cancel the creation of LOCAL:dub" })).toBeTruthy();
   });
 });
 
@@ -412,24 +412,24 @@ describe("CurationEntries regional overview flag", () => {
         appliedExportOn={null}
       />,
     );
-    const scope = buttonName === "Ajouter" ? screen : within(screen.getByRole("table"));
+    const scope = buttonName === "Add" ? screen : within(screen.getByRole("table"));
     fireEvent.click(scope.getByRole("button", { name: buttonName }));
     return within(screen.getByRole("dialog"));
   };
   const name = curationColumnTitle("is_overview");
 
   it.each([
-    ["when adding, even next to a stored overview", true, "Ajouter"],
-    ["on an ordinary entry", false, "Modifier Q1"],
+    ["when adding, even next to a stored overview", true, "Add"],
+    ["on an ordinary entry", false, "Edit Q1"],
   ])("is not offered %s", (_, isOverview, buttonName) => {
     expect(open(isOverview, buttonName).queryByRole("checkbox", { name })).not.toBeInTheDocument();
   });
 
   it("stays checked, read-only and submitted on a stored overview", () => {
-    const dialog = open(true, "Modifier Q1");
+    const dialog = open(true, "Edit Q1");
     expect(dialog.getByRole("checkbox", { name })).toBeChecked();
     expect(dialog.getByRole("checkbox", { name })).toBeDisabled();
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({
       row: { item_id: "Q1", is_overview: "true", label: "", reason: "Because" },
     });
@@ -473,30 +473,30 @@ describe("CurationEntries column with choices", () => {
 
   it("offers the choices without preselecting one", () => {
     renderList();
-    const { dialog, select } = openEditor("Ajouter");
+    const { dialog, select } = openEditor("Add");
 
     expect(select).toHaveValue("");
     expect(
       within(select)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["Choisir…", "replace", "merge"]);
+    ).toEqual(["Choose…", "replace", "merge"]);
     fireEvent.change(select, { target: { value: "merge" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row: { code: "", operation: "merge", reason: "" } });
   });
 
   it("opens an existing entry on its value", () => {
     renderList();
-    expect(openEditor("Modifier a", within(screen.getByRole("table"))).select).toHaveValue("replace");
+    expect(openEditor("Edit a", within(screen.getByRole("table"))).select).toHaveValue("replace");
   });
 
   it("lets an optional column be cleared", () => {
     renderList(true);
-    const { dialog, select } = openEditor("Modifier a", within(screen.getByRole("table")));
+    const { dialog, select } = openEditor("Edit a", within(screen.getByRole("table")));
 
     fireEvent.change(select, { target: { value: "" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row: { ...row, operation: "" } });
   });
 });
@@ -541,19 +541,19 @@ describe("CurationEntries genre alias", () => {
         appliedExportOn={null}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     return within(screen.getByRole("dialog"));
   };
 
   it("saves the picked target with its label, never typed", () => {
     const dialog = openNew();
     expect(dialog.queryByRole("textbox", { name: "Genre Wikidata" })).not.toBeInTheDocument();
-    fireEvent.change(dialog.getByRole("textbox", { name: "Genre MusicBrainz" }), { target: { value: "aor" } });
-    fireEvent.change(dialog.getByRole("textbox", { name: "Raison" }), { target: { value: "x" } });
-    fireEvent.change(dialog.getByRole("combobox", { name: "Cible" }), { target: { value: "album" } });
+    fireEvent.change(dialog.getByRole("textbox", { name: "MusicBrainz genre" }), { target: { value: "aor" } });
+    fireEvent.change(dialog.getByRole("textbox", { name: "Reason" }), { target: { value: "x" } });
+    fireEvent.change(dialog.getByRole("combobox", { name: "Target" }), { target: { value: "album" } });
     act(() => vi.advanceTimersByTime(250));
     fireEvent.mouseDown(dialog.getByRole("option", { name: /Q428656/ }));
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
 
     expect(mutateMock).toHaveBeenCalledWith({
       row: {
@@ -567,12 +567,12 @@ describe("CurationEntries genre alias", () => {
 
   it("does not save the previous target once its text is edited", () => {
     const dialog = openNew();
-    const target = dialog.getByRole("combobox", { name: "Cible" });
+    const target = dialog.getByRole("combobox", { name: "Target" });
     fireEvent.change(target, { target: { value: "album" } });
     act(() => vi.advanceTimersByTime(250));
     fireEvent.mouseDown(dialog.getByRole("option", { name: /Q428656/ }));
     fireEvent.change(target, { target: { value: "Q5" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
 
     expect(mutateMock).toHaveBeenCalledWith({
       row: expect.objectContaining({ target_item_id: "", wikidata_genre_name: "" }),
@@ -585,7 +585,7 @@ describe("CurationEntries genre alias", () => {
       { field: "row.target_item_id", message: "Required" },
     ]);
 
-    expect(openNew().getByRole("alert")).toHaveTextContent(/^Cible : Required$/);
+    expect(openNew().getByRole("alert")).toHaveTextContent(/^Target: Required$/);
   });
 });
 
@@ -618,7 +618,7 @@ describe("CurationEntries entry to edit", () => {
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("combobox", { name: "Parent" })).toHaveValue("Rock");
 
-    fireEvent.click(dialog.getByRole("button", { name: "Annuler" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?q=rock");
@@ -645,7 +645,7 @@ describe("CurationEntries entry to edit", () => {
   it("says the entry no longer exists", () => {
     renderEdited(null, true);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Cette entrée n'existe plus.");
+    expect(screen.getByRole("alert")).toHaveTextContent("This entry no longer exists.");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

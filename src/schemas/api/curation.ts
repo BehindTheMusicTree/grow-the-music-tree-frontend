@@ -54,15 +54,15 @@ export type CurationEntriesPage = z.infer<typeof CurationEntriesPageSchema>;
 
 export const EDGE_RELATIONS = {
   classification: "Classification",
-  derivation: "Dérivation",
+  derivation: "Derivation",
   influence: "Influence",
 } as const satisfies Record<z.infer<typeof zRelationEnum>, string>;
 
 export type EdgeRelation = keyof typeof EDGE_RELATIONS;
 
 export const EDGE_ACTIONS = {
-  assert: "Affirmer",
-  prohibit: "Interdire",
+  assert: "Assert",
+  prohibit: "Prohibit",
 } as const satisfies Record<z.infer<typeof zGenreEdgeActionEnum>, string>;
 
 export type EdgeAction = keyof typeof EDGE_ACTIONS;
@@ -70,8 +70,8 @@ export type EdgeAction = keyof typeof EDGE_ACTIONS;
 /** What `target_item_id` is to `item_id`, which is always the child side of the edge. */
 export const EDGE_TARGET_TITLES: Record<EdgeRelation, string> = {
   classification: "Parent",
-  derivation: "Dérivé de",
-  influence: "Influencé par",
+  derivation: "Derived from",
+  influence: "Influenced by",
 };
 
 export const isEdgeRelation = (value: string | null | undefined): value is EdgeRelation =>
