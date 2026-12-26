@@ -3,15 +3,12 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   zRegionMapGenresResponse,
-  zV1ArtistsGenreCountsListResponse,
   zV1ArtistsSearchListResponse,
-  zV1GenrePlaylistsRetrieveResponse,
-  zV1GenrePlaylistsTracksListResponse,
   zV1GenresListResponse,
   zV1GenresOverviewRetrieveResponse,
   zV1GenresSearchListResponse,
 } from "@behindthemusictree/grow-api";
-import { ReferenceArtistGenreCountsSchema, ReferenceArtistSchema } from "./reference-artist";
+import { ReferenceArtistSchema } from "./reference-artist";
 import { ReferenceSongSchema } from "./reference-song";
 import {
   GenreSearchResultsSchema,
@@ -20,21 +17,11 @@ import {
   type SongSearchResult,
 } from "./reference";
 
-import { ReferenceGenreDetailedSchema, ReferenceGenrePlaylistSchema } from "./reference-genre";
-import { ArtistGenreCountSchema } from "./artist-genre-count";
-import { CriteriaPlaylistMinimumSchema } from "./criteria-playlist/minimum";
+import { ReferenceGenreDetailedSchema } from "./reference-genre";
 
 const identity = { uuid: "ec29efb8-3fc6-4e3b-9f24-98e9974d7979", name: "Jazz" };
 const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 139, regional: 2, all: 140 } };
 const wikidataIdentity = { ...identity, wikidataId: "Q8341" };
-const criteria = {
-  ...wikidataIdentity, tmtId: null, parent: identity, createdOn: "2026-01-01T00:00:00Z", side: "core", treeName: "global",
-  primaryParents: [], secondaryParents: [], classificationParents: [], classificationRoot: null,
-};
-const playlist = {
-  ...identity, ...counts, catalogue: counts, criteria, parent: identity, root: identity,
-  tracksCount: 139, songsCount: 139, createdOn: "2026-01-01T00:00:00Z", updatedOn: null, isUnacceptedRoot: false, isUmbrella: false, scene: null,
-};
 const detail = {
   ...wikidataIdentity, summary: "Jazz", catalogue: counts, criteriaPlaylist: { ...identity, ...counts },
   tmtId: null, isOverview: false, parent: null, root: { ...wikidataIdentity, tmtId: null }, children: [], ascendants: [], ancestorEdges: [], classificationParents: [], classificationRoot: null, side: "left",
@@ -42,9 +29,8 @@ const detail = {
 };
 
 describe("reference genre contracts", () => {
-  it("preserves distinct catalogue and playlist summaries on tree responses and drops the playlist on detail", () => {
+  it("drops the playlist the API still sends on detail responses", () => {
     expect(ReferenceGenreDetailedSchema.parse(detail)).not.toHaveProperty("criteriaPlaylist");
-    expect(ReferenceGenrePlaylistSchema.parse([playlist])[0]).toMatchObject({ ...counts, catalogue: counts });
   });
 
   it("distinguishes an explicit root from missing or malformed ancestry", () => {
@@ -53,7 +39,7 @@ describe("reference genre contracts", () => {
     expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, ancestorEdges: [{ parentUuid: identity.uuid }] }).success).toBe(false);
   });
 
-  it("rejects inconsistent catalogue and playlist counts", () => {
+  it("rejects inconsistent catalogue counts", () => {
     const inclusive = (global: number, all: number) => ({ genreOnlyTracksCount: 5, genreAndSubgenresTracksCount: { global, regional: 5, all } });
     const parse = (override: object) => ReferenceGenreDetailedSchema.safeParse({ ...detail, ...override }).success;
     expect(parse({ catalogue: inclusive(10, 10) })).toBe(true);
@@ -61,23 +47,8 @@ describe("reference genre contracts", () => {
     expect(parse({ catalogue: inclusive(10, 8) })).toBe(false);
   });
 
-  it("rejects tree rows whose combined count excludes a scoped selection", () => {
-    const bad = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 10, regional: 2, all: 5 } };
-    expect(ReferenceGenrePlaylistSchema.safeParse([{ ...playlist, ...bad }]).success).toBe(false);
-    expect(ReferenceGenrePlaylistSchema.safeParse([{ ...playlist, catalogue: bad }]).success).toBe(false);
-  });
-
-  it("requires both populations on music summaries while keeping identities minimal", () => {
-    expect(CriteriaPlaylistMinimumSchema.parse(identity)).toEqual(identity);
+  it("requires the catalogue summary", () => {
     expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, catalogue: undefined }).success).toBe(false);
-    expect(ReferenceGenrePlaylistSchema.safeParse([{ ...playlist, genreOnlyTracksCount: undefined }]).success).toBe(false);
-    expect(ReferenceGenrePlaylistSchema.safeParse([{ ...playlist, catalogue: undefined }]).success).toBe(false);
-  });
-
-  it("rejects an artist playlist selection smaller than its direct population", () => {
-    const row = { genrePlaylist: identity.uuid, ...counts, catalogue: counts, tracksCount: 139, songsCount: 140 };
-    expect(ArtistGenreCountSchema.safeParse(row).success).toBe(true);
-    expect(ArtistGenreCountSchema.safeParse({ ...row, genreOnlyTracksCount: 3 }).success).toBe(false);
   });
 });
 
@@ -100,12 +71,9 @@ describe("grow-api generated roots accept the captured responses", () => {
     ["genresList", zV1GenresListResponse],
     ["byWikidata", zV1GenresListResponse],
     ["genreOverview", zV1GenresOverviewRetrieveResponse],
-    ["playlistDetail", zV1GenrePlaylistsRetrieveResponse],
     ["regionGenres", zRegionMapGenresResponse],
     ["searchArtists", zV1ArtistsSearchListResponse],
     ["searchGenres", zV1GenresSearchListResponse],
-    ["artistCounts", zV1ArtistsGenreCountsListResponse],
-    ["playlistTracks", zV1GenrePlaylistsTracksListResponse],
   ])("%s", (name, schema) => {
     const result = schema.safeParse(fixture(name));
     expect(result.error?.issues ?? []).toEqual([]);
@@ -121,9 +89,7 @@ describe("refined reference schemas accept the captured responses", () => {
   });
 
   it.each([
-    ["tree", ReferenceGenrePlaylistSchema],
     ["artistDetail", ReferenceArtistSchema],
-    ["artistCounts", ReferenceArtistGenreCountsSchema],
     ["songDetail", ReferenceSongSchema],
   ])("%s", (name, schema) => {
     const result = schema.safeParse(fixture(name));
@@ -197,12 +163,6 @@ describe("refinements the generated roots cannot express", () => {
     expect(ReferenceGenreDetailedSchema.safeParse(genre).success).toBe(false);
   });
 
-  it("rejects an incoherent tree playlist", () => {
-    const tree = fixture("tree");
-    tree[0].catalogue.genreAndSubgenresTracksCount = { global: 5, regional: 0, all: 1 };
-    expect(ReferenceGenrePlaylistSchema.safeParse(tree).success).toBe(false);
-  });
-
   it("rejects a non-http(s) artist link", () => {
     const artist = fixture("artistDetail");
     artist.links = [{ kind: "official", url: "javascript:alert(1)" }];
@@ -225,12 +185,6 @@ describe("branded re-parse failures", () => {
     expect(result.error?.issues.some((issue) => issue.path.includes("unplayableReason"))).toBe(true);
   });
 
-  it("reports branded tree issues with their path", () => {
-    const tree = fixture("tree");
-    tree[0].uuid = "not-a-uuid";
-    const result = ReferenceGenrePlaylistSchema.safeParse(tree);
-    expect(result.success).toBe(false);
-  });
 });
 
 describe("isSongSearchResultPlayable", () => {

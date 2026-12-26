@@ -8,7 +8,7 @@ import { CriteriaOverview } from "./schemas/criteria/overview";
 import { usePrefetchGenreOverview } from "./useGenre";
 import { useVisibleGenres } from "./useVisibleGenres";
 import type { GenreSelectionCount, GenreSelectionEdge, GenreSelectionNode } from "./useGenreSelection";
-import { hasMainstreamPopRoot } from "./lib/genre-playlist-helpers";
+import { hasMainstreamPopRoot } from "./lib/mainstream-pop-root";
 import {
   buildGenreClassification,
   expandOccurrences,

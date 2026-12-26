@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { zV1GenresRetrieveResponse, zV1GenrePlaylistsTreeListResponse } from "@behindthemusictree/grow-api";
-import { CriteriaPlaylistSimpleSchema } from "./criteria-playlist/simple";
+import { zV1GenresRetrieveResponse } from "@behindthemusictree/grow-api";
 
 interface GenreCountsShape {
   genreOnlyTracksCount: number;
@@ -60,20 +59,4 @@ export const ReferenceGenreDetailedSchema = zV1GenresRetrieveResponse.omit({ cri
   checkAncestry(genre, ctx);
 });
 
-const ReferenceGenrePlaylistRowSchema = zV1GenrePlaylistsTreeListResponse.element;
-
-export const ReferenceGenrePlaylistSchema = z.array(ReferenceGenrePlaylistRowSchema).superRefine((playlists, ctx) => {
-  playlists.forEach((playlist, index) => {
-    checkGenreCounts(playlist, [index], ctx);
-    checkGenreCounts(playlist.catalogue, [index, "catalogue"], ctx);
-  });
-  // The tree feeds branded-id consumers: re-parse into their shape once the generated contract holds.
-}).transform((playlists, ctx) => {
-  const branded = z.array(CriteriaPlaylistSimpleSchema).safeParse(playlists);
-  if (branded.success) return branded.data;
-  for (const issue of branded.error.issues) ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
-  return z.NEVER;
-});
-
 export type ReferenceGenreDetailed = z.output<typeof ReferenceGenreDetailedSchema>;
-export type ReferenceGenrePlaylist = z.output<typeof ReferenceGenrePlaylistSchema>[number];

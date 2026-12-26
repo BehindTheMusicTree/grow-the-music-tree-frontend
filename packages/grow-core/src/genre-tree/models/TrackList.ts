@@ -1,7 +1,6 @@
 import { TrackBase } from "../schemas/track/base";
 import TrackListOrigin, {
   TrackListOriginFromTrack,
-  TrackListOriginFromCriteriaPlaylist,
   TrackListOriginFromArtist,
 } from "./TrackListOrigin";
 
@@ -22,17 +21,6 @@ export class TrackListFromTrack<T extends TrackBase = TrackBase> extends TrackLi
     public origin: TrackListOriginFromTrack<T>,
   ) {
     super(tracks, origin);
-  }
-}
-
-export class TrackListFromCriteriaPlaylist<T extends TrackBase = TrackBase> extends TrackList<T> {
-  constructor(
-    public tracks: T[],
-    public origin: TrackListOriginFromCriteriaPlaylist,
-    total: number,
-    nextPage: number | null,
-  ) {
-    super(tracks, origin, total, nextPage);
   }
 }
 

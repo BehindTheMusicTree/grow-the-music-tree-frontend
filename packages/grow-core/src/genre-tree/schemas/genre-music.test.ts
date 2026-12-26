@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { GenreCatalogueCountsSchema, GenrePlaylistSummarySchema } from "./genre-music";
+import { GenreCatalogueCountsSchema } from "./genre-music";
 
 describe("genre music summaries", () => {
   it("accepts global and regional scopes", () => {
     expect(GenreCatalogueCountsSchema.safeParse({
       genreOnlyTracksCount: 1,
       genreAndSubgenresTracksCount: { global: 2, regional: 3, all: 4 },
-    }).success).toBe(true);
-    expect(GenrePlaylistSummarySchema.safeParse({
-      uuid: "ec29efb8-3fc6-4e3b-9f24-98e9974d7979", name: "Jazz",
-      genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 1 },
     }).success).toBe(true);
   });
 

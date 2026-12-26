@@ -24,7 +24,6 @@ const {
   useSongSearchMock,
   useSongMock,
   useArtistMock,
-  useArtistGenreCountsMock,
   playNewTrackListFromArtistMock,
   updateGenreMock,
   updateGenreState,
@@ -42,7 +41,6 @@ const {
   useSongSearchMock: vi.fn(),
   useSongMock: vi.fn(),
   useArtistMock: vi.fn(),
-  useArtistGenreCountsMock: vi.fn(),
   playNewTrackListFromArtistMock: vi.fn(() => Promise.resolve()),
   updateGenreMock: vi.fn(),
   updateGenreState: { updatingUuids: [] as string[] },
@@ -97,10 +95,6 @@ vi.mock("../../../grow-core/src/genre-tree/useSong", () => ({
 
 vi.mock("../../../grow-core/src/genre-tree/useSongHistory", () => ({
   useSongHistory: () => ({ status: "idle" }),
-}));
-
-vi.mock("../../../grow-core/src/genre-tree/useArtistGenreCounts", () => ({
-  useArtistGenreCounts: (uuid: string | null) => useArtistGenreCountsMock(uuid),
 }));
 
 vi.mock("../../../grow-core/src/genre-tree/useArtist", () => ({
@@ -268,7 +262,6 @@ describe("GenreTreeView", () => {
     useSongSearchMock.mockReturnValue({ songs: [], isError: false, settled: false, pending: false });
     useSongMock.mockImplementation((uuid: string | null) => (uuid === null ? { status: "idle" } : { status: "loading" }));
     useArtistMock.mockImplementation((uuid: string | null) => (uuid === null ? { status: "idle" } : { status: "loading" }));
-    useArtistGenreCountsMock.mockReturnValue({ data: undefined, isPending: false, isError: false });
   });
 
   it("shows the wheel skeleton while the genre playlists are loading", () => {
@@ -1074,7 +1067,7 @@ describe("GenreTreeView", () => {
       };
       const { rerender } = render(<GenreTreeView {...props} />);
 
-      // Loading finishes on data with no "Mainstream Pop" root. GenrePlaylistTreeWheelRadialPopCore
+      // Loading finishes on data with no "Mainstream Pop" root. GenreTreeWheelRadialPopCore
       // throws on mount without that root, so it must never be rendered here, not even for one commit.
       useVisibleGenresMock.mockReturnValue({
         data: [

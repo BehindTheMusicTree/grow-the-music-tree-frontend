@@ -6,10 +6,10 @@ import {
 } from "@behindthemusictree/grow-api";
 import { ReferenceGenreDetailedSchema, type ReferenceGenreDetailed } from "./schemas/reference-genre";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { libraryQueryKeys } from "./api/library";
 import { useCallback, useState } from "react";
 
 import { useFetchWrapper } from "../transport/useFetchWrapper";
-import { useInvalidateAllGenrePlaylistQueries } from "./useGenrePlaylist";
 import { parseWithLog } from "../transport/lib/parse-with-log";
 import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
@@ -169,7 +169,6 @@ async function waitForNewestTreeRefresh(queryClient: QueryClient) {
 
 function useRefreshGenreTree() {
   const queryClient = useQueryClient();
-  const invalidateAllGenrePlaylistQueries = useInvalidateAllGenrePlaylistQueries();
 
   // Returned so the mutation stays pending until the tree has refetched.
   return ({ changedUuid, deletedUuid }: { changedUuid?: GenreUuid; deletedUuid?: GenreUuid } = {}) => {
@@ -183,7 +182,7 @@ function useRefreshGenreTree() {
     latestTreeRefresh.set(queryClient, Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.all }),
       ...(changedUuid ? [queryClient.invalidateQueries({ queryKey: queryKeys.detail(changedUuid) })] : []),
-      invalidateAllGenrePlaylistQueries(),
+      queryClient.invalidateQueries({ queryKey: libraryQueryKeys.reference.songs.all }),
     ]));
     return waitForNewestTreeRefresh(queryClient);
   };

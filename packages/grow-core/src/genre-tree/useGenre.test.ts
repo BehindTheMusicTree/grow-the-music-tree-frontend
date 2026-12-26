@@ -5,7 +5,6 @@ const {
   fetchMock,
   useQueryWithParseMock,
   useValidatedMutationMock,
-  invalidateAllGenrePlaylistQueriesMock,
   invalidateQueriesMock,
   removeQueriesMock,
   parseWithLogMock,
@@ -15,7 +14,6 @@ const {
   fetchMock: vi.fn(),
   useQueryWithParseMock: vi.fn(),
   useValidatedMutationMock: vi.fn(),
-  invalidateAllGenrePlaylistQueriesMock: vi.fn(),
   invalidateQueriesMock: vi.fn(),
   removeQueriesMock: vi.fn(),
   parseWithLogMock: vi.fn(),
@@ -43,10 +41,6 @@ vi.mock("../transport/useFetchWrapper", () => ({
 }));
 
 
-vi.mock("./useGenrePlaylist", () => ({
-  useInvalidateAllGenrePlaylistQueries: () => invalidateAllGenrePlaylistQueriesMock,
-}));
-
 vi.mock("../transport/lib/use-query-with-parse", () => ({
   useQueryWithParse: (options: unknown) => useQueryWithParseMock(options),
 }));
@@ -71,7 +65,8 @@ import {
   useUpdateGenre,
   useDeleteGenre,
 } from "./useGenre";
-import { makeGenrePlaylistUuid, makeGenreUuid } from "./testing";
+import { libraryQueryKeys } from "./api/library";
+import { makeGenreUuid } from "./testing";
 import { BackendError } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
 
@@ -325,7 +320,7 @@ describe("useGenre", () => {
       });
     });
 
-    it("onSuccess invalidates the reference list and detail query keys plus genre playlist queries", () => {
+    it("onSuccess invalidates the reference list and detail query keys plus the reference songs", () => {
       renderHook(() => useUpdateGenre("reference", getBackendBaseUrl));
       const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];
 
@@ -333,7 +328,7 @@ describe("useGenre", () => {
 
       expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres"] });
       expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "detail", makeGenreUuid("g1")] });
-      expect(invalidateAllGenrePlaylistQueriesMock).toHaveBeenCalled();
+      expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: libraryQueryKeys.reference.songs.all });
     });
 
     it("renameGenre calls mutate with a name-only patch", () => {
@@ -361,19 +356,6 @@ describe("useGenre", () => {
       settle();
       await pending;
       expect(resolved).toBe(true);
-    });
-
-    it("rejects genre-playlist UUIDs at compile time", () => {
-      useValidatedMutationMock.mockReturnValue({ mutate: vi.fn(), mutateAsync: vi.fn(), formErrors: [] });
-      const { result } = renderHook(() => useUpdateGenre("reference", getBackendBaseUrl));
-      const genrePlaylistUuid = makeGenrePlaylistUuid("gp1");
-
-      // @ts-expect-error a genre-playlist UUID is not a genre UUID
-      result.current.mutate({ uuid: genrePlaylistUuid, data: { name: "Rock" } });
-      // @ts-expect-error a genre-playlist UUID is not a genre UUID
-      result.current.updateGenreParent(makeGenreUuid("g1"), genrePlaylistUuid);
-      // @ts-expect-error a genre-playlist UUID is not a genre UUID
-      result.current.renameGenre(genrePlaylistUuid, "Rock");
     });
 
     it("onSuccess starts the refetch without waiting for it, so the caller can close right after the PUT", () => {
@@ -437,7 +419,7 @@ describe("useGenre", () => {
       expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, { method: "DELETE" }, undefined, false);
     });
 
-    it("onSuccess evicts the deleted reference genre before invalidating the list and genre playlist queries", () => {
+    it("onSuccess evicts the deleted reference genre before invalidating the list and the reference songs", () => {
       renderHook(() => useDeleteGenre("reference", getBackendBaseUrl));
       const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];
 
@@ -445,11 +427,11 @@ describe("useGenre", () => {
 
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "detail", makeGenreUuid("g1")] });
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "overview", makeGenreUuid("g1")] });
-      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["referenceGenres"] }]]);
+      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["referenceGenres"] }], [{ queryKey: libraryQueryKeys.reference.songs.all }]]);
       expect(removeQueriesMock.mock.invocationCallOrder.at(-1)).toBeLessThan(
         invalidateQueriesMock.mock.invocationCallOrder[0],
       );
-      expect(invalidateAllGenrePlaylistQueriesMock).toHaveBeenCalled();
+      expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: libraryQueryKeys.reference.songs.all });
     });
 
     it("onSuccess resolves only once every invalidation has resolved", async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { hasMainstreamPopRoot } from "./genre-playlist-helpers";
+import { hasMainstreamPopRoot } from "./mainstream-pop-root";
 
 describe("hasMainstreamPopRoot", () => {
   it("returns false for an empty list", () => {

@@ -27,7 +27,6 @@ const {
   hidePopupMock,
   useArtistSearchMock,
   useArtistMock,
-  useArtistGenreCountsMock,
   playNewTrackListFromArtistMock,
   updateGenreMock,
   genreDetails,
@@ -42,7 +41,6 @@ const {
   hidePopupMock: vi.fn(),
   useArtistSearchMock: vi.fn(),
   useArtistMock: vi.fn(),
-  useArtistGenreCountsMock: vi.fn(),
   playNewTrackListFromArtistMock: vi.fn(() => Promise.resolve()),
   updateGenreMock: vi.fn(),
   genreDetails: new Map<string, unknown>(),
@@ -73,10 +71,6 @@ vi.mock("../../../grow-core/src/genre-tree/TrackListContext", async (importOrigi
 // so mocking the package barrel would not intercept them.
 vi.mock("../../../grow-core/src/genre-tree/useArtistSearch", () => ({
   useArtistSearch: (getBaseUrl: () => string, text: string) => useArtistSearchMock(getBaseUrl, text),
-}));
-
-vi.mock("../../../grow-core/src/genre-tree/useArtistGenreCounts", () => ({
-  useArtistGenreCounts: (uuid: string | null) => useArtistGenreCountsMock(uuid),
 }));
 
 vi.mock("../../../grow-core/src/genre-tree/useArtist", () => ({
@@ -228,7 +222,6 @@ describe("GenreTreeView with the real renderer", () => {
     vi.stubGlobal("fetch", fetchMock);
     useArtistSearchMock.mockReturnValue({ artists: [], isError: false, settled: false, pending: false });
     useArtistMock.mockReturnValue({ status: "idle" });
-    useArtistGenreCountsMock.mockReturnValue({ data: undefined, isPending: false, isError: false });
     fetchGenreSelectionTracksPageMock.mockResolvedValue({ tracks: [], total: 0, nextPage: null });
   });
   afterEach(() => { cleanup(); queryClient.clear(); localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });

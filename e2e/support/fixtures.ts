@@ -1,6 +1,5 @@
 import {
   zRegionMapGenresResponse,
-  zV1ArtistsGenreCountsListResponse,
   zV1ArtistsRetrieveResponse,
   zV1GenresOverviewRetrieveResponse,
   zV1GenresSelectionCountsGroupedRetrieveResponse,
@@ -187,10 +186,6 @@ export const artist = wire(zV1ArtistsRetrieveResponse, {
   updatedOn: NOW,
 });
 ArtistDetailedSchema.parse(artist);
-
-export const artistGenreCounts = wire(zV1ArtistsGenreCountsListResponse, [
-  { ...counts, catalogue, genrePlaylist: ids.punkPlaylist, songsCount: 1, tracksCount: 1 },
-]);
 
 export const song = wire(zV1LibrarySongsRetrieveResponse, {
   uuid: ids.song,
