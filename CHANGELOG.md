@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unfolding World opens faster: genre colors are computed once per parent instead of once per descendant (#1069).
 - New issues are no longer given a `priority:` label guessed from words in their text; priority is the organization's `Priority` issue field.
 - Tests pin how the API's 400, 401 and 403 errors are handled in the browser: not retried, not reported as server faults (#1041).
+- Browser journeys: selecting each occurrence of a genre with two parents in the wheel, on wide and narrow screens (#995).
 - `AGENTS.md`: all UI text is English and dates use `en-GB` (#1055).
 - Curation: every list has a title and a group instead of falling under "Non classées" (#1049). Links to the lists merged into genre additions (global parents, regional overviews, local identities) open that list (#645).
 - The whole interface is in English, admin pages included (list titles and columns, forms, run stages, messages); dates use the `en-GB` format.
