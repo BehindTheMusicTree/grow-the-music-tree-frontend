@@ -769,8 +769,8 @@ describe("GenreTreePage", () => {
       expect(await screen.findByTestId("default-viewport")).toHaveTextContent('{"x":12.5,"y":-3,"zoom":0.75}');
     });
 
-    it("keeps ?layout= out of the share link", async () => {
-      setSearch("layout=merged&other=1&view=1,2,3&zoom=" + makeGenreUuid("rock"));
+    it("keeps the display params out of the share link", async () => {
+      setSearch(`layout=merged&other=1&size=views&view=1,2,3&zoom=${makeGenreUuid("rock")}`);
 
       renderGenreTreePage();
 
