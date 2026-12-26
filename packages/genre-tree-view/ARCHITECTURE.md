@@ -213,7 +213,9 @@ the zoom's threshold, or when it is one of the three best of its grid cell, non-
 (`locallyRankedIds`). The threshold alone is global, so it blanked whole deep branches of small genres
 despite free space. Cells are 96 to 192 px on screen and nest across zooms, so a nominated label stays
 nominated when zooming in; collisions still decide what shows. Below zoom 0.125 there is no quota: far-out
-views stay uncluttered, and labels added outside the rim there would move the fitted wheel off centre.
+views stay uncluttered, and labels added outside the rim there would move the fitted wheel off centre. A fit at
+0.125 or above (small trees, very large screens) frames the quota's labels like any other, so it can differ
+slightly from a fit by the threshold alone.
 
 The pop/core wheel paints dot and root labels in a sibling SVG in viewport coordinates.
 The collision solver and fit envelopes share stage coordinates. At each settled zoom the
