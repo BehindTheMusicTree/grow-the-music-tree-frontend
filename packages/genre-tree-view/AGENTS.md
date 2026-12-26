@@ -10,7 +10,7 @@ stays `0.0.0`. The playground is `apps/genre-tree-view-playground` and the brows
 checks are in `browser/`. The playground's `wheel-radial-pop-core` example uses a
 canonical genre-tree fixture.
 
-Read `ARCHITECTURE.md` for renderers, layout modules and the public API. Branching,
+Read `ARCHITECTURE.md` for the renderer, layout modules and the public API. Branching,
 pull requests and validation follow the repository's root `AGENTS.md` and
 `CONTRIBUTING.md`. Physical Android replays are described in
 `docs/genre-tree-view/phone-replays.md`.
@@ -23,8 +23,7 @@ browser checks against the built playground.
 A bare `#n` in code of this package written before the import refers to a
 `BehindTheMusicTree/genre-tree-view` issue or pull request.
 
-When changing a shared layout or tree
-helper, verify each renderer that consumes it. Keep architecture documentation current when behavior or exports change.
+Keep architecture documentation current when behavior or exports change.
 
 Graphify can help navigate the code when installed and `graphify-out/` exists;
 do not assume it is available in every agent environment.

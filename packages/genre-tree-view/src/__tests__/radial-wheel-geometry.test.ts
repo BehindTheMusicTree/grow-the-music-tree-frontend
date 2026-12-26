@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   bisectAngles,
-  calculateWheelRadiusForAngles,
   computeRadialLayout,
   computeSectorBounds,
   computeSectorSymmetricSpan,
@@ -304,36 +303,6 @@ describe("computeSectorSymmetricSpan", () => {
   });
 });
 
-describe("calculateWheelRadiusForAngles", () => {
-  it("falls back to the base radius for 0 or 1 angles", () => {
-    expect(calculateWheelRadiusForAngles([], 350, 260)).toBe(260);
-    expect(calculateWheelRadiusForAngles([90], 350, 260)).toBe(260);
-  });
-
-  it("falls back to the base radius when it's already big enough for the gap/chip size", () => {
-    expect(calculateWheelRadiusForAngles([0, 90, 180, 270], 10, 260)).toBe(260);
-  });
-
-  it("grows past the base radius to clear the smallest gap between tightly clustered angles", () => {
-    const angles = [0, 10, 90, 180, 270];
-    const radius = calculateWheelRadiusForAngles(angles, 350, 260);
-    expect(radius).toBeGreaterThan(260);
-
-    const chordBetweenClosest = 2 * radius * Math.sin((10 * Math.PI) / 360);
-    expect(chordBetweenClosest).toBeGreaterThanOrEqual(350);
-  });
-
-  it("accounts for the wraparound gap between the last and first angle", () => {
-    const angles = [0, 100, 200];
-    const radius = calculateWheelRadiusForAngles(angles, 350, 260);
-
-    const wraparoundGapDeg = 360 - 200;
-    const chordAcrossWraparound =
-      2 * radius * Math.sin((wraparoundGapDeg * Math.PI) / 360);
-    expect(chordAcrossWraparound).toBeGreaterThanOrEqual(350);
-  });
-});
-
 describe("solveRingRadius", () => {
   it("returns the floor when the ring already fits there", () => {
     expect(solveRingRadius(() => 1, 500)).toBe(500);
@@ -394,12 +363,6 @@ describe("findSectorAtAngle", () => {
     expect(findSectorAtAngle(-20, sectors)).toBe("a");
     expect(findSectorAtAngle(100, sectors)).toBe("b");
     expect(findSectorAtAngle(200, sectors)).toBeNull();
-  });
-});
-
-describe("calculateWheelRadiusForAngles degenerate gaps", () => {
-  it("returns the base radius when two chips share an angle", () => {
-    expect(calculateWheelRadiusForAngles([10, 10], 100, 300)).toBe(300);
   });
 });
 

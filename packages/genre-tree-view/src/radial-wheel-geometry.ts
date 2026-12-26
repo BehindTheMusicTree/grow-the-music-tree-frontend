@@ -154,27 +154,6 @@ export function computeSectorSymmetricSpan(continuousAngles: number[], index: nu
   return 2 * Math.min(mine - start, end - mine);
 }
 
-/** Generalizes calculateWheelRadius's chord-overlap guarantee (see wheel-geometry.ts) to
- * non-uniformly-spaced angles: the ring only needs to grow enough to clear the SMALLEST adjacent
- * gap actually present (including the wraparound gap from the last angle back to the first), not
- * a uniform 360/n gap. Falls back to baseRadius when there are fewer than 2 angles, since a
- * single chip has no neighbor to overlap. */
-export function calculateWheelRadiusForAngles(angles: number[], maxChipWidth: number, baseRadius: number): number {
-  if (angles.length < 2) return baseRadius;
-
-  const sorted = [...angles].sort((a, b) => a - b);
-  let minGapDeg = 360;
-  for (let i = 0; i < sorted.length; i++) {
-    const next = i < sorted.length - 1 ? sorted[i + 1] : sorted[0] + 360;
-    minGapDeg = Math.min(minGapDeg, next - sorted[i]);
-  }
-  if (minGapDeg <= 0) return baseRadius;
-
-  const CHIP_GAP = 16;
-  const requiredRadius = (maxChipWidth + CHIP_GAP) / (2 * Math.sin((minGapDeg * Math.PI) / 360));
-  return Math.max(baseRadius, requiredRadius);
-}
-
 /** Smallest radius ≥ `floorRadius` at which `angleNeededAt(radius)` (rad, non-increasing in
  * radius) fits the full circle — binary-searched since what a ring needs depends on its radius. */
 export function solveRingRadius(angleNeededAt: (radius: number) => number, floorRadius: number): number {

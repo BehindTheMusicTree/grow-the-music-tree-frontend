@@ -49,7 +49,7 @@ test("a change the playground does not build is exempt", () => {
     "tsconfig.json",
     "browser/android/physical/validated-devices.json",
     "browser/pan-zoom.spec.ts",
-    "packages/genre-tree-view/src/__tests__/GenreTree.test.tsx",
+    "packages/genre-tree-view/src/__tests__/GenreTreeWheelRadialPopCore.test.tsx",
   ]) {
     assert.equal(route(z("M", path)).required, false, path);
   }

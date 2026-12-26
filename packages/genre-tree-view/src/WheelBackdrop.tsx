@@ -34,7 +34,7 @@ export interface WheelBackdropProps {
   sectors: WheelBackdropSector[];
   innerSceneRadius?: number;
   dividers: WheelBackdropDivider[];
-  /** Rotates the whole backdrop around the pivot (GenreTreeWheel's wheel rotation). */
+  /** Rotates the whole backdrop around the pivot (the wheel's rotation). */
   rotationDeg?: number;
   /** Changes whenever the pivot moves inside the stage for a reason other than `viewportSize`. */
   layoutKey?: unknown;

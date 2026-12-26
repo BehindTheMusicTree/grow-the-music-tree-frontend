@@ -2,16 +2,12 @@ import { isRankShownAtZoom, logScalePosition } from "@behindthemusictree/ui";
 import { hsl } from "d3";
 import type { TreeIndex } from "./tree-index";
 
-// Visual theme tokens. All render code (tree-renderer.ts, d3-path-helper.ts,
+// Visual theme tokens. All render code (pop-core-radial-layout.ts,
 // NodeHelper.tsx) reads exclusively from this block, so the tree's whole look can be
 // swapped by editing only these values.
 export const SURFACE_FILL = "#FFFFFF";
 export const SURFACE_BORDER_COLOR = "#E4E4E7";
 export const CORNER_RADIUS = 8;
-export const ELEVATION = false;
-
-export const CONNECTOR_COLOR = "#D4D4D8";
-export const CONNECTOR_OPACITY = 1;
 
 // Link fade under a selection, drawn as stroke-opacity and a desaturated stroke rather than CSS opacity
 // or filter: each of those is a compositing group per link on a phone (grow#870).
@@ -59,7 +55,6 @@ export const TOOLBAR_GAP = 2;
 
 export const MENU_WIDTH = 130;
 
-export const PER_TREE_ACCENT_DOT = true;
 export const ACCENT_DOT_SIZE = 4;
 
 // Portion of a tree's root color mixed into SURFACE_FILL for its nodes' background tint (see
@@ -181,15 +176,6 @@ export function getTextColorOnFill(fill: string): string {
   return isWhiteFill(fill) ? TEXT_COLOR : ACCENT_TEXT_COLOR;
 }
 
-/** CSS variables of a wheel chip filled with `color`; a white chip needs dark text and a visible border. */
-export function getWheelChipVars(color: string): Record<string, string> {
-  return {
-    "--gtv-chip-color": color,
-    "--gtv-chip-text-color": getTextColorOnFill(color),
-    "--gtv-chip-border-color": isWhiteFill(color) ? CONNECTOR_COLOR : color,
-  };
-}
-
 // A zoomed view's ring roots are descendants of a top-level root, so they take a variation of the
 // color of the sector they were zoomed from: hue spread across +-this many degrees over siblings.
 const CHILD_HUE_SPREAD_DEG = 30;
@@ -251,11 +237,6 @@ export interface Dimensions {
   HEIGHT: number;
 }
 
-export const RECT_BASE_DIMENSIONS: Dimensions = {
-  WIDTH: 180,
-  HEIGHT: 30,
-};
-
 // Dynamic sizing configuration
 export const MIN_NODE_WIDTH = 180;
 export const MAX_NODE_WIDTH = 700;
@@ -275,7 +256,6 @@ export const LOW_DENSITY_DOT_MAX_RADIUS = 70;
 // by the former hover toolbar), since the menu is wider than the icon row itself.
 export const TOOLBAR_MENU_X_GAP = 4;
 export const ACTIONS_OVERLAY_WIDTH = MENU_WIDTH + TOOLBAR_MENU_X_GAP;
-export const ACTIONS_OVERLAY_HEIGHT = RECT_BASE_DIMENSIONS.HEIGHT * 7;
 
 // Layout slot size, not a rendered node's actual size (see calculateNodeDimensions) — every
 // node's slot has to fit the largest a node can render at, or a high-itemCount node overflows
@@ -284,28 +264,6 @@ export const NODE_DIMENSIONS: Dimensions = {
   WIDTH: MAX_NODE_WIDTH + ACTIONS_OVERLAY_WIDTH,
   HEIGHT: MAX_NODE_HEIGHT,
 };
-
-export const HORIZONTAL_SEPARATION_BETWEEN_RECTANGLES = 5;
-export const VERTICAL_SEPARATION_BETWEEN_RECTANGLES = 20;
-// 0.8x: depth-axis spacing only (see HORIZONTAL_SEPARATION_BETWEEN_NODES and
-// VERTICAL_ORIENTATION_DEPTH_SEPARATION below), tightened 20% at the consumer's request.
-export const DEPTH_AXIS_SPACING_FACTOR = 0.8;
-export const HORIZONTAL_SEPARATION_BETWEEN_NODES =
-  (NODE_DIMENSIONS.WIDTH + HORIZONTAL_SEPARATION_BETWEEN_RECTANGLES) * DEPTH_AXIS_SPACING_FACTOR;
-export const VERTICAL_SEPARATION_BETWEEN_NODES = NODE_DIMENSIONS.HEIGHT + VERTICAL_SEPARATION_BETWEEN_RECTANGLES;
-
-// The depth-axis step for a vertical-orientation tree (root-to-leaf growth). Kept distinct from
-// VERTICAL_SEPARATION_BETWEEN_NODES, which horizontal-orientation trees also reuse as their
-// breadth (sibling) axis step — doubling that constant directly would have also doubled sibling
-// spacing in horizontal trees, not just the gap between depths.
-export const VERTICAL_ORIENTATION_DEPTH_SEPARATION = VERTICAL_SEPARATION_BETWEEN_NODES * 2 * DEPTH_AXIS_SPACING_FACTOR;
-
-// Same-depth siblings in a vertical-orientation tree sit side by side on-screen, so this axis
-// doesn't need HORIZONTAL_SEPARATION_BETWEEN_NODES's baked-in toolbar/menu headroom — that's
-// only for the depth axis, where a hovered node's toolbar pops into the space before the next
-// generation. Reserving that much between every sibling pair made the wheel's tree read far
-// more spread out than its cards actually are.
-export const SIBLING_SEPARATION_BETWEEN_NODES = MAX_NODE_WIDTH + HORIZONTAL_SEPARATION_BETWEEN_RECTANGLES;
 
 // Utility functions for dynamic node sizing
 export interface ItemCountRange {
@@ -501,29 +459,16 @@ export function calculateMaxNodeDotRadius(range: ItemCountRange): number {
   return range.maxDrawnDotRadius ?? range.maxDotRadius ?? NODE_DOT_MAX_RADIUS;
 }
 
-// GenreTreeWheel tokens. Chips are spread evenly around the full circle (see getChipAngle in
-// wheel-geometry.ts). The wheel's reserved bottom strip needs to fit more than just the bare
-// circle (2 * WHEEL_RADIUS): a chip is centered *on* its point on that circle, so at the circle's
-// lowest point a chip's own half-height still sticks out past the diameter. Reserving that extra
-// half-height keeps every chip fully on screen, not just the ones nearest the top.
-export const WHEEL_RADIUS = 260;
-export const WHEEL_VIEWPORT_HEIGHT = WHEEL_RADIUS * 2 + MAX_NODE_HEIGHT / 2;
-
-// GenreTreeWheelRadialPopCore tokens. This renderer's circle must fit a full interactive pop
-// subtree inside it (not just chip clearance like the plain wheel), so it starts from a bigger
-// base floor than WHEEL_RADIUS even when no root has a pop side — leaving room to grow
-// further per calculatePopSubtreeRadialExtent (pop-core-radial-layout.ts) once one does.
+// GenreTreeWheelRadialPopCore tokens. The circle must fit a full interactive pop subtree inside it,
+// not just the ring root chips, so this is only a floor: it grows further per
+// calculatePopSubtreeRadialExtent (pop-core-radial-layout.ts) once a root has a pop side.
 export const WHEEL_POP_CORE_RADIUS = 945;
 
-// Radial (depth-axis) step for a pop subtree's polar layout — analogous to
-// VERTICAL_ORIENTATION_DEPTH_SEPARATION for the cartesian renderers, but expressed directly as a
-// radius increment per depth since pop-core-radial-layout.ts positions nodes in polar coordinates.
+// Radial (depth-axis) step for a pop subtree's polar layout, expressed as a radius increment per
+// depth since pop-core-radial-layout.ts positions nodes in polar coordinates.
 export const POP_TREE_DEPTH_RADIAL_SPACING = NODE_DIMENSIONS.WIDTH * 0.35;
 
-// Suggested size for the fixed-size ancestor any GenreTree/GenreTreeWheel variant requires (see
-// GenreTreeWheel's own doc comment): enough room for a typically-deep tree, or the wheel's chip
-// strip plus a typically-deep tree above it. Not derived from WHEEL_VIEWPORT_HEIGHT/WHEEL_RADIUS
-// — those size the wheel-of-chips only, not the variable-depth tree growing above it.
+// Suggested size for the fixed-size ancestor GenreTreeWheelRadialPopCore requires.
 export const DEFAULT_FRAME_WIDTH = 1200;
 export const DEFAULT_FRAME_HEIGHT = 750;
 

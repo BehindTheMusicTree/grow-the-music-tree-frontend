@@ -4,7 +4,6 @@ import { expect, test, type Page } from "@playwright/test";
 // never covered by it, and `--gtv-breadcrumb-top` moves it below whatever the host floats there.
 async function openFocusedWheel(page: Page) {
   await page.goto("/?fixture=control&zoom=rock-music");
-  await page.getByRole("button", { name: "Genre wheel (radial, pop/core)", exact: true }).click();
   return page.getByRole("navigation", { name: "Breadcrumb" });
 }
 
