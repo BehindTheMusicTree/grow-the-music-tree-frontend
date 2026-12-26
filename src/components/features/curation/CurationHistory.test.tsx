@@ -247,6 +247,24 @@ describe("CurationHistory", () => {
     expect(screen.getByText("Origin")).toBeInTheDocument();
   });
 
+  it("links the genre columns of the retired expression styles list", () => {
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={{ Q1: "Flamenco", Q2: "Rumba" }}
+        items={[
+          item({
+            action: "created",
+            newValue: JSON.stringify({ list_name: "expression_styles", expression_item_id: "Q1", style_item_id: "Q2" }),
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Flamenco/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Rumba/ })).toBeInTheDocument();
+  });
+
   it("degrades only the item whose snapshot is unreadable", () => {
     render(
       <CurationHistory
