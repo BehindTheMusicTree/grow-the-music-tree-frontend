@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { updateUrlQuery } from "@lib/urlQuery";
@@ -6,18 +6,24 @@ import {
   ABOUT_PARAM,
   ARTIST_PARAM,
   GENRE_PARAM,
+  LAYOUT_PARAM,
+  PATH_PARAM,
   SONG_PARAM,
   VIEW_PARAM,
   ZOOM_PARAM,
   readQueryParam,
 } from "@lib/entityParams";
-import type { FocusChangeReason, GenreTreeViewport } from "@behindthemusictree/grow-ui/genre-tree";
+import type { FocusChangeReason, GenreTreeLayout, GenreTreeViewport } from "@behindthemusictree/grow-ui/genre-tree";
+
+function readLayout(params: Pick<URLSearchParams, "get">): GenreTreeLayout {
+  return params.get(LAYOUT_PARAM) === "merged" ? "merged" : "duplicates";
+}
 
 export const SIZE_PARAM = "size";
 /** Wikidata identifier of the World root, collapsible to its maximum radius without its descendants. */
 export const WORLD_ROOT_WIKIDATA_ID = "Q205049";
 
-export { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, SONG_PARAM, VIEW_PARAM, ZOOM_PARAM };
+export { ABOUT_PARAM, ARTIST_PARAM, GENRE_PARAM, LAYOUT_PARAM, PATH_PARAM, SONG_PARAM, VIEW_PARAM, ZOOM_PARAM };
 
 export type SizeMetric = "songs" | "views";
 
@@ -42,13 +48,17 @@ export function useGenreTreeUrlState() {
   const view = searchParams.get(VIEW_PARAM);
   const artist = readQueryParam(searchParams, ARTIST_PARAM);
   const song = readQueryParam(searchParams, SONG_PARAM);
+  const path = readQueryParam(searchParams, PATH_PARAM);
+  const layout = readLayout(searchParams);
   const sizeMetric: SizeMetric = searchParams.get(SIZE_PARAM) === "views" ? "views" : "songs";
-  // Mount-only seed: the library ignores later changes, and later URL writes must not feed back.
-  const [defaultViewport] = useState(() => parseViewport(view));
+  // The library reads defaultViewport only at mount. setLayout drops view, so a layout switch frames the new tree
+  // and Back restores the entry's view, which the remount then frames.
+  const defaultViewport = useMemo(() => parseViewport(view), [view]);
   const currentView = parseViewport(view) === undefined ? null : view;
   const setSelectedGenreUuid = useCallback(
     (id: string | null, method: "push" | "replace" = "push") =>
       updateUrlQuery((params) => {
+        params.delete(PATH_PARAM);
         if (id) {
           params.set(GENRE_PARAM, id);
           params.delete(ABOUT_PARAM);
@@ -64,6 +74,7 @@ export function useGenreTreeUrlState() {
         if (uuid) {
           params.set(ARTIST_PARAM, uuid);
           params.delete(GENRE_PARAM);
+          params.delete(PATH_PARAM);
           params.delete(ABOUT_PARAM);
           params.delete(SONG_PARAM);
         } else params.delete(ARTIST_PARAM);
@@ -77,10 +88,35 @@ export function useGenreTreeUrlState() {
         if (uuid) {
           params.set(SONG_PARAM, uuid);
           params.delete(GENRE_PARAM);
+          params.delete(PATH_PARAM);
           params.delete(ARTIST_PARAM);
           params.delete(ABOUT_PARAM);
         } else params.delete(SONG_PARAM);
       }, method, pathname),
+    [pathname],
+  );
+
+  // "replace" so it joins the history entry of the genre selection written in the same tick.
+  const setSelectedPath = useCallback(
+    (next: string | null) =>
+      updateUrlQuery((params) => {
+        if (next) params.set(PATH_PARAM, next);
+        else params.delete(PATH_PARAM);
+      }, "replace", pathname),
+    [pathname],
+  );
+
+  /** `nextZoom` is the current zoom expressed as the other layout names nodes, or null when it cannot be. */
+  const setLayout = useCallback(
+    (next: GenreTreeLayout, nextZoom: string | null) =>
+      updateUrlQuery((params) => {
+        if (next === "merged") params.set(LAYOUT_PARAM, next);
+        else params.delete(LAYOUT_PARAM);
+        if (nextZoom) params.set(ZOOM_PARAM, nextZoom);
+        else params.delete(ZOOM_PARAM);
+        params.delete(PATH_PARAM);
+        params.delete(VIEW_PARAM);
+      }, "push", pathname),
     [pathname],
   );
 
@@ -109,10 +145,20 @@ export function useGenreTreeUrlState() {
     [pathname],
   );
 
-  const onViewportChange = useCallback((viewport: GenreTreeViewport) => {
-    const formatted = formatViewport(viewport);
-    updateUrlQuery((params) => params.set(VIEW_PARAM, formatted), "replace", pathname);
-  }, [pathname]);
+  // The outgoing tree can report after setLayout or Back has changed the URL; its view belongs to its own layout.
+  const onViewportChange = useCallback(
+    (viewport: GenreTreeViewport) => {
+      const formatted = formatViewport(viewport);
+      updateUrlQuery(
+        (params) => {
+          if (readLayout(params) === layout) params.set(VIEW_PARAM, formatted);
+        },
+        "replace",
+        pathname,
+      );
+    },
+    [pathname, layout],
+  );
 
   const onWorldSubtreeToggle = useCallback(
     () =>
@@ -139,8 +185,12 @@ export function useGenreTreeUrlState() {
     setSongUuid,
     sizeMetric,
     setSizeMetric,
-    focusGenreUuid: zoom,
+    focusNodeId: zoom,
     setFocus,
+    selectedPath: path,
+    setSelectedPath,
+    layout,
+    setLayout,
     defaultViewport,
     currentView,
     onViewportChange,

@@ -25,21 +25,16 @@ function collectSubtree(root: GenreTreeNode, childrenByParentId: Map<string, Gen
   return subtree;
 }
 
-/**
- * Whether `id` can be the pop-core wheel's focus: a known node with children and at most one pop
- * child (`resolvePopCoreFrame` can't center more than one pop disc).
- */
+/** Whether `id` can be the pop-core wheel's focus: a known node with children. */
 export function isZoomableNode(nodes: readonly GenreTreeNode[], id: string): boolean {
-  if (!nodes.some((node) => node.id === id)) return false;
-  const children = nodes.filter((node) => node.parentId === id);
-  return children.length > 0 && children.filter((child) => child.side === "pop").length <= 1;
+  return nodes.some((node) => node.id === id) && nodes.some((node) => node.parentId === id);
 }
 
 /**
  * Picks what the pop-core wheel renders. Without a focus, the "Mainstream Pop" root is the center
- * and every other root is a ring root. With a focus, the focus node's single pop-side child (if
- * any) becomes the center pop disc, otherwise the focus node itself is the center (label only);
- * every other direct child of the focus node becomes a ring root.
+ * and every other root is a ring root. With a focus, the focus node's pop-side child becomes the
+ * center pop disc when there is exactly one, otherwise the focus node itself is the center (label
+ * only); every other direct child of the focus node becomes a ring root.
  */
 export function resolvePopCoreFrame(nodes: GenreTreeNode[], focusNodeId: string | null): PopCoreFrame {
   const childrenByParentId = new Map<string, GenreTreeNode[]>();
@@ -69,12 +64,9 @@ export function resolvePopCoreFrame(nodes: GenreTreeNode[], focusNodeId: string 
   if (!focus) throw new Error(`Unknown pop-core focus node "${focusNodeId}"`);
   const children = childrenByParentId.get(focus.id) ?? [];
   const popChildren = children.filter((child) => child.side === "pop");
-  if (popChildren.length > 1) {
-    throw new Error(`Pop-core focus node "${focus.id}" has more than one pop child`);
-  }
   const asRoot = (root: GenreTreeNode) =>
     collectSubtree(root, childrenByParentId).map((node) => (node === root ? { ...node, parentId: null } : node));
-  const [popChild] = popChildren;
+  const popChild = popChildren.length === 1 ? popChildren[0] : undefined;
   const ringNodes = children.filter((child) => child !== popChild).flatMap(asRoot);
   if (!popChild) {
     const center = { ...focus, parentId: null };

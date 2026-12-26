@@ -23,6 +23,7 @@ import {
   GenrePlaylistSummarySchema,
   GenreCatalogueCountsSchema,
   useGenrePlayCountsState,
+  useGenreSelectionTree,
   type CriteriaOverview,
   type GenreScope,
   type GenreUuid,
@@ -92,6 +93,8 @@ type GenreDetailContentOptions<O extends CriteriaOverview> = {
   expanded?: boolean;
   /** How the mounted tree draws this genre and its relatives, by genre uuid; genres it omits fall back to the root color. */
   treeStyles?: ReadonlyMap<GenreUuid, GenreNodeStyle>;
+  /** Rendered above the family, for a genre drawn in several places. */
+  placements?: ReactNode;
 };
 
 type GenreHeaderActionsProps = {
@@ -129,6 +132,7 @@ function GenrePanelBody<O extends CriteriaOverview>({ band, ...props }: Omit<Gen
 /** Shared entity data and content; the host owns the panel shell and placement. */
 export function useGenreDetailContent<O extends CriteriaOverview>({
   genreUuid, scope, getBackendBaseUrl, onSelectGenre, extras, band, playback: hostPlayback, trailing, expanded, treeStyles,
+  placements,
 }: GenreDetailContentOptions<O>) {
   const result = useFetchGenreDetail(genreUuid, scope, getBackendBaseUrl);
   const detail = result.status === "success" ? result.genre : undefined;
@@ -138,9 +142,14 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   // Play actions and the playable state read playable songs, not the catalogue (which includes unplayable ones).
   const playCounts = useGenrePlayCountsState({ scope, getBackendBaseUrl }, detail ? GenreUuidSchema.parse(detail.uuid) : null, catalogueCounts, extras?.artist?.uuid ?? null);
 
+  // The detail names its root without the tmtId that picks its color; the tree has it, and is cached once loaded.
+  const tree = useGenreSelectionTree({ scope, getBackendBaseUrl });
+  const rootUuid = detail?.classificationRoot?.uuid;
+  const rootTmtId = tree.data?.nodes.find((node) => node.uuid === rootUuid)?.tmtId;
+
   const view = useMemo(() => {
     if (!detail) return null;
-    const rootColor = getGenreTreeColorByTmtId(detail.root.tmtId);
+    const rootColor = getGenreTreeColorByTmtId(rootTmtId);
     const relativeStyle = (genre: Pick<GenreRelative, "uuid">) =>
       treeStyles?.get(genre.uuid as GenreUuid) ?? { fill: tintSurface(rootColor), textColor: TEXT_COLOR };
     const relative = (genre: GenreRelative, parentId: string | null): InfoPanelChild => ({
@@ -155,10 +164,11 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       ],
       edges: detail.ancestorEdges.map(({ parentUuid, childUuid }) => ({ parentId: parentUuid, childId: childUuid })),
     } : null;
+    const onlyParent = detail.classificationParents.length === 1 ? detail.classificationParents[0] : null;
     return {
       node: {
         id: detail.uuid,
-        parentId: detail.parent?.uuid ?? null,
+        parentId: onlyParent?.uuid ?? null,
         name: detail.name,
         itemCount: genreMusicCount(detail.criteriaPlaylist ? GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist) : GenreCatalogueCountsSchema.parse(detail.catalogue)),
         wikidataId: detail.wikidataId,
@@ -167,11 +177,13 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       } satisfies GenreTreeNode,
       fill: own.fill,
       textColor: own.textColor,
-      parentNode: detail.parent ? relative(detail.parent, null) : null,
+      parentNodes: detail.classificationParents.map(({ uuid, name }) =>
+        relative({ uuid, name, isOverview: false }, null),
+      ),
       childNodes: detail.children.map((child) => relative(child, detail.uuid)),
       referenceAncestry,
     };
-  }, [detail, treeStyles]);
+  }, [detail, treeStyles, rootTmtId]);
 
   if (result.status === "not-found") return {
     name: null,
@@ -199,7 +211,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       node={view.node}
       fill={view.fill}
       textColor={view.textColor}
-      parentNode={view.parentNode}
+      parentNodes={view.parentNodes}
       childNodes={view.childNodes}
       onSelectNode={selectGenre}
       renderNodeIcon={renderOverviewIcon}
@@ -229,7 +241,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
     aside: expanded ? ancestors : undefined,
     content: <>
       <GenrePanelBody<O>
-        family={<>{family}{!expanded && ancestors}</>}
+        family={<>{placements}{family}{!expanded && ancestors}</>}
         genreUuid={detail.uuid as GenreUuid}
         playDetail={playCounts.counts}
         isOverview={detail.isOverview}

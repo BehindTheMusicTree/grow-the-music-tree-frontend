@@ -48,10 +48,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Curation shows the genre origins list under Géohistoire, with a titled place column (#1010).
+- Curation admin: a pending genre creation can be cancelled from its genre addition entry, in place of "Delete", which Grow refuses for it. The action follows the entry's `pendingGenreCreation` flag (Grow API client `19.0.0-next.19`) (#1039).
 - The region map credits its geographic data: the OpenStreetMap and geoBoundaries credit shows when the map opens, and About lists every source and license with the ODbL data download (#533).
+- About explains, in a section that opens on demand, where the data is heading: curation through the pipeline and the canonical registries, then publication of the tree and the map.
+- The genre tree shows every classification path of a genre instead of one preferred parent: a genre is drawn under each of its parents, its panel lists its placements, and `?path=` keeps the chosen one. A merged layout (`?layout=merged`) draws each genre once, linked to all its parents (#830).
 
 ### Changed
 
+- A genre with several parents, a regional genre or a genre under a non-classification parent can no longer be moved from the app, and parent chips no longer show the overview globe (#830).
+- Grow API client `19.0.0-next.18`: the genre graph gives typed edges and classification parents and root; the app no longer reads the deprecated placement fields (#830).
+- Genre wheel: a genre with several pop children can be zoomed into (it becomes a label-only center), and Mainstream Pop draws its pop children (#830).
+- `GenreNodeFamily` takes `parentNodes` and draws several parents as a row above the node (#830).
+- `genre-tree-view` adds `GenreTreeMergedRadial`, a radial layout that draws each genre once with a link to every parent (#830).
 - Grow API client `19.0.0-next.11`: the genre graph contract gains the optional `countries` of an overview place (#1007).
 - Grow API client `19.0.0-next.12`: accept `genre_origins` in curation exports.
 - Editing a genre alias offers only the targets the API accepts, with their tree, and fills the genre name from the pick (#1018).
@@ -62,8 +71,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- The tree views Grow does not use (`GenreTree`, `GenreTreeWheel`, `GenreTreeWheelRight`, `GenreTreeWheelRadial`, their skeleton `GenreTreeSkeleton` and `TreeOrientation`) from `genre-tree-view` and `grow-ui`, with the code and styles only they used and their playground tabs; `GenreTreeWheelRadialPopCore` is unchanged ([#987](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend/issues/987)).
+- The tree views Grow does not use (`GenreTree`, `GenreTreeWheel`, `GenreTreeWheelRight`, `GenreTreeWheelRadial`, their skeleton `GenreTreeSkeleton` and `TreeOrientation`) from `genre-tree-view` and `grow-ui`, with the code and styles only they used and their playground tabs; `GenreTreeWheelRadialPopCore` and `GenreTreeMergedRadial` are unchanged ([#987](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend/issues/987)).
 - The "Add root" button of the genre tree and the `showAddRoot` prop of grow-ui: a genre is now created under a parent (#967).
+
 - Dead auth code left from the removed Spotify/Google login: the grow-core `auth` module (`SessionProvider` included) and grow-ui `auth` subpath, the auth and connectivity error popups, the `requiresAuth` request argument, the `SESSION_REQUIRED` error code and popup types. Admin sign-in (`next-auth`) is unchanged.
 - Curation: the regional overview flag is no longer offered when adding or editing a genre addition, as Grow refuses new manual overviews; stored ones show it checked and read-only (#983).
 - Genre curation: the "Alias of…" action, removed from the Grow API (#967).

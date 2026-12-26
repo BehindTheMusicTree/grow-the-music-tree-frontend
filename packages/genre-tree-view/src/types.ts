@@ -11,7 +11,7 @@ export interface GenreTreeNode {
   parentId: string | null;
   /** Shared identity of a genre that appears under several parents: each occurrence keeps its own
    * `id` and `parentId` and carries the same `genreId`. Omit it for a genre with a single occurrence;
-   * the renderer does not read it. */
+   * no renderer reads it. */
   genreId?: string;
   name: string;
   /** Subtree total: this node's own items plus all its descendants'. Parents must already include
@@ -48,6 +48,18 @@ export interface GenreTreeNode {
   /** Draws a root at the largest dot size whatever its itemCount, e.g. a collapsed branch whose count
    * no longer matches its visible content. Only read by GenreTreeWheelRadialPopCore, on root nodes. */
   forceMaxRootRadius?: boolean;
+}
+
+/** A genre drawn once however many parents it has, as in the merged renderer. */
+export interface GenreGraphNode extends Omit<GenreTreeNode, "id" | "parentId" | "genreId" | "side"> {
+  id: string;
+  /** Root whose color the node takes; null draws it neutral. */
+  colorRootId: string | null;
+}
+
+export interface GenreGraphLink {
+  parentId: string;
+  childId: string;
 }
 
 export type GenreTreePlayState = "playing" | "paused" | "loading";

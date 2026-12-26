@@ -31,8 +31,8 @@ vi.stubGlobal(
 );
 
 describe("GenrePlaylistTreeWheelRadialPopCore focus (real genre-tree-view)", () => {
-  it("resets an unknown focusGenreUuid via onFocusGenreChange(null, rejected) without throwing", () => {
-    const onFocusGenreChange = vi.fn();
+  it("resets an unknown focusNodeId via onFocusNodeChange(null, rejected) without throwing", () => {
+    const onFocusNodeChange = vi.fn();
     const nodes = [
       {
         uuid: "gp1",
@@ -55,16 +55,17 @@ describe("GenrePlaylistTreeWheelRadialPopCore focus (real genre-tree-view)", () 
         <GenrePlaylistTreeWheelRadialPopCore
           scope="reference"
           nodes={nodes}
+          treeNodes={[{ id: "gp1", parentId: null, genreId: "gp1", name: "Mainstream Pop", itemCount: 0 }]}
           countsByGenreId={new Map()}
           handleGenreCreationAction={vi.fn()}
           handleGenreRenameAction={vi.fn()}
-          focusGenreUuid="unknown-uuid"
-          onFocusGenreChange={onFocusGenreChange}
+          focusNodeId="unknown-uuid"
+          onFocusNodeChange={onFocusNodeChange}
         />,
       ),
     ).not.toThrow();
 
-    expect(onFocusGenreChange).toHaveBeenCalledTimes(1);
-    expect(onFocusGenreChange).toHaveBeenCalledWith(null, "rejected");
+    expect(onFocusNodeChange).toHaveBeenCalledTimes(1);
+    expect(onFocusNodeChange).toHaveBeenCalledWith(null, "rejected");
   });
 });

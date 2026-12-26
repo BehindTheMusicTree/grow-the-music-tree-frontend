@@ -42,6 +42,8 @@ test("Jazz without artist: failed play counts show Retry, then recover without z
   const genreAction = panel.getByRole("button", { name: /^Genre \d+$/ });
   await expect(genreAction).toHaveCount(0);
 
+  // The tree writes its camera once it has centered the genre, possibly after the panel is up.
+  await expect(page).toHaveURL(/view=/);
   const url = page.url();
   failing = false;
   await panel.getByRole("button", { name: "Retry", exact: true }).click();

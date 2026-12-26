@@ -312,6 +312,17 @@ nav.gtv-wheel-breadcrumb {
   opacity: 0.85;
 }
 
+/* Several parents: a wrapping row above the mini tree, which then draws the node as parentless. */
+.gtv-info-panel-parents-list {
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.gtv-info-panel-parents-list li {
+  max-width: 100%;
+}
+
 /* The selected node's label wraps below its dot, out of flow: reserve its measured height so a
    long name stays inside the section. No clip here: the children title overhangs the top edge. */
 .gtv-info-panel-mini-tree {
@@ -452,7 +463,8 @@ nav.gtv-wheel-breadcrumb {
 }
 
 .gtv-info-panel-mini-tree .gtv-info-panel-child,
-.gtv-info-panel-ancestors-list .gtv-info-panel-child {
+.gtv-info-panel-ancestors-list .gtv-info-panel-child,
+.gtv-info-panel-parents-list .gtv-info-panel-child {
   display: flex;
   align-items: center;
   position: relative;

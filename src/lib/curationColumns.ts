@@ -2,6 +2,7 @@ const COLUMN_TITLES: Record<string, string> = {
   item_id: "Genre",
   label: "Nom (nouvel item)",
   genre_item_id: "Genre",
+  place_id: "Lieu",
   reason: "Raison",
   over_item_id: "Prioritaire sur",
   parent_item_id: "Parent",

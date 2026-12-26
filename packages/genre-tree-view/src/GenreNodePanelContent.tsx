@@ -154,7 +154,8 @@ export function GenreNodeAncestors({ node, fill, ancestorNodes, onSelectNode }: 
 
 export interface GenreNodeFamilyProps extends GenreNodeStyle {
   node: GenreTreeNode;
-  parentNode: InfoPanelChild | null;
+  /** Every direct parent. One is drawn beside the node, several as a row above it. */
+  parentNodes: InfoPanelChild[];
   childNodes: InfoPanelChild[];
   /** Fired with the id of the parent or child chip that was clicked. */
   onSelectNode: (nodeId: string) => void;
@@ -169,11 +170,12 @@ export interface GenreNodeFamilyProps extends GenreNodeStyle {
 export function GenreNodeFamily({
   node,
   fill,
-  parentNode,
+  parentNodes,
   childNodes,
   onSelectNode,
   renderNodeIcon,
 }: GenreNodeFamilyProps) {
+  const parentNode = parentNodes.length === 1 ? parentNodes[0] : null;
   const sortedChildNodes = [...childNodes].sort(byOverviewThenCount);
   const miniTreeRef = useRef<HTMLDivElement>(null);
   const parentLabelRef = useRef<HTMLSpanElement>(null);
@@ -209,6 +211,15 @@ export function GenreNodeFamily({
 
   return (
     <PanelSection title="Family">
+      {parentNodes.length > 1 && (
+        <ul className="gtv-info-panel-children-list gtv-info-panel-parents-list" aria-label="Parents">
+          {parentNodes.map((parent) => (
+            <li key={parent.node.id}>
+              <NodeChip related={parent} onSelectNode={onSelectNode} renderNodeIcon={renderNodeIcon} />
+            </li>
+          ))}
+        </ul>
+      )}
       <div ref={miniTreeRef} className="gtv-info-panel-mini-tree" style={parentLabelSpace}>
         {parentNode && (
           <div className="gtv-info-panel-mini-tree-parent">
