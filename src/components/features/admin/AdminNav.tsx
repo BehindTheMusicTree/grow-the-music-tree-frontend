@@ -5,12 +5,11 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/admin/curation", label: "Curation" },
-  { href: "/admin/curation/edges", label: "Arêtes" },
-  { href: "/admin/curation/history", label: "Historique" },
-  { href: "/admin/curation-review", label: "Curation à revoir" },
-  { href: "/admin/genre-review", label: "Genre review" },
+  { href: "/admin/curation/edges", label: "Edges" },
+  { href: "/admin/curation/history", label: "History" },
+  { href: "/admin/curation-review", label: "Curation review" },
   { href: "/admin/root-review", label: "Root review" },
-  { href: "/admin/to-refine", label: "À affiner" },
+  { href: "/admin/to-refine", label: "To refine" },
   { href: "/admin/imports", label: "Imports" },
 ];
 

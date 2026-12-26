@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { GrowResponseSelectionCount, GrowResponseSelectionTree, GrowResponseSelectionTreeEdge } from "@behindthemusictree/grow-api";
 import { usePlaybackContext } from "../transport/PlaybackContext";
+import { getPlacementParentIds } from "./lib/classification";
 import { toArtistUuid } from "./schemas/ids";
 import { useGenreSelectionTree, useGroupedGenreSelectionCounts, type GenreSelectionQueryOptions } from "./useGenreSelection";
 
@@ -11,12 +12,7 @@ export interface UseVisibleGenresOptions extends GenreSelectionQueryOptions {
 }
 
 export function getArtistGenreFocus(counts: readonly GrowResponseSelectionCount[], edges: readonly GrowResponseSelectionTreeEdge[]): ReadonlySet<string> {
-  const parentsByChild = new Map<string, string[]>();
-  for (const { childId, parentId } of edges) {
-    const parents = parentsByChild.get(childId);
-    if (parents) parents.push(parentId);
-    else parentsByChild.set(childId, [parentId]);
-  }
+  const parentsByChild = getPlacementParentIds(edges);
   const pending = counts.flatMap(({ genreId, catalogueCount }) => genreId !== null && catalogueCount > 0 ? [genreId] : []);
   const focus = new Set<string>();
   while (pending.length) {

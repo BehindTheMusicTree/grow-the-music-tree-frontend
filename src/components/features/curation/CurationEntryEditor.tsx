@@ -53,17 +53,20 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
     if (isPending) return;
     mutate({ row });
   };
+  const isAliasList = list.name === "genre_alias";
+  // The hidden label's error only repeats the target's.
+  const errors = formErrors.filter((error) => !(isAliasList && error.field === "row.wikidata_genre_name"));
   const set = (column: string, value: string) => setRow((current) => ({ ...current, [column]: value }));
 
   return (
     <BasePopup
-      title={entry ? "Modifier l'entrée" : "Ajouter une entrée"}
+      title={entry ? "Edit entry" : "Add entry"}
       topOffset={BANNER_HEIGHT}
       isDismissable
       showOkButton
       showCancelButton
-      okButtonText="Enregistrer"
-      cancelButtonText="Annuler"
+      okButtonText="Save"
+      cancelButtonText="Cancel"
       okButtonPending={isPending}
       onOk={submit}
       onCancel={onClose}
@@ -79,6 +82,22 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
       >
         {list.columnSpecs.map(({ name: column, kind, optional, choices }) => {
           const title = curationColumnTitle(column);
+          // The API overwrites the label with the picked target's: it is filled from the pick, never typed.
+          if (isAliasList && column === "wikidata_genre_name") return null;
+          if (isAliasList && column === "target_item_id") {
+            return (
+              <GenrePicker
+                key={column}
+                label={title}
+                value={row[column]}
+                defaultText={labels[row[column]] || row.wikidata_genre_name || row[column]}
+                onChange={(itemId, name) =>
+                  setRow((current) => ({ ...current, [column]: itemId, wikidata_genre_name: name! }))
+                }
+                source="aliasTargets"
+              />
+            );
+          }
           if (kind === "item_id") {
             return (
               <GenrePicker
@@ -87,7 +106,7 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
                 value={row[column]}
                 defaultText={labels[row[column]] || row[column]}
                 onChange={(itemId) => set(column, itemId)}
-                catalog
+                source="catalog"
               />
             );
           }
@@ -127,7 +146,7 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
               </label>
               {choices ? (
                 <Select {...fieldProps} onChange={(event) => set(column, event.target.value)}>
-                  <option value="">{optional ? "Aucun" : "Choisir…"}</option>
+                  <option value="">{optional ? "None" : "Choose…"}</option>
                   {choices.map((choice) => (
                     <option key={choice} value={choice}>
                       {choice}
@@ -142,11 +161,11 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
             </div>
           );
         })}
-        {formErrors.length > 0 && (
+        {errors.length > 0 && (
           <div role="alert" className="flex flex-col gap-1 text-red-500">
-            {formErrors.map((error, index) => (
+            {errors.map((error, index) => (
               <p key={index}>
-                {error.field.startsWith("row.") ? `${curationColumnTitle(error.field.slice(4))} : ` : ""}
+                {error.field.startsWith("row.") ? `${curationColumnTitle(error.field.slice(4))}: ` : ""}
                 {error.message}
               </p>
             ))}

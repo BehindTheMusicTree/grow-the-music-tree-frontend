@@ -19,7 +19,8 @@ import { capitalize, useTrackNoun } from "@behindthemusictree/grow-core/track-no
 import TrackRow from "./TrackRow";
 import { useIsTrackUnplayable } from "./useIsTrackUnplayable";
 
-// Artist lists are read and queued by title; the genre's own lists use the backend's order.
+// Artist lists are read and queued by title; the genre's own lists use the backend's order. The catalogue puts
+// playable songs first within either.
 const ARTIST_ORDERING: GenreSelectionOrdering = "title";
 
 export type GenreSelectionTracksSlots = {
@@ -27,7 +28,7 @@ export type GenreSelectionTracksSlots = {
   renderSongLeading?: (song: TrackBase, index: number) => ReactNode;
   /** Rendered last in each row. The song's own genre is `song.genre`. */
   renderSongActions?: (song: TrackBase) => ReactNode;
-  /** Rendered between the title and the list, e.g. a "+ Link" button or a selection bar. */
+  /** Rendered after the list, e.g. a "+ Link" button or a selection bar, which can stick to the panel's bottom. */
   renderTracksToolbar?: () => ReactNode;
 };
 
@@ -46,8 +47,8 @@ export type GenreSelectionTracksProps = GenreSelectionTracksSlots & {
 };
 
 /**
- * Lists the selection's catalogue (unplayable songs included) page by page. Playing a row queues the
- * selection's playable songs from that row, through the same selection endpoint that serves the list.
+ * Lists the selection's catalogue page by page, playable songs first, then unplayable ones. Playing a row queues
+ * the selection's playable songs from that row, through the same selection endpoint that serves the list.
  */
 export function GenreSelectionTracks({
   selection,
@@ -124,7 +125,6 @@ export function GenreSelectionTracks({
   return (
     <PanelSection title={`${capitalize(trackNoun.plural)}${total !== undefined ? ` (${total})` : ""}`}>
       <div>
-      {renderTracksToolbar?.()}
       {isPending ? (
         <Skeleton className="h-4 w-3/4" aria-busy="true" />
       ) : isError && tracks.length === 0 ? (
@@ -132,7 +132,11 @@ export function GenreSelectionTracks({
       ) : tracks.length === 0 ? (
         <p>—</p>
       ) : (
-        <ul className="mt-1 text-body [container-type:inline-size]" aria-label={`${genreName} ${trackNoun.plural}`}>
+        <ul
+          // A toolbar may stick over the bottom of the list: a control focused under it has to scroll above it.
+          className={`mt-1 text-body [container-type:inline-size] ${renderTracksToolbar ? "[&_:is(a,button,input)]:scroll-mb-28" : ""}`}
+          aria-label={`${genreName} ${trackNoun.plural}`}
+        >
           {tracks.map((track, index) => {
             const artistNames = track.artists?.map((artist) => artist.name).join(", ");
             const isCurrent = playerTrackObject?.track.id === track.uuid;
@@ -177,6 +181,7 @@ export function GenreSelectionTracks({
       ) : (
         <InlineError message={`Couldn't refresh ${trackNoun.plural}.`} onRetry={() => void refetch()} />
       ))}
+      {renderTracksToolbar?.()}
       </div>
     </PanelSection>
   );

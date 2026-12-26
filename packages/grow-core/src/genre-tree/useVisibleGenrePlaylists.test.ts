@@ -43,18 +43,16 @@ describe("useVisibleGenrePlaylists errors", () => {
 });
 
 describe("useVisibleGenrePlaylists artist projection", () => {
-  const playlist = (uuid: string, parent: string | null) => ({
+  const playlist = (uuid: string) => ({
     uuid,
     name: uuid,
-    parent: parent ? { uuid: parent } : null,
-    root: { uuid: parent ?? uuid },
     criteria: { uuid: `c-${uuid}` },
     tracksCount: 9,
     genreOnlyTracksCount: 0,
     genreAndSubgenresTracksCount: { all: 9 },
     catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 9 } },
   });
-  const tree = [playlist("rock", null), playlist("punk", "rock"), playlist("jazz", null)];
+  const tree = [playlist("rock"), playlist("punk"), playlist("jazz")];
   const rockCount = {
     genrePlaylist: "rock",
     genreOnlyTracksCount: 2,

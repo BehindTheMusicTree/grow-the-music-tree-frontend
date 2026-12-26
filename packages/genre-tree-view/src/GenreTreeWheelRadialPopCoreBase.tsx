@@ -26,7 +26,6 @@ import {
   computePopRadialLayout,
   coreRadiusOfDepth,
   getRadialPointOnCircle,
-  createRadialLabelBoundsMeasurer,
   renderRootLabels,
   measureWedge,
   popRadiusOfDepth,
@@ -48,9 +47,11 @@ import {
 } from "./radial-wheel-geometry";
 import { FloatingControls } from "./FloatingControls";
 import { useExposeNodeStyleResolver } from "./use-expose-node-style";
-import { mountRadialScreenLabels } from "./radial-screen-labels";
-import { usePanZoom, type PanZoomView, type PanZoomViewListener } from "./use-pan-zoom";
+import { mountHeldRadialScreenLabels } from "./radial-screen-labels";
+import { usePanZoom } from "./use-pan-zoom";
 import { useNodeInfoPanel } from "./use-node-info-panel";
+import { useClearOnFold, useCollapsibleFold } from "./use-collapsible-root";
+import { useFitLabels } from "./use-fit-labels";
 import {
   isStrictRootDescendant,
   isZoomableNode,
@@ -101,8 +102,8 @@ export type FocusChangeReason =
 export type PopCoreFocusProps =
   | { focusNodeId?: undefined; onFocusChange?: undefined }
   | {
-      /** Renders this node's subtree as its own wheel instead of the whole tree (null) — its single
-       * pop child (if any) becomes the center disc, its other children the ring roots. An id that
+      /** Renders this node's subtree as its own wheel instead of the whole tree (null) — its only pop
+       * child (when there is exactly one) becomes the center disc, its other children the ring roots. An id that
        * isn't zoomable (see `isZoomableNode`) renders the whole tree and fires
        * `onFocusChange(null, "rejected")` once. */
       focusNodeId: string | null;
@@ -115,7 +116,7 @@ export type PopCoreFocusProps =
       onFocusChange: (id: string | null, reason: FocusChangeReason) => void;
     };
 
-export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes" | "rootColor" | "orientation"> & {
+export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes"> & {
   nodes: GenreTreeNode[];
   /** Places the zoom breadcrumb inside a host layout. Receives the ready-made, unpositioned trail and
    * returns what to render in its place; returning null hides it. Omitted: the default top-centre trail. */
@@ -147,8 +148,8 @@ export type WheelRadialPopCoreProps = Omit<GenreTreeProps, "nodes" | "rootColor"
   onCollapsibleRootCollapsedChange?: (collapsed: boolean) => void;
 } & PopCoreFocusProps;
 
-// The wheel always lands the just-clicked root on the right (matches WheelRadialCore's own
-// landingAngle=90 convention) — see computeRadialLayout's doc comment for why.
+// The wheel always lands the just-clicked root on the right (90 = right, see
+// computeRadialLayout's doc comment).
 const LANDING_ANGLE = 90;
 // Bottom of the ring (6 h), where a `bottomRootId` root is anchored.
 const BOTTOM_ANGLE = 180;
@@ -159,8 +160,8 @@ const CHIP_GAP = 16;
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 // Unwraps computeRadialLayout's [0, 360)-wrapped angles into each root's own continuous
-// (possibly >360 or negative) angle, nearest to its `previous` value — see WheelRadialCore's own
-// copy of this function for why plain wrapped angles cause a wrong-direction transition.
+// (possibly >360 or negative) angle, nearest to its `previous` value, so each chip's CSS transition takes
+// the shortest path instead of spinning the wrong way through the 360deg/0deg wraparound.
 function computeContinuousAngles(
   groups: GenreTreeRootGroup[],
   layout: RadialSlot[],
@@ -180,8 +181,10 @@ function computeContinuousAngles(
 }
 
 /**
- * Same ring mechanics as `WheelRadialCore`, with two differences: every root's outward subtree
- * renders only its *core* (non-pop) branch (`side !== "pop"`), and — if that root also has a pop
+ * All root genres distributed around a full circle centered in its container, each one's angular
+ * width proportional to its own subtree (see `computeRadialLayout`), every one of them developed at
+ * once. Clicking a chip re-lays-out the ring so that root lands on the right. Every root's outward
+ * subtree renders only its *core* (non-pop) branch (`side !== "pop"`), and — if that root also has a pop
  * branch — that pop subtree renders as a full interactive tree fanned out *inside* the wheel's own
  * circle, in the root's own sector, instead of being hidden. The circle grows past its normal
  * chip-clearance floor as needed to fit the largest pop subtree (see
@@ -245,32 +248,13 @@ export function WheelRadialPopCoreCore({
     ((selectedNodeId != null && isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved, selectedNodeId)) ||
       focusNodeId === collapsibleRootIdResolved ||
       (focusNodeId !== null && isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved, focusNodeId)));
-  const [uncontrolledCollapsed, setUncontrolledCollapsed] = useState(defaultCollapsibleRootCollapsed);
-  const requestedCollapsed = collapsibleRootCollapsed ?? uncontrolledCollapsed;
-  const [prevTargetActive, setPrevTargetActive] = useState(false);
-  const [autoExpanded, setAutoExpanded] = useState(false);
-  const [prevRequestedCollapsed, setPrevRequestedCollapsed] = useState(requestedCollapsed);
-  if (collapsibleTargetActive !== prevTargetActive) {
-    setPrevTargetActive(collapsibleTargetActive);
-    if (collapsibleTargetActive) {
-      // Only a fold being undone counts as a change to report; an already expanded root stays as is.
-      if (requestedCollapsed) setAutoExpanded(true);
-      setUncontrolledCollapsed(false);
-    }
-  }
-  if (requestedCollapsed !== prevRequestedCollapsed) {
-    setPrevRequestedCollapsed(requestedCollapsed);
-    if (requestedCollapsed) setAutoExpanded(false);
-  }
-  const collapsed = collapsibleRootIdResolved !== undefined && requestedCollapsed && !autoExpanded;
-
-  const onCollapsibleRootCollapsedChangeRef = useRef(onCollapsibleRootCollapsedChange);
-  useEffect(() => {
-    onCollapsibleRootCollapsedChangeRef.current = onCollapsibleRootCollapsedChange;
+  const collapsed = useCollapsibleFold({
+    foldable: collapsibleRootIdResolved !== undefined,
+    targetActive: collapsibleTargetActive,
+    collapsed: collapsibleRootCollapsed,
+    defaultCollapsed: defaultCollapsibleRootCollapsed,
+    onCollapsedChange: onCollapsibleRootCollapsedChange,
   });
-  useEffect(() => {
-    if (autoExpanded) onCollapsibleRootCollapsedChangeRef.current?.(false);
-  }, [autoExpanded]);
 
   const { center: layoutCenterNode, centerHasPopDisc, centerNodes: centerSubtreeNodes, ringNodes: frameRingNodes } = useMemo(
     () => resolvePopCoreFrame(nodes, focusNodeId),
@@ -284,41 +268,18 @@ export function WheelRadialPopCoreCore({
   // The frame rewrites a focused view's center/ring roots to parentId: null for layout only —
   // anything handed to the consumer or the info panel gets the original node instead.
   const centerNode = index.byId.get(layoutCenterNode.id)!;
-  // A parent with several pop children can't be a focus, so Root view is the only way up from there.
 
   const centerSubtreeNodeIds = useMemo(
     () => new Set(centerSubtreeNodes.map((node) => node.id)),
     [centerSubtreeNodes],
   );
 
-  // computeCenterRadialLayout spreads each depth-1 child's wedge proportional to its own subtree
-  // size (d3.tree's default separation) — feeding it the center node's pop-side children too would
-  // let their descendant counts inflate their core siblings' neighboring wedges, so they're
-  // excluded here the same way splitRootGroupBySide excludes a ring root's pop branch from its core
-  // one. Unlike the ring roots, the center node's own pop branch (if any) has no dedicated wedge
-  // rendering path today, so excluding it here also drops it from view entirely.
-  const centerCoreSubtreeNodes = useMemo(() => {
-    if (!centerHasPopDisc) return [layoutCenterNode];
-    const { childrenByParentId } = index;
-    const coreChildren = (childrenByParentId.get(layoutCenterNode.id) ?? []).filter(
-      (child) => child.side !== "pop",
-    );
-    const subtree: GenreTreeNode[] = [layoutCenterNode];
-    const stack = [...coreChildren];
-    while (stack.length > 0) {
-      const current = stack.pop()!;
-      subtree.push(current);
-      stack.push(...(childrenByParentId.get(current.id) ?? []));
-    }
-    return subtree;
-  }, [index, layoutCenterNode, centerHasPopDisc]);
-
   const centerSubtreeHierarchy = useMemo(
     () =>
-      centerCoreSubtreeNodes.length > 1
-        ? buildTreeHierarchyStructure(d3, centerCoreSubtreeNodes)
+      centerSubtreeNodes.length > 1
+        ? buildTreeHierarchyStructure(d3, centerSubtreeNodes)
         : null,
-    [centerCoreSubtreeNodes],
+    [centerSubtreeNodes],
   );
   // The center "Mainstream Pop" node's own subtree is always shown when it has one; without one the
   // center chip stays a plain disc.
@@ -381,35 +342,7 @@ export function WheelRadialPopCoreCore({
   );
 
   const popSvgRef = useRef<SVGSVGElement>(null);
-  type LabelBoundsAtScale = ReturnType<ReturnType<typeof createRadialLabelBoundsMeasurer>>;
-  const fitLabelCache = useRef(new WeakMap<SVGGElement, Map<string, LabelBoundsAtScale>>());
-  const createFitLabels = useCallback((view: PanZoomView, viewport: DOMRect) => {
-    const origin = popSvgRef.current?.querySelector<SVGGElement>(":scope > g");
-    const matrix = origin?.getScreenCTM?.();
-    if (!origin || !matrix) return undefined;
-    // The owners are read once per fit solve, and only if a scale misses the cache below.
-    let measure: ((scale: number) => LabelBoundsAtScale) | undefined;
-    return (scale: number) => {
-      // The origin is replaced whenever the label layout changes. Round away subpixel DOM
-      // measurement noise so a settled pan can reuse the previous fit's candidate placements.
-      let byScale = fitLabelCache.current.get(origin);
-      if (!byScale) {
-        byScale = new Map();
-        fitLabelCache.current.set(origin, byScale);
-      }
-      const key = scale.toPrecision(6);
-      if (!byScale.has(key)) {
-        if (byScale.size >= 32) byScale.clear();
-        measure ??= createRadialLabelBoundsMeasurer(d3, origin, wheelItemCountRange);
-        byScale.set(key, measure(scale));
-      }
-      const bounds = byScale.get(key);
-      if (!bounds) return undefined;
-      const x = (matrix.e - viewport.left - view.x) / view.k;
-      const y = (matrix.f - viewport.top - view.y) / view.k;
-      return { x0: x + bounds.x0, y0: y + bounds.y0, x1: x + bounds.x1, y1: y + bounds.y1 };
-    };
-  }, [wheelItemCountRange]);
+  const createFitLabels = useFitLabels(popSvgRef, wheelItemCountRange);
   // One deferred click for every node activation (chips, dots, labels), so a tap on a node pending
   // its selection can be cancelled by a double-tap on another node or the background. Double-click
   // mirrors the info panel's "Zoom in" button.
@@ -423,24 +356,15 @@ export function WheelRadialPopCoreCore({
   // exactly one hook instance for the whole component instance, so only one panel is ever open at
   // a time regardless of which sector's node was clicked.
   const { panel: openPanel, showNodeInfo, closeNodeInfo } = useNodeInfoPanel({ selectedNodeId, onSelectedNodeChange });
-  // Folding takes away what the subtree held: a selected descendant leaves the URL with the panel, a
-  // zoomed one resets the zoom. The root itself stays selected or zoomed.
-  const collapsedRef = useRef(collapsed);
-  useEffect(() => {
-    if (collapsedRef.current === collapsed) return;
-    collapsedRef.current = collapsed;
-    if (!collapsed || collapsibleRootIdResolved === undefined) return;
-    const shownNodeId = selectedNodeId !== undefined ? selectedNodeId : (openPanel?.node.id ?? null);
-    if (shownNodeId && isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved, shownNodeId)) {
-      closeNodeInfo({ reason: "collapse" });
-    }
-    if (
-      focusNodeId !== null &&
-      (focusNodeId === collapsibleRootIdResolved || isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved, focusNodeId))
-    ) {
-      onFocusChange?.(null, "collapse");
-    }
-  }, [collapsed, collapsibleRootIdResolved, selectedNodeId, openPanel, focusNodeId, index, closeNodeInfo, onFocusChange]);
+  useClearOnFold({
+    collapsed,
+    rootId: collapsibleRootIdResolved,
+    isHidden: (id) => isStrictRootDescendant(index.rootIdById, collapsibleRootIdResolved!, id),
+    shownNodeId: selectedNodeId !== undefined ? selectedNodeId : (openPanel?.node.id ?? null),
+    focusNodeId,
+    closeNodeInfo,
+    onFocusChange,
+  });
   // Derived per frame, not closed by an effect: a focus change can leave the open (or selected)
   // node outside the drawn subtree, and nothing orders such an effect against the selection one.
   // The focus node itself counts: when it has a pop child that child is the drawn center, so the
@@ -1228,36 +1152,12 @@ export function WheelRadialPopCoreCore({
       })
       .on("dblclick", (_event, d) => activationClickRef.current.doubleClick(() => focusOnNodeRef.current(d.id)));
     originGroupRef.current = originGroup.node();
-    // The overlay's first placement waits for the fit effect below: a subscription replays the
-    // pre-fit view synchronously, and placing labels there costs a full pass the fit replaces.
-    // Release delivers the view as it is then, once per commit.
-    let holdingView = true;
-    let heldListener: PanZoomViewListener | undefined;
-    const subscribeHeld = (listener: PanZoomViewListener) => {
-      heldListener = listener;
-      const unsubscribe = subscribeView((view, settled) => {
-        if (!holdingView) listener(view, settled);
-      });
-      return () => {
-        heldListener = undefined;
-        unsubscribe();
-      };
-    };
-    const unmountLabels = mountRadialScreenLabels(originGroup, screenLabelsRef.current, wheelItemCountRange, subscribeHeld);
-    releaseLabelViewRef.current = () => {
-      holdingView = false;
-      const listener = heldListener;
-      if (!listener) return;
-      let current: PanZoomView | undefined;
-      subscribeView((view) => {
-        current = view;
-      })();
-      if (current) listener(current, true);
-    };
+    const labels = mountHeldRadialScreenLabels(originGroup, screenLabelsRef.current, wheelItemCountRange, subscribeView);
+    releaseLabelViewRef.current = labels.release;
     return () => {
       originGroupRef.current = null;
       releaseLabelViewRef.current = null;
-      unmountLabels();
+      labels.unmount();
     };
   }, [
     subscribeView,
@@ -1442,10 +1342,10 @@ export function WheelRadialPopCoreCore({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- panZoom re-created on pan/zoom; guarded by the openPanel?.node.id check above
   }, [selectedNodeId, index, openPanel, showNodeInfo, centerSubtreeNodeIds, ringRootById, focusNodeId, collapsed, collapsibleRootIdResolved]);
 
-  // One divider per boundary between two angularly-adjacent ring roots — see WheelRadialCore's own
-  // copy of this computation for why each root's own continuous angle plus half its
-  // weight-proportional width (sectorSpanByRootId) lands exactly on the boundary with its next
-  // neighbor.
+  // One divider per boundary between two angularly-adjacent ring roots — each root's own
+  // continuous angle plus half its weight-proportional width (sectorSpanByRootId) lands exactly on
+  // the boundary with its next neighbor, since computeRadialLayout tiles the roots' widths
+  // contiguously around the circle.
   const dividers = useMemo(() => {
     if (groups.length <= 1) return [];
     return groups.map((group) => {
@@ -1455,8 +1355,8 @@ export function WheelRadialPopCoreCore({
     });
   }, [groups, continuousAngleByRootId, sectorSpanByRootId]);
 
-  // One tinted sector fan per root, bounded by its own weight-proportional width — see
-  // WheelRadialCore's own copy of this computation, and computeSectorWidths's doc comment.
+  // One tinted sector fan per root, bounded by its own weight-proportional width — rather
+  // than bisected neighbor angles (see computeSectorWidths's doc comment).
   // A lone root has no sector wash, but still owns the whole circle its underground rings are cut from.
   const backdropSectors = useMemo(() => {
     const single = groups.length <= 1;
@@ -1494,7 +1394,7 @@ export function WheelRadialPopCoreCore({
         },
       }}
       items={[
-        ...index.ancestorsOf(focusNodeId).filter((ancestor) => isZoomableNode(nodes, ancestor.id)),
+        ...index.ancestorsOf(focusNodeId),
         ...(index.byId.has(focusNodeId) ? [index.byId.get(focusNodeId)!] : []),
       ].map(({ id, name }) => ({ id, label: name }))}
       onSelect={(id) => {

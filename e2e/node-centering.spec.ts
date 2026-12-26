@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installApi } from "./support/api";
-import { ids } from "./support/fixtures";
+import { ids, punkNodeId } from "./support/fixtures";
 
 let unstubbed: string[] = [];
 
@@ -46,19 +46,19 @@ for (const { name, width, height, sheet } of [
     await page.goto("/");
     const panel = page.locator("[data-detail-panel]");
     await expect(panel).toHaveAttribute("data-collapsed", "true");
-    const node = page.locator(`[id="group-${ids.punk}"]`);
+    const node = page.locator(`[id="group-${punkNodeId}"]`);
     await node.click();
     await expect(panel).toHaveAttribute("data-collapsed", "false");
 
-    await expect.poll(() => centerOffset(page, ids.punk, sheet)).toBeLessThanOrEqual(12);
+    await expect.poll(() => centerOffset(page, punkNodeId, sheet)).toBeLessThanOrEqual(12);
   });
 
   test(`opening a genre URL centers the node ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto(`/?genre=${ids.punk}`);
     await expect(page.locator("[data-detail-panel]")).toHaveAttribute("data-collapsed", "false");
-    await expect(page.locator(`[id="group-${ids.punk}"]`)).toBeVisible();
-    await expectNodeRestingAtCenter(page, ids.punk, sheet);
+    await expect(page.locator(`[id="group-${punkNodeId}"]`)).toBeVisible();
+    await expectNodeRestingAtCenter(page, punkNodeId, sheet);
   });
 }
 
@@ -66,7 +66,7 @@ for (const { name, width, height, sheet } of [
 test("shrinking the panel centers the node selected while it was extended", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto(`/?genre=${ids.punk}`);
-  await expectNodeRestingAtCenter(page, ids.punk, false);
+  await expectNodeRestingAtCenter(page, punkNodeId, false);
   const panel = page.locator("[data-detail-panel]");
   await panel.getByRole("button", { name: "Extend panel" }).click();
   await panel.getByRole("button", { name: "Rock", exact: true }).first().click();

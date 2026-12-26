@@ -87,6 +87,10 @@ type Props = {
   onRegionClick: (region: Region) => void;
   onClearSelection: () => void;
   onCameraChange: (camera: Camera) => void;
+  /** The map finished drawing; called again after each later change. */
+  onDrawn: () => void;
+  /** The browser refused WebGL, so the map is replaced by the region hierarchy and never draws. */
+  onWebglFailed: () => void;
 };
 
 const TOOLTIP_OFFSET = 12;
@@ -119,11 +123,16 @@ const HIT_LAYERS = [
 const POINT_LAYERS = new Set([ZONE_LABEL_LAYER, CITY_LAYER, CITY_LABEL_LAYER]);
 const LISTED_LAYERS = [REGION_FILL_LAYER, ZONE_LABEL_LAYER, CITY_LAYER];
 
-/** The feature under the pointer: a zone or city label first, else the deepest region, the one drawn on top. */
+/**
+ * The feature under the pointer: a zone or city label first, then a country label drawn below the subdivision
+ * repeating it (that subdivision's fill is deeper and lies under it), else the deepest region, the one drawn on top.
+ */
 export function pickFeatureId(
   features: readonly Pick<MapGeoJSONFeature, "properties" | "layer">[],
 ): string | undefined {
-  const point = features.find((feature) => POINT_LAYERS.has(feature.layer.id));
+  const point =
+    features.find((feature) => POINT_LAYERS.has(feature.layer.id)) ??
+    features.find((feature) => feature.layer.id === REGION_LABEL_LAYER && feature.properties.label_anchor === "top");
   const picked =
     point ??
     features.reduce<(typeof features)[number] | undefined>(
@@ -153,6 +162,8 @@ export default function RegionMapCanvas({
   onRegionClick,
   onClearSelection,
   onCameraChange,
+  onDrawn,
+  onWebglFailed,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -161,6 +172,8 @@ export default function RegionMapCanvas({
   const onClickRef = useRef(onRegionClick);
   const onClearRef = useRef(onClearSelection);
   const onCameraRef = useRef(onCameraChange);
+  const onDrawnRef = useRef(onDrawn);
+  const onWebglFailedRef = useRef(onWebglFailed);
   const initialRef = useRef({ initialCamera, selectedId, zoneId, focus, homeCenter });
   const focusSeqRef = useRef(focus?.seq);
   const hoveredRef = useRef<Region | null>(null);
@@ -182,6 +195,8 @@ export default function RegionMapCanvas({
     onClickRef.current = onRegionClick;
     onClearRef.current = onClearSelection;
     onCameraRef.current = onCameraChange;
+    onDrawnRef.current = onDrawn;
+    onWebglFailedRef.current = onWebglFailed;
   });
 
   const depth = useMemo(() => depthColors(regions), [regions]);
@@ -243,6 +258,7 @@ export default function RegionMapCanvas({
         attributionControl: false,
       });
     } catch {
+      onWebglFailedRef.current();
       setWebglFailed(true);
       return;
     }
@@ -325,6 +341,7 @@ export default function RegionMapCanvas({
     };
     map.on("zoom", syncZoomLimits);
     map.on("idle", listVisible);
+    map.on("idle", () => onDrawnRef.current());
     map.on("moveend", () => {
       const { lng, lat } = map.getCenter();
       onCameraRef.current({ lng, lat, zoom: map.getZoom() });

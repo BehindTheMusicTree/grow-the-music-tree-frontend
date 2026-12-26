@@ -20,7 +20,6 @@ vi.mock("@behindthemusictree/grow-ui/popup", () => ({
   ),
 }));
 vi.mock("@components/features/curation/GenrePicker", () => ({ default: () => null }));
-vi.mock("@hooks/curation/useAliasGenre", () => ({ useAliasGenre: vi.fn(), useAliasPreview: vi.fn() }));
 vi.mock("@hooks/curation/useExcludeGenre", () => ({ useExcludeGenre: vi.fn() }));
 vi.mock("@hooks/curation/useSetGenreRoot", () => ({
   useSetGenreRoot: () => ({ mutate: setRoot, isPending: false }),
@@ -33,18 +32,12 @@ describe("GenreDangerZone", () => {
     vi.clearAllMocks();
   });
 
-  it("offers Alias of for genres without a wikidata id", () => {
+  it("offers to exclude and delete a genre, never to alias it", () => {
     render(<GenreDangerZone genre={{ uuid: makeGenreUuid("g"), name: "Folk" }} />);
 
-    expect(screen.getByRole("button", { name: "Alias of…" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Alias of…" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Exclude…" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
-  });
-
-  it("hides Alias of when the genre has a wikidata id", () => {
-    render(<GenreDangerZone genre={{ uuid: makeGenreUuid("g"), name: "Folk", wikidataId: "Q1" }} />);
-
-    expect(screen.queryByRole("button", { name: "Alias of…" })).not.toBeInTheDocument();
   });
 
   it("hides Set as root for a genre without a parent", () => {

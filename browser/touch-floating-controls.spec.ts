@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 // The fit-only card of a touch screen must sit on the row of the leading toggles, not under them.
 test("a touch screen keeps Fit to frame beside the size toggle", async ({ page, isMobile }) => {
   test.skip(!isMobile, "fit-only controls need a coarse pointer");
-  await page.goto("/");
-  await page.getByRole("button", { name: "Genre wheel (bottom)", exact: true }).click();
+  await page.goto("/?controls=auto");
 
   const toggle = page.getByRole("group", { name: "Size nodes by" });
   const fit = page.getByRole("button", { name: "Fit to frame", exact: true });

@@ -2,16 +2,12 @@ import { isRankShownAtZoom, logScalePosition } from "@behindthemusictree/ui";
 import { hsl } from "d3";
 import type { TreeIndex } from "./tree-index";
 
-// Visual theme tokens. All render code (tree-renderer.ts, d3-path-helper.ts,
+// Visual theme tokens. All render code (pop-core-radial-layout.ts,
 // NodeHelper.tsx) reads exclusively from this block, so the tree's whole look can be
 // swapped by editing only these values.
 export const SURFACE_FILL = "#FFFFFF";
 export const SURFACE_BORDER_COLOR = "#E4E4E7";
 export const CORNER_RADIUS = 8;
-export const ELEVATION = false;
-
-export const CONNECTOR_COLOR = "#D4D4D8";
-export const CONNECTOR_OPACITY = 1;
 
 // Link fade under a selection, drawn as stroke-opacity and a desaturated stroke rather than CSS opacity
 // or filter: each of those is a compositing group per link on a phone (grow#870).
@@ -59,7 +55,6 @@ export const TOOLBAR_GAP = 2;
 
 export const MENU_WIDTH = 130;
 
-export const PER_TREE_ACCENT_DOT = true;
 export const ACCENT_DOT_SIZE = 4;
 
 // Portion of a tree's root color mixed into SURFACE_FILL for its nodes' background tint (see
@@ -181,15 +176,6 @@ export function getTextColorOnFill(fill: string): string {
   return isWhiteFill(fill) ? TEXT_COLOR : ACCENT_TEXT_COLOR;
 }
 
-/** CSS variables of a wheel chip filled with `color`; a white chip needs dark text and a visible border. */
-export function getWheelChipVars(color: string): Record<string, string> {
-  return {
-    "--gtv-chip-color": color,
-    "--gtv-chip-text-color": getTextColorOnFill(color),
-    "--gtv-chip-border-color": isWhiteFill(color) ? CONNECTOR_COLOR : color,
-  };
-}
-
 // A zoomed view's ring roots are descendants of a top-level root, so they take a variation of the
 // color of the sector they were zoomed from: hue spread across +-this many degrees over siblings.
 const CHILD_HUE_SPREAD_DEG = 30;
@@ -197,18 +183,41 @@ const CHILD_LIGHTNESS_STEP = 0.06;
 const CHILD_MIN_LIGHTNESS = 0.25;
 const CHILD_MAX_LIGHTNESS = 0.6;
 
+type ColorIndex = Pick<TreeIndex, "byId" | "childrenByParentId">;
+type ChildPalette = { base: ReturnType<typeof hsl>; positions: Map<string, number> };
+
+// A new tree index can reuse ids with a different parent or sibling order.
+const palettesByIndex = new WeakMap<ColorIndex, Map<string, ChildPalette>>();
+
+function childPalette(index: ColorIndex, parentId: string): ChildPalette {
+  let palettes = palettesByIndex.get(index);
+  if (!palettes) {
+    palettes = new Map();
+    palettesByIndex.set(index, palettes);
+  }
+  let palette = palettes.get(parentId);
+  if (!palette) {
+    const positions = new Map<string, number>();
+    for (const child of index.childrenByParentId.get(parentId) ?? []) {
+      if (child.side !== "pop") positions.set(child.id, positions.size);
+    }
+    palette = { base: hsl(getGenreNodeColor(index, parentId)), positions };
+    palettes.set(parentId, palette);
+  }
+  return palette;
+}
+
 /** Color of `nodeId`: a top-level root's fixed color, otherwise a variation of its parent's color
  * (hue spread and alternating lightness by position among its non-pop siblings). A pure function of
  * the full tree, so a genre keeps its color at every zoom depth. */
-export function getGenreNodeColor(index: Pick<TreeIndex, "byId" | "childrenByParentId">, nodeId: string): string {
+export function getGenreNodeColor(index: ColorIndex, nodeId: string): string {
   const node = index.byId.get(nodeId);
   if (!node) return FALLBACK_ROOT_COLOR;
   if (node.parentId === null) return getGenreTreeColorByTmtId(node.tmtId);
-  const siblings = (index.childrenByParentId.get(node.parentId) ?? []).filter((sibling) => sibling.side !== "pop");
-  const position = Math.max(0, siblings.findIndex((sibling) => sibling.id === nodeId));
-  const base = hsl(getGenreNodeColor(index, node.parentId));
+  const { base, positions } = childPalette(index, node.parentId);
+  const position = positions.get(nodeId) ?? 0;
   const hueOffset =
-    siblings.length > 1 ? -CHILD_HUE_SPREAD_DEG + (2 * CHILD_HUE_SPREAD_DEG * position) / (siblings.length - 1) : 0;
+    positions.size > 1 ? -CHILD_HUE_SPREAD_DEG + (2 * CHILD_HUE_SPREAD_DEG * position) / (positions.size - 1) : 0;
   const lightness = base.l + (position % 2 === 0 ? -CHILD_LIGHTNESS_STEP : CHILD_LIGHTNESS_STEP);
   return hsl(
     base.h + hueOffset,
@@ -251,11 +260,6 @@ export interface Dimensions {
   HEIGHT: number;
 }
 
-export const RECT_BASE_DIMENSIONS: Dimensions = {
-  WIDTH: 180,
-  HEIGHT: 30,
-};
-
 // Dynamic sizing configuration
 export const MIN_NODE_WIDTH = 180;
 export const MAX_NODE_WIDTH = 700;
@@ -275,7 +279,6 @@ export const LOW_DENSITY_DOT_MAX_RADIUS = 70;
 // by the former hover toolbar), since the menu is wider than the icon row itself.
 export const TOOLBAR_MENU_X_GAP = 4;
 export const ACTIONS_OVERLAY_WIDTH = MENU_WIDTH + TOOLBAR_MENU_X_GAP;
-export const ACTIONS_OVERLAY_HEIGHT = RECT_BASE_DIMENSIONS.HEIGHT * 7;
 
 // Layout slot size, not a rendered node's actual size (see calculateNodeDimensions) — every
 // node's slot has to fit the largest a node can render at, or a high-itemCount node overflows
@@ -284,28 +287,6 @@ export const NODE_DIMENSIONS: Dimensions = {
   WIDTH: MAX_NODE_WIDTH + ACTIONS_OVERLAY_WIDTH,
   HEIGHT: MAX_NODE_HEIGHT,
 };
-
-export const HORIZONTAL_SEPARATION_BETWEEN_RECTANGLES = 5;
-export const VERTICAL_SEPARATION_BETWEEN_RECTANGLES = 20;
-// 0.8x: depth-axis spacing only (see HORIZONTAL_SEPARATION_BETWEEN_NODES and
-// VERTICAL_ORIENTATION_DEPTH_SEPARATION below), tightened 20% at the consumer's request.
-export const DEPTH_AXIS_SPACING_FACTOR = 0.8;
-export const HORIZONTAL_SEPARATION_BETWEEN_NODES =
-  (NODE_DIMENSIONS.WIDTH + HORIZONTAL_SEPARATION_BETWEEN_RECTANGLES) * DEPTH_AXIS_SPACING_FACTOR;
-export const VERTICAL_SEPARATION_BETWEEN_NODES = NODE_DIMENSIONS.HEIGHT + VERTICAL_SEPARATION_BETWEEN_RECTANGLES;
-
-// The depth-axis step for a vertical-orientation tree (root-to-leaf growth). Kept distinct from
-// VERTICAL_SEPARATION_BETWEEN_NODES, which horizontal-orientation trees also reuse as their
-// breadth (sibling) axis step — doubling that constant directly would have also doubled sibling
-// spacing in horizontal trees, not just the gap between depths.
-export const VERTICAL_ORIENTATION_DEPTH_SEPARATION = VERTICAL_SEPARATION_BETWEEN_NODES * 2 * DEPTH_AXIS_SPACING_FACTOR;
-
-// Same-depth siblings in a vertical-orientation tree sit side by side on-screen, so this axis
-// doesn't need HORIZONTAL_SEPARATION_BETWEEN_NODES's baked-in toolbar/menu headroom — that's
-// only for the depth axis, where a hovered node's toolbar pops into the space before the next
-// generation. Reserving that much between every sibling pair made the wheel's tree read far
-// more spread out than its cards actually are.
-export const SIBLING_SEPARATION_BETWEEN_NODES = MAX_NODE_WIDTH + HORIZONTAL_SEPARATION_BETWEEN_RECTANGLES;
 
 // Utility functions for dynamic node sizing
 export interface ItemCountRange {
@@ -465,9 +446,10 @@ export function calculateLabelRank(itemCount: number, range: ItemCountRange, dep
 
 /** Whether a label of `rank` (see calculateLabelRank) is named at `zoomScale` (see
  * LABEL_MIN_RANK_AT_MIN_ZOOM); the threshold falls linearly in log-zoom from ZOOM_MIN_SCALE to
- * ZOOM_FOCUS_SCALE, and below 0 past it so deep levels keep appearing while zooming further in. */
+ * ZOOM_FOCUS_SCALE, and below 0 past it so deep levels keep appearing while zooming further in. Ranks
+ * are floored at LABEL_GATE_MIN_RANK here only, not in the rank that orders collisions. */
 export function isLabelRankedForZoom(rank: number, zoomScale: number): boolean {
-  return isRankShownAtZoom(rank, zoomScale, {
+  return isRankShownAtZoom(Math.max(rank, LABEL_GATE_MIN_RANK), zoomScale, {
     minScale: ZOOM_MIN_SCALE,
     focusScale: ZOOM_FOCUS_SCALE,
     minRankAtMinZoom: LABEL_MIN_RANK_AT_MIN_ZOOM,
@@ -501,29 +483,16 @@ export function calculateMaxNodeDotRadius(range: ItemCountRange): number {
   return range.maxDrawnDotRadius ?? range.maxDotRadius ?? NODE_DOT_MAX_RADIUS;
 }
 
-// GenreTreeWheel tokens. Chips are spread evenly around the full circle (see getChipAngle in
-// wheel-geometry.ts). The wheel's reserved bottom strip needs to fit more than just the bare
-// circle (2 * WHEEL_RADIUS): a chip is centered *on* its point on that circle, so at the circle's
-// lowest point a chip's own half-height still sticks out past the diameter. Reserving that extra
-// half-height keeps every chip fully on screen, not just the ones nearest the top.
-export const WHEEL_RADIUS = 260;
-export const WHEEL_VIEWPORT_HEIGHT = WHEEL_RADIUS * 2 + MAX_NODE_HEIGHT / 2;
-
-// GenreTreeWheelRadialPopCore tokens. This renderer's circle must fit a full interactive pop
-// subtree inside it (not just chip clearance like the plain wheel), so it starts from a bigger
-// base floor than WHEEL_RADIUS even when no root has a pop side — leaving room to grow
-// further per calculatePopSubtreeRadialExtent (pop-core-radial-layout.ts) once one does.
+// GenreTreeWheelRadialPopCore tokens. The circle must fit a full interactive pop subtree inside it,
+// not just the ring root chips, so this is only a floor: it grows further per
+// calculatePopSubtreeRadialExtent (pop-core-radial-layout.ts) once a root has a pop side.
 export const WHEEL_POP_CORE_RADIUS = 945;
 
-// Radial (depth-axis) step for a pop subtree's polar layout — analogous to
-// VERTICAL_ORIENTATION_DEPTH_SEPARATION for the cartesian renderers, but expressed directly as a
-// radius increment per depth since pop-core-radial-layout.ts positions nodes in polar coordinates.
+// Radial (depth-axis) step for a pop subtree's polar layout, expressed as a radius increment per
+// depth since pop-core-radial-layout.ts positions nodes in polar coordinates.
 export const POP_TREE_DEPTH_RADIAL_SPACING = NODE_DIMENSIONS.WIDTH * 0.35;
 
-// Suggested size for the fixed-size ancestor any GenreTree/GenreTreeWheel variant requires (see
-// GenreTreeWheel's own doc comment): enough room for a typically-deep tree, or the wheel's chip
-// strip plus a typically-deep tree above it. Not derived from WHEEL_VIEWPORT_HEIGHT/WHEEL_RADIUS
-// — those size the wheel-of-chips only, not the variable-depth tree growing above it.
+// Suggested size for the fixed-size ancestor GenreTreeWheelRadialPopCore requires.
 export const DEFAULT_FRAME_WIDTH = 1200;
 export const DEFAULT_FRAME_HEIGHT = 750;
 
@@ -583,6 +552,18 @@ export const LABEL_SCREEN_MAX_PX = 22;
 export const LABEL_MIN_RANK_AT_MIN_ZOOM = 0.6;
 // Rank (see calculateLabelRank) a label loses per hierarchy level below its root's direct children.
 export const LABEL_DEPTH_RANK_PENALTY = 0.15;
+// Lowest rank the zoom gate sees: without it the depth penalty would keep the deepest genres unnamed
+// even at ZOOM_MAX_SCALE. At -0.9 every label passes from about zoom 1.6.
+export const LABEL_GATE_MIN_RANK = -0.9;
+// The best-ranked nodes of each grid cell may be named whatever the zoom gate says: the gate is
+// global, so it would blank a whole deep branch of small genres lying in free space.
+export const LABEL_LOCAL_QUOTA = 3;
+// Grid cell side of that quota: between this and twice this on screen (cells follow powers of two of
+// the zoom, so they nest and a nominated label stays nominated when zooming in).
+export const LABEL_LOCAL_CELL_PX = 96;
+// No quota below this zoom: far-out views stay uncluttered, and labels added outside the rim there
+// would push the fitted wheel off centre.
+export const LABEL_LOCAL_MIN_ZOOM = 0.125;
 // placeLabels tier of muted nodes' labels: below the default 0 of focused ones, so a muted label is
 // placed only after every focused one whatever the depth penalty did to their ranks.
 export const MUTED_LABEL_TIER = -1;

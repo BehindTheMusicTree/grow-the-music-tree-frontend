@@ -1,8 +1,9 @@
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { GeoJSONSourceSpecification, StyleSpecification } from "maplibre-gl";
+import regionIndex from "@schemas/api/region-map.current.fixture.json";
 import {
   buildStyle,
   REGION_FILL_LAYER,
@@ -14,15 +15,16 @@ import {
   ZONE_LABEL_LAYER,
 } from "@components/features/region-map/regionMapLayers";
 import { installApi } from "./support/api";
-import { ids } from "./support/fixtures";
+import { ids, names } from "./support/fixtures";
 import { installMapTiles } from "./support/map-tiles";
+import { installYoutube } from "./support/youtube";
 
 const regionLayers = [REGION_FILL_LAYER, REGION_LINE_LAYER, REGION_LABEL_LAYER, REGION_HIT_LAYER];
 const country = { id: "FR", name: "France", lng: -2 };
 const former = { id: ids.formerState, name: "Soviet Union", lng: 2 };
 const zone = { id: "zone", name: "Cultural zone", lng: 0, lat: 1.6 };
 
-type Fixture = typeof country & { lat?: number; minZoom?: number; maxZoom?: number; halfSize?: number };
+type Fixture = typeof country & { lat?: number; minZoom?: number; maxZoom?: number; halfSize?: number; anchor?: "top" | "bottom" };
 
 function source(entries: Fixture[], polygons = false): GeoJSONSourceSpecification {
   return {
@@ -30,9 +32,13 @@ function source(entries: Fixture[], polygons = false): GeoJSONSourceSpecificatio
     promoteId: "id",
     data: {
       type: "FeatureCollection",
-      features: entries.map(({ id, name, lng, lat = 0, minZoom = 0, maxZoom, halfSize = 1 }) => ({
+      features: entries.map(({ id, name, lng, lat = 0, minZoom = 0, maxZoom, halfSize = 1, anchor }) => ({
         type: "Feature",
-        properties: { id, name, min_zoom: minZoom, depth: 0, ...(maxZoom === undefined ? {} : { max_zoom: maxZoom }) },
+        properties: {
+          id, name, min_zoom: minZoom, depth: 0,
+          ...(maxZoom === undefined ? {} : { max_zoom: maxZoom }),
+          ...(anchor === undefined ? {} : { label_anchor: anchor }),
+        },
         geometry: polygons ? {
           type: "Polygon",
           coordinates: [[
@@ -249,6 +255,80 @@ test("the app's map looks the same after the browser restores a lost WebGL conte
   expect(unstubbed, "API calls with no stub").toEqual([]);
 });
 
+const offerUrl = `https://tiles.example.org/regions/offers/${"a".repeat(64)}.zip`;
+const osmUrl = "https://www.openstreetmap.org/copyright";
+const odblUrl = "https://opendatacommons.org/licenses/odbl/1-0/";
+
+const installOdblRegionMap = (page: Page) =>
+  page.route(/\/api\/grow-proxy\/regions\/map\/?(?:\?.*)?$/, (route) => route.fulfill({ json: {
+    ...regionIndex,
+    sources: { geography: {
+      notice: "Outlines are combined and simplified for vector tiles.",
+      databaseLicense: { name: "ODbL-1.0", url: odblUrl },
+      dataOffer: { url: offerUrl, version: regionIndex.tileset },
+      credits: [
+        ...regionIndex.sources.geography.credits,
+        { credit: "© OpenStreetMap contributors", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
+        { credit: "Easter Island Province via geoBoundaries", license: "ODbL-1.0", licenseUrl: osmUrl, sourceUrl: null, citation: null },
+      ],
+    } },
+  } }));
+
+async function expectCreditsOnOpeningThenInAbout(page: Page) {
+  const osm = page.getByRole("link", { name: "© OpenStreetMap contributors" });
+  const geoBoundaries = page.getByRole("link", { name: "geoBoundaries", exact: true });
+  await expect(osm).toHaveAttribute("href", osmUrl);
+  // Focus holds the label while its links are checked.
+  await osm.focus();
+  await osm.click({ trial: true });
+  await expect(geoBoundaries).toHaveAttribute("href", "https://www.geoboundaries.org/");
+  await geoBoundaries.click({ trial: true });
+  await osm.blur();
+  await page.mouse.move(0, 0);
+  await expect(osm).toBeHidden({ timeout: 90_000 });
+
+  await page.getByRole("link", { name: "About", exact: true }).click();
+  const about = page.getByRole("complementary", { name: "TheMusicTree", exact: true });
+  await expect(about.getByRole("heading", { name: "Map data" })).toBeAttached();
+  const offer = about.getByRole("link", { name: "Download the ODbL region data" });
+  await expect(offer).toHaveAttribute("href", offerUrl);
+  await offer.click({ trial: true });
+  const license = about.getByText(/^Database license:/).getByRole("link");
+  await expect(license).toHaveAttribute("href", odblUrl);
+  await license.click({ trial: true });
+}
+
+for (const mobile of [false, true]) {
+  const device = mobile ? "mobile" : "desktop";
+  test.describe(device, () => {
+    test.use({ viewport: mobile ? { width: 390, height: 700 } : { width: 1440, height: 800 }, hasTouch: mobile, isMobile: mobile });
+
+    test(`map credits show on opening, then stay in About on ${device}`, async ({ page }) => {
+      // SwiftShader draws the globe slowly.
+      test.setTimeout(240_000);
+      await installApi(page);
+      await installMapTiles(page);
+      await installOdblRegionMap(page);
+      await page.goto("/map");
+      await expectCreditsOnOpeningThenInAbout(page);
+    });
+  });
+}
+
+test("map credits show above a player that is already open", async ({ page }) => {
+  // SwiftShader draws the globe slowly.
+  test.setTimeout(240_000);
+  await installApi(page);
+  await installMapTiles(page);
+  await installYoutube(page);
+  await installOdblRegionMap(page);
+  await page.goto(`/?song=${ids.song}`);
+  await page.getByRole("complementary", { name: names.song, exact: true }).getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Player controls" })).toBeVisible();
+  await page.getByRole("link", { name: "Region map" }).click();
+  await expectCreditsOnOpeningThenInAbout(page);
+});
+
 test("the map controls do not wait for the tileset and survive its failure", async ({ page }) => {
   // SwiftShader draws the globe slowly.
   test.slow();
@@ -273,4 +353,34 @@ test("the map controls do not wait for the tileset and survive its failure", asy
   await failed;
   await expect(zoomIn).toBeVisible();
   expect(unstubbed, "API calls with no stub").toEqual([]);
+});
+
+testRendering("draws both names of a shared label point, one above the other", async ({ fixtureUrl, page }) => {
+  await page.goto(fixtureUrl);
+  const style = fixtureStyle([]);
+  style.sources.region_labels = source([
+    { ...country, anchor: "top" },
+    { id: "mainland", name: "metropolitan France", lng: country.lng, anchor: "bottom" },
+  ]);
+  const hits = await page.evaluate(async ({ moduleUrl, styleJson, center, layer }) => {
+    const { Map }: typeof import("maplibre-gl") = await import(moduleUrl);
+    const style: StyleSpecification = JSON.parse(styleJson);
+    const map = new Map({ container: "map", style, center, zoom: 4, interactive: false });
+    try {
+      await Promise.race([map.once("idle"), map.once("error").then(({ error }) => { throw error; })]);
+      const { x, y } = map.project(center);
+      const at = (offset: number) => map.queryRenderedFeatures([x, y + offset], { layers: [layer] })
+        .map(({ properties }) => String(properties.id));
+      return { above: at(-10), below: at(10) };
+    } finally {
+      map.remove();
+    }
+  }, {
+    moduleUrl: "/maplibre-gl.mjs",
+    styleJson: JSON.stringify(style),
+    center: [country.lng, 0] as [number, number],
+    layer: REGION_LABEL_LAYER,
+  });
+
+  expect(hits).toEqual({ above: ["mainland"], below: [country.id] });
 });

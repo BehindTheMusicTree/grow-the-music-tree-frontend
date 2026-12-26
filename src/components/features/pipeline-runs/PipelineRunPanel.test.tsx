@@ -42,9 +42,9 @@ const request = (overrides: Partial<PipelineRunLatest>): PipelineRunLatest => ({
   ...overrides,
 });
 
-const curationButton = () => screen.getByRole("button", { name: "Appliquer la curation" });
-const syncButton = () => screen.getByRole("button", { name: "Réimporter le dernier Gold" });
-const fullButton = () => screen.getByRole("button", { name: "Lancer une ingestion complète" });
+const curationButton = () => screen.getByRole("button", { name: "Apply curation" });
+const syncButton = () => screen.getByRole("button", { name: "Reimport the latest Gold" });
+const fullButton = () => screen.getByRole("button", { name: "Launch a full ingestion" });
 
 describe("PipelineRunPanel", () => {
   afterEach(() => {
@@ -65,7 +65,7 @@ describe("PipelineRunPanel", () => {
 
     expect(mutateMock.mock.calls).toEqual([["curation"], ["full"], ["sync"]]);
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Annuler" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
   });
 
   it("does not launch a full ingestion when the confirmation is declined", () => {
@@ -74,7 +74,7 @@ describe("PipelineRunPanel", () => {
 
     fireEvent.click(fullButton());
 
-    expect(window.confirm).toHaveBeenCalledWith("Lancer une ingestion complète ? Le run dure plusieurs heures.");
+    expect(window.confirm).toHaveBeenCalledWith("Launch a full ingestion? The run takes several hours.");
     expect(mutateMock).not.toHaveBeenCalled();
   });
 
@@ -92,9 +92,9 @@ describe("PipelineRunPanel", () => {
     expect(curationButton()).toBeDisabled();
     expect(fullButton()).toBeDisabled();
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", String((8 + 1 / 4) / 14));
-    expect(screen.getByText("Ingestion complète : Envoi des morceaux (1/4)")).toBeInTheDocument();
+    expect(screen.getByText("Full ingestion: Uploading songs (1/4)")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(mutateMock).toHaveBeenCalledWith(latest.uuid);
   });
@@ -103,17 +103,17 @@ describe("PipelineRunPanel", () => {
     latest = request({ kind: "sync", stage: "uploading_songs", stageCurrent: 1, stageTotal: 4 });
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    const items = within(screen.getByRole("list", { name: "Étapes du run" })).getAllByRole("listitem");
+    const items = within(screen.getByRole("list", { name: "Run steps" })).getAllByRole("listitem");
 
     expect(items.map((item) => item.textContent)).toEqual([
-      "Import des arbres de genresterminée",
-      "Import du graphe des genresterminée",
-      "Envoi des morceaux(1/4)en cours",
-      "Fusion des morceauxà venir",
-      "Envoi des artistesà venir",
-      "Fusion des artistesà venir",
-      "Envoi de la carte des régionsà venir",
-      "Fusion de la carte des régionsà venir",
+      "Importing genre treesdone",
+      "Importing the genre graphdone",
+      "Uploading songs(1/4)in progress",
+      "Merging songsupcoming",
+      "Uploading artistsupcoming",
+      "Merging artistsupcoming",
+      "Uploading the region mapupcoming",
+      "Merging the region mapupcoming",
     ]);
     expect(items[2]).toHaveAttribute("aria-current", "step");
   });
@@ -122,44 +122,44 @@ describe("PipelineRunPanel", () => {
     latest = request({ status: "failed", stage: "building_genres", error: "boom" });
     const { rerender } = render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    expect(screen.getByText("interrompue").parentElement).toHaveTextContent("Ingestion Wikidata et construction des genres");
+    expect(screen.getByText("interrupted").parentElement).toHaveTextContent("Wikidata ingestion and genre building");
 
     latest = request({ status: "superseded" });
     rerender(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    expect(screen.queryByRole("list", { name: "Étapes du run" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Run steps" })).not.toBeInTheDocument();
   });
 
   it("restores an artists recovery before its first stage and shows only artist steps", () => {
     latest = request({ kind: "sync_artists", stage: null });
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
-    expect(screen.getByText("Import des artistes du Gold : Préparation")).toBeInTheDocument();
-    const items = within(screen.getByRole("list", { name: "Étapes du run" })).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["Envoi des artistesà venir", "Fusion des artistesà venir"]);
+    expect(screen.getByText("Import of the Gold artists: Preparing")).toBeInTheDocument();
+    const items = within(screen.getByRole("list", { name: "Run steps" })).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Uploading artistsupcoming", "Merging artistsupcoming"]);
   });
 
   it("shows a requested cancellation and the merge note", () => {
     latest = request({ stage: "merging_songs", cancelRequested: true });
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    expect(screen.getByRole("button", { name: "Annulation demandée…" })).toBeDisabled();
-    expect(screen.getByText(/fusion déjà commencée/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancellation requested…" })).toBeDisabled();
+    expect(screen.getByText(/merge already started/)).toBeInTheDocument();
   });
 
   it.each([
-    [{ status: "queued" as const }, "Curation : En file d'attente"],
-    [{ stage: "importing_tree" as const }, "Curation : Import des arbres de genres"],
-    [{ stage: "importing_graph" as const }, "Curation : Import du graphe des genres"],
-    [{ kind: "full" as const, stage: "ingesting_wikidata" as const }, "Ingestion complète : Ingestion Wikidata"],
-    [{ status: "succeeded" as const }, "Curation : Appliquée"],
-    [{ kind: "full" as const, status: "succeeded" as const }, "Ingestion complète : Terminée"],
-    [{ kind: "sync" as const, stage: "uploading_artists" as const }, "Réimport du dernier Gold : Envoi des artistes"],
-    [{ kind: "sync" as const, stage: "merging_artists" as const }, "Réimport du dernier Gold : Fusion des artistes"],
-    [{ kind: "sync" as const, status: "succeeded" as const }, "Réimport du dernier Gold : Réimportée"],
-    [{ status: "failed" as const, error: "Bronze manquant" }, "Curation : Échec : Bronze manquant"],
-    [{ status: "superseded" as const }, "Curation : Déjà appliquée par le run nightly"],
-    [{ status: "cancelled" as const }, "Curation : Annulée"],
-    [{ status: "expired" as const }, "Curation : Expirée (aucun signe de vie depuis 30 min)"],
+    [{ status: "queued" as const }, "Curation: Queued"],
+    [{ stage: "importing_tree" as const }, "Curation: Importing genre trees"],
+    [{ stage: "importing_graph" as const }, "Curation: Importing the genre graph"],
+    [{ kind: "full" as const, stage: "ingesting_wikidata" as const }, "Full ingestion: Wikidata ingestion"],
+    [{ status: "succeeded" as const }, "Curation: Applied"],
+    [{ kind: "full" as const, status: "succeeded" as const }, "Full ingestion: Completed"],
+    [{ kind: "sync" as const, stage: "uploading_artists" as const }, "Reimport of the latest Gold: Uploading artists"],
+    [{ kind: "sync" as const, stage: "merging_artists" as const }, "Reimport of the latest Gold: Merging artists"],
+    [{ kind: "sync" as const, status: "succeeded" as const }, "Reimport of the latest Gold: Reimported"],
+    [{ status: "failed" as const, error: "Bronze manquant" }, "Curation: Failed: Bronze manquant"],
+    [{ status: "superseded" as const }, "Curation: Already applied by the nightly run"],
+    [{ status: "cancelled" as const }, "Curation: Cancelled"],
+    [{ status: "expired" as const }, "Curation: Expired (no sign of life for 30 min)"],
   ])("labels %o", (overrides, label) => {
     latest = request(overrides);
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
@@ -182,7 +182,7 @@ describe("PipelineRunPanel", () => {
     latest = { ...page.results[0], activeImport: null, typicalStageSeconds: null };
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    expect(screen.getByText("Ingestion complète : Échec — Ingestion Geohistory : source=openstreetmap HTTP 403")).toBeInTheDocument();
+    expect(screen.getByText("Full ingestion: Failed — Geohistory ingestion: source=openstreetmap HTTP 403")).toBeInTheDocument();
   });
 
   it("refreshes the page once the run finishes", () => {
@@ -194,7 +194,7 @@ describe("PipelineRunPanel", () => {
     rerender(<PipelineRunPanel pendingCount={1} initialRequest={null} />);
 
     expect(refreshMock).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: "Annuler" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
   });
 
   it("refreshes the page when a run is launched and when it starts, not on first render or re-polls", () => {
@@ -217,8 +217,8 @@ describe("PipelineRunPanel", () => {
 
   it.each([
     [{ trigger: "scheduled" as const }, "Nightly"],
-    [{ requestedBy: "admin@example.com" }, "Manuel · admin@example.com"],
-    [{}, "Manuel"],
+    [{ requestedBy: "admin@example.com" }, "Manual · admin@example.com"],
+    [{}, "Manual"],
   ])("shows the origin %o", (overrides, origin) => {
     latest = request(overrides);
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
@@ -230,7 +230,7 @@ describe("PipelineRunPanel", () => {
     latest = request({ status: "queued" });
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    expect(screen.getByText("Manuel")).toBeInTheDocument();
+    expect(screen.getByText("Manual")).toBeInTheDocument();
   });
 
   it("shows how long a finished run took", () => {
@@ -241,14 +241,14 @@ describe("PipelineRunPanel", () => {
     });
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    expect(screen.getByText("Manuel · démarré le 12/10 à 12:00 · durée totale : 2 h 05 min")).toBeInTheDocument();
+    expect(screen.getByText("Manual · started on 12/10 at 12:00 · total duration: 2 h 05 min")).toBeInTheDocument();
   });
 
   it("shows only the start time of an expired run that never recorded an end", () => {
     latest = request({ status: "expired", startedOn: "2026-10-12T10:00:00Z" });
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    expect(screen.getByText("Manuel · démarré le 12/10 à 12:00")).toBeInTheDocument();
+    expect(screen.getByText("Manual · started on 12/10 at 12:00")).toBeInTheDocument();
   });
 
   it("keeps the legacy step list when a stopped run has no recorded timing for its stage", () => {
@@ -261,8 +261,8 @@ describe("PipelineRunPanel", () => {
     });
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    const steps = within(screen.getByRole("list", { name: "Étapes du run" }));
-    expect(steps.getByText("interrompue")).toBeInTheDocument();
+    const steps = within(screen.getByRole("list", { name: "Run steps" }));
+    expect(steps.getByText("interrupted")).toBeInTheDocument();
   });
 
   it("describes a WDQS retry without an HTTP status", () => {
@@ -278,7 +278,7 @@ describe("PipelineRunPanel", () => {
     });
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    expect(screen.getByText(/WDQS \(erreur HTTP\)/)).toBeInTheDocument();
+    expect(screen.getByText(/WDQS \(HTTP error\)/)).toBeInTheDocument();
   });
 
   it("shows recorded durations on both chains and clears a recovered WDQS retry", () => {
@@ -306,16 +306,16 @@ describe("PipelineRunPanel", () => {
     };
     latest = request({ kind: "full", stage: "building_songs", stepTelemetry });
     const { rerender } = render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
-    const foreground = within(screen.getByRole("list", { name: "Étapes du run" }));
-    const wikidata = within(screen.getByRole("list", { name: "Chaîne Wikidata et Geohistory" }));
+    const foreground = within(screen.getByRole("list", { name: "Run steps" }));
+    const wikidata = within(screen.getByRole("list", { name: "Wikidata and Geohistory chain" }));
 
     expect(foreground.getByText("(45 s)")).toBeInTheDocument();
-    expect(foreground.getByText("(depuis 2 min)")).toBeInTheDocument();
-    expect(foreground.getAllByText("en cours")).toHaveLength(1);
-    expect(wikidata.getByText("(depuis 1 min)")).toBeInTheDocument();
-    expect(screen.getByText(/WDQS \(HTTP 503\).*tentative 2/)).toHaveAttribute("role", "status");
+    expect(foreground.getByText("(for 2 min)")).toBeInTheDocument();
+    expect(foreground.getAllByText("in progress")).toHaveLength(1);
+    expect(wikidata.getByText("(for 1 min)")).toBeInTheDocument();
+    expect(screen.getByText(/WDQS \(HTTP 503\).*attempt 2/)).toHaveAttribute("role", "status");
     act(() => vi.advanceTimersByTime(60_000));
-    expect(wikidata.getByText("(depuis 2 min)")).toBeInTheDocument();
+    expect(wikidata.getByText("(for 2 min)")).toBeInTheDocument();
 
     latest = request({ kind: "full", stage: "building_songs", stepTelemetry: { ...stepTelemetry, wikidataRetry: null } });
     rerender(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
@@ -335,7 +335,7 @@ describe("PipelineRunPanel", () => {
     });
     rerender(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
     expect(foreground.getByText("(45 s)")).toBeInTheDocument();
-    expect(foreground.queryByText("Construction du Gold")).not.toBeInTheDocument();
+    expect(foreground.queryByText("Building Gold")).not.toBeInTheDocument();
   });
 
   it("counts up while the run is going", () => {
@@ -343,11 +343,11 @@ describe("PipelineRunPanel", () => {
     latest = request({ trigger: "scheduled", startedOn: "2026-10-12T10:00:00Z" });
     render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-    expect(screen.getByText("Nightly · démarré le 12/10 à 12:00 · durée écoulée : 3 min")).toBeInTheDocument();
+    expect(screen.getByText("Nightly · started on 12/10 at 12:00 · elapsed: 3 min")).toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(60_000));
 
-    expect(screen.getByText("Nightly · démarré le 12/10 à 12:00 · durée écoulée : 4 min")).toBeInTheDocument();
+    expect(screen.getByText("Nightly · started on 12/10 at 12:00 · elapsed: 4 min")).toBeInTheDocument();
   });
 
   describe("import progress", () => {
@@ -377,39 +377,39 @@ describe("PipelineRunPanel", () => {
     it("shows the running merge step, attempt and last sign of life", () => {
       renderImport(importProgress());
 
-      expect(screen.getByText("Fusion : étape write depuis 29 min · tentative 1 · dernier signe de vie il y a 18 s")).toBeInTheDocument();
-      expect(screen.queryByText(/attente SQL/)).not.toBeInTheDocument();
+      expect(screen.getByText("Merge: step write for 29 min · attempt 1 · last sign of life 18 s ago")).toBeInTheDocument();
+      expect(screen.queryByText(/SQL wait/)).not.toBeInTheDocument();
       expect(screen.queryByText(/bootstrap/)).not.toBeInTheDocument();
     });
 
     it("shows the SQL wait with its blockers", () => {
       renderImport(importProgress({ sql: { waitEventType: "Lock", blockerCount: 2 } }));
 
-      expect(screen.getByText(/· attente SQL : Lock \(2 bloquants\)/)).toBeInTheDocument();
+      expect(screen.getByText(/· SQL wait: Lock \(2 blockers\)/)).toBeInTheDocument();
     });
 
     it("notes a bootstrap", () => {
       renderImport(importProgress({ bootstrap: true }));
 
-      expect(screen.getByText(/· bootstrap \(premier import du graphe, peut durer plusieurs heures\)/)).toBeInTheDocument();
+      expect(screen.getByText(/· bootstrap \(first graph import, can take several hours\)/)).toBeInTheDocument();
     });
 
     it("warns, as a status, when the observability is stale", () => {
       renderImport(importProgress({ observabilityStale: true }));
 
-      expect(screen.getByRole("status")).toHaveTextContent("Aucun signe de vie récent de la fusion");
+      expect(screen.getByRole("status")).toHaveTextContent("No recent sign of life from the merge");
     });
 
     it.each(["succeeded", "failed", "interrupted"] as const)("hides a %s attempt", (state) => {
       renderImport(importProgress({ state }));
 
-      expect(screen.queryByText(/Fusion : étape/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Merge: step/)).not.toBeInTheDocument();
     });
 
     it("shows nothing without an import", () => {
       renderImport(null);
 
-      expect(screen.queryByText(/Fusion : étape/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Merge: step/)).not.toBeInTheDocument();
     });
   });
 
@@ -524,8 +524,8 @@ describe("PipelineRunPanel", () => {
       latest = { ...page.results[0], activeImport: null, typicalStageSeconds: null };
       render(<PipelineRunPanel pendingCount={1} initialRequest={latest} />);
 
-      const steps = within(screen.getByRole("list", { name: "Étapes du run" }));
-      expect(steps.getByText("interrompue")).toBeInTheDocument();
+      const steps = within(screen.getByRole("list", { name: "Run steps" }));
+      expect(steps.getByText("interrupted")).toBeInTheDocument();
     });
   });
 });

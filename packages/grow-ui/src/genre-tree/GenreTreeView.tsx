@@ -3,8 +3,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { z } from "zod";
-import { Plus } from "lucide-react";
-import { DetailPanelSearchLayout, type DetailPanelProps, IconTextButton, Button, RingLoader, measureOpenPanelInset, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, type DetailPanelProps, Button, RingLoader, measureOpenPanelInset, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 import { usePhoneLandscape } from "./usePhoneLandscape";
 import InlineError from "../feedback/InlineError";
 
@@ -33,16 +32,26 @@ import {
   type SongSearchResult,
 } from "@behindthemusictree/grow-core/genre-tree";
 import { CriteriaOverview } from "@behindthemusictree/grow-core/genre-tree";
-import { useGenreTreeViewState, useArtist, useUpdateGenre } from "@behindthemusictree/grow-core/genre-tree";
+import {
+  useGenreTreeViewState,
+  useArtist,
+  useUpdateGenre,
+  getReparentSource,
+  occurrenceIdOf,
+  occurrencePathOf,
+} from "@behindthemusictree/grow-core/genre-tree";
 import { usePopup } from "@behindthemusictree/grow-core/popup";
 import type { GenreDetailSlots } from "./GenreDetailExtras";
 import type { GenreSelectionTracksSlots } from "./GenreSelectionTracks";
 import type { HostOverlayPanel } from "./overlayPanel";
-import { toTreeNodes } from "./playlist-tree/toTreeNodes";
+import { toGraphNodes, toTreeNodes } from "./playlist-tree/toTreeNodes";
 import { toGenreNodeStyles } from "./playlist-tree/toGenreNodeStyles";
 import type { RenderArtistLink, RenderPlaceLink } from "@behindthemusictree/grow-core/genre-tree";
 
 import GenrePlaylistTreeWheelRadialPopCore, { type GenreFocusProps } from "./playlist-tree/TreeWheelRadialPopCore";
+import GenrePlaylistTreeMergedRadial from "./playlist-tree/TreeMergedRadial";
+import { LayoutToggle, type GenreTreeLayout } from "./LayoutToggle";
+import { GenrePlacements, type GenrePlacement } from "./GenrePlacements";
 import { GenreTreeWheelHandoff } from "./GenreTreeWheelHandoff";
 import { GenreTreeSearch, type GenreSearchGroupsProps } from "./GenreTreeSearch";
 import { type SearchGroup } from "./search";
@@ -58,6 +67,7 @@ import type { GetGenreTreeShareUrl, GenreTreeShareTarget } from "./share";
 
 export type { FocusChangeReason } from "@behindthemusictree/genre-tree-view";
 export type { GenreFocusProps } from "./playlist-tree/TreeWheelRadialPopCore";
+export type { GenreTreeLayout } from "./LayoutToggle";
 
 /** Artists are searched by default; picking one opens its panel (see `artistUuid`). */
 export type ArtistSearchProps =
@@ -79,7 +89,7 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   scope: GenreScope;
   /** "regions" lays the info panel out in the brand's left/center/right columns (see brand `--layout-center-*`). */
   placement?: "default" | "regions";
-  handleGenreCreationAction: (parent: CriteriaMinimum | null) => void;
+  handleGenreCreationAction: (parent: CriteriaMinimum) => void;
   handleGenreRenameAction: (genre: CriteriaMinimum) => void;
   getBackendBaseUrl: () => string;
   /** Called after the Parent popup moved a genre; `from` and `to` are genre (criteria) uuids, `from` null for a root genre, `to` null when the genre was made a root. */
@@ -92,6 +102,14 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   selectedGenreUuid?: string | null;
   /** Called on every user-driven selection change (tree click, search pick, search clear). */
   onSelectedGenreUuidChange?: (genreUuid: GenreUuid | null, method?: "push" | "replace") => void;
+  /** The occurrence of the selected genre: its uuids from the root, joined by ".". A raw URL value is accepted as
+   * is; one that names no occurrence of the selected genre is ignored. Uncontrolled when omitted. */
+  selectedPath?: string | null;
+  /** Called after `onSelectedGenreUuidChange` when a node is selected, with null for a selection without a path. */
+  onSelectedPathChange?: (path: string | null) => void;
+  /** Controlled layout. Uncontrolled when omitted (starts on "duplicates"). */
+  layout?: GenreTreeLayout;
+  onLayoutChange?: (layout: GenreTreeLayout) => void;
   /** Mount-only seed for the pan/zoom (pop-core view), replacing the initial fit. */
   defaultViewport?: GenreTreeViewport;
   /** Restore silently after layout; use a new revision for each navigation. Supply focus, selection,
@@ -99,8 +117,7 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   viewportRestore?: GenreTreeProps["viewportRestore"];
   /** Fires after a user-driven pan/zoom settles. */
   onViewportChange?: (viewport: GenreTreeViewport) => void;
-  /** When true, hides the "Add root" button and suppresses per-node
-   * create/rename affordances, for a read-only consumer. Defaults to false. */
+  /** When true, suppresses per-node create/rename affordances, for a read-only consumer. Defaults to false. */
   readOnly?: boolean;
   /** Further result groups (e.g. places) shown in the search box next to genres, artists and songs. */
   extraSearchGroups?: SearchGroup[];
@@ -114,8 +131,6 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   className?: string;
   /** Shows the "Tree display options" group (e.g. Rotation). Defaults to true. */
   showDisplayOptions?: boolean;
-  /** Shows the "Add root" button (still hidden when `readOnly`). Defaults to true; a host rendering its own passes false. */
-  showAddRoot?: boolean;
   /** Controlled wheel rotation. When provided, the internal Rotation toggle is not rendered — the consumer owns that UI. */
   allowWheelRotation?: boolean;
   /** Parses the selected genre's overview; pass an extended schema to keep consumer-specific fields. */
@@ -206,13 +221,16 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   additionalActions,
   selectedGenreUuid: controlledSelectedGenreUuid,
   onSelectedGenreUuidChange,
+  selectedPath,
+  onSelectedPathChange,
+  layout: controlledLayout,
+  onLayoutChange,
   defaultViewport,
   viewportRestore,
   onViewportChange,
   readOnly = false,
   className,
   showDisplayOptions = true,
-  showAddRoot = true,
   allowWheelRotation: controlledAllowWheelRotation,
   criteriaOverviewSchema,
   renderGenreDetailExtras,
@@ -286,6 +304,9 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     isError,
     refetch,
     nodes,
+    classification,
+    occurrences,
+    selectedOccurrenceId,
     worldRootId,
     hasWorldSubtree,
     worldSubtreeExpanded,
@@ -307,6 +328,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     getBackendBaseUrl,
     selectedGenreUuid: controlledSelectedGenreUuid,
     onSelectedGenreUuidChange,
+    selectedPath,
+    onSelectedPathChange,
     criteriaOverviewSchema,
     artistUuid,
     worldSubtreeRootWikidataId: worldSubtree?.rootWikidataId,
@@ -314,6 +337,14 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     defaultWorldSubtreeExpanded: worldSubtree?.defaultExpanded,
     onWorldSubtreeExpandedChange: worldSubtree?.onExpandedChange,
   });
+
+  const [internalLayout, setInternalLayout] = useState<GenreTreeLayout>("duplicates");
+  const layout = controlledLayout ?? internalLayout;
+  const isMerged = layout === "merged";
+  const changeLayout = (next: GenreTreeLayout) => {
+    if (controlledLayout === undefined) setInternalLayout(next);
+    onLayoutChange?.(next);
+  };
 
   const { mutate: updateGenre, updatingUuids } = useUpdateGenre(scope, getBackendBaseUrl);
   // The artist detail can load after the filtered counts, so use the UUID as the filter state.
@@ -365,16 +396,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
           {artist.name}
         </button>
       ));
-  const getGenrePath = (genre: CriteriaMinimum): GenreSelectionNode[] => {
-    const path: GenreSelectionNode[] = [];
-    let current = nodes.find((node) => node.uuid === genre.uuid);
-    while (current) {
-      path.unshift(current);
-      const parentUuid: string | null = current.displayParentId;
-      current = parentUuid ? nodes.find((node) => node.uuid === parentUuid) : undefined;
-    }
-    return path;
-  };
+  const genresOf = (occurrenceId: string): GenreSelectionNode[] =>
+    occurrencePathOf(occurrenceId).map((uuid) => classification.nodesByUuid.get(uuid)!);
+  const getGenrePaths = (genre: CriteriaMinimum): GenreSelectionNode[][] =>
+    (occurrences.idsByGenre.get(genre.uuid) ?? []).map(genresOf);
   const entityPanel = useEntityPanel({
     scope,
     getBackendBaseUrl: songBaseUrl,
@@ -401,10 +426,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       },
       onClose: () => changeArtist(null),
     },
-    getGenrePath,
-    onSelectGenreNode: (node) => {
+    getGenrePaths,
+    onSelectGenreNode: (_node, trail) => {
       changeSong(null);
-      selectGenre(toGenreUuid(node.uuid));
+      selectNode({ id: occurrenceIdOf(trail.map(({ uuid }) => uuid)) });
     },
   });
   // A host panel takes precedence over the genre's; a selected genre's panel replaces the artist's or song's, and the
@@ -431,12 +456,14 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   // The panel stands beside a tree that fades in, so it waits for the tree. No tree renders without a "Mainstream Pop" root.
   const isTreeReady = !isLoading && !isError && (!canShowPopCore || isWheelRevealed);
 
-  // The tree publishes how it draws each node; the panel header and family chips reuse it.
-  const [resolveStyle, setResolveStyle] = useState<GenreNodeStyleResolver | null>(null);
+  // The tree publishes how it draws each node; the panel header and family chips reuse it. A resolver only knows its
+  // own layout's node ids, so one left from the other layout is dropped.
+  const [styleResolver, setStyleResolver] = useState<{ layout: GenreTreeLayout; resolve: GenreNodeStyleResolver } | null>(null);
   const handleNodeStyleResolverChange = useCallback(
-    (resolver: GenreNodeStyleResolver) => setResolveStyle(() => resolver),
-    [],
+    (resolve: GenreNodeStyleResolver) => setStyleResolver({ layout, resolve }),
+    [layout],
   );
+  const resolveStyle = styleResolver?.layout === layout ? styleResolver.resolve : null;
   const panelRef = useRef<HTMLDivElement>(null);
   const obscuredInset = useObscuredInset(panelRef);
   // Read at centering time: a genre opened by URL mounts the tree and the panel in one commit, before any measure.
@@ -458,23 +485,63 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
 
   const nodeMetric: GenreTreeSizeMetric = isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric;
   const treeNodes = useMemo(
-    () => toTreeNodes(nodes, countsByGenreId, nodeMetric, focusUuids),
-    [nodes, countsByGenreId, nodeMetric, focusUuids],
+    () => toTreeNodes(occurrences, classification, countsByGenreId, nodeMetric, focusUuids),
+    [occurrences, classification, countsByGenreId, nodeMetric, focusUuids],
   );
+  const graphNodes = useMemo(
+    () => toGraphNodes(classification, countsByGenreId, nodeMetric, focusUuids),
+    [classification, countsByGenreId, nodeMetric, focusUuids],
+  );
+  const graphLinks = useMemo(() => [...classification.links], [classification]);
+  const flatNodes = useMemo(() => graphNodes.map((node) => ({ ...node, parentId: null })), [graphNodes]);
+  const selectedNodeId = isMerged ? (selectedNode?.uuid ?? null) : selectedOccurrenceId;
   const relations = useGenreNodeRelations(
-    treeNodes,
-    !overlayPanel && selectedNode ? selectedNode.uuid : null,
+    isMerged ? flatNodes : treeNodes,
+    !overlayPanel ? selectedNodeId : null,
     resolveStyle,
   );
 
   const treeStyles = useMemo(() => toGenreNodeStyles(relations), [relations]);
 
+  // A link may still zoom by genre uuid; the duplicates layout knows it only as an occurrence.
+  const requestedFocus = focus.focusNodeId;
+  const focusOccurrences = !isMerged && requestedFocus ? occurrences.idsByGenre.get(requestedFocus) : undefined;
+  const focusNodeId = focusOccurrences?.length === 1 ? focusOccurrences[0] : requestedFocus;
+  const focusProps: GenreFocusProps = focus.onFocusNodeChange
+    ? { focusNodeId: focusNodeId ?? null, onFocusNodeChange: focus.onFocusNodeChange }
+    : {};
+
   const validSelectedGenreUuid = toGenreUuid(selectedGenreUuid);
-  const [selectionHistory, setSelectionHistory] = useState<{ current: GenreUuid | null; previous: GenreUuid | null }>({ current: validSelectedGenreUuid, previous: null });
-  if (selectionHistory.current !== validSelectedGenreUuid) {
-    setSelectionHistory({ current: validSelectedGenreUuid, previous: selectionHistory.current ?? selectionHistory.previous });
+  type Visit = { uuid: GenreUuid; occurrenceId: string | null };
+  const [selectionHistory, setSelectionHistory] = useState<{ current: Visit | null; previous: Visit | null }>({
+    current: validSelectedGenreUuid ? { uuid: validSelectedGenreUuid, occurrenceId: selectedOccurrenceId } : null,
+    previous: null,
+  });
+  const { current } = selectionHistory;
+  if ((current?.uuid ?? null) !== validSelectedGenreUuid || (current && current.occurrenceId !== selectedOccurrenceId)) {
+    // An occurrence resolving or being dropped for the same genre is not a new visit.
+    const isNewVisit =
+      current !== null &&
+      (current.uuid !== validSelectedGenreUuid || (current.occurrenceId !== null && selectedOccurrenceId !== null));
+    setSelectionHistory({
+      current: validSelectedGenreUuid ? { uuid: validSelectedGenreUuid, occurrenceId: selectedOccurrenceId } : null,
+      previous: isNewVisit ? current : selectionHistory.previous,
+    });
   }
-  const handlePrevious = selectionHistory.previous ? () => selectGenre(selectionHistory.previous) : undefined;
+  const { previous } = selectionHistory;
+  const handlePrevious = previous
+    ? () => (previous.occurrenceId ? selectNode({ id: previous.occurrenceId }) : selectGenre(previous.uuid))
+    : undefined;
+
+  // A relative keeps the path being read when it sits on it: a prefix for a parent, one more step for a child.
+  const selectRelative = (uuid: GenreUuid) => {
+    const path = selectedOccurrenceId ? occurrencePathOf(selectedOccurrenceId) : [];
+    const position = path.indexOf(uuid);
+    if (position >= 0) selectNode({ id: occurrenceIdOf(path.slice(0, position + 1)) });
+    else if (selectedNode && classification.childIdsByParent.get(selectedNode.uuid)?.includes(uuid) && path.length > 0) {
+      selectNode({ id: occurrenceIdOf([...path, uuid]) });
+    } else selectGenre(uuid);
+  };
 
   const { showPopup, hidePopup } = usePopup();
   const reopenPanel = () => { setUncontrolledCollapsed(false); onCollapsedChange?.(false); };
@@ -494,34 +561,50 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     selectGenre(toGenreUuid(node.uuid));
   };
 
-  // Mirrors genre-tree-view's isZoomableNode over the nodes.
   const selectedUuid = selectedNode?.uuid;
-  const selectedChildren = selectedUuid
-    ? nodes.filter((node) => node.displayParentId === selectedUuid)
-    : [];
+  // The duplicates layout zooms into an occurrence, so a genre with several and none picked has nothing to zoom into.
+  const zoomTarget = isMerged ? selectedUuid : selectedOccurrenceId;
   const canZoomIn =
-    focus.onFocusGenreChange !== undefined &&
+    focus.onFocusNodeChange !== undefined &&
     selectedUuid !== undefined &&
-    focus.focusGenreUuid !== selectedUuid &&
-    selectedChildren.length > 0 &&
-    selectedChildren.filter((child) => child.side === "pop").length <= 1;
+    zoomTarget != null &&
+    focusNodeId !== zoomTarget &&
+    classification.childIdsByParent.has(selectedUuid);
   const handleGenreSearchZoomIn = () => {
-    if (selectedUuid) focus.onFocusGenreChange?.(selectedUuid, "zoom-in");
+    if (zoomTarget) focus.onFocusNodeChange?.(zoomTarget, "zoom-in");
   };
   const zoomInRef = useRef<(() => void) | undefined>(undefined);
   zoomInRef.current = canZoomIn ? handleGenreSearchZoomIn : undefined;
 
   const criteria = selectedNode ? toCriteriaMinimum(selectedNode) : undefined;
-  const parentNode = nodes.find(({ uuid }) => uuid === selectedNode?.displayParentId);
-  const canToggleSide = !readOnly && selectedNode !== undefined && parentNode !== undefined && parentNode.displayParentId === null;
+  const parentUuids = selectedUuid ? (classification.parentIdsByChild.get(selectedUuid) ?? []) : [];
+  const parentNode = parentUuids.length === 1 ? classification.nodesByUuid.get(parentUuids[0]) : undefined;
+  const canToggleSide = !readOnly && parentNode !== undefined && classification.rootIds.includes(parentNode.uuid);
   const side = selectedNode?.side ? GenreSideSchema.parse(selectedNode.side) : "core";
-  const popSibling = canToggleSide && side === "core" ? nodes.find((sibling) => sibling.displayParentId === parentNode.uuid && sibling.uuid !== selectedNode?.uuid && sibling.side === "pop") : undefined;
+  const popSibling = canToggleSide && side === "core"
+    ? (classification.childIdsByParent.get(parentNode.uuid) ?? [])
+        .map((uuid) => classification.nodesByUuid.get(uuid)!)
+        .find((sibling) => sibling.uuid !== selectedUuid && sibling.side === "pop")
+    : undefined;
+  const reparentSource = selectedNode ? getReparentSource(classification, selectedNode.uuid) : undefined;
+  const placements: GenrePlacement[] = (selectedUuid ? (occurrences.idsByGenre.get(selectedUuid) ?? []) : []).map(
+    (id) => ({ id, genres: genresOf(id) }),
+  );
   const shareTarget: GenreTreeShareTarget | undefined = validSelectedGenreUuid ? { kind: "genre", genreUuid: validSelectedGenreUuid, name: criteria?.name ?? "Genre", scope, artistUuid } : undefined;
   const shareUrl = shareTarget ? getShareUrlRef.current?.(shareTarget) ?? undefined : undefined;
+  const dangerZoneNode = relations?.node ?? treeNodes.find((node) => node.genreId === selectedUuid);
   const genreContent = useGenreDetailContent<O>({
     genreUuid: selectedGenreUuid,
     scope, getBackendBaseUrl,
-    onSelectGenre: (uuid) => { reopenPanel(); selectGenre(uuid); },
+    onSelectGenre: (uuid) => { reopenPanel(); selectRelative(uuid); },
+    placements: placements.length > 1 ? (
+      <GenrePlacements
+        key={selectedUuid}
+        placements={placements}
+        currentId={selectedOccurrenceId}
+        onSelect={isMerged ? undefined : (id) => { reopenPanel(); selectNode({ id }); }}
+      />
+    ) : undefined,
     expanded: isExpanded,
     treeStyles,
     playback,
@@ -537,13 +620,14 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             showPopup(
               <ChangeParentPopup
                 node={selectedNode}
-                nodes={nodes}
+                classification={classification}
                 scope={scope}
                 getBackendBaseUrl={getBackendBaseUrl}
                 onClose={hidePopup}
                 onParentChanged={onParentChanged}
               />,
             ),
+      changeParentDisabledReason: reparentSource?.kind === "disabled" ? reparentSource.reason : undefined,
       side,
       onToggleSide: canToggleSide && criteria
         ? () => updateGenre({ uuid: criteria.uuid, data: { side: side === "pop" ? "core" : "pop" } })
@@ -557,9 +641,30 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     extras: { criteriaOverviewSchema, renderGenreDetailExtras, renderArtistLink,
       renderSongLink: resolvedRenderSongLink, artist: filterArtist, renderSummary,
       renderEssentialTracks, renderSongLeading, renderSongActions, renderTracksToolbar },
-    trailing: relations ? renderDangerZone?.(relations.node) : undefined,
+    // A genre with several occurrences and none picked has no relations, but keeps its actions.
+    trailing: dangerZoneNode ? renderDangerZone?.(dangerZoneNode) : undefined,
   });
 
+  // What both layouts take.
+  const treeViewProps = {
+    collapsibleRootId: worldRootId ?? undefined,
+    collapsibleRootCollapsed: !worldSubtreeExpanded,
+    onCollapsibleRootCollapsedChange: (collapsed: boolean) => setWorldSubtreeExpanded(!collapsed),
+    onSelectedNodeChange: handleSelectedNodeChange,
+    onNodeHover: handleNodeHover,
+    ...hostPanel,
+    defaultViewport,
+    viewportRestore,
+    onViewportChange,
+    floatingControlsLeading: (
+      <div className="flex items-center gap-2">
+        {floatingControlsLeading}
+        <LayoutToggle value={layout} onChange={changeLayout} />
+        {hasWorldSubtree && <WorldSubtreeToggle expanded={worldSubtreeExpanded} onToggle={toggleWorldSubtree} />}
+        {canSizeByViews && <SizeMetricToggle value={sizeMetric} pending={deferredSizeMetric !== sizeMetric || isCountsPending} onChange={changeSizeMetric} />}
+      </div>
+    ),
+  };
   const isRotationControlled = controlledAllowWheelRotation !== undefined;
   const allowWheelRotation = controlledAllowWheelRotation ?? internalAllowWheelRotation;
 
@@ -653,8 +758,11 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   const titleInSearch = !sheetViewport && !phoneLandscape;
   // Sheet viewports host the zoom breadcrumb under the search row, so it moves with the search and stays under the sheet.
   // Landscape phones keep the breadcrumb in the tree: their search row does not stack above the sheet.
-  const showBreadcrumbSlot = placement === "regions" && sheetViewport && !phoneLandscape && Boolean(focus.focusGenreUuid && focus.onFocusGenreChange);
+  const showBreadcrumbSlot = placement === "regions" && sheetViewport && !phoneLandscape && Boolean(focusNodeId && focus.onFocusNodeChange);
   const [breadcrumbSlot, setBreadcrumbSlot] = useState<HTMLDivElement | null>(null);
+  // Portaled into the search area on sheet viewports, so the breadcrumb stays under the sheet.
+  const renderBreadcrumb = breadcrumbSlot ? (breadcrumb: ReactNode) => createPortal(breadcrumb, breadcrumbSlot) : undefined;
+
   const actions = (
     <>
       {!isLoading && !isError && (
@@ -702,13 +810,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
               </Button>
             )}
           </div>
-        )}
-        {!isLoading && !isError && !readOnly && showAddRoot && (
-          <IconTextButton
-            icon={Plus}
-            text="Add root"
-            onClick={() => handleGenreCreationAction(null)}
-          />
         )}
       </div>
     </>
@@ -767,43 +868,34 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             // The panel's own Zoom in button is hidden: the search bar carries it.
             <div className="tree-container search-overlay relative flex-1 w-full min-h-0 ">
               <GenreTreeWheelHandoff skeleton={<GenreTreeWheelSkeleton />} onRevealedChange={setIsWheelRevealed}>
-                <GenrePlaylistTreeWheelRadialPopCore
-                  scope={scope}
-                  nodes={nodes}
-                  collapsibleRootId={worldRootId ?? undefined}
-                  collapsibleRootCollapsed={!worldSubtreeExpanded}
-                  onCollapsibleRootCollapsedChange={(collapsed) => setWorldSubtreeExpanded(!collapsed)}
-                  bottomRootId={worldRootId ?? undefined}
-                  countsByGenreId={countsByGenreId}
-                  focusUuids={focusUuids}
-                  handleGenreCreationAction={handleGenreCreationAction}
-                  handleGenreRenameAction={handleGenreRenameAction}
-                  additionalActions={additionalActions}
-                  onSelectedNodeChange={handleSelectedNodeChange}
-                                                      onNodeHover={handleNodeHover}
-                  {...hostPanel}
-                  playback={playback}
-                  selectedNodeId={selectedNode?.uuid ?? null}
-                  readOnly={readOnly}
-                  allowWheelRotation={allowWheelRotation}
-                  sizeMetric={isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric}
-                  renderBreadcrumb={breadcrumbSlot ? (breadcrumb) => createPortal(breadcrumb, breadcrumbSlot) : undefined}
-                  floatingControlsLeading={
-                    floatingControlsLeading || canSizeByViews || hasWorldSubtree ? (
-                      <div className="flex items-center gap-2">
-                        {floatingControlsLeading}
-                        {hasWorldSubtree && (
-                          <WorldSubtreeToggle expanded={worldSubtreeExpanded} onToggle={toggleWorldSubtree} />
-                        )}
-                        {canSizeByViews && <SizeMetricToggle value={sizeMetric} pending={deferredSizeMetric !== sizeMetric || isCountsPending} onChange={changeSizeMetric} />}
-                      </div>
-                    ) : undefined
-                  }
-                  defaultViewport={defaultViewport}
-                  viewportRestore={viewportRestore}
-                  onViewportChange={onViewportChange}
-                  {...focus}
-                />
+                {isMerged ? (
+                  <GenrePlaylistTreeMergedRadial
+                    nodes={graphNodes}
+                    links={graphLinks}
+                    {...treeViewProps}
+                    renderBreadcrumb={renderBreadcrumb}
+                    selectedNodeId={selectedNodeId}
+                    {...focusProps}
+                  />
+                ) : (
+                  <GenrePlaylistTreeWheelRadialPopCore
+                    scope={scope}
+                    nodes={nodes}
+                    treeNodes={treeNodes}
+                    bottomRootId={worldRootId ?? undefined}
+                    countsByGenreId={countsByGenreId}
+                    handleGenreCreationAction={handleGenreCreationAction}
+                    handleGenreRenameAction={handleGenreRenameAction}
+                    additionalActions={additionalActions}
+                    {...treeViewProps}
+                    renderBreadcrumb={renderBreadcrumb}
+                    playback={playback}
+                    selectedNodeId={selectedNodeId}
+                    readOnly={readOnly}
+                    allowWheelRotation={allowWheelRotation}
+                    {...focusProps}
+                  />
+                )}
               </GenreTreeWheelHandoff>
             </div>
           )}

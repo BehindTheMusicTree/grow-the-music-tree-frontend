@@ -2,26 +2,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { GenreTreeNode, SelectedNodeChangeDetails } from "./types";
 
-export interface NodeInfoPanelState {
-  node: GenreTreeNode;
+export interface NodeInfoPanelState<N extends { id: string } = GenreTreeNode> {
+  node: N;
 }
 
-export interface UseNodeInfoPanelOptions {
+export interface UseNodeInfoPanelOptions<N extends { id: string } = GenreTreeNode> {
   /** The consumer-controlled selection (see GenreTreeProps.selectedNodeId). A transition from an
    * id to `null`/`undefined` closes the panel without firing `onSelectedNodeChange`, since the
    * consumer initiated it. */
   selectedNodeId?: string | null;
   /** See GenreTreeProps.onSelectedNodeChange. */
-  onSelectedNodeChange?: (node: GenreTreeNode | null, details?: SelectedNodeChangeDetails) => void;
+  onSelectedNodeChange?: (node: N | null, details?: SelectedNodeChangeDetails) => void;
 }
 
-export interface UseNodeInfoPanelResult {
-  panel: NodeInfoPanelState | null;
+export interface UseNodeInfoPanelResult<N extends { id: string } = GenreTreeNode> {
+  panel: NodeInfoPanelState<N> | null;
   /** Opens (or updates, if already open) the panel for `node`. No-ops if `element` or `viewport`
    * is missing (e.g. not yet mounted in jsdom). Notifies `onSelectedNodeChange` when the shown node
    * changes, unless `notify` is false — pass that when syncing to the consumer's `selectedNodeId`. */
   showNodeInfo: (
-    node: GenreTreeNode,
+    node: N,
     element: Element | null | undefined,
     viewport: Element | null | undefined,
     options?: { notify?: boolean },
@@ -30,14 +30,14 @@ export interface UseNodeInfoPanelResult {
 }
 
 /** Owns the "which node's info panel is open, and on which side" state for one renderer instance
- * (see GenreTree.tsx and the wheel renderers' top-level components) — not global, not lifted to
+ * (see the renderer's top-level component) — not global, not lifted to
  * the consumer, mirroring how usePanZoom is instantiated once per viewport. Every open/close goes
  * through here, so this is the one place that notifies the consumer of selection changes. */
-export function useNodeInfoPanel({
+export function useNodeInfoPanel<N extends { id: string } = GenreTreeNode>({
   selectedNodeId,
   onSelectedNodeChange,
-}: UseNodeInfoPanelOptions = {}): UseNodeInfoPanelResult {
-  const [panel, setPanel] = useState<NodeInfoPanelState | null>(null);
+}: UseNodeInfoPanelOptions<N> = {}): UseNodeInfoPanelResult<N> {
+  const [panel, setPanel] = useState<NodeInfoPanelState<N> | null>(null);
   const [prevSelectedNodeId, setPrevSelectedNodeId] = useState(selectedNodeId);
   if (selectedNodeId !== prevSelectedNodeId) {
     setPrevSelectedNodeId(selectedNodeId);
@@ -54,7 +54,7 @@ export function useNodeInfoPanel({
 
   const showNodeInfo = useCallback(
     (
-      node: GenreTreeNode,
+      node: N,
       element: Element | null | undefined,
       viewport: Element | null | undefined,
       { notify = true }: { notify?: boolean } = {},

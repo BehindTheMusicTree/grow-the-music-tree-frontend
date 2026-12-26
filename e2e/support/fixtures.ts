@@ -69,6 +69,9 @@ export const names = {
 export type GenreKey = "rock" | "punk" | "jazz" | "pop" | "world" | "andes";
 export const genreKeys: GenreKey[] = ["rock", "punk", "jazz", "pop", "world", "andes"];
 
+/** Tree nodes are one per classification path, named by its uuids from the root. Punk sits under Rock. */
+export const punkNodeId = `${ids.rock}.${ids.punk}`;
+
 /** World is the root the subtree toggle collapses; its Wikidata id is the one the app hard-codes. */
 const wikidata: Record<GenreKey, string> = {
   rock: "Q11399",
@@ -90,12 +93,14 @@ const playlistRef = (key: GenreKey) => ({ uuid: ids[`${key}Playlist`], name: nam
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
 const catalogue = counts;
 
-const treeNode = (key: GenreKey, displayParent: GenreKey | null, root: GenreKey) => ({
+const treeNode = (key: GenreKey, root: GenreKey) => ({
   uuid: ids[key],
   name: names[key],
   treeName: "global",
-  displayParentId: displayParent ? ids[displayParent] : null,
-  rootId: ids[root],
+  // Deprecated, still required by the response schema: the app must not read them.
+  displayParentId: null,
+  rootId: null,
+  classificationRootId: ids[root],
   scene: null,
   isUnacceptedRoot: false,
   tmtId: null,
@@ -115,11 +120,15 @@ const genreDetail = (key: GenreKey, parent: GenreKey | null, root: GenreKey) => 
   parent: parent ? criteria(parent) : null,
   ascendants: parent ? [{ ascendant: criteria(parent), degree: 1 }] : [],
   ancestorEdges: parent ? [{ parentUuid: ids[parent], childUuid: ids[key] }] : [],
+  classificationParents: parent ? [{ ...criteria(parent), type: "classification" }] : [],
+  classificationRoot: criteria(root),
   root: criteria(root),
   children: (childrenByKey[key] ?? []).map(criteria),
   catalogue,
   criteriaPlaylist: { ...playlistRef(key), ...counts },
   essentialSongs: [],
+  locations: [],
+  regions: [],
   tracksCount: 1,
   updatedOn: NOW,
 });
@@ -138,16 +147,16 @@ export const genreDetails = {
 export const tree = wire(zV1GenresTreeRetrieveResponse, {
   revision: uuid(90),
   nodes: [
-    treeNode("rock", null, "rock"),
-    treeNode("punk", "rock", "rock"),
-    treeNode("jazz", null, "jazz"),
-    treeNode("pop", null, "pop"),
-    treeNode("world", null, "world"),
-    treeNode("andes", "world", "world"),
+    treeNode("rock", "rock"),
+    treeNode("punk", "rock"),
+    treeNode("jazz", "jazz"),
+    treeNode("pop", "pop"),
+    treeNode("world", "world"),
+    treeNode("andes", "world"),
   ],
   edges: [
-    { parentId: ids.rock, childId: ids.punk },
-    { parentId: ids.world, childId: ids.andes },
+    { parentId: ids.rock, childId: ids.punk, type: "classification" },
+    { parentId: ids.world, childId: ids.andes, type: "classification" },
   ],
 });
 

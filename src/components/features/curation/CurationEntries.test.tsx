@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within, act } from "@testing-library/react";
+import { ClientError, ErrorCode } from "@behindthemusictree/grow-core/transport";
 import { curationColumnTitle } from "@lib/curationColumns";
 import CurationEntries from "./CurationEntries";
 
 const replaceMock = vi.fn();
 const pushMock = vi.fn();
+const refreshMock = vi.fn();
 const mutateMock = vi.fn();
+const cancelMock = vi.fn();
+const cancelErrorMock = vi.fn((): Error | null => null);
 const formErrorsMock = vi.fn((): { field: string; message: string }[] => []);
 const searchResultsMock = vi.fn(() => ({ results: [] as { id: string; label: string }[] }));
 let searchParams = new URLSearchParams();
@@ -13,18 +17,21 @@ let searchParams = new URLSearchParams();
 vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useRemoteSearch: () => ({ results: [], isError: false, settled: true, pending: false }),
+  useCancelGenreCreation: () => ({ mutate: cancelMock, error: cancelErrorMock(), isPending: false }),
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useInfiniteQuery: () => ({ data: undefined, isFetching: false, hasNextPage: false }),
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: replaceMock, push: pushMock, refresh: vi.fn() }),
+  useRouter: () => ({ replace: replaceMock, push: pushMock, refresh: refreshMock }),
   usePathname: () => "/admin/curation/global_parent_additions",
   useSearchParams: () => searchParams,
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy" }));
-vi.mock("@behindthemusictree/grow-core/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
+  ClientError: (await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()).ClientError,
+  ErrorCode: (await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()).ErrorCode,
   useFetchWrapper: () => ({ fetch: vi.fn() }),
   useValidatedMutation: () => ({ mutate: mutateMock, formErrors: formErrorsMock(), isPending: false }),
   useQueryWithParse: ({ enabled }: { enabled: boolean }) => ({
@@ -51,6 +58,7 @@ const entry = {
   row: { item_id: "Q1", reason: "Because", parent_item_id: "Q2", exclude_other_parents: true },
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
+  pendingGenreCreation: false,
 };
 const entries = {
   overallTotal: 1,
@@ -96,15 +104,15 @@ describe("CurationEntries", () => {
   ])("flags entries edited since the last applied run (applied %s)", (appliedExportOn, pending) => {
     renderEntries({ appliedExportOn });
     const row = within(screen.getByRole("table"));
-    expect(row.queryByText("En attente") !== null).toBe(pending);
+    expect(row.queryByText("Pending") !== null).toBe(pending);
   });
 
-  it("shows genre names with French headers, and QIDs only once toggled on", () => {
+  it("shows genre names with column headers, and QIDs only once toggled on", () => {
     renderEntries();
     const table = within(screen.getByRole("table"));
     expect(table.getByRole("columnheader", { name: "Genre" })).toBeInTheDocument();
     expect(table.getByRole("columnheader", { name: "Parent" })).toBeInTheDocument();
-    expect(table.queryByRole("columnheader", { name: "Nom du genre" })).not.toBeInTheDocument();
+    expect(table.queryByRole("columnheader", { name: "Genre name" })).not.toBeInTheDocument();
     expect(table.getByText("Rock")).toBeInTheDocument();
     expect(table.queryByText("Q2")).not.toBeInTheDocument();
     cleanup();
@@ -116,14 +124,14 @@ describe("CurationEntries", () => {
   it("toggles the QID display through the URL", () => {
     searchParams = new URLSearchParams("page=2");
     renderEntries();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Afficher les QID" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show QIDs" }));
     expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?page=2&qid=1");
   });
 
   it("searches once typing settles, back on page 1", () => {
     searchParams = new URLSearchParams("page=3&qid=1");
     renderEntries();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Rechercher" }), { target: { value: " rock " } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), { target: { value: " rock " } });
     expect(replaceMock).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(300));
     expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?qid=1&q=rock");
@@ -132,14 +140,14 @@ describe("CurationEntries", () => {
   it("deletes an entry after confirmation", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     renderEntries();
-    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Supprimer Palaeo" }));
-    expect(window.confirm).toHaveBeenCalledWith("Supprimer Palaeo ?");
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Delete Palaeo" }));
+    expect(window.confirm).toHaveBeenCalledWith("Delete Palaeo?");
     expect(mutateMock).toHaveBeenCalledWith(null);
   });
 
   it("links an entry to its history", () => {
     renderEntries();
-    expect(within(screen.getByRole("table")).getByRole("link", { name: "Historique de Palaeo" })).toHaveAttribute(
+    expect(within(screen.getByRole("table")).getByRole("link", { name: "History of Palaeo" })).toHaveAttribute(
       "href",
       "/admin/curation/history?list=global_parent_additions&entry=11111111-1111-4111-8111-111111111111",
     );
@@ -153,16 +161,16 @@ describe("CurationEntries", () => {
       ],
     });
     renderEntries();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     const dialog = within(screen.getByRole("dialog"));
 
     fireEvent.change(dialog.getByRole("combobox", { name: "Genre" }), { target: { value: "jaz" } });
     act(() => vi.advanceTimersByTime(250));
     expect(dialog.getAllByRole("option")).toHaveLength(2);
     fireEvent.mouseDown(dialog.getByRole("option", { name: /Q8341/ }));
-    expect(dialog.getByText("QID : Q8341")).toBeInTheDocument();
+    expect(dialog.getByText("QID: Q8341")).toBeInTheDocument();
 
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({
       row: expect.objectContaining({ item_id: "Q8341" }),
     });
@@ -171,12 +179,12 @@ describe("CurationEntries", () => {
 
   it("takes a QID typed as is and opens existing entries on their names", () => {
     renderEntries();
-    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Modifier Palaeo" }));
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Edit Palaeo" }));
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("combobox", { name: "Parent" })).toHaveValue("Rock");
 
     fireEvent.change(dialog.getByRole("combobox", { name: "Parent" }), { target: { value: "Q11399" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({
       row: expect.objectContaining({ item_id: "Q1", parent_item_id: "Q11399", exclude_other_parents: "true" }),
     });
@@ -185,8 +193,8 @@ describe("CurationEntries", () => {
   it("shows save errors under their column title", () => {
     formErrorsMock.mockReturnValue([{ field: "row.parent_item_id", message: "Invalid item id" }]);
     renderEntries();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("Parent : Invalid item id");
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("Parent: Invalid item id");
   });
 });
 
@@ -220,16 +228,16 @@ describe.each([
   {
     list: locationAliases,
     row: { alias_qid: "Q18288155", canonical_qid: "Q15121", reason: "Same place" },
-    editName: "Modifier Q18288155",
-    field: "QID canonique",
+    editName: "Edit Q18288155",
+    field: "Canonical QID",
     errorColumn: "canonical_qid",
     error: "Location alias targets must not themselves be aliases: Q15121",
   },
   {
     list: isoQids,
     row: { code: "FR", decision: "map", wikidata_id: "Q142", reason: "France" },
-    editName: "Modifier FR",
-    field: "QID Wikidata",
+    editName: "Edit FR",
+    field: "Wikidata QID",
     errorColumn: "wikidata_id",
     error: "Required when decision is map",
   },
@@ -256,31 +264,31 @@ describe.each([
     renderList();
     const table = within(screen.getByRole("table"));
     Object.values(row).forEach((value) => expect(table.getByText(value)).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Ajouter" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add" })).toBeEnabled();
 
     fireEvent.click(table.getByRole("button", { name: editName }));
     const dialog = within(screen.getByRole("dialog"));
     fireEvent.change(dialog.getByRole("textbox", { name: field }), { target: { value: "Q90" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row: { ...row, [errorColumn]: "Q90" } });
   });
 
   it("creates an entry from the typed values", () => {
     renderList();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     const dialog = within(screen.getByRole("dialog"));
     Object.entries(row).forEach(([column, value]) =>
       fireEvent.change(dialog.getByRole("textbox", { name: curationColumnTitle(column) }), { target: { value } }),
     );
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row });
   });
 
   it("shows the API row error under its column title", () => {
     formErrorsMock.mockReturnValue([{ field: `row.${errorColumn}`, message: error }]);
     renderList();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(`${field} : ${error}`);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent(`${field}: ${error}`);
   });
 });
 
@@ -302,8 +310,8 @@ describe("CurationEntries unmapped ISO 3166 entry", () => {
         appliedExportOn={null}
       />,
     );
-    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Modifier XK" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Edit XK" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row });
   });
 });
@@ -321,6 +329,70 @@ const genreAdditions = {
   description: "Added genres.",
   count: 1,
 };
+
+describe("CurationEntries pending genre creation", () => {
+  afterEach(() => {
+    cleanup();
+    cancelMock.mockClear();
+    cancelErrorMock.mockReset();
+    cancelErrorMock.mockReturnValue(null);
+    vi.restoreAllMocks();
+  });
+
+  const renderCreation = (pendingGenreCreation = true, appliedExportOn: string | null = null) => {
+    const row = { item_id: "LOCAL:dub", is_overview: false, label: "Dub", reason: "Because" };
+    render(
+      <CurationEntries
+        list={genreAdditions}
+        entries={{ ...entries, results: [{ ...entry, row, pendingGenreCreation }], labels: {} }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={appliedExportOn}
+      />,
+    );
+    return within(screen.getByRole("table"));
+  };
+
+  it("cancels the creation by item id instead of deleting the entry", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const table = renderCreation();
+    expect(table.queryByRole("button", { name: "Delete LOCAL:dub" })).toBeNull();
+    fireEvent.click(table.getByRole("button", { name: "Cancel the creation of LOCAL:dub" }));
+    expect(window.confirm).toHaveBeenCalledWith("Cancel the creation of LOCAL:dub?");
+    expect(cancelMock).toHaveBeenCalledWith({ itemId: "LOCAL:dub" }, expect.anything());
+  });
+
+  it("refreshes the list whether the cancellation succeeds or fails", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(renderCreation().getByRole("button", { name: "Cancel the creation of LOCAL:dub" }));
+    const [, options] = cancelMock.mock.calls[0];
+    options.onSettled();
+    expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it("does nothing when the confirmation is refused", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    fireEvent.click(renderCreation().getByRole("button", { name: "Cancel the creation of LOCAL:dub" }));
+    expect(cancelMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the reason the API refused the cancellation", () => {
+    cancelErrorMock.mockReturnValue(new ClientError(ErrorCode.CLIENT_CONFLICT, "Already imported."));
+    expect(renderCreation().getByRole("alert").textContent).toBe("Already imported.");
+  });
+
+  it("keeps the generic delete for a LOCAL item without a pending creation", () => {
+    const table = renderCreation(false);
+    expect(table.getByRole("button", { name: "Delete LOCAL:dub" })).toBeTruthy();
+    expect(table.queryByRole("button", { name: /Cancel creation/ })).toBeNull();
+  });
+
+  it("offers cancellation of a pending creation older than the last applied export", () => {
+    const table = renderCreation(true, "2026-11-01T00:00:00Z");
+    expect(table.getByRole("button", { name: "Cancel the creation of LOCAL:dub" })).toBeTruthy();
+  });
+});
 
 describe("CurationEntries regional overview flag", () => {
   afterEach(() => {
@@ -340,24 +412,24 @@ describe("CurationEntries regional overview flag", () => {
         appliedExportOn={null}
       />,
     );
-    const scope = buttonName === "Ajouter" ? screen : within(screen.getByRole("table"));
+    const scope = buttonName === "Add" ? screen : within(screen.getByRole("table"));
     fireEvent.click(scope.getByRole("button", { name: buttonName }));
     return within(screen.getByRole("dialog"));
   };
   const name = curationColumnTitle("is_overview");
 
   it.each([
-    ["when adding, even next to a stored overview", true, "Ajouter"],
-    ["on an ordinary entry", false, "Modifier Q1"],
+    ["when adding, even next to a stored overview", true, "Add"],
+    ["on an ordinary entry", false, "Edit Q1"],
   ])("is not offered %s", (_, isOverview, buttonName) => {
     expect(open(isOverview, buttonName).queryByRole("checkbox", { name })).not.toBeInTheDocument();
   });
 
   it("stays checked, read-only and submitted on a stored overview", () => {
-    const dialog = open(true, "Modifier Q1");
+    const dialog = open(true, "Edit Q1");
     expect(dialog.getByRole("checkbox", { name })).toBeChecked();
     expect(dialog.getByRole("checkbox", { name })).toBeDisabled();
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({
       row: { item_id: "Q1", is_overview: "true", label: "", reason: "Because" },
     });
@@ -391,7 +463,7 @@ describe("CurationEntries column with choices", () => {
   const openEditor = (button: string, container: Pick<typeof screen, "getByRole"> = screen) => {
     fireEvent.click(container.getByRole("button", { name: button }));
     const dialog = within(screen.getByRole("dialog"));
-    return { dialog, select: dialog.getByRole("combobox", { name: "operation" }) };
+    return { dialog, select: dialog.getByRole("combobox", { name: "Operation" }) };
   };
 
   afterEach(() => {
@@ -401,30 +473,179 @@ describe("CurationEntries column with choices", () => {
 
   it("offers the choices without preselecting one", () => {
     renderList();
-    const { dialog, select } = openEditor("Ajouter");
+    const { dialog, select } = openEditor("Add");
 
     expect(select).toHaveValue("");
     expect(
       within(select)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["Choisir…", "replace", "merge"]);
+    ).toEqual(["Choose…", "replace", "merge"]);
     fireEvent.change(select, { target: { value: "merge" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row: { code: "", operation: "merge", reason: "" } });
   });
 
   it("opens an existing entry on its value", () => {
     renderList();
-    expect(openEditor("Modifier a", within(screen.getByRole("table"))).select).toHaveValue("replace");
+    expect(openEditor("Edit a", within(screen.getByRole("table"))).select).toHaveValue("replace");
   });
 
   it("lets an optional column be cleared", () => {
     renderList(true);
-    const { dialog, select } = openEditor("Modifier a", within(screen.getByRole("table")));
+    const { dialog, select } = openEditor("Edit a", within(screen.getByRole("table")));
 
     fireEvent.change(select, { target: { value: "" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Enregistrer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(mutateMock).toHaveBeenCalledWith({ row: { ...row, operation: "" } });
+  });
+});
+
+const genreAlias = {
+  name: "genre_alias",
+  keyColumns: ["musicbrainz_genre_name"],
+  columns: ["musicbrainz_genre_name", "wikidata_genre_name", "target_item_id", "reason"],
+  columnSpecs: [
+    { name: "musicbrainz_genre_name", kind: "text" as const, optional: false },
+    { name: "wikidata_genre_name", kind: "text" as const, optional: false },
+    { name: "target_item_id", kind: "item_id" as const, optional: false },
+    { name: "reason", kind: "text" as const, optional: false },
+  ],
+  description: "Genre aliases.",
+  count: 0,
+};
+
+describe("CurationEntries genre alias", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    searchResultsMock.mockReturnValue({
+      results: [{ id: "Q428656", label: "album-oriented rock", tree: "global" } as { id: string; label: string }],
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.clearAllMocks();
+    formErrorsMock.mockReturnValue([]);
+    searchResultsMock.mockReturnValue({ results: [] });
+  });
+
+  const openNew = () => {
+    render(
+      <CurationEntries
+        list={genreAlias}
+        entries={{ ...entries, results: [], labels: {} }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    return within(screen.getByRole("dialog"));
+  };
+
+  it("saves the picked target with its label, never typed", () => {
+    const dialog = openNew();
+    expect(dialog.queryByRole("textbox", { name: "Wikidata genre" })).not.toBeInTheDocument();
+    fireEvent.change(dialog.getByRole("textbox", { name: "MusicBrainz genre" }), { target: { value: "aor" } });
+    fireEvent.change(dialog.getByRole("textbox", { name: "Reason" }), { target: { value: "x" } });
+    fireEvent.change(dialog.getByRole("combobox", { name: "Target" }), { target: { value: "album" } });
+    act(() => vi.advanceTimersByTime(250));
+    fireEvent.mouseDown(dialog.getByRole("option", { name: /Q428656/ }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+
+    expect(mutateMock).toHaveBeenCalledWith({
+      row: {
+        musicbrainz_genre_name: "aor",
+        wikidata_genre_name: "album-oriented rock",
+        target_item_id: "Q428656",
+        reason: "x",
+      },
+    });
+  });
+
+  it("does not save the previous target once its text is edited", () => {
+    const dialog = openNew();
+    const target = dialog.getByRole("combobox", { name: "Target" });
+    fireEvent.change(target, { target: { value: "album" } });
+    act(() => vi.advanceTimersByTime(250));
+    fireEvent.mouseDown(dialog.getByRole("option", { name: /Q428656/ }));
+    fireEvent.change(target, { target: { value: "Q5" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+
+    expect(mutateMock).toHaveBeenCalledWith({
+      row: expect.objectContaining({ target_item_id: "", wikidata_genre_name: "" }),
+    });
+  });
+
+  it("does not repeat the target's error for the hidden label", () => {
+    formErrorsMock.mockReturnValue([
+      { field: "row.wikidata_genre_name", message: "Required" },
+      { field: "row.target_item_id", message: "Required" },
+    ]);
+
+    expect(openNew().getByRole("alert")).toHaveTextContent(/^Target: Required$/);
+  });
+});
+
+describe("CurationEntries entry to edit", () => {
+  const renderEdited = (editedEntry: typeof entry | null, editedEntryMissing = false) =>
+    render(
+      <CurationEntries
+        list={list}
+        entries={{ ...entries, results: [] }}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+        editedEntry={editedEntry}
+        editedEntryMissing={editedEntryMissing}
+      />,
+    );
+
+  beforeEach(() => {
+    searchParams = new URLSearchParams("edit=11111111-1111-4111-8111-111111111111&q=rock");
+  });
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    searchParams = new URLSearchParams();
+  });
+
+  it("opens the editor on load and drops the parameter once closed", () => {
+    renderEdited(entry);
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("combobox", { name: "Parent" })).toHaveValue("Rock");
+
+    fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(replaceMock).toHaveBeenCalledWith("/admin/curation/global_parent_additions?q=rock");
+  });
+
+  it("opens an entry to edit that arrives after load", () => {
+    const { rerender } = renderEdited(null);
+
+    rerender(
+      <CurationEntries
+        list={list}
+        entries={entries}
+        q=""
+        ordering="key"
+        showQid={false}
+        appliedExportOn={null}
+        editedEntry={entry}
+      />,
+    );
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("says the entry no longer exists", () => {
+    renderEdited(null, true);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("This entry no longer exists.");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

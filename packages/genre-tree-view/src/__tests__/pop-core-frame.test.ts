@@ -66,9 +66,22 @@ describe("resolvePopCoreFrame", () => {
     expect(() => resolvePopCoreFrame(NODES, "nope")).toThrow(/Unknown/);
   });
 
-  it("throws when the focus node has two pop children", () => {
-    const nodes = [...NODES, { id: "glam", parentId: "rock", name: "Glam", itemCount: 0, side: "pop" as const }];
-    expect(() => resolvePopCoreFrame(nodes, "rock")).toThrow(/more than one pop child/);
+  it("centers the focus node, label only, and rings all its children when it has two pop children", () => {
+    const nodes: GenreTreeNode[] = [
+      { id: "rnb", parentId: null, name: "R&B", itemCount: 0 },
+      { id: "soul", parentId: "rnb", name: "Soul", itemCount: 0, side: "pop" },
+      { id: "disco", parentId: "rnb", name: "Disco", itemCount: 0, side: "pop" },
+      { id: "funk", parentId: "rnb", name: "Funk", itemCount: 0 },
+    ];
+    const frame = resolvePopCoreFrame(nodes, "rnb");
+    expect(frame.center.id).toBe("rnb");
+    expect(frame.centerHasPopDisc).toBe(false);
+    expect(ids(frame.centerNodes)).toEqual(["rnb"]);
+    expect(frame.ringNodes.map((node) => [node.id, node.parentId])).toEqual([
+      ["soul", null],
+      ["disco", null],
+      ["funk", null],
+    ]);
   });
 });
 
@@ -94,13 +107,12 @@ describe("isZoomableNode", () => {
     expect(isZoomableNode(nodes, "dance-pop")).toBe(true);
   });
 
-  it("rejects a node with more than one pop child, but not its other children", () => {
+  it("accepts a node with more than one pop child", () => {
     const nodes = [
       ...NODES,
       { id: "power-pop", parentId: "rock", name: "Power Pop", itemCount: 0, side: "pop" as const },
     ];
-    expect(isZoomableNode(nodes, "rock")).toBe(false);
-    expect(isZoomableNode(nodes, "punk")).toBe(true);
+    expect(isZoomableNode(nodes, "rock")).toBe(true);
   });
 
   it("rejects a node without children", () => {

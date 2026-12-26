@@ -353,6 +353,136 @@ test("a pan moves a mounted label beyond the overscan so its text leaves, and a 
   expect(hit).toBe(target.id);
 });
 
+const centerRoot = "root:center";
+
+/** Labels whose text the screen overlay holds now, and the center root's under `centerRoot`: it alone is forced
+ * past the collision pass on this fixture. */
+const mountedLabels = (page: Page) => page.locator(viewportSelector).evaluate((viewport, centerRoot) =>
+  [...viewport.querySelectorAll<SVGGElement>(".gtv-wheel-screen-labels > g:has(.gtv-node-label:not(.gtv-node-label--hidden))")].flatMap((group) => {
+    if (!group.classList.contains("gtv-root-label")) return [group.dataset.gtvNodeId!];
+    return (group as unknown as { __data__: { alwaysShown?: boolean } }).__data__.alwaysShown ? [centerRoot] : [];
+  }), centerRoot);
+
+/** Runs `gesture` and returns the `known` labels that held no text on some frame while their dot was in the
+ * viewport. The gesture must not settle at another scale: a new collision pass could rightly hide them. */
+async function missingDuring(page: Page, known: string[], gesture: () => Promise<void>) {
+  await page.locator(viewportSelector).evaluate((viewport, { known, centerRoot }) => {
+    const root = [...viewport.querySelectorAll(".gtv-root-label-anchor")].find((element) =>
+      (element as unknown as { __data__: { alwaysShown?: boolean } }).__data__.alwaysShown);
+    const anchors = known.map((id) => {
+      const anchor = id === centerRoot ? root : document.getElementById(`group-${id}`)?.querySelector(".gtv-node-dot");
+      if (!anchor) throw new Error(`No anchor for label ${id}`);
+      return { id, anchor };
+    });
+    const probe = { missing: new Set<string>(), seen: new Set<string>(), request: 0 };
+    const sample = () => {
+      const view = viewport.getBoundingClientRect();
+      const mounted = new Set<string>();
+      for (const group of viewport.querySelectorAll<SVGGElement>(".gtv-wheel-screen-labels > g")) {
+        if (!group.classList.contains("gtv-root-label")) mounted.add(group.dataset.gtvNodeId!);
+        else if ((group as unknown as { __data__: { alwaysShown?: boolean } }).__data__.alwaysShown) mounted.add(centerRoot);
+      }
+      for (const { id, anchor } of anchors) {
+        const box = anchor.getBoundingClientRect();
+        const x = box.left + box.width / 2, y = box.top + box.height / 2;
+        if (x <= view.left || x >= view.right || y <= view.top || y >= view.bottom) continue;
+        probe.seen.add(id);
+        if (!mounted.has(id)) probe.missing.add(id);
+      }
+      probe.request = requestAnimationFrame(sample);
+    };
+    sample();
+    Object.assign(window, { labelProbe: probe });
+  }, { known, centerRoot });
+  await gesture();
+  await frame(page);
+  return page.evaluate(() => {
+    const { labelProbe: probe } = window as unknown as { labelProbe: { missing: Set<string>; seen: Set<string>; request: number } };
+    cancelAnimationFrame(probe.request);
+    return { missing: [...probe.missing], seen: [...probe.seen] };
+  });
+}
+
+async function zoomInOnCenter(page: Page) {
+  const rect = (await page.locator(viewportSelector).boundingBox())!;
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  const before = await matrix(page);
+  for (let i = 0; i < 16; i++) await page.mouse.wheel(0, -100);
+  await expect.poll(async () => (await matrix(page)).k, { timeout: 15_000 }).toBeGreaterThan(before.k * 2);
+  await expect(page.locator(".gtv-gesture-shield")).toBeHidden();
+  return rect;
+}
+
+test("a drag that reverses with the pointer down remounts the labels it brings back, the forced center root included", async ({ page, isMobile }) => {
+  test.skip(isMobile, "uses a desktop wheel zoom and mouse drag");
+  const rect = await zoomInOnCenter(page);
+  const start = await mountedLabels(page);
+  expect(start).toContain(centerRoot);
+  const from = await background(page);
+  const away = rect.width + 900;
+
+  const { missing, seen } = await missingDuring(page, start, async () => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + away, from.y, { steps: 20 });
+    await frame(page);
+    // Unmounted here, so the way back has to mount them again.
+    const far = await mountedLabels(page);
+    expect(far).not.toContain(centerRoot);
+    expect(start.filter((id) => far.includes(id)).length).toBeLessThan(start.length / 2);
+    // Not the same set as at the start: the last window refresh may be centred up to its guard away.
+    await page.mouse.move(from.x, from.y, { steps: 20 });
+    await frame(page);
+    expect(await mountedLabels(page)).toContain(centerRoot);
+  });
+  await page.mouse.up();
+
+  expect(seen).toContain(centerRoot);
+  expect(missing).toEqual([]);
+});
+
+test("a zoom-out in progress mounts the labels it uncovers before it settles", async ({ page, isMobile }) => {
+  test.skip(isMobile, "uses a desktop wheel zoom and mouse drag");
+  const rect = await zoomInOnCenter(page);
+  const start = await mountedLabels(page);
+  const from = await background(page);
+  // Panning at a fixed scale keeps one collision pass, so it lists the labels that pass shows around the view.
+  const known = new Set(start);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (const dx of [-1, 0, 1]) {
+    for (const dy of [-1, 0, 1]) {
+      await page.mouse.move(from.x + dx * rect.width * 0.8, from.y + dy * rect.height * 0.8, { steps: 4 });
+      await frame(page);
+      for (const id of await mountedLabels(page)) known.add(id);
+    }
+  }
+  await page.mouse.move(from.x, from.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator(".gtv-gesture-shield")).toBeHidden();
+  expect(await mountedLabels(page)).toEqual(expect.arrayContaining(start));
+
+  const before = await matrix(page);
+  const atZoomStart = await mountedLabels(page);
+  const { missing, seen } = await missingDuring(page, [...known], async () => {
+    await page.mouse.move(from.x, from.y);
+    // A held button keeps a trackpad zoom from settling, so no new collision pass can mount the labels instead.
+    // A mouse wheel's larger notches would commit at the end of their glide even while it is held.
+    await page.mouse.down();
+    for (let i = 0; i < 200 && (await matrix(page)).k > before.k * 0.5; i++) {
+      await page.mouse.wheel(0, 3);
+      await frame(page);
+    }
+    expect((await matrix(page)).k).toBeLessThan(before.k * 0.55);
+    // Still shielded: nothing has settled.
+    await expect(page.locator(".gtv-gesture-shield")).toBeVisible();
+  });
+  await page.mouse.up();
+
+  expect(seen.filter((id) => !atZoomStart.includes(id)).length).toBeGreaterThan(0);
+  expect(missing).toEqual([]);
+});
+
 test("pinch starting on content captures both fingers and cancellation ends the gesture", async ({ page, context, isMobile }) => {
   test.skip(!isMobile, "CDP touch gesture");
   const cdp = await context.newCDPSession(page);

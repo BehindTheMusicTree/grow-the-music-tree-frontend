@@ -23,10 +23,20 @@
         }
       ],
       "secondaryParents": [],
-      "hasNameConflict": false,
       "isUnacceptedRoot": false,
       "isUmbrella": false,
-      "scene": null
+      "scene": null,
+      "classificationParents": [
+        {
+          "uuid": "18acd958-1506-410f-a85e-bb87d570c539",
+          "name": "Bit music",
+          "type": "classification"
+        }
+      ],
+      "classificationRoot": {
+        "uuid": "61ac124d-1e5b-4115-a65a-2424d0b7cafd",
+        "name": "Electronic music"
+      }
     },
     {
       "uuid": "1c5b7018-caf9-4c7c-852f-f279ec2cb426",
@@ -48,10 +58,20 @@
         }
       ],
       "secondaryParents": [],
-      "hasNameConflict": false,
       "isUnacceptedRoot": false,
       "isUmbrella": false,
-      "scene": null
+      "scene": null,
+      "classificationParents": [
+        {
+          "uuid": "7a558095-c3f9-4cb8-ad67-de4dada50b42",
+          "name": "Ska",
+          "type": "classification"
+        }
+      ],
+      "classificationRoot": {
+        "uuid": "7a558095-c3f9-4cb8-ad67-de4dada50b42",
+        "name": "Ska"
+      }
     },
     {
       "uuid": "fdb687db-7059-4039-8d94-c35118956e42",
@@ -73,10 +93,20 @@
         }
       ],
       "secondaryParents": [],
-      "hasNameConflict": false,
       "isUnacceptedRoot": false,
       "isUmbrella": false,
-      "scene": null
+      "scene": null,
+      "classificationParents": [
+        {
+          "uuid": "885f65ff-0612-41bc-8740-e488d1717727",
+          "name": "UK garage",
+          "type": "classification"
+        }
+      ],
+      "classificationRoot": {
+        "uuid": "61ac124d-1e5b-4115-a65a-2424d0b7cafd",
+        "name": "Electronic music"
+      }
     }
   ],
   "page": 1,

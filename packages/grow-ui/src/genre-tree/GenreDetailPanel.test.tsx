@@ -2,13 +2,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent, renderHook, within } from "@testing-library/react";
 import { render, TrackNounWrapper } from "../test-utils";
 
-const { useFetchGenreDetailMock, useFetchGenreOverviewMock, bodyMock, useGenrePlayCountsMock } = vi.hoisted(() => ({ useFetchGenreDetailMock: vi.fn(), useFetchGenreOverviewMock: vi.fn(), bodyMock: vi.fn(), useGenrePlayCountsMock: vi.fn() }));
+const { useFetchGenreDetailMock, useFetchGenreOverviewMock, bodyMock, useGenrePlayCountsMock, useGenreSelectionTreeMock } = vi.hoisted(() => ({ useGenreSelectionTreeMock: vi.fn(), useFetchGenreDetailMock: vi.fn(), useFetchGenreOverviewMock: vi.fn(), bodyMock: vi.fn(), useGenrePlayCountsMock: vi.fn() }));
 
 vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useFetchGenreDetail: () => useFetchGenreDetailMock(),
   useFetchGenreOverview: () => useFetchGenreOverviewMock(),
   useGenrePlayCountsState: (...args: unknown[]) => useGenrePlayCountsMock(...args),
+  useGenreSelectionTree: () => useGenreSelectionTreeMock(),
 }));
 vi.mock("./GenreInfoPanelBody", () => ({
   GenreInfoPanelBody: (props: { band: { onZoomIn?: () => void }; family: React.ReactNode }) => {
@@ -39,7 +40,7 @@ const detail = {
   name: "Music of France",
   wikidataId: "Q672134",
   isOverview: false,
-  parent: west,
+  classificationParents: [west],
   ascendants: [
     { ascendant: west, degree: 1 },
     { ascendant: root, degree: 3 },
@@ -50,7 +51,7 @@ const detail = {
     { parentUuid: europe.uuid, childUuid: west.uuid },
     { parentUuid: root.uuid, childUuid: europe.uuid },
   ],
-  root,
+  classificationRoot: root,
   children: [{ uuid: makeGenreUuid("brittany"), name: "Music of Brittany", isOverview: false }],
   catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 4 } },
   tracksCount: 4,
@@ -75,6 +76,7 @@ describe("GenreDetailPanel", () => {
     useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
     useFetchGenreOverviewMock.mockReturnValue({ data: undefined });
     useGenrePlayCountsMock.mockReturnValue({ counts: null, failed: false, retry: vi.fn() });
+    useGenreSelectionTreeMock.mockReturnValue({ data: { nodes: [{ uuid: root.uuid, tmtId: root.tmtId }] } });
   });
 
   it("gives the play actions the playable counts, not the catalogue", () => {
@@ -186,7 +188,7 @@ describe("GenreDetailPanel", () => {
     ];
     useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: {
       ...detail,
-      parent: left,
+      classificationParents: [left],
       ascendants: [{ ascendant: left, degree: 1 }, { ascendant: right, degree: 1 }, { ascendant: root, degree: 2 }],
       ancestorEdges,
     } });
@@ -207,7 +209,7 @@ describe("GenreDetailPanel", () => {
 
   it("omits ancestry for a reference root even in the expanded panel", () => {
     useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: {
-      ...detail, ...root, root, parent: null, ascendants: [], ancestorEdges: [],
+      ...detail, ...root, classificationRoot: root, classificationParents: [], ascendants: [], ancestorEdges: [],
     } });
     renderPanel({ genreUuid: root.uuid, expanded: true });
     expect(screen.queryByText("Ancestors")).not.toBeInTheDocument();
@@ -289,14 +291,14 @@ describe("GenreDetailPanel", () => {
     const style = (fill: string, textColor: string) => ({ fill, textColor });
     const content = (treeStyles?: Parameters<typeof useGenreDetailContent>[0]["treeStyles"]) =>
       renderHook(() => useGenreDetailContent({ ...options, treeStyles }), { wrapper: TrackNounWrapper }).result.current;
-    const familyProps = () => bodyMock.mock.calls.at(-1)![0].family.props.children[0].props;
+    const familyProps = () => bodyMock.mock.calls.at(-1)![0].family.props.children[1].props;
 
     it("paints the header and family with the exact styles the tree draws", () => {
-      const west = detail.parent!.uuid;
+      const west = detail.classificationParents[0].uuid;
       const panel = content(new Map([[detail.uuid, style("#123456", "#abcdef")], [west, style("#111111", "#eeeeee")]]));
       expect(panel.headerAccent).toEqual({ background: "#123456", color: "#abcdef" });
       render(<>{panel.content}</>);
-      expect(familyProps().parentNode).toMatchObject(style("#111111", "#eeeeee"));
+      expect(familyProps().parentNodes[0]).toMatchObject(style("#111111", "#eeeeee"));
     });
 
     it("falls back to the root color for a relative the tree does not draw", () => {
@@ -306,14 +308,22 @@ describe("GenreDetailPanel", () => {
       expect(familyProps().childNodes[0]).toMatchObject({ fill: tintSurface("#DC2626"), textColor: TEXT_COLOR });
     });
 
+    it("renders the host's placements above the family", () => {
+      const panel = renderHook(() => useGenreDetailContent({ ...options, placements: <p>Two placements</p> }), { wrapper: TrackNounWrapper }).result.current;
+      render(<>{panel.content}</>);
+      expect(screen.getByText("Two placements")).toBeInTheDocument();
+    });
+
     it("paints a genre root with the fallback gray when it has no tmtId", () => {
-      useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, root: { ...root, tmtId: null } } });
+      useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
+      useGenreSelectionTreeMock.mockReturnValue({ data: { nodes: [{ uuid: root.uuid, tmtId: null }] } });
       const panel = content();
       expect(panel.headerAccent?.background).toBe("#6B7280");
     });
 
     it("paints a white root with dark text when no tree is mounted", () => {
-      useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, root: { ...root, tmtId: "tmtg_s0s0qe2xn6" } } });
+      useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
+      useGenreSelectionTreeMock.mockReturnValue({ data: { nodes: [{ uuid: root.uuid, tmtId: "tmtg_s0s0qe2xn6" }] } });
       const panel = content();
       expect(panel.headerAccent?.background).toBe("#FFFFFF");
       expect(panel.headerAccent?.color).toBe(getTextColorOnFill("#FFFFFF"));

@@ -86,17 +86,6 @@ jobs:
               labels.push('platform: desktop');
             }
 
-            // Priority detection
-            if (body.includes('Critical') || body.includes('critical')) {
-              labels.push('priority: critical');
-            } else if (body.includes('High') || body.includes('high priority')) {
-              labels.push('priority: high');
-            } else if (body.includes('Low') || body.includes('low priority')) {
-              labels.push('priority: low');
-            } else {
-              labels.push('priority: medium');
-            }
-
             // Security detection
             if (body.includes('security') || body.includes('Security') || body.includes('vulnerability')) {
               labels.push('security');

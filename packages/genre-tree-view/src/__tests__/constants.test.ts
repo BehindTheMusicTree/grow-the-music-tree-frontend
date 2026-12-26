@@ -21,6 +21,7 @@ import {
   LABEL_SCREEN_MAX_PX,
   LABEL_SCREEN_MIN_PX,
   ZOOM_FOCUS_SCALE,
+  ZOOM_MAX_SCALE,
   ZOOM_MIN_SCALE,
   NODE_DOT_MIN_RADIUS,
   NODE_DOT_MAX_RADIUS,
@@ -230,6 +231,12 @@ describe("isLabelRankedForZoom", () => {
     expect(isLabelRankedForZoom(calculateLabelRank(1000, range, 1), ZOOM_MIN_SCALE / 2)).toBe(true);
   });
 
+  it("leaves no depth unnamed at the maximum zoom", () => {
+    for (let depth = 1; depth <= 13; depth++) {
+      expect(isLabelRankedForZoom(calculateLabelRank(1, range, depth), ZOOM_MAX_SCALE)).toBe(true);
+    }
+  });
+
   it("ranks a deeper genre below a same-size shallower one", () => {
     expect(calculateLabelRank(1, range, 3)).toBeLessThan(calculateLabelRank(1, range, 1));
     expect(isLabelRankedForZoom(calculateLabelRank(1, range, 3), ZOOM_FOCUS_SCALE)).toBe(false);
@@ -273,6 +280,20 @@ describe("getGenreNodeColor", () => {
 
   it("falls back for an unknown node", () => {
     expect(getGenreNodeColor(index, "missing")).toBe(FALLBACK_ROOT_COLOR);
+  });
+
+  it("does not reuse colors across tree indexes holding the same ids", () => {
+    const tree = (ids: string[]) =>
+      buildTreeIndex([
+        { id: "root", parentId: null, name: "Root", itemCount: 1, tmtId: "tmtg_76mdb52ay6" },
+        ...ids.map((id) => ({ id, parentId: "root", name: id, itemCount: 1 })),
+      ]);
+    const before = tree(["a", "b"]);
+    const after = tree(["b", "a"]);
+
+    expect(getGenreNodeColor(before, "a")).not.toBe(getGenreNodeColor(before, "b"));
+    expect(getGenreNodeColor(after, "b")).toBe(getGenreNodeColor(before, "a"));
+    expect(getGenreNodeColor(after, "a")).toBe(getGenreNodeColor(before, "b"));
   });
 });
 

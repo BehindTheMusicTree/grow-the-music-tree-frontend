@@ -1100,6 +1100,44 @@ describe("GenreTreeWheelRadialPopCore", () => {
     expect(idle.querySelector("[role='status']")).toBeNull();
   });
 
+  it("shows only fit on a touch screen under auto, and every zoom button elsewhere", () => {
+    const buttons = (showZoomControls: "auto" | "always" | "never", coarse: boolean) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: coarse && query === "(pointer: coarse)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      const { container } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} showZoomControls={showZoomControls} />);
+      const names = Array.from(container.querySelectorAll(".gtv-zoom-controls button"), (b) => b.getAttribute("aria-label"));
+      cleanup();
+      vi.unstubAllGlobals();
+      return names;
+    };
+    expect(buttons("auto", false)).toEqual(["Zoom in", "Zoom out", "Fit to frame"]);
+    expect(buttons("auto", true)).toEqual(["Fit to frame"]);
+    expect(buttons("always", true)).toEqual(["Zoom in", "Zoom out", "Fit to frame"]);
+    expect(buttons("never", true)).toEqual([]);
+  });
+
+  it("adds the zoom buttons back when the pointer stops being coarse", () => {
+    let coarse = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      get matches() {
+        return coarse && query === "(pointer: coarse)";
+      },
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    }));
+    const { container } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} />);
+    expect(container.querySelectorAll(".gtv-zoom-controls button")).toHaveLength(1);
+    coarse = false;
+    act(() => listeners.forEach((listener) => listener()));
+    expect(container.querySelectorAll(".gtv-zoom-controls button")).toHaveLength(3);
+    vi.unstubAllGlobals();
+  });
+
   it("lays the floating zoom controls out in a row, with no orientation modifier", () => {
     const { container } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} showZoomControls="always" />);
     expect(container.querySelector('[role="group"][aria-label="Zoom controls"]')?.classList.contains("flex-row")).toBe(true);
@@ -1217,6 +1255,16 @@ describe("GenreTreeWheelRadialPopCore", () => {
     const [pop1X, pop1Y] = nodeCoords(container, "pop-1");
     const [pop2X, pop2Y] = nodeCoords(container, "pop-2");
     expect([pop1X, pop1Y]).not.toEqual([pop2X, pop2Y]);
+  });
+
+  it("draws the pop children of the Mainstream Pop center", () => {
+    const nodes: GenreTreeNode[] = [
+      ...NODES_WITH_POP,
+      { id: "teen-pop", parentId: CENTER_NODE.id, name: "Teen Pop", itemCount: 1, side: "pop" },
+    ];
+    const { container } = render(<GenreTreeWheelRadialPopCore nodes={nodes} />);
+
+    expect(container.querySelector("#group-teen-pop")).toBeTruthy();
   });
 
   describe("node info panel", () => {
@@ -1844,7 +1892,7 @@ describe("GenreTreeWheelRadialPopCore", () => {
       expect(onFocusChange).not.toHaveBeenCalled();
     });
 
-    it("leaves out ancestors that can't be a focus", () => {
+    it("keeps an ancestor with several pop children in the trail", () => {
       const nodes: GenreTreeNode[] = [
         ...NODES_WITH_POP,
         { id: "a-pop-2", parentId: "root-a", name: "Power Pop", itemCount: 1, side: "pop" },
@@ -1855,6 +1903,7 @@ describe("GenreTreeWheelRadialPopCore", () => {
       const crumbs = within(getByRole("navigation", { name: "Breadcrumb" }));
       expect(crumbs.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
         "All genres",
+        "Rock",
         "Punk",
       ]);
     });
@@ -1924,6 +1973,47 @@ describe("GenreTreeWheelRadialPopCore", () => {
       );
       expect(container.querySelector(".gtv-info-panel")).toBeNull();
     });
+  });
+
+  it("carries a chip's angle across the wrap point so it transitions the short way, not the raw re-wrapped angle", () => {
+    // Six roots of equal weight sit at even 60 degree steps: Rock at 90, Blues at 30.
+    const names = ["Rock", "Electronic", "Jazz", "Folk", "Metal", "Blues"];
+    const nodes: GenreTreeNode[] = [
+      CENTER_NODE,
+      ...names.flatMap((name, index) => [
+        { id: `root-${index}`, parentId: null, name, itemCount: 0 },
+        { id: `child-${index}`, parentId: `root-${index}`, name: `${name} child`, itemCount: 0 },
+      ]),
+    ];
+    const { container } = render(<GenreTreeWheelRadialPopCore nodes={nodes} />);
+    const angleFor = (name: string) =>
+      (chipFor(container, name).closest(".gtv-wheel-slot") as HTMLElement).style.getPropertyValue("--gtv-chip-angle");
+    expect(angleFor("Blues")).toBe("30deg");
+
+    // Electronic landing at 90 moves Blues to 330: the short path from 30 is -30.
+    fireEvent.click(chipFor(container, "Electronic"));
+
+    expect(angleFor("Blues")).toBe("-30deg");
+  });
+
+  it("starts a pan drag from a pointerdown on a wheel chip", () => {
+    const { container } = render(<GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} />);
+    const transformDiv = (container.querySelector(".gtv-wheel-stage") as HTMLElement).parentElement as HTMLElement;
+
+    fireEvent.pointerDown(chipFor(container, "Electronic"), { button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(window, { clientX: 80, clientY: 70 });
+    fireEvent.pointerUp(window);
+
+    expect(transformDiv.style.transform).toBe("translate(-20px, -30px) scale(1)");
+  });
+
+  it("forbids reparenting a node under its own descendants", () => {
+    const { container } = render(
+      <GenreTreeWheelRadialPopCore nodes={NODES_WITH_POP} reparentingNodeId="a-core" />,
+    );
+
+    const descendant = container.querySelector("#group-a-core-child") as SVGGElement;
+    expect(descendant.className.baseVal).toContain("gtv-node--forbidden");
   });
 
   it("keeps a rendered node element and calls the latest onNodeClick when a parent rerenders with the same nodes", () => {

@@ -592,6 +592,17 @@ export function buildStyle({
           "text-font": FONT,
           "text-size": ["case", ["==", depth, 0], 14, 12],
           "symbol-sort-key": depth,
+          // Two labels sharing a point (a country and the subdivision repeating it) sit above and below it.
+          "text-anchor": ["coalesce", ["get", "label_anchor"], "center"],
+          "text-offset": [
+            "match",
+            ["coalesce", ["get", "label_anchor"], "center"],
+            "bottom",
+            ["literal", [0, -0.3]],
+            "top",
+            ["literal", [0, 0.3]],
+            ["literal", [0, 0]],
+          ],
         },
         paint: textPaint(REGION_LABEL_COLOR, 13),
       },

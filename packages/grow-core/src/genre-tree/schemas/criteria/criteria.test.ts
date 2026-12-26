@@ -13,7 +13,8 @@ describe("CriteriaSimpleSchema", () => {
   const valid = {
     uuid,
     name: "Rock",
-    parent: null,
+    classificationParents: [],
+    classificationRoot: null,
     createdOn: "2024-01-01T00:00:00.000Z",
     summary: "A genre summary",
   };
@@ -37,10 +38,10 @@ describe("CriteriaDetailedSchema", () => {
     uuid,
     name: "Rock",
     summary: "A genre summary",
-    parent: null,
+    classificationParents: [],
     ascendants: [],
     descendants: [],
-    root: minimumCriteria,
+    classificationRoot: minimumCriteria,
     children: [],
     criteriaPlaylist: minimumCriteria,
     tracks: [],
@@ -73,18 +74,16 @@ describe("CriteriaDetailedSchema", () => {
 });
 
 describe("CriteriaCreationSchema", () => {
-  it("parses a valid shape without essentialSongs", () => {
-    expect(() => CriteriaCreationSchema.parse({ name: "Rock" })).not.toThrow();
+  it("trims the name", () => {
+    expect(CriteriaCreationSchema.parse({ name: "  Rock ", parent: uuid })).toEqual({ name: "Rock", parent: uuid });
   });
 
-  it("parses a valid shape with essentialSongs", () => {
-    expect(() => CriteriaCreationSchema.parse({ name: "Rock", essentialSongs: [uuid] })).not.toThrow();
-  });
-
-  it("rejects an invalid essentialSongs entry", () => {
-    expect(() =>
-      CriteriaCreationSchema.parse({ name: "Rock", essentialSongs: ["not-a-uuid"] }),
-    ).toThrow();
+  it.each([
+    ["a missing parent", { name: "Rock" }],
+    ["a blank name", { name: "   ", parent: uuid }],
+    ["a name over 256 characters", { name: "a".repeat(257), parent: uuid }],
+  ])("rejects %s", (_case, value) => {
+    expect(CriteriaCreationSchema.safeParse(value).success).toBe(false);
   });
 });
 

@@ -377,6 +377,21 @@ describe("buildStyle", () => {
     ]);
   });
 
+  it("puts a label above or below its point when its tile asks for it, centered otherwise", () => {
+    expect(layer("region-labels").layout).toMatchObject({
+      "text-anchor": ["coalesce", ["get", "label_anchor"], "center"],
+      "text-offset": [
+        "match",
+        ["coalesce", ["get", "label_anchor"], "center"],
+        "bottom",
+        ["literal", [0, -0.3]],
+        "top",
+        ["literal", [0, 0.3]],
+        ["literal", [0, 0]],
+      ],
+    });
+  });
+
   it("fills and labels a region inside its zoom band, with its colour", () => {
     expect(layer("region-fill").filter).toEqual(inBand);
     expect(layer("region-labels").filter).toEqual(inBand);

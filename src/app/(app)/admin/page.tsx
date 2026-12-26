@@ -1,11 +1,11 @@
 import { Button, Page } from "@behindthemusictree/ui";
 import Link from "next/link";
 import { auth, signIn, signOut } from "@lib/auth";
-import { fetchGenreNameConflictGroups } from "@lib/genre-name-conflicts";
 import { fetchUnacceptedRoots } from "@lib/genre-unaccepted-roots";
 
 const SIGN_IN_ERRORS: Record<string, string> = {
   AccessDenied: "This account isn't allowed to sign in. Only admin accounts can.",
+  SessionRejected: "The API refused this session. Please sign in again.",
 };
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -13,12 +13,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const session = await auth();
   const isSignedIn = !!session && !session.error;
   // A grow-api outage must not take down sign-in/sign-out: show the link without a count.
-  const conflictCount = isSignedIn
-    ? await fetchGenreNameConflictGroups().then(
-        (groups) => groups.length,
-        () => null,
-      )
-    : null;
   const rootCount = isSignedIn
     ? await fetchUnacceptedRoots().then(
         (roots) => roots.length,
@@ -31,10 +25,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="flex flex-col items-start gap-4 p-4">
         {isSignedIn ? (
           <>
+            {error === "SessionRejected" && (
+              <p role="alert" className="text-red-600">
+                The API refused this session. Sign out and sign in again.
+              </p>
+            )}
             <p>Signed in as {session.user?.email}</p>
-            <Link href="/admin/genre-review" className="font-medium underline">
-              Genre review{conflictCount === null ? "" : ` (${conflictCount})`}
-            </Link>
             <Link href="/admin/root-review" className="font-medium underline">
               Root review{rootCount === null ? "" : ` (${rootCount})`}
             </Link>

@@ -67,7 +67,7 @@ describe("NavButtons", () => {
     render(
       <NightModeProvider>
         <ViewStateProvider>
-          <RememberFraming framing={{ view: "12.0,34.0,1.50", zoom: "rock" }} />
+          <RememberFraming framing={{ view: "12.0,34.0,1.50", zoom: "rock", layout: null, path: null }} />
           <NavButtons />
         </ViewStateProvider>
       </NightModeProvider>,
@@ -112,7 +112,7 @@ describe("NavButtons", () => {
     render(
       <NightModeProvider>
         <ViewStateProvider>
-          <RememberFraming framing={{ view: "12.0,34.0,1.50", zoom: "rock" }} />
+          <RememberFraming framing={{ view: "12.0,34.0,1.50", zoom: "rock", layout: null, path: null }} />
           <NavButtons />
         </ViewStateProvider>
       </NightModeProvider>,

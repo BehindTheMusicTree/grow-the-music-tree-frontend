@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { z } from "zod";
 import { Button, Checkbox, Input, Pagination, Select } from "@behindthemusictree/ui";
-import { useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import { useCancelGenreCreation } from "@behindthemusictree/grow-core/genre-tree";
+import { ClientError, useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
 import CurationEntryEditor from "@components/features/curation/CurationEntryEditor";
 import { isPendingCurationEntry } from "@components/features/curation/CurationStatus";
 import GenreRef from "@components/features/curation/GenreRef";
@@ -30,7 +31,14 @@ type Props = {
   ordering: CurationOrdering;
   showQid: boolean;
   appliedExportOn: string | null;
+  /** Entry to open in the editor on load, which may not be on the current page. */
+  editedEntry?: CurationEntry | null;
+  editedEntryMissing?: boolean;
 };
+
+function isEditableEntry(list: CurationList, entry: CurationEntry) {
+  return isEditableCurationList(list) && toCurationRow(list, entry.row) !== null;
+}
 
 function useUpdateQuery() {
   const router = useRouter();
@@ -62,7 +70,7 @@ function Cell({
 }) {
   const value = entry.row[column];
   const kind = curationColumnKind(list, column);
-  if (kind === "bool" && typeof value === "boolean") return value ? "Oui" : "Non";
+  if (kind === "bool" && typeof value === "boolean") return value ? "Yes" : "No";
   if (kind === "item_id" && typeof value === "string" && value) {
     return <GenreRef id={value} label={labels[value]} showQid={showQid} />;
   }
@@ -82,19 +90,22 @@ function EntryActions({
   list,
   entry,
   labels,
-  pending,
+  appliedExportOn,
   onEdit,
 }: {
   list: CurationList;
   entry: CurationEntry;
   labels: Record<string, string>;
-  pending: boolean;
+  appliedExportOn: string | null;
   onEdit: () => void;
 }) {
   const router = useRouter();
   const { fetch } = useFetchWrapper(getGrowBackendBaseUrl);
   const name = entryName(list, entry, labels);
-  const editable = isEditableCurationList(list) && toCurationRow(list, entry.row) !== null;
+  const editable = isEditableEntry(list, entry);
+  const pending = isPendingCurationEntry(entry, appliedExportOn);
+  const creation = entry.pendingGenreCreation;
+  const cancel = useCancelGenreCreation("reference", getGrowBackendBaseUrl);
   const remove = useValidatedMutation({
     inputSchema: z.null(),
     outputSchema: z.null(),
@@ -103,34 +114,50 @@ function EntryActions({
     onSuccess: () => router.refresh(),
   });
 
+  const cancelCreation = () => {
+    if (!window.confirm(`Cancel the creation of ${name}?`)) return;
+    cancel.mutate({ itemId: String(entry.row.item_id) }, { onSettled: () => router.refresh() });
+  };
+
   return (
     <div className="flex flex-col gap-1">
       {pending && (
         <span
-          title="Modifiée depuis le dernier run du pipeline"
+          title="Changed since the last pipeline run"
           className="self-start px-2 py-0.5 text-caption font-medium text-yellow-900 bg-yellow-100 rounded-full"
         >
-          En attente
+          Pending
         </span>
       )}
       <div className="flex gap-2">
-        <Button onClick={onEdit} disabled={!editable || remove.isPending} aria-label={`Modifier ${name}`}>
-          Modifier
+        <Button onClick={onEdit} disabled={!editable || remove.isPending || cancel.isPending} aria-label={`Edit ${name}`}>
+          Edit
         </Button>
-        <Button
-          variant="secondary"
-          onClick={() => window.confirm(`Supprimer ${name} ?`) && remove.mutate(null)}
-          pending={remove.isPending}
-          aria-label={`Supprimer ${name}`}
-        >
-          Supprimer
-        </Button>
+        {creation ? (
+          <Button
+            variant="secondary"
+            onClick={cancelCreation}
+            pending={cancel.isPending}
+            aria-label={`Cancel the creation of ${name}`}
+          >
+            Cancel creation
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => window.confirm(`Delete ${name}?`) && remove.mutate(null)}
+            pending={remove.isPending}
+            aria-label={`Delete ${name}`}
+          >
+            Delete
+          </Button>
+        )}
         <Link
           href={`/admin/curation/history?${new URLSearchParams({ list: list.name, entry: entry.uuid })}`}
-          aria-label={`Historique de ${name}`}
+          aria-label={`History of ${name}`}
           className="self-center text-body underline"
         >
-          Historique
+          History
         </Link>
       </div>
       {remove.formErrors.map((error, index) => (
@@ -138,6 +165,11 @@ function EntryActions({
           {error.message}
         </p>
       ))}
+      {cancel.error && (
+        <p role="alert" className="text-red-500">
+          {(cancel.error instanceof ClientError && cancel.error.detail) || cancel.error.message}
+        </p>
+      )}
     </div>
   );
 }
@@ -148,7 +180,7 @@ function Toolbar({
   showQid,
   canAdd,
   onAdd,
-}: Omit<Props, "list" | "entries" | "appliedExportOn"> & { canAdd: boolean; onAdd: () => void }) {
+}: Pick<Props, "q" | "ordering" | "showQid"> & { canAdd: boolean; onAdd: () => void }) {
   const updateQuery = useUpdateQuery();
   const [text, setText] = useState(q);
   const search = useDebouncedValue(text.trim(), 300);
@@ -161,32 +193,32 @@ function Toolbar({
   return (
     <div className="flex flex-wrap items-end gap-3">
       <label className="flex flex-col flex-1 min-w-48 gap-1 text-body font-medium text-gray-700">
-        Rechercher
+        Search
         <Input
           type="search"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Genre, QID, raison…"
+          placeholder="Genre, QID, reason…"
         />
       </label>
       <label className="flex flex-col gap-1 text-body font-medium text-gray-700">
-        Trier par
+        Sort by
         <Select
           value={ordering}
           onChange={(event) =>
             updateQuery({ ordering: event.target.value === "key" ? null : event.target.value, page: null })
           }
         >
-          <option value="key">Clé</option>
-          <option value="-updated_on">Dernière modification</option>
+          <option value="key">Key</option>
+          <option value="-updated_on">Last change</option>
         </Select>
       </label>
       <label className="flex items-center gap-2 py-2 text-body">
         <Checkbox checked={showQid} onChange={(event) => updateQuery({ qid: event.target.checked ? "1" : null })} />
-        Afficher les QID
+        Show QIDs
       </label>
       <Button onClick={onAdd} disabled={!canAdd}>
-        Ajouter
+        Add
       </Button>
     </div>
   );
@@ -237,7 +269,7 @@ export function CurationEntryRows({
                     list={list}
                     entry={entry}
                     labels={labels}
-                    pending={isPendingCurationEntry(entry, appliedExportOn)}
+                    appliedExportOn={appliedExportOn}
                     onEdit={() => onEdit(entry)}
                   />
                 </td>
@@ -264,7 +296,7 @@ export function CurationEntryRows({
                 list={list}
                 entry={entry}
                 labels={labels}
-                pending={isPendingCurationEntry(entry, appliedExportOn)}
+                appliedExportOn={appliedExportOn}
                 onEdit={() => onEdit(entry)}
               />
             </article>
@@ -275,10 +307,32 @@ export function CurationEntryRows({
   );
 }
 
-export default function CurationEntries({ list, entries, q, ordering, showQid, appliedExportOn }: Props) {
+export default function CurationEntries({
+  list,
+  entries,
+  q,
+  ordering,
+  showQid,
+  appliedExportOn,
+  editedEntry,
+  editedEntryMissing,
+}: Props) {
   const updateQuery = useUpdateQuery();
+  const searchParams = useSearchParams();
   const [editing, setEditing] = useState<CurationEntry | "new" | null>(null);
+  const [openedUuid, setOpenedUuid] = useState<string>();
   const { labels, results } = entries;
+
+  // Not a `key` on this component: dropping the parameter would remount it and lose what was typed meanwhile.
+  if (editedEntry?.uuid !== openedUuid) {
+    setOpenedUuid(editedEntry?.uuid);
+    if (editedEntry && isEditableEntry(list, editedEntry)) setEditing(editedEntry);
+  }
+
+  const closeEditor = () => {
+    setEditing(null);
+    if (searchParams.has("edit")) updateQuery({ edit: null });
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -290,9 +344,14 @@ export default function CurationEntries({ list, entries, q, ordering, showQid, a
         onAdd={() => setEditing("new")}
       />
       <p className="text-body text-gray-600">
-        {entries.overallTotal} entrée{entries.overallTotal > 1 ? "s" : ""}
-        {q && ` pour « ${q} »`}
+        {entries.overallTotal} {entries.overallTotal === 1 ? "entry" : "entries"}
+        {q && ` for “${q}”`}
       </p>
+      {editedEntryMissing && (
+        <p role="alert" className="text-red-500">
+          This entry no longer exists.
+        </p>
+      )}
       {results.length > 0 && (
         <CurationEntryRows
           list={list}
@@ -313,7 +372,7 @@ export default function CurationEntries({ list, entries, q, ordering, showQid, a
           list={list}
           entry={editing === "new" ? undefined : editing}
           labels={labels}
-          onClose={() => setEditing(null)}
+          onClose={closeEditor}
         />
       )}
     </div>

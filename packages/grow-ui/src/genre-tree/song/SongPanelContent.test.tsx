@@ -36,7 +36,7 @@ const props: SongPanelContentProps = {
   scope: "reference",
   getBackendBaseUrl: () => "/api",
   renderArtistLink: ({ name }) => name,
-  genrePath: [],
+  genrePaths: [],
   onSelectGenreNode: vi.fn(),
 };
 
@@ -70,5 +70,15 @@ describe("SongPanelContent history", () => {
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText("No changes yet.")).toBeInTheDocument();
+  });
+
+  it("dates history entries in en-GB", () => {
+    historyMock.mockReturnValue({
+      status: "success",
+      entries: [{ uuid: "h1", action: "created", actorPseudo: "alice", createdOn: "2026-09-30T10:00:00Z", oldValue: null, newValue: null }],
+    });
+    render(<SongPanelContent {...props} />);
+
+    expect(screen.getByText(/alice · 30 Sept? 2026/)).toBeInTheDocument();
   });
 });

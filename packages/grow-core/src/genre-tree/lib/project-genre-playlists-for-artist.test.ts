@@ -3,12 +3,10 @@ import { projectGenrePlaylistsForArtist } from "./project-genre-playlists-for-ar
 import type { CriteriaPlaylistSimple } from "../schemas/criteria-playlist/simple";
 import type { ArtistGenreCount } from "../schemas/artist-genre-count";
 
-const make = (uuid: string, name: string, parent: string | null = null) =>
+const make = (uuid: string, name: string) =>
   ({
     uuid,
     name,
-    parent: parent ? { uuid: parent } : null,
-    root: { uuid: parent ?? uuid },
     criteria: { uuid: `c-${uuid}` },
     tracksCount: 100,
     genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 100, regional: 0, all: 100 },
@@ -21,13 +19,13 @@ const count = (genrePlaylist: string, songsCount: number, tracksCount = songsCou
     catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: songsCount, regional: 0, all: songsCount } } }) as unknown as ArtistGenreCount;
 
 const pop = make("pop", "Mainstream Pop");
-const rock = make("rock", "Rock", "pop");
-const punk = make("punk", "Punk", "rock");
-const jazz = make("jazz", "Jazz", "pop");
+const rock = make("rock", "Rock");
+const punk = make("punk", "Punk");
+const jazz = make("jazz", "Jazz");
 const core = make("core", "Core electronic");
-const commercial = make("com", "Commercial", "core");
-const underground = make("und", "Underground", "core");
-const house = make("house", "House", "com");
+const commercial = make("com", "Commercial");
+const underground = make("und", "Underground");
+const house = make("house", "House");
 const all = [pop, rock, punk, jazz, core, commercial, underground, house];
 
 const focus = (counts: ArtistGenreCount[]) => [...projectGenrePlaylistsForArtist(all, counts).focusUuids];
@@ -58,7 +56,7 @@ describe("projectGenrePlaylistsForArtist", () => {
 
   it("gives a playlist without a count row zero counts in its own scope shape", () => {
     const unscoped = {
-      ...make("und", "Underground", "core"),
+      ...make("und", "Underground"),
       genreAndSubgenresTracksCount: { all: 4 },
       catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 4 } },
     } as unknown as CriteriaPlaylistSimple;

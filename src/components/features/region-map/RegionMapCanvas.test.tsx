@@ -115,7 +115,7 @@ vi.mock("maplibre-gl", () => {
 let nightModeMock = false;
 vi.mock("@contexts/NightModeProvider", () => ({ useNightMode: () => ({ nightMode: nightModeMock, toggleNightMode: vi.fn() }) }));
 
-import RegionMapCanvas from "./RegionMapCanvas";
+import RegionMapCanvas, { pickFeatureId } from "./RegionMapCanvas";
 import { MOON_LAYER, NIGHT_LAYER, STARFIELD_LAYER, SUN_LAYER, supranationalZoneIds, zoneFilters } from "./regionMapLayers";
 
 type Fake = {
@@ -137,7 +137,7 @@ const regions = new Map(index.regions.map((region) => [region.id, region]));
 type Props = React.ComponentProps<typeof RegionMapCanvas>;
 
 const mount = (props: Partial<Props> = {}) => {
-  const handlers = { onRegionClick: vi.fn(), onClearSelection: vi.fn(), onCameraChange: vi.fn() };
+  const handlers = { onRegionClick: vi.fn(), onClearSelection: vi.fn(), onCameraChange: vi.fn(), onDrawn: vi.fn(), onWebglFailed: vi.fn() };
   const element = (overrides: Partial<Props>) => (
     <RegionMapCanvas
       tileset={index.tileset}
@@ -166,6 +166,30 @@ beforeEach(() => {
   nightModeMock = false;
 });
 afterEach(cleanup);
+
+describe("pickFeatureId", () => {
+  const feature = (layer: string, properties: Record<string, unknown>) => ({
+    layer: { id: layer } as never,
+    properties,
+  });
+  const metroFill = feature("region-fill", { id: "Q212429", depth: 1 });
+
+  it("picks a country label drawn below the deeper subdivision sharing its point", () => {
+    const franceLabel = feature("region-labels", { id: "Q142", depth: 0, label_anchor: "top" });
+    expect(pickFeatureId([franceLabel, metroFill])).toBe("Q142");
+  });
+
+  it("picks the deepest region under any other label", () => {
+    const label = feature("region-labels", { id: "Q142", depth: 0 });
+    expect(pickFeatureId([label, metroFill])).toBe("Q212429");
+  });
+
+  it("picks a zone label over a country label drawn below its point", () => {
+    const zone = feature("zone-labels", { id: "Q46" });
+    const franceLabel = feature("region-labels", { id: "Q142", depth: 0, label_anchor: "top" });
+    expect(pickFeatureId([franceLabel, zone])).toBe("Q46");
+  });
+});
 
 describe("RegionMapCanvas", () => {
   it("builds the style from the tileset and opens on the world", () => {
@@ -349,6 +373,8 @@ describe("RegionMapCanvas", () => {
         onRegionClick={vi.fn()}
         onClearSelection={vi.fn()}
         onCameraChange={vi.fn()}
+        onDrawn={vi.fn()}
+        onWebglFailed={vi.fn()}
       />,
       { container: host }
     );
@@ -369,11 +395,20 @@ describe("RegionMapCanvas", () => {
         onRegionClick={vi.fn()}
         onClearSelection={vi.fn()}
         onCameraChange={vi.fn()}
+        onDrawn={vi.fn()}
+        onWebglFailed={vi.fn()}
       />
     );
 
     expect(map.calls.fitBounds[0][1]).toMatchObject({ padding: { left: 324, right: 24, top: 24, bottom: 24 } });
     host.remove();
+  });
+
+  it("reports that the map is drawn once it is idle", async () => {
+    const { onDrawn } = mount();
+    expect(onDrawn).not.toHaveBeenCalled();
+    await act(() => fakeMap().emit("idle"));
+    expect(onDrawn).toHaveBeenCalled();
   });
 
   it("reports the camera once a move ends", () => {
@@ -724,8 +759,10 @@ describe("RegionMapCanvas", () => {
   it("reports a WebGL failure and offers the region hierarchy instead", () => {
     hoisted.failConstruction = true;
 
-    mount();
+    const { onWebglFailed, onDrawn } = mount();
 
+    expect(onWebglFailed).toHaveBeenCalledTimes(1);
+    expect(onDrawn).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toMatch(/cannot be displayed/);
     expect(screen.getByRole("button", { name: /^France/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Brittany/ })).toBeTruthy();

@@ -3,6 +3,7 @@ import {
   zGenreEdgeActionEnum,
   zGrowResponseCurationEdgesPage,
   zGrowResponseCurationEntriesPage,
+  zGrowResponseCurationEntry,
   zGrowResponseCurationHistoryPage,
   zGrowResponseCurationRule,
   zGrowResponseCurationRules,
@@ -11,6 +12,7 @@ import {
   zV1CurationListsListResponse,
   zV1CurationReviewListResponse,
   zV1GenresUpdateResponse,
+  zV1CurationGenreAliasTargetsRetrieveResponse,
 } from "@behindthemusictree/grow-api";
 import { z } from "zod";
 
@@ -40,7 +42,7 @@ export type CurationList = z.infer<typeof CurationListsSchema>[number];
 export type CurationColumnSpec = CurationList["columnSpecs"][number];
 
 /** `row` keeps the list's own columns: `toCurationRow` reads it against the list. */
-export const CurationEntrySchema = zGrowResponseCurationRule;
+export const CurationEntrySchema = zGrowResponseCurationEntry;
 
 export type CurationEntry = z.infer<typeof CurationEntrySchema>;
 
@@ -52,15 +54,15 @@ export type CurationEntriesPage = z.infer<typeof CurationEntriesPageSchema>;
 
 export const EDGE_RELATIONS = {
   classification: "Classification",
-  derivation: "Dérivation",
+  derivation: "Derivation",
   influence: "Influence",
 } as const satisfies Record<z.infer<typeof zRelationEnum>, string>;
 
 export type EdgeRelation = keyof typeof EDGE_RELATIONS;
 
 export const EDGE_ACTIONS = {
-  assert: "Affirmer",
-  prohibit: "Interdire",
+  assert: "Assert",
+  prohibit: "Prohibit",
 } as const satisfies Record<z.infer<typeof zGenreEdgeActionEnum>, string>;
 
 export type EdgeAction = keyof typeof EDGE_ACTIONS;
@@ -68,8 +70,8 @@ export type EdgeAction = keyof typeof EDGE_ACTIONS;
 /** What `target_item_id` is to `item_id`, which is always the child side of the edge. */
 export const EDGE_TARGET_TITLES: Record<EdgeRelation, string> = {
   classification: "Parent",
-  derivation: "Dérivé de",
-  influence: "Influencé par",
+  derivation: "Derived from",
+  influence: "Influenced by",
 };
 
 export const isEdgeRelation = (value: string | null | undefined): value is EdgeRelation =>
@@ -182,6 +184,8 @@ export function curationValueText(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
+export const GenreAliasTargetsSchema = zV1CurationGenreAliasTargetsRetrieveResponse;
+
 export const CurationItemSearchSchema = z.object({
   results: z.array(z.object({ id: z.string(), label: z.string() })),
 });
@@ -200,6 +204,11 @@ export const CurationReviewEvidenceSchema = z.object({
   conflictList: optionalString,
   detail: optionalString,
   members: z.array(z.string()).optional().catch(undefined),
+  entryUuid: z.uuid().optional().catch(undefined),
+  exposure: z
+    .object({ recording: z.int(), releaseGroup: z.int(), artist: z.int(), any: z.int() })
+    .optional()
+    .catch(undefined),
 });
 
 export type CurationReviewEvidence = z.infer<typeof CurationReviewEvidenceSchema>;
@@ -263,15 +272,6 @@ export const GenreTreeRowsSchema = z.array(
       .nullable(),
   }),
 );
-
-export const AliasGenreInputSchema = z.object({ uuid: z.string(), target: z.string() });
-export type AliasGenreInput = z.infer<typeof AliasGenreInputSchema>;
-export const AliasGenreOutputSchema = UuidOutputSchema;
-export const AliasPreviewSchema = z.object({
-  songs: z.number(),
-  essentialSongs: z.number(),
-  children: z.number(),
-});
 
 // Mirrors grow-api's EXCLUDED_GENRE_LISTS keys.
 export const EXCLUDE_CATEGORIES = {

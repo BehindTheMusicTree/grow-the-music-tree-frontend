@@ -7,6 +7,14 @@ import { screen, fireEvent, cleanup, waitFor, act, within } from "@testing-libra
 import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import { render as renderWithDefaults } from "../test-utils";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
+import {
+  CLASSIFICATION_GENRES,
+  classificationEdges,
+  classificationNodes,
+  classificationUuid,
+  occurrenceOf,
+  type ClassificationKey,
+} from "@behindthemusictree/grow-core/genre-tree/classification-fixture";
 import { GenreTreeView } from "./GenreTreeView";
 
 const {
@@ -22,6 +30,8 @@ const {
   useArtistGenreCountsMock,
   playNewTrackListFromArtistMock,
   updateGenreMock,
+  genreDetails,
+  selectedNodeIds,
 } = vi.hoisted(() => ({
   treeCommit: vi.fn(),
   setIsPlayingMock: vi.fn(),
@@ -35,6 +45,8 @@ const {
   useArtistGenreCountsMock: vi.fn(),
   playNewTrackListFromArtistMock: vi.fn(() => Promise.resolve()),
   updateGenreMock: vi.fn(),
+  genreDetails: new Map<string, unknown>(),
+  selectedNodeIds: [] as (string | null | undefined)[],
 }));
 
 vi.mock("@behindthemusictree/grow-core/popup", async (importOriginal) => ({
@@ -82,11 +94,12 @@ vi.mock("./artist/ArtistSongs", () => ({ default: () => <p>Songs list</p> }));
 vi.mock("../../../grow-core/src/genre-tree/useGenre", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useFetchGenreDetail: (id: string | null) => {
+    if (id && genreDetails.has(id)) return { status: "success", genre: genreDetails.get(id) };
     if (id === sharedChild) return { status: "success", genre: sharedChildDetail };
     const playlist = playlists.find((p) => p.criteria.uuid === id);
     if (!playlist) return { status: "not-found" };
-    return { status: "success", genre: { uuid: id, name: playlist.name, root: playlist.criteria,
-      parent: null, children: [], ascendants: [], ancestorEdges: [],
+    return { status: "success", genre: { uuid: id, name: playlist.name,
+      classificationRoot: playlist.criteria, classificationParents: [], children: [], ascendants: [], ancestorEdges: [],
       catalogue: counts, tracksCount: 3,
     } };
   },
@@ -97,7 +110,7 @@ vi.mock("./playlist-tree/TreeWheelRadialPopCore", async (importOriginal) => {
   const { default: TreeWheelRadialPopCore } = await importOriginal<typeof import("./playlist-tree/TreeWheelRadialPopCore")>();
   return {
     default: (props: ComponentProps<typeof TreeWheelRadialPopCore>) => (
-      <Profiler id="tree" onRender={() => treeCommit(props.countsByGenreId)}><TreeWheelRadialPopCore {...props} /></Profiler>
+      <Profiler id="tree" onRender={() => { treeCommit(props.countsByGenreId); selectedNodeIds.push(props.selectedNodeId); }}><TreeWheelRadialPopCore {...props} /></Profiler>
     ),
   };
 });
@@ -117,8 +130,8 @@ const secondary = "22222222-2222-4222-8222-222222222222";
 const sharedChild = makeGenreUuid("33333333-3333-4333-8333-333333333333");
 const sharedChildDetail = {
   uuid: sharedChild, name: "Shared", wikidataId: null,
-  parent: { uuid: primary, name: "Mainstream Pop" },
-  root: { uuid: primary, name: "Mainstream Pop" },
+  classificationParents: [{ uuid: primary, name: "Mainstream Pop" }, { uuid: secondary, name: "Secondary" }],
+  classificationRoot: { uuid: primary, name: "Mainstream Pop" },
   children: [],
   ascendants: [
     { ascendant: { uuid: primary, name: "Mainstream Pop" }, degree: 1 },
@@ -133,12 +146,12 @@ const sharedChildDetail = {
 };
 const getBackendBaseUrl = () => "https://backend.test";
 const REVISION = "00000000-0000-4000-8000-000000000001";
-const treeNode = (uuid: string, name: string, displayParentId: string | null) => ({
-  uuid, name, treeName: "global", displayParentId, rootId: displayParentId ?? uuid,
+const treeNode = (uuid: string, name: string, classificationRootId: string = uuid) => ({
+  uuid, name, treeName: "global", displayParentId: null, rootId: null, classificationRootId,
   scene: null, isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false,
   wikidataId: null, viewsCount: 0,
 });
-const selectionTree = (nodes: ReturnType<typeof treeNode>[], edges: { parentId: string; childId: string }[]) => ({ revision: REVISION, nodes, edges });
+const selectionTree = (nodes: ReturnType<typeof treeNode>[], edges: { parentId: string; childId: string; type: "classification" }[]) => ({ revision: REVISION, nodes, edges });
 const groupedCounts = (genreIds: string[]) => ({
   results: genreIds.map((genreId) => ({ genreId, catalogueCount: 3, playableCount: 3 })),
 });
@@ -205,7 +218,7 @@ describe("GenreTreeView with the real renderer", () => {
     localStorage.setItem("session", JSON.stringify({ accessToken: "test-token", refreshToken: null, expiresAt: null }));
     fetchMock = vi.fn((input: string) => {
       const { pathname } = new URL(input);
-      if (pathname === "/genres/tree/") return Promise.resolve(Response.json(selectionTree(playlists.map((p) => treeNode(p.criteria.uuid, p.name, null)), [])));
+      if (pathname === "/genres/tree/") return Promise.resolve(Response.json(selectionTree(playlists.map((p) => treeNode(p.criteria.uuid, p.name)), [])));
       if (pathname === "/genres/selection-counts/") return Promise.resolve(Response.json({ genreId: new URL(input).searchParams.get("genre"), catalogueCount: 3, playableCount: 3 }));
       if (pathname === "/genres/selection-counts/grouped/") return countsGate.then(() => Response.json(groupedCounts(playlists.map((p) => p.criteria.uuid))));
       const match = pathname.match(/^\/(?:me\/)?genres\/([^/]+)\/overview\/$/);
@@ -226,15 +239,15 @@ describe("GenreTreeView with the real renderer", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("renders a shared child once and selects it by genre UUID without playlist routes", async () => {
+  it("draws a shared child once per parent and selects it by genre UUID without playlist routes", async () => {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON() {} });
     const child = sharedChild;
-    const edges = [primary, secondary].map((parentId) => ({ parentId, childId: child }));
+    const edges = [primary, secondary].map((parentId) => ({ parentId, childId: child, type: "classification" as const }));
     fetchMock.mockImplementation((input: string) => {
       switch (new URL(input).pathname) {
         case "/genres/tree/":
           return Promise.resolve(Response.json(selectionTree([
-            treeNode(primary, "Mainstream Pop", null), treeNode(secondary, "Secondary", null), treeNode(child, "Shared", primary),
+            treeNode(primary, "Mainstream Pop"), treeNode(secondary, "Secondary"), treeNode(child, "Shared", primary),
           ], edges)));
         case "/genres/selection-counts/grouped/":
           return Promise.resolve(Response.json({ results: [] }));
@@ -245,10 +258,10 @@ describe("GenreTreeView with the real renderer", () => {
     const onSelectedGenreUuidChange = vi.fn();
     const view = render(<GenreTreeView {...coverProps} selectedGenreUuid={null}
       onSelectedGenreUuidChange={onSelectedGenreUuidChange} />);
-    await waitFor(() => expect(view.container.querySelectorAll(`#group-${child}`)).toHaveLength(1), {
-      onTimeout: (error) => error,
-    });
-    fireEvent.click(view.container.querySelector(`#group-${child}`)!);
+    const occurrence = (parent: string) => view.container.querySelector(`[id="group-${parent}.${child}"]`);
+    await waitFor(() => expect(occurrence(primary)).toBeInTheDocument(), { onTimeout: (error) => error });
+    expect(occurrence(secondary)).toBeInTheDocument();
+    fireEvent.click(occurrence(secondary)!);
     // The tree defers a single click to tell it from a double click, so the callback arrives after a tick.
     await waitFor(() => expect(onSelectedGenreUuidChange).toHaveBeenCalledWith(child));
   });
@@ -257,9 +270,9 @@ describe("GenreTreeView with the real renderer", () => {
     const child = sharedChild;
     // The catalogue's default coverage, derived from the child's counts.
     const selection = { genre: child, selection: { coverage: "genreAndSubgenres" as const, subgenres: "global" as const } };
-    const edges = [primary, secondary].map((parentId) => ({ parentId, childId: child }));
+    const edges = [primary, secondary].map((parentId) => ({ parentId, childId: child, type: "classification" as const }));
     const tree = selectionTree([
-      treeNode(primary, "Mainstream Pop", null), treeNode(secondary, "Secondary", null), treeNode(child, "Shared", primary),
+      treeNode(primary, "Mainstream Pop"), treeNode(secondary, "Secondary"), treeNode(child, "Shared", primary),
     ], edges);
     const song = (uuid: string) => ({ uuid, title: `Song ${uuid}`, artists: null });
     fetchMock.mockImplementation((input: string) => {
@@ -326,7 +339,7 @@ describe("GenreTreeView with the real renderer", () => {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON() {} });
     const onViewportChange = vi.fn();
     const onSelectedGenreUuidChange = vi.fn();
-    const props = { scope: "reference" as const, artistSearch: false as const, songSearch: false, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, onSelectedGenreUuidChange, onViewportChange, focusGenreUuid: null, onFocusGenreChange: vi.fn() };
+    const props = { scope: "reference" as const, artistSearch: false as const, songSearch: false, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, onSelectedGenreUuidChange, onViewportChange, focusNodeId: null, onFocusNodeChange: vi.fn() };
     const view = render(<GenreTreeView {...props} selectedGenreUuid={null} />);
     await waitFor(() => expect(view.container.querySelector(".gtv-wheel-container")).not.toBeNull());
     const viewport = view.container.querySelector(".gtv-wheel-container")!;
@@ -406,6 +419,80 @@ describe("GenreTreeView with the real renderer", () => {
     expect(view.container.querySelector("[data-panel-cover]")).toBeNull();
     expect(screen.queryByRole("link", { name: "Mainstream Pop photographer" })).not.toBeInTheDocument();
     expect(overviewRequests()).toBe(2);
+  });
+
+  describe("classification paths", () => {
+    const x = classificationUuid("X");
+
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON() {} });
+      for (const key of Object.keys(CLASSIFICATION_GENRES) as ClassificationKey[]) {
+        const uuid = classificationUuid(key);
+        genreDetails.set(uuid, {
+          uuid, name: CLASSIFICATION_GENRES[key], wikidataId: null, classificationRoot: null, classificationParents: [],
+          children: [], ascendants: [], ancestorEdges: [], catalogue: counts, tracksCount: 3,
+        });
+      }
+      fetchMock.mockImplementation((input: string) => {
+        const { pathname } = new URL(input);
+        if (pathname === "/genres/tree/") {
+          return Promise.resolve(Response.json({ revision: REVISION, nodes: classificationNodes(), edges: classificationEdges() }));
+        }
+        if (pathname === "/genres/selection-counts/grouped/") {
+          return Promise.resolve(Response.json(groupedCounts(classificationNodes().map(({ uuid }) => uuid))));
+        }
+        const match = pathname.match(/\/genres\/([^/]+)\/overview\/$/);
+        if (!match) throw new Error(`Unexpected request: ${input}`);
+        return Promise.resolve(Response.json({
+          side: null, essentialSongs: [], uuid: match[1], name: "Genre", summary: null, description: null,
+          summarySourceUrl: null, image: null,
+        }));
+      });
+    });
+    afterEach(() => genreDetails.clear());
+
+    const group = (view: ReturnType<typeof render>, id: string) => view.container.querySelector(`[id="group-${id}"]`);
+    const placementTrails = async () => {
+      const region = await screen.findByRole("region", { name: "Placements" });
+      return within(region).getAllByRole("listitem");
+    };
+
+    it("duplicates: draws a genre under each of its parents and selects the clicked path", async () => {
+      const onSelectedPathChange = vi.fn();
+      const onSelectedGenreUuidChange = vi.fn();
+      const view = render(<GenreTreeView {...coverProps} selectedGenreUuid={null}
+        onSelectedGenreUuidChange={onSelectedGenreUuidChange} selectedPath={null} onSelectedPathChange={onSelectedPathChange} />);
+      await waitFor(() => expect(group(view, occurrenceOf("W", "F", "X"))).toBeInTheDocument());
+      expect(group(view, occurrenceOf("W", "B", "X"))).toBeInTheDocument();
+      fireEvent.click(group(view, occurrenceOf("W", "B", "X"))!);
+      await waitFor(() => expect(onSelectedPathChange).toHaveBeenCalledWith(occurrenceOf("W", "B", "X")));
+      expect(onSelectedGenreUuidChange).toHaveBeenCalledWith(x);
+    });
+
+    it("duplicates: a uuid alone lists every placement and picks none", async () => {
+      render(<GenreTreeView {...coverProps} selectedGenreUuid={x} onSelectedGenreUuidChange={vi.fn()} />);
+      const items = await placementTrails();
+      expect(items.map((item) => item.textContent)).toEqual(["World › France › Fusion", "World › Brazil › Fusion"]);
+      expect(items.filter((item) => item.hasAttribute("aria-current"))).toHaveLength(0);
+    });
+
+    it("duplicates: a uuid with one placement selects it and needs no list", async () => {
+      render(<GenreTreeView {...coverProps} selectedGenreUuid={classificationUuid("Q")} onSelectedGenreUuidChange={vi.fn()} />);
+      await screen.findByRole("heading", { name: "Post-punk" });
+      await waitFor(() => expect(selectedNodeIds.at(-1)).toBe(occurrenceOf("R", "K", "Q")));
+      expect(screen.queryByRole("region", { name: "Placements" })).not.toBeInTheDocument();
+    });
+
+    it("merged: draws each genre once and lists placements it cannot pick", async () => {
+      const view = render(<GenreTreeView {...coverProps} selectedGenreUuid={x} onSelectedGenreUuidChange={vi.fn()} />);
+      await placementTrails();
+      fireEvent.click(await screen.findByRole("button", { name: "Merged layout" }));
+      await waitFor(() => expect(group(view, x)).toBeInTheDocument());
+      expect(view.container.querySelectorAll(`[id$="${x}"][id^="group-"]`)).toHaveLength(1);
+      const items = await placementTrails();
+      expect(items).toHaveLength(2);
+      expect(within(items[0]).queryByRole("button")).not.toBeInTheDocument();
+    });
   });
 
   describe("genre header actions", () => {

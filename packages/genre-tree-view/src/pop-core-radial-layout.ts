@@ -33,6 +33,9 @@ import {
   calculateNodeFontSize,
   getItemCountRange,
   isLabelRankedForZoom,
+  LABEL_LOCAL_CELL_PX,
+  LABEL_LOCAL_MIN_ZOOM,
+  LABEL_LOCAL_QUOTA,
   grayscaleHex,
   linkStrokeOpacity,
   tintSurface,
@@ -129,8 +132,8 @@ export function calculatePopSubtreeRadialExtent(
  * Lays a pop subtree's hierarchy out in polar coordinates within a wedge centered on
  * `wedgeCenterAngleDegrees` (CSS `rotate()` convention: 0 = top, clockwise — same convention as
  * radial-wheel-geometry.ts's angles), then projects each node onto cartesian (x, y) relative to
- * the wheel's own center — writes the result directly onto each node's `.x`/`.y`, mirroring how
- * tree-renderer.ts's setupTreeLayout overwrites a d3 hierarchy's laid-out coordinates in place.
+ * the wheel's own center — writes the result directly onto each node's `.x`/`.y`, overwriting the
+ * d3 hierarchy's laid-out coordinates in place.
  *
  * Angle spread across siblings/cousins uses d3's tidy-tree balancing (`d3.tree()`), with each
  * neighbour gap measured from the two dots' real arc length on their ring (see `measureWedge`). Radius is NOT taken from that layout's own y — every node's radius climbs INWARD from
@@ -604,12 +607,7 @@ export interface RenderPopSubtreeCallbacks {
 /**
  * Renders an already polar-laid-out pop subtree (see computePopRadialLayout) into `svg`, a `<g>`
  * already translated to the wheel's own center — every node's `.x`/`.y` is that node's true
- * rendered center, unlike tree-renderer.ts's cartesian nodes (which are each node's top-left slot
- * corner, offset by `+ width / 2` at render time). Card drawing, hover toolbar, and reparent-target
- * overlay reuse the exact same NodeHelper/d3-path-helper building blocks tree-renderer.ts's
- * renderTree uses, so pop nodes look and behave identically to every other node in the package —
- * only the positioning math and link shape (radial curves following the wheel's own rings, not
- * tree-renderer's orthogonal links) are specific to this renderer.
+ * rendered center. Links are radial curves following the wheel's own rings.
  */
 export function renderPopSubtree(
   d3Lib: typeof import("d3"),
@@ -936,7 +934,6 @@ export function renderPopSubtree(
     // Toolbar/menu buttons stopPropagation, so this only fires for a click that actually landed
     // on the card body itself (the reparent-target overlay doesn't stopPropagation, but its click
     // only exists while reparentingNodeId is set, which the guard below already suppresses).
-    // See tree-renderer.ts's identical handler.
     const deferredClick = callbacks.deferredClick ?? createDeferredClick();
     group.on("click", (event: MouseEvent) => {
       if (reparentingNodeId) return;
@@ -979,6 +976,8 @@ function offset(box: Box, x: number, y: number): Box {
 interface RadialLabelInputs {
   nodes: { element: SVGGElement; datum: D3Node; rank: number }[];
   roots: { element: SVGGElement; datum: RootLabelDatum }[];
+  /** locallyRankedIds results by zoom level. */
+  locallyRankedByLevel: Map<number, Set<string>>;
 }
 
 function collectRadialLabelInputs<E extends SVGElement>(
@@ -997,7 +996,41 @@ function collectRadialLabelInputs<E extends SVGElement>(
   const roots = container.selectAll<SVGGElement, RootLabelDatum>("g.gtv-root-label, g.gtv-root-label-anchor")
     .nodes()
     .map((element) => ({ element, datum: d3Lib.select<SVGGElement, RootLabelDatum>(element).datum() }));
-  return { nodes, roots };
+  return { nodes, roots, locallyRankedByLevel: new Map() };
+}
+
+type RankedNode = RadialLabelInputs["nodes"][number];
+
+/** Whether `a` comes before `b` in a cell's quota: non-muted genres first, then rank. */
+function outranksInCell(a: RankedNode, b: RankedNode): boolean {
+  const aMuted = a.datum.data.muted === true;
+  return aMuted === (b.datum.data.muted === true) ? a.rank > b.rank : !aMuted;
+}
+
+/** Ids of the LABEL_LOCAL_QUOTA best nodes of each grid cell at `zoomScale`'s level, computed once per
+ * level since a fit solves many scales against the same inputs. */
+export function locallyRankedIds(
+  inputs: Pick<RadialLabelInputs, "nodes" | "locallyRankedByLevel">,
+  zoomScale: number,
+): ReadonlySet<string> {
+  if (zoomScale < LABEL_LOCAL_MIN_ZOOM) return new Set();
+  const level = Math.floor(Math.log2(zoomScale));
+  const known = inputs.locallyRankedByLevel.get(level);
+  if (known) return known;
+  const cellSize = LABEL_LOCAL_CELL_PX / 2 ** level;
+  const cells = new Map<string, RankedNode[]>();
+  for (const node of inputs.nodes) {
+    const key = `${Math.floor(node.datum.x! / cellSize)},${Math.floor(node.datum.y! / cellSize)}`;
+    let best = cells.get(key);
+    if (!best) cells.set(key, (best = []));
+    let at = best.length;
+    while (at > 0 && outranksInCell(node, best[at - 1])) at--;
+    best.splice(at, 0, node);
+    if (best.length > LABEL_LOCAL_QUOTA) best.pop();
+  }
+  const ids = new Set([...cells.values()].flatMap((best) => best.map(({ datum }) => datum.data.id)));
+  inputs.locallyRankedByLevel.set(level, ids);
+  return ids;
 }
 
 function layoutRadialLabels(
@@ -1005,6 +1038,7 @@ function layoutRadialLabels(
   itemCountRange: ItemCountRange,
   zoomScale: number,
 ) {
+  const locallyRanked = locallyRankedIds(inputs, zoomScale);
   const geometryById = new Map(
     inputs.nodes.map(({ datum: d }) => [
       d.data.id,
@@ -1037,7 +1071,7 @@ function layoutRadialLabels(
       return nodeLabelPlacementItem({
         id: d.data.id,
         // An unranked node still keeps its dot as an obstacle for every other label.
-        labels: isLabelRankedForZoom(rank, zoomScale)
+        labels: isLabelRankedForZoom(rank, zoomScale) || locallyRanked.has(d.data.id)
           ? candidates.map((candidate) => offset(candidate.box, d.x!, d.y!))
           : [],
         dot: offset(dot, d.x!, d.y!),
@@ -1093,7 +1127,8 @@ export function createRadialLabelBoundsMeasurer(
  * neighboring branches/sectors are checked against each other) on its first candidate spot (see
  * getDotLabelGeometry) that overlaps no higher-ranked label (see calculateLabelRank) and no dot, else marks it
  * hidden (the wheel's overlay mounts a hidden label only while its owner is hovered). Labels below the zoom's importance
- * threshold (see isLabelRankedForZoom) are hidden outright. Labels are sized for `zoomScale`: zoomed
+ * threshold (see isLabelRankedForZoom) are hidden outright unless they are among the best of their
+ * grid cell (see locallyRankedIds). Labels are sized for `zoomScale`: zoomed
  * out they are bigger in layout units and collide more, so fewer of them show. */
 export function hideCollidingLabels<E extends SVGElement>(
   d3Lib: typeof import("d3"),

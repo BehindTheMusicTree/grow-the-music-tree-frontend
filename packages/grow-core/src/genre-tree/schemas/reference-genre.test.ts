@@ -24,7 +24,7 @@ const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global
 const wikidataIdentity = { ...identity, wikidataId: "Q8341" };
 const criteria = {
   ...wikidataIdentity, tmtId: null, parent: identity, createdOn: "2026-01-01T00:00:00Z", side: "core", treeName: "global",
-  primaryParents: [], secondaryParents: [],
+  primaryParents: [], secondaryParents: [], classificationParents: [], classificationRoot: null,
 };
 const playlist = {
   ...identity, ...counts, catalogue: counts, criteria, parent: identity, root: identity,
@@ -32,8 +32,8 @@ const playlist = {
 };
 const detail = {
   ...wikidataIdentity, summary: "Jazz", catalogue: counts, criteriaPlaylist: { ...identity, ...counts },
-  tmtId: null, isOverview: false, parent: null, root: { ...wikidataIdentity, tmtId: null }, children: [], ascendants: [], ancestorEdges: [], side: "left",
-  essentialSongs: [], tracksCount: 0, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
+  tmtId: null, isOverview: false, parent: null, root: { ...wikidataIdentity, tmtId: null }, children: [], ascendants: [], ancestorEdges: [], classificationParents: [], classificationRoot: null, side: "left",
+  essentialSongs: [], locations: [], regions: [], tracksCount: 0, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };
 
 describe("reference genre contracts", () => {

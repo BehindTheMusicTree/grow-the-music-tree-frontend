@@ -66,51 +66,6 @@ describe("content pieces", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("publishes the parent label's measured height so a wrapped label gets its room", () => {
-    const r = renderHook(() => useGenreNodeRelations(NODES, "mid", resolver)).result.current!;
-    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ height: 42 } as DOMRect);
-    const { container } = render(
-      <GenreNodeFamily node={r.node} fill={r.fill} textColor={r.textColor} parentNode={r.parentNode} childNodes={r.childNodes} onSelectNode={() => {}} />,
-    );
-    rect.mockRestore();
-    const miniTree = container.querySelector<HTMLElement>(".gtv-info-panel-mini-tree")!;
-    expect(miniTree.style.getPropertyValue("--gtv-mini-parent-label-height")).toBe("42px");
-  });
-
-  it("publishes the selected node's measured label height so a wrapped name stays inside the section", () => {
-    const r = renderHook(() => useGenreNodeRelations(NODES, "mid", resolver)).result.current!;
-    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ height: 56 } as DOMRect);
-    const { container } = render(
-      <GenreNodeFamily node={r.node} fill={r.fill} textColor={r.textColor} parentNode={r.parentNode} childNodes={r.childNodes} onSelectNode={() => {}} />,
-    );
-    rect.mockRestore();
-    const miniTree = container.querySelector<HTMLElement>(".gtv-info-panel-mini-tree")!;
-    expect(miniTree.style.getPropertyValue("--gtv-mini-node-label-height")).toBe("56px");
-  });
-
-  it("publishes the selected node's measured label width so a parentless node keeps it inside the mini tree", () => {
-    const r = renderHook(() => useGenreNodeRelations(NODES, "root", resolver)).result.current!;
-    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ height: 16, width: 88 } as DOMRect);
-    const { container } = render(
-      <GenreNodeFamily node={r.node} fill={r.fill} textColor={r.textColor} parentNode={r.parentNode} childNodes={r.childNodes} onSelectNode={() => {}} />,
-    );
-    rect.mockRestore();
-    const miniTree = container.querySelector<HTMLElement>(".gtv-info-panel-mini-tree")!;
-    expect(miniTree.style.getPropertyValue("--gtv-mini-node-label-width")).toBe("88px");
-  });
-
-  it("reserves the mini tree's label space from the parent's font size, only when there is a parent", () => {
-    const familyOf = (id: string) => {
-      const r = renderHook(() => useGenreNodeRelations(NODES, id, resolver)).result.current!;
-      const { container } = render(
-        <GenreNodeFamily node={r.node} fill={r.fill} textColor={r.textColor} parentNode={r.parentNode} childNodes={r.childNodes} onSelectNode={() => {}} />,
-      );
-      return container.querySelector<HTMLElement>(".gtv-info-panel-mini-tree")!;
-    };
-    expect(familyOf("mid").style.getPropertyValue("--gtv-mini-parent-font-size")).toMatch(/^\d+(\.\d+)?px$/);
-    expect(familyOf("root").style.getPropertyValue("--gtv-mini-parent-font-size")).toBe("");
-  });
-
   it("draws every family dot at one size, whatever the selected node's count", () => {
     const related = (id: string, parentId: string | null) => ({
       node: { id, parentId, name: id, itemCount: 1 },
@@ -123,7 +78,7 @@ describe("content pieces", () => {
           node={{ id: "self", parentId: "parent", name: "self", itemCount }}
           fill="#000"
           textColor="#fff"
-          parentNode={related("parent", null)}
+          parentNodes={[related("parent", null)]}
           childNodes={[related("child", "self")]}
           onSelectNode={() => {}}
         />,
@@ -134,11 +89,35 @@ describe("content pieces", () => {
     }
   });
 
+  it.each([0, 1, 3])("draws %i parents and reports the clicked one", (count) => {
+    const parents = ["Soul", "Disco", "Funk"].slice(0, count).map((name) => ({
+      node: { id: name.toLowerCase(), parentId: null, name, itemCount: 1 },
+      fill: "#000",
+      textColor: "#fff",
+    }));
+    const onSelectNode = vi.fn();
+    render(
+      <GenreNodeFamily
+        node={{ id: "self", parentId: null, name: "Self", itemCount: 1 }}
+        fill="#000"
+        textColor="#fff"
+        parentNodes={parents}
+        childNodes={[]}
+        onSelectNode={onSelectNode}
+      />,
+    );
+    const buttons = screen.queryAllByRole("button").filter((button) => button.hasAttribute("title"));
+    expect(buttons.map((button) => button.getAttribute("title"))).toEqual(parents.map((parent) => parent.node.name));
+    expect(screen.queryByRole("list", { name: "Parents" }) !== null).toBe(count > 0);
+    buttons.forEach((button) => fireEvent.click(button));
+    expect(onSelectNode.mock.calls).toEqual(parents.map((parent) => [parent.node.id]));
+  });
+
   it("shows the family and selects a child on click", () => {
     const onSelectNode = vi.fn();
     const { result } = renderHook(() => useGenreNodeRelations(NODES, "mid", resolver));
     const r = result.current!;
-    render(<GenreNodeFamily node={r.node} fill={r.fill} textColor={r.textColor} parentNode={r.parentNode} childNodes={r.childNodes} onSelectNode={onSelectNode} />);
+    render(<GenreNodeFamily node={r.node} fill={r.fill} textColor={r.textColor} parentNodes={r.parentNode ? [r.parentNode] : []} childNodes={r.childNodes} onSelectNode={onSelectNode} />);
     fireEvent.click(screen.getByRole("button", { name: "Leaf B" }));
     expect(onSelectNode).toHaveBeenCalledWith("leaf-b");
     fireEvent.click(screen.getByRole("button", { name: "Root" }));
@@ -167,7 +146,7 @@ describe("content pieces", () => {
           node={{ id: "self", parentId: "parent", name: "self", itemCount: 20, isOverview: props.selfOverview }}
           fill="rgb(20, 0, 0)"
           textColor="#fff"
-          parentNode={related("parent", null, 30, props.parentOverview)}
+          parentNodes={[related("parent", null, 30, props.parentOverview)]}
           childNodes={children}
           onSelectNode={onSelectNode}
           renderNodeIcon={props.renderNodeIcon}
@@ -214,7 +193,7 @@ describe("content pieces", () => {
             node={{ id: "self", parentId: null, name: "self", itemCount: 1 }}
             fill="#000"
             textColor="#fff"
-            parentNode={null}
+            parentNodes={[]}
             childNodes={children}
             onSelectNode={() => {}}
             renderNodeIcon={() => empty}

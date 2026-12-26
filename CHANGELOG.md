@@ -46,17 +46,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Curation shows the genre origins list under Géohistoire, with a titled place column (#1010).
+- Curation admin: a pending genre creation can be cancelled from its genre addition entry, in place of "Delete", which Grow refuses for it. The action follows the entry's `pendingGenreCreation` flag (Grow API client `19.0.0-next.19`) (#1039).
+- The region map credits its geographic data: the OpenStreetMap and geoBoundaries credit shows when the map opens, and About lists every source and license with the ODbL data download (#533).
+- About explains, in a section that opens on demand, where the data is heading: curation through the pipeline and the canonical registries, then publication of the tree and the map.
+- The genre tree shows every classification path of a genre instead of one preferred parent: a genre is drawn under each of its parents, its panel lists its placements, and `?path=` keeps the chosen one. A merged layout (`?layout=merged`) draws each genre once, linked to all its parents (#830).
+
 ### Changed
 
+- Genre panel: playable songs are listed first, then the others (#1077).
+- Map labels: a tileset label can ask to sit above or below its point, so France and metropolitan France show together, each selecting its own region.
+- Tree browser checks cover labels during a drag that reverses with the pointer down and during a zoom-out in progress (#986).
+- Unfolding World opens faster: genre colors are computed once per parent instead of once per descendant (#1069).
+- New issues are no longer given a `priority:` label guessed from words in their text; priority is the organization's `Priority` issue field.
+- Tests pin how the API's 400, 401 and 403 errors are handled in the browser: not retried, not reported as server faults (#1041).
+- Browser journeys: selecting each occurrence of a genre with two parents in the wheel, on wide and narrow screens (#995).
+- `AGENTS.md`: all UI text is English and dates use `en-GB` (#1055).
+- Curation: every list has a title and a group instead of falling under "Non classées" (#1049). Links to the lists merged into genre additions (global parents, regional overviews, local identities) open that list (#645).
+- The whole interface is in English, admin pages included (list titles and columns, forms, run stages, messages); dates use the `en-GB` format.
+- A genre with several parents, a regional genre or a genre under a non-classification parent can no longer be moved from the app, and parent chips no longer show the overview globe (#830).
+- Grow API client `19.0.0-next.18`: the genre graph gives typed edges and classification parents and root; the app no longer reads the deprecated placement fields (#830).
+- Genre wheel: a genre with several pop children can be zoomed into (it becomes a label-only center), and Mainstream Pop draws its pop children (#830).
+- `GenreNodeFamily` takes `parentNodes` and draws several parents as a row above the node (#830).
+- `genre-tree-view` adds `GenreTreeMergedRadial`, a radial layout that draws each genre once with a link to every parent (#830).
 - Grow API client `19.0.0-next.11`: the genre graph contract gains the optional `countries` of an overview place (#1007).
+- Grow API client `19.0.0-next.12`: accept `genre_origins` in curation exports.
+- Editing a genre alias offers only the targets the API accepts, with their tree, and fills the genre name from the pick (#1018).
+- A genre alias review alert opens its entry in the editor and shows how many songs the tag covers (#1019).
+- Grow API client `19.0.0-next.13`: genre graph ids can be `LOCAL:` ids of up to 255 characters; only Wikidata QIDs link to Wikidata (#967).
+- Grow API client `19.0.0-next.14`: genres no longer carry `hasNameConflict` (#1024).
+- Grow API client `19.0.0-next.17`: creating a genre now records it in the curation, so it appears after the next graph import; the popup confirms it and can cancel it (#967).
+- `AGENTS.md`: checks an agent cannot do locally, typically those that need a Google session, go to one shared issue labelled `non-local-checks` (#1051).
 
 ### Removed
 
+- The tree views Grow does not use (`GenreTree`, `GenreTreeWheel`, `GenreTreeWheelRight`, `GenreTreeWheelRadial`, their skeleton `GenreTreeSkeleton` and `TreeOrientation`) from `genre-tree-view` and `grow-ui`, with the code and styles only they used and their playground tabs; `GenreTreeWheelRadialPopCore` and `GenreTreeMergedRadial` are unchanged ([#987](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend/issues/987)).
+- The "Add root" button of the genre tree and the `showAddRoot` prop of grow-ui: a genre is now created under a parent (#967).
+
 - Dead auth code left from the removed Spotify/Google login: the grow-core `auth` module (`SessionProvider` included) and grow-ui `auth` subpath, the auth and connectivity error popups, the `requiresAuth` request argument, the `SESSION_REQUIRED` error code and popup types. Admin sign-in (`next-auth`) is unchanged.
 - Curation: the regional overview flag is no longer offered when adding or editing a genre addition, as Grow refuses new manual overviews; stored ones show it checked and read-only (#983).
+- Genre curation: the "Alias of…" action, removed from the Grow API (#967).
+- **Breaking:** the genre name review page (`/admin/genre-review`) and its links in the admin page, admin navigation and account menu (#1024).
 
 ### Fixed
 
+- Curation history: `item_id` of retired lists is a genre link instead of a raw id (#1079).
+- Curation history: style and expression of former `expression_styles` entries are genre links instead of raw ids (#1074).
+- Genre panel, Family section: parents, genre and children sit in three fixed columns that start on the same row, so the genre stays in view under a long list of children and several parents are visibly linked to it.
+- Curation admin: the genre panel's selection actions stay visible while scrolling the song list (#921).
+- Map: the genre panel share link carries only the genre, no longer the sharer's region, camera (`?region=`, `?at=`) or hidden artist and song.
+- Admin pages redirect to `/admin` and ask to sign in again when the API refuses the session (401 or 403), instead of showing a load error and reporting it (#1066).
+- Genre tree: deep branches of small genres are named where there is room, instead of staying unlabelled because of their depth (#1067).
+- Curation admin: every column has an English heading instead of showing its raw name, and a missing one fails the type check (#1061).
+- Genre tree: share links no longer carry the sharer's node size choice (`?size=`), nor their viewport or zoom.
+- Artist panel songs and the to-refine list: after a failed page or sort request, the sort and pagination controls stay usable next to the error and Retry (#813).
+- The song panel history dates use the `en-GB` format (#1058).
+- Curation history: the former `child_item_id` and `origin_item_id` columns have a heading (#1059).
+- Curation history: snapshots of former lists show their parent as a genre link instead of a bare QID, and their yes/no values are no longer blank (#1054).
+- Refused curation edits (such as excluding a genre that a rule still names) show the API's explanation instead of "Invalid input".
+- Undoing a song genre assignment with an expired session asks to sign in again instead of showing a generic error (#1013).
 - Region map: reduce stutter when new tiles load on phones by grouping regions by fill colour (#947).
 - Admin imports: an artists recovery answered by a success response whose body is not JSON is now reported as a contract failure (#1008).
 - Writes: a failure with a status the client did not map, such as 409 or 429, now shows a message instead of failing silently; 409 and 429 have their own (#1004).

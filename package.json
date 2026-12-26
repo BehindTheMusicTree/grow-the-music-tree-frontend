@@ -33,10 +33,10 @@
     "bench": "pnpm --filter @behindthemusictree/genre-tree-view bench"
   },
   "dependencies": {
+    "@behindthemusictree/brand": "catalog:",
+    "@behindthemusictree/grow-api": "19.0.0-next.19",
     "@behindthemusictree/grow-core": "workspace:*",
     "@behindthemusictree/grow-ui": "workspace:*",
-    "@behindthemusictree/brand": "catalog:",
-    "@behindthemusictree/grow-api": "19.0.0-next.11",
     "@behindthemusictree/ui": "catalog:",
     "@fortawesome/fontawesome-svg-core": "6.5.2",
     "@fortawesome/free-solid-svg-icons": "6.5.2",

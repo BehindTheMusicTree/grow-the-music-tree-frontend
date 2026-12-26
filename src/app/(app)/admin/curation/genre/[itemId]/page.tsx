@@ -33,17 +33,17 @@ export default async function CurationGenrePage({ params }: Props) {
           <span className="font-mono">{itemId}</span>
           {itemId.startsWith("Q") && (
             <a href={`https://www.wikidata.org/wiki/${itemId}`} target="_blank" rel="noreferrer" className="underline">
-              Voir sur Wikidata
+              View on Wikidata
             </a>
           )}
         </p>
         <CurationGenreRules itemId={itemId} lists={lists} rules={rules} appliedExportOn={status.appliedExportOn} />
         <section className="flex flex-col gap-3">
-          <h2 className="text-heading">Dernières modifications</h2>
+          <h2 className="text-heading">Latest changes</h2>
           <CurationHistory items={history?.results ?? []} lists={lists} labels={history?.labels ?? {}} />
           {history && history.overallTotal > history.results.length && (
             <Link href={`/admin/curation/history?${new URLSearchParams({ item_id: itemId })}`} className="underline">
-              Tout l&apos;historique
+              Full history
             </Link>
           )}
         </section>

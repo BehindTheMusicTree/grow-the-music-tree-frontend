@@ -152,6 +152,14 @@ export async function createAppErrorFromResult(result: Response, backendBaseUrl?
       return createAppErrorFromErrorCode(ErrorCode.SERVICE_REQUEST_TIMEOUT);
     }
   } else if (result.status === 409) {
+    if (isBackendError) {
+      try {
+        const body = (await result.json()) as { detail?: unknown };
+        if (typeof body?.detail === "string") return new ClientError(ErrorCode.CLIENT_CONFLICT, body.detail);
+      } catch {
+        // ignore parse failure
+      }
+    }
     return createAppErrorFromErrorCode(ErrorCode.CLIENT_CONFLICT);
   } else if (result.status === 429) {
     return createAppErrorFromErrorCode(ErrorCode.CLIENT_RATE_LIMITED);

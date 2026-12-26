@@ -27,6 +27,7 @@ import type { Region, RegionMapIndex } from "@schemas/api/region-map";
 import RegionDetailPanel from "./RegionDetailPanel";
 import RegionMapSearch from "./RegionMapSearch";
 import type { FocusRequest } from "./RegionMapCanvas";
+import { RegionMapCreditLabel, RegionMapSources } from "./RegionMapCredits";
 import { ancestry, homeCenter } from "./regionMapLayers";
 import { serializeCamera, useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
 import { useViewState } from "@contexts/ViewStateProvider";
@@ -102,6 +103,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   }, [regions]);
 
   const [collapsed, setCollapsed] = useState(false);
+  const [drawn, setDrawn] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
   const selectedId = state.region;
   // Only a well-formed uuid can be shared or looked up in the lexicon; the panel itself says when a genre is not found.
   const genreUuid = state.genre === null ? null : GenreUuidSchema.safeParse(state.genre).data ?? null;
@@ -177,6 +180,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
     },
     [pathname],
   );
+  const genreShareTarget: GenreTreeShareTarget | undefined =
+    genreUuid === null ? undefined : { kind: "genre", genreUuid, name: "Genre", scope: "reference", artistUuid: null };
   const genreHasNoRegion =
     genreUuid !== null && !lexicon.isPending && !lexicon.isError && !genreEntries.some((entry) => entry.genre.uuid === genreUuid);
   // World music stands for the whole map, so it is never a genre without a region. The panel shares this query.
@@ -271,7 +276,10 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
           onRegionClick={select}
           onClearSelection={clearSelection}
           onCameraChange={onCameraChange}
+          onDrawn={() => setDrawn(true)}
+          onWebglFailed={() => setWebglFailed(true)}
         />
+        {index.geography !== null && !webglFailed && <RegionMapCreditLabel geography={index.geography} drawn={drawn} />}
         <RegionMapSearch index={index} regions={regions} onPick={pick} onPickArtist={(artist) => { setCollapsed(false); update({ artist }); }} onPickSong={(song) => { setCollapsed(false); update({ song }); }} selectedRegion={selected} selectedGenreUuid={state.genre} selectedArtistUuid={state.artist} selectedSongUuid={state.song} onClosePanel={clearSelection} className="absolute left-[var(--layout-search-inset)] right-[var(--layout-search-inset)] top-[max(var(--layout-search-inset),env(safe-area-inset-top))] z-20 sm:right-auto sm:w-[var(--layout-search-w)] sm:max-md:max-w-sm" />
         {showsNoRegionNotice && (
           <p role="status" className="absolute left-1/2 top-[calc(var(--layout-search-inset)+var(--layout-search-h)+0.5rem)] z-10 max-w-[calc(100%-theme(spacing.6))] -translate-x-1/2 rounded bg-white px-3 py-1 shadow">
@@ -300,7 +308,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
         )}
         {state.about ? (
           <DetailPanel title="TheMusicTree" side="left" onClose={closeAbout} collapsed={collapsed} edgeTab={collapseEdgeTab(collapsed, setCollapsed)}>
-            <AboutContent onClose={closeAbout} />
+            <AboutContent onClose={closeAbout} mapSources={index.geography !== null && <RegionMapSources geography={index.geography} />} />
           </DetailPanel>
         ) : state.genre !== null ? (
           <GenreDetailPanel
@@ -310,8 +318,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
             getBackendBaseUrl={getGrowBackendBaseUrl}
             onSelectGenre={(genre) => { setCollapsed(false); update({ genre }); }}
             onClose={clearSelection}
-            shareUrl={typeof window === "undefined" ? undefined : window.location.href}
-            shareTarget={genreUuid === null ? undefined : { kind: "genre", genreUuid, name: "Genre", scope: "reference", artistUuid: null }}
+            shareUrl={genreShareTarget && getShareUrl(genreShareTarget)}
+            shareTarget={genreShareTarget}
             collapsed={collapsed}
             expanded={expanded}
             onExpandedChange={onExpandedChange}
