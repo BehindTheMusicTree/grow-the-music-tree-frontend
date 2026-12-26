@@ -180,6 +180,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
     },
     [pathname],
   );
+  const genreShareTarget: GenreTreeShareTarget | undefined =
+    genreUuid === null ? undefined : { kind: "genre", genreUuid, name: "Genre", scope: "reference", artistUuid: null };
   const genreHasNoRegion =
     genreUuid !== null && !lexicon.isPending && !lexicon.isError && !genreEntries.some((entry) => entry.genre.uuid === genreUuid);
   // World music stands for the whole map, so it is never a genre without a region. The panel shares this query.
@@ -316,8 +318,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
             getBackendBaseUrl={getGrowBackendBaseUrl}
             onSelectGenre={(genre) => { setCollapsed(false); update({ genre }); }}
             onClose={clearSelection}
-            shareUrl={typeof window === "undefined" ? undefined : window.location.href}
-            shareTarget={genreUuid === null ? undefined : { kind: "genre", genreUuid, name: "Genre", scope: "reference", artistUuid: null }}
+            shareUrl={genreShareTarget && getShareUrl(genreShareTarget)}
+            shareTarget={genreShareTarget}
             collapsed={collapsed}
             expanded={expanded}
             onExpandedChange={onExpandedChange}
