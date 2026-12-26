@@ -123,11 +123,16 @@ const HIT_LAYERS = [
 const POINT_LAYERS = new Set([ZONE_LABEL_LAYER, CITY_LAYER, CITY_LABEL_LAYER]);
 const LISTED_LAYERS = [REGION_FILL_LAYER, ZONE_LABEL_LAYER, CITY_LAYER];
 
-/** The feature under the pointer: a zone or city label first, else the deepest region, the one drawn on top. */
+/**
+ * The feature under the pointer: a zone or city label first, then a country label drawn below the subdivision
+ * repeating it (that subdivision's fill is deeper and lies under it), else the deepest region, the one drawn on top.
+ */
 export function pickFeatureId(
   features: readonly Pick<MapGeoJSONFeature, "properties" | "layer">[],
 ): string | undefined {
-  const point = features.find((feature) => POINT_LAYERS.has(feature.layer.id));
+  const point =
+    features.find((feature) => POINT_LAYERS.has(feature.layer.id)) ??
+    features.find((feature) => feature.layer.id === REGION_LABEL_LAYER && feature.properties.label_anchor === "top");
   const picked =
     point ??
     features.reduce<(typeof features)[number] | undefined>(
