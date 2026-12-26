@@ -77,6 +77,16 @@ connected or the replay is invalid, follow the Retries rule of that document: re
 that measured nothing, once its cause is fixed, and at most once more. Otherwise state in the PR description
 and in your final report that it needs an Android replay, with `pnpm android:pr <PR>`.
 
+## Checks an agent cannot do locally
+
+Do every check that can be done locally (tests, browser, local API) before merge. A check you cannot do
+locally, typically because it needs a Google session, goes to the open issue labelled `non-local-checks`
+(`gh issue list --label non-local-checks`), not to a separate `follow-up` issue. Before arming auto-merge, add a
+section for the PR there: what to open, the expected result and why it cannot be done locally. Reference it in
+the PR with `Refs #N`. If none is open, create one (type `Task`, that label). Checks that wait for a
+pipeline run still go to the `Post-pipeline-run checks` issue in `infrastructure`. Android replays go in
+neither issue: follow [Physical Android replays](#physical-android-replays).
+
 ## Critical rules agents get wrong here
 
 - **Branching**: PRs to `develop` only from `feature/*`,
