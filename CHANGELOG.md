@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Map labels: a tileset label can ask to sit above or below its point, so France and metropolitan France show together, each selecting its own region.
 - Tree browser checks cover labels during a drag that reverses with the pointer down and during a zoom-out in progress (#986).
 - Unfolding World opens faster: genre colors are computed once per parent instead of once per descendant (#1069).
 - New issues are no longer given a `priority:` label guessed from words in their text; priority is the organization's `Priority` issue field.
@@ -89,6 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Curation admin: the genre panel's selection actions stay visible while scrolling the song list (#921).
 - Map: the genre panel share link carries only the genre, no longer the sharer's region, camera (`?region=`, `?at=`) or hidden artist and song.
 - Admin pages redirect to `/admin` and ask to sign in again when the API refuses the session (401 or 403), instead of showing a load error and reporting it (#1066).
 - Genre tree: deep branches of small genres are named where there is room, instead of staying unlabelled because of their depth (#1067).

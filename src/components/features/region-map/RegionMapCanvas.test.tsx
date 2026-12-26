@@ -115,7 +115,7 @@ vi.mock("maplibre-gl", () => {
 let nightModeMock = false;
 vi.mock("@contexts/NightModeProvider", () => ({ useNightMode: () => ({ nightMode: nightModeMock, toggleNightMode: vi.fn() }) }));
 
-import RegionMapCanvas from "./RegionMapCanvas";
+import RegionMapCanvas, { pickFeatureId } from "./RegionMapCanvas";
 import { MOON_LAYER, NIGHT_LAYER, STARFIELD_LAYER, SUN_LAYER, supranationalZoneIds, zoneFilters } from "./regionMapLayers";
 
 type Fake = {
@@ -166,6 +166,30 @@ beforeEach(() => {
   nightModeMock = false;
 });
 afterEach(cleanup);
+
+describe("pickFeatureId", () => {
+  const feature = (layer: string, properties: Record<string, unknown>) => ({
+    layer: { id: layer } as never,
+    properties,
+  });
+  const metroFill = feature("region-fill", { id: "Q212429", depth: 1 });
+
+  it("picks a country label drawn below the deeper subdivision sharing its point", () => {
+    const franceLabel = feature("region-labels", { id: "Q142", depth: 0, label_anchor: "top" });
+    expect(pickFeatureId([franceLabel, metroFill])).toBe("Q142");
+  });
+
+  it("picks the deepest region under any other label", () => {
+    const label = feature("region-labels", { id: "Q142", depth: 0 });
+    expect(pickFeatureId([label, metroFill])).toBe("Q212429");
+  });
+
+  it("picks a zone label over a country label drawn below its point", () => {
+    const zone = feature("zone-labels", { id: "Q46" });
+    const franceLabel = feature("region-labels", { id: "Q142", depth: 0, label_anchor: "top" });
+    expect(pickFeatureId([franceLabel, zone])).toBe("Q46");
+  });
+});
 
 describe("RegionMapCanvas", () => {
   it("builds the style from the tileset and opens on the world", () => {
