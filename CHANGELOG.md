@@ -91,6 +91,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Curation history: `item_id` of retired lists is a genre link instead of a raw id (#1079).
 - Curation history: style and expression of former `expression_styles` entries are genre links instead of raw ids (#1074).
 - Curation admin: the genre panel's selection actions stay visible while scrolling the song list (#921).
 - Map: the genre panel share link carries only the genre, no longer the sharer's region, camera (`?region=`, `?at=`) or hidden artist and song.
