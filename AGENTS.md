@@ -99,6 +99,8 @@ neither issue: follow [Physical Android replays](#physical-android-replays).
 - **Versioning**: prepare `package.json` and `CHANGELOG.md` on `release/*` or
   `hotfix/*` without creating a tag. After the PR merges into `main`, the shared
   release workflow creates the matching immutable tag. See `docs/VERSIONING.md`.
+- **UI text is English**, admin pages included (labels, messages, titles, `aria-label`s), and dates are
+  formatted with `en-GB`.
 - **`src/components/ui/`** is a local folder, unrelated to the `@behindthemusictree/ui` package.
 - **Styling**: Tailwind utility classes only. No `.module.css` files, no inline
   styles. Class order: Layout → Typography → Visual → Interactive → States (see

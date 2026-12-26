@@ -206,6 +206,29 @@ describe("CurationHistory", () => {
     },
   );
 
+  it("reads former genre and boolean columns the current list no longer declares", () => {
+    render(
+      <CurationHistory
+        lists={[{ ...parentAdditions, columns: ["item_id"], columnSpecs: parentAdditions.columnSpecs.slice(0, 1) }]}
+        labels={labels}
+        items={[
+          item({
+            action: "created",
+            newValue: JSON.stringify({
+              list_name: "canonical_parent_additions",
+              item_id: "Q1",
+              parent_id: "Q2",
+              exclude_other_parents: true,
+            }),
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Pop/ })).toBeInTheDocument();
+    expect(screen.getByText("Yes")).toBeInTheDocument();
+  });
+
   it("degrades only the item whose snapshot is unreadable", () => {
     render(
       <CurationHistory

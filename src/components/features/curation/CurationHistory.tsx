@@ -17,6 +17,8 @@ type Snapshot = Record<string, string | boolean | null>;
 
 /** `parent_item_id` and the former labels only occur in history recorded before edges were typed. */
 const EDGE_GENRE_COLUMNS = ["item_id", "target_item_id", "parent_item_id"];
+/** Genre columns of retired lists and former edges: the current list no longer declares their kind. */
+const FORMER_GENRE_COLUMNS = ["parent_id", "parent_item_id", "child_item_id", "origin_item_id"];
 const FORMER_EDGE_RELATIONS: Partial<Record<string, string>> = {
   canonical_parent: "Canonical parent",
   regional_genre_parent: "Regional parent",
@@ -67,15 +69,16 @@ function Value({ column, snapshot, lists, labels }: Context & { column: string; 
   const value = snapshot[column];
   const list = findList(lists, snapshot.list_name);
   const isEdge = typeof snapshot.relation === "string";
+  const isFormerGenreColumn = FORMER_GENRE_COLUMNS.includes(column) && !list?.columns.includes(column);
   const kind =
-    isEdge && EDGE_GENRE_COLUMNS.includes(column)
+    isFormerGenreColumn || (isEdge && EDGE_GENRE_COLUMNS.includes(column))
       ? "item_id"
       : isEdge && column === "exclude_other_parents" && value !== null
         ? "bool"
         : list
           ? curationColumnKind(list, column)
           : "text";
-  if (kind === "bool") return value === true || value === "true" ? "Yes" : "No";
+  if (kind === "bool" || typeof value === "boolean") return value === true || value === "true" ? "Yes" : "No";
   if (kind === "item_id" && typeof value === "string" && value) {
     return <GenreRef id={value} label={labels[value]} showQid />;
   }
