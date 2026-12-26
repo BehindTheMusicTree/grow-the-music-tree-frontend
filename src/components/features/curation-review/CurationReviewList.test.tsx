@@ -7,7 +7,7 @@ const base = { ruleId: null, key: "Q1", column: "item_id", evidence: null, repor
 describe("CurationReviewList", () => {
   afterEach(cleanup);
 
-  it("shows list, QID, French reason and target of each item", () => {
+  it("shows list, QID, reason and target of each item", () => {
     render(
       <CurationReviewList
         items={[
@@ -24,9 +24,9 @@ describe("CurationReviewList", () => {
     );
     expect(screen.getByRole("link", { name: "Q1" })).toHaveAttribute("href", "/admin/curation/genre/Q1");
     expect(screen.getByRole("link", { name: "Q2" })).toBeInTheDocument();
-    expect(screen.getByText("Fusion en conflit")).toBeInTheDocument();
-    expect(screen.getByText("Supprimé sur Wikidata")).toBeInTheDocument();
-    expect(screen.getByText("Hors de l'arbre")).toBeInTheDocument();
+    expect(screen.getByText("Conflicting merge")).toBeInTheDocument();
+    expect(screen.getByText("Deleted on Wikidata")).toBeInTheDocument();
+    expect(screen.getByText("Outside the tree")).toBeInTheDocument();
   });
 
   it("links an edge item to the edges of its genre and names no genre for its decision id", () => {
@@ -48,7 +48,7 @@ describe("CurationReviewList", () => {
     );
 
     expect(screen.getByRole("link", { name: "genre_edges" })).toHaveAttribute("href", "/admin/curation/edges?q=Q6");
-    expect(screen.getByRole("cell", { name: "Cible" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Target" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "decision-1" })).not.toBeInTheDocument();
   });
 
@@ -95,35 +95,35 @@ describe("CurationReviewList", () => {
       "href",
       "/admin/curation/genre_alias?edit=11111111-1111-4111-8111-111111111111",
     );
-    expect(screen.getByRole("cell", { name: "Cible de « aor »" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Target of “aor”" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "aor" })).not.toBeInTheDocument();
-    expect(screen.getByText("5 chansons (enregistrement : 3, album : 2, artiste : 1)")).toBeInTheDocument();
+    expect(screen.getByText("5 songs (recording: 3, album: 2, artist: 1)")).toBeInTheDocument();
   });
 
   it("links an alias alert without an entry or a count to its list only", () => {
     render(<CurationReviewList items={[aliasItem]} />);
 
     expect(screen.getByRole("link", { name: "genre_alias" })).toHaveAttribute("href", "/admin/curation/genre_alias");
-    expect(screen.getByRole("cell", { name: "Cible de « aor »" })).toBeInTheDocument();
-    expect(screen.queryByText(/chansons/)).not.toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Target of “aor”" })).toBeInTheDocument();
+    expect(screen.queryByText(/songs?\b/)).not.toBeInTheDocument();
   });
 
   it.each([
-    ["redirect_conflict", "Fusion en conflit"],
-    ["redirect_self_edge", "Fusion auto-référente"],
-    ["missing", "Supprimé sur Wikidata"],
-    ["not_in_tree", "Hors de l'arbre"],
-    ["invalid_rule", "Règle invalide"],
-    ["unreached_genre", "Genre non rattaché"],
-    ["synthetic_overview_superseded", "Vue générée remplaçable"],
-    ["synthetic_overview_orphaned", "Vue générée orpheline"],
-    ["synthetic_overview_renamed", "Vue générée renommée"],
-    ["genre_not_in_graph", "Genre absent du graphe"],
-    ["overview_name_ambiguous", "Nom de vue ambigu"],
-    ["classification_cardinality", "Plusieurs parents globaux"],
-    ["alias_target_missing", "Cible d'alias absente"],
-    ["alias_target_ineligible", "Cible d'alias inéligible"],
-    ["alias_source_auto_resolved", "Alias devenu inutile"],
+    ["redirect_conflict", "Conflicting merge"],
+    ["redirect_self_edge", "Self-referencing merge"],
+    ["missing", "Deleted on Wikidata"],
+    ["not_in_tree", "Outside the tree"],
+    ["invalid_rule", "Invalid rule"],
+    ["unreached_genre", "Unattached genre"],
+    ["synthetic_overview_superseded", "Replaceable generated overview"],
+    ["synthetic_overview_orphaned", "Orphaned generated overview"],
+    ["synthetic_overview_renamed", "Renamed generated overview"],
+    ["genre_not_in_graph", "Genre missing from the graph"],
+    ["overview_name_ambiguous", "Ambiguous overview name"],
+    ["classification_cardinality", "Several global parents"],
+    ["alias_target_missing", "Missing alias target"],
+    ["alias_target_ineligible", "Ineligible alias target"],
+    ["alias_source_auto_resolved", "Alias no longer needed"],
   ])("labels the %s reason", (reason, label) => {
     render(<CurationReviewList items={[{ ...base, list: "a", itemId: "Q1", reason, target: null }]} />);
 
@@ -136,7 +136,7 @@ describe("CurationReviewList", () => {
     );
 
     expect(screen.getByText("future_reason")).toBeInTheDocument();
-    expect(screen.getByText("Raison inconnue de cette version de l'interface.")).toBeInTheDocument();
+    expect(screen.getByText("Reason unknown to this version of the interface.")).toBeInTheDocument();
   });
 
   it("falls back to a generic sentence per reason without evidence", () => {
@@ -150,9 +150,9 @@ describe("CurationReviewList", () => {
       />,
     );
 
-    expect(screen.getByText(/fusionné sur Wikidata vers un élément déjà présent/)).toBeInTheDocument();
-    expect(screen.getByText("L'élément n'existe plus sur Wikidata.")).toBeInTheDocument();
-    expect(screen.getByText(/ne répond plus au critère/)).toBeInTheDocument();
+    expect(screen.getByText(/merged on Wikidata into an item already/)).toBeInTheDocument();
+    expect(screen.getByText("The item no longer exists on Wikidata.")).toBeInTheDocument();
+    expect(screen.getByText(/no longer meets the criterion/)).toBeInTheDocument();
   });
 
   it("explains not_in_tree from evidence", () => {
@@ -181,7 +181,7 @@ describe("CurationReviewList", () => {
 
     expect(
       screen.getByText(
-        "Plus une instance de « genre musical » (modifié le 12/10/2026). Aujourd'hui : instance de « danse », « Q123 », sous-classe de « musique folk ».",
+        "No longer an instance of “music genre” (modified on 12/10/2026). Today: instance of “danse”, “Q123”, subclass of “musique folk”.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Foo rock" })).toBeInTheDocument();
@@ -205,9 +205,9 @@ describe("CurationReviewList", () => {
       />,
     );
 
-    expect(screen.getByText("L'élément n'existe plus sur Wikidata.")).toBeInTheDocument();
+    expect(screen.getByText("The item no longer exists on Wikidata.")).toBeInTheDocument();
     expect(
-      screen.getByText("Fusionné vers un élément déjà présent dans la liste Thèmes (pas des genres)."),
+      screen.getByText("Merged into an item already in the list Themes (not genres)."),
     ).toBeInTheDocument();
   });
 
@@ -227,7 +227,7 @@ describe("CurationReviewList", () => {
       />,
     );
 
-    expect(screen.getByText("Plus d'« indigène de » (P2341).")).toBeInTheDocument();
+    expect(screen.getByText("No more “indigenous to” (P2341).")).toBeInTheDocument();
   });
 
   it("attributes a redirected item's evidence to its target", () => {
@@ -248,7 +248,7 @@ describe("CurationReviewList", () => {
 
     expect(
       screen.getByText(
-        "Fusionné vers « Cible rock », qui n'est plus une instance de « genre musical » (cible modifiée le 12/10/2026).",
+        "Merged into “Cible rock”, which is no longer an instance of “music genre” (target modified on 12/10/2026).",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cible rock" })).toBeInTheDocument();
@@ -271,7 +271,7 @@ describe("CurationReviewList", () => {
       />,
     );
 
-    expect(screen.getByText("Plus une instance de « genre musical ».")).toBeInTheDocument();
+    expect(screen.getByText("No longer an instance of “music genre”.")).toBeInTheDocument();
     expect(screen.queryByText(/P2341/)).not.toBeInTheDocument();
   });
 
@@ -291,8 +291,8 @@ describe("CurationReviewList", () => {
       />,
     );
 
-    expect(screen.getByText(/Plus d'« indigène de » \(P2341\)\./)).toBeInTheDocument();
-    expect(screen.queryByText(/Toujours un genre musical/)).not.toBeInTheDocument();
+    expect(screen.getByText(/No more “indigenous to” \(P2341\)\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Still a music genre/i)).not.toBeInTheDocument();
   });
 
   it("says an item is still a music genre instead of claiming it lost the type", () => {
@@ -313,7 +313,7 @@ describe("CurationReviewList", () => {
 
     expect(
       screen.getByText(
-        "Toujours un genre musical sur Wikidata : absent de l'arbre lors du dernier run (modification récente ou rang de déclaration)",
+        "Still a music genre on Wikidata: missing from the tree at the last run (recent change or statement rank)",
       ),
     ).toBeInTheDocument();
   });
@@ -337,9 +337,9 @@ describe("CurationReviewList", () => {
     );
 
     expect(
-      screen.getByText("Fusionné vers l'élément porteur de la règle lui-même (règle auto-référente)."),
+      screen.getByText("Merged into the item that carries the rule itself (self-referencing rule)."),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/déjà présent/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/already in the list/)).not.toBeInTheDocument();
   });
 
   it("names a kept genre without a QID and links nowhere", () => {
@@ -366,17 +366,17 @@ describe("CurationReviewList", () => {
   it("does not link a local id to Wikidata", () => {
     render(<CurationReviewList items={[{ ...base, list: "a", itemId: "LOCAL:x", reason: "missing", target: null }]} />);
 
-    expect(screen.queryByRole("link", { name: /sur Wikidata/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /on Wikidata/ })).not.toBeInTheDocument();
   });
 
   it("links the QID to Wikidata and its history in a new tab", () => {
     render(<CurationReviewList items={[{ ...base, list: "a", itemId: "Q7", reason: "missing", target: null }]} />);
 
-    const page = screen.getByRole("link", { name: "Q7 sur Wikidata" });
+    const page = screen.getByRole("link", { name: "Q7 on Wikidata" });
     expect(page).toHaveAttribute("href", "https://www.wikidata.org/wiki/Q7");
     expect(page).toHaveAttribute("target", "_blank");
     expect(page).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByRole("link", { name: "Historique de Q7 sur Wikidata" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "History of Q7 on Wikidata" })).toHaveAttribute(
       "href",
       "https://www.wikidata.org/wiki/Q7?action=history",
     );
@@ -408,9 +408,9 @@ describe("CurationReviewList", () => {
       />,
     );
 
-    expect(screen.getByText(/Parent de/)).toBeInTheDocument();
+    expect(screen.getByText(/Parent of/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Q10" })).toBeInTheDocument();
-    expect(screen.getByText(/Vue d'ensemble de/)).toBeInTheDocument();
+    expect(screen.getByText(/Overview of/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Q11" })).toBeInTheDocument();
   });
 
@@ -431,7 +431,7 @@ describe("CurationReviewList", () => {
       />,
     );
     expect(screen.getByText("Racine classée régionale")).toBeInTheDocument();
-    expect(screen.getByText("La règle contredit Wikidata : le pipeline l'a ignorée.")).toBeInTheDocument();
+    expect(screen.getByText("The rule contradicts Wikidata: the pipeline ignored it.")).toBeInTheDocument();
   });
 
   it("explains an ambiguous overview name from its members and falls back without them", () => {
@@ -460,11 +460,11 @@ describe("CurationReviewList", () => {
     );
     expect(
       screen.getByText(
-        "Les vues « Pop » (2) portent le même nom sans qualificatif distinct : choisir un libellé dans label_overrides.",
+        "The overviews “Pop” (2) share the same name with no distinct qualifier: choose a label in label_overrides.",
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Plusieurs vues portent le même nom sans qualificatif distinct : choisir un libellé dans label_overrides."),
+      screen.getByText("Several overviews share the same name with no distinct qualifier: choose a label in label_overrides."),
     ).toBeInTheDocument();
   });
 });

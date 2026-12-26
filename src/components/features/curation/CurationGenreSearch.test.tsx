@@ -23,10 +23,10 @@ describe("CurationGenreSearch", () => {
         <CurationGenreSearch />
       </QueryClientProvider>,
     );
-    const submit = screen.getByRole("button", { name: "Voir les règles" });
+    const submit = screen.getByRole("button", { name: "View rules" });
     expect(submit).toBeDisabled();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Règles d'un genre" }), { target: { value: "LOCAL:afro-jazz" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Rules of a genre" }), { target: { value: "LOCAL:afro-jazz" } });
     fireEvent.click(submit);
 
     expect(pushMock).toHaveBeenCalledWith("/admin/curation/genre/LOCAL%3Aafro-jazz");

@@ -47,7 +47,7 @@ describe("CurationGenrePage", () => {
   it("titles a Wikidata genre by name and links to Wikidata", async () => {
     render(await CurationGenrePage(params("Q1")));
     expect(screen.getByRole("heading", { level: 1, name: "Rock" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir sur Wikidata" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "View on Wikidata" })).toHaveAttribute(
       "href",
       "https://www.wikidata.org/wiki/Q1",
     );
@@ -57,12 +57,12 @@ describe("CurationGenrePage", () => {
     render(await CurationGenrePage(params("LOCAL%3Aafro-jazz")));
     expect(fetchRulesMock).toHaveBeenCalledWith("LOCAL:afro-jazz");
     expect(screen.getByRole("heading", { level: 1, name: "LOCAL:afro-jazz" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Voir sur Wikidata" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "View on Wikidata" })).not.toBeInTheDocument();
   });
 
   it("links to the genre's whole history", async () => {
     render(await CurationGenrePage(params("Q1")));
-    expect(screen.getByRole("link", { name: "Tout l'historique" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Full history" })).toHaveAttribute(
       "href",
       "/admin/curation/history?item_id=Q1",
     );

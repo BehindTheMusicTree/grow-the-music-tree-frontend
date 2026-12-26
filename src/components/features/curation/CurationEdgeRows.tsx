@@ -34,7 +34,7 @@ function edgeName(edge: CurationEdge, labels: Record<string, string>) {
 
 const relationTitle = (relation: string) => (isEdgeRelation(relation) ? EDGE_RELATIONS[relation] : relation);
 
-const targetTitle = (relation: string) => (isEdgeRelation(relation) ? EDGE_TARGET_TITLES[relation] : "Cible");
+const targetTitle = (relation: string) => (isEdgeRelation(relation) ? EDGE_TARGET_TITLES[relation] : "Target");
 
 function Genre({ id, labels, showQid }: { id: string; labels: Record<string, string>; showQid: boolean }) {
   return <GenreRef id={id} label={labels[id]} showQid={showQid} />;
@@ -46,7 +46,7 @@ function Details({ edge }: { edge: CurationEdge }) {
     <>
       {action === "prohibit" ? (
         <span className="self-start px-2 py-0.5 text-caption font-medium text-red-900 bg-red-100 rounded-full">
-          Interdit
+          Prohibited
         </span>
       ) : (
         <span>{isEdgeAction(action) ? EDGE_ACTIONS[action] : action}</span>
@@ -83,30 +83,30 @@ function EdgeActions({
     <div className="flex flex-col gap-1">
       {pending && (
         <span
-          title="Modifiée depuis le dernier run du pipeline"
+          title="Changed since the last pipeline run"
           className="self-start px-2 py-0.5 text-caption font-medium text-yellow-900 bg-yellow-100 rounded-full"
         >
-          En attente
+          Pending
         </span>
       )}
       <div className="flex gap-2">
-        <Button onClick={onEdit} disabled={!editable || remove.isPending} aria-label={`Modifier ${name}`}>
-          Modifier
+        <Button onClick={onEdit} disabled={!editable || remove.isPending} aria-label={`Edit ${name}`}>
+          Edit
         </Button>
         <Button
           variant="secondary"
-          onClick={() => window.confirm(`Supprimer ${name} ?`) && remove.mutate(null)}
+          onClick={() => window.confirm(`Delete ${name}?`) && remove.mutate(null)}
           pending={remove.isPending}
-          aria-label={`Supprimer ${name}`}
+          aria-label={`Delete ${name}`}
         >
-          Supprimer
+          Delete
         </Button>
         <Link
           href={`/admin/curation/history?${new URLSearchParams({ entry: edge.uuid })}`}
-          aria-label={`Historique de ${name}`}
+          aria-label={`History of ${name}`}
           className="self-center text-body underline"
         >
-          Historique
+          History
         </Link>
       </div>
       {remove.formErrors.map((error, index) => (
@@ -125,7 +125,7 @@ export default function CurationEdgeRows({ edges, labels, showQid, appliedExport
         <table className="w-full text-left">
           <thead>
             <tr>
-              {["Relation", "Genre", "Cible", "Détails"].map((title) => (
+              {["Relation", "Genre", "Target", "Details"].map((title) => (
                 <th key={title} className="p-2 text-body font-medium text-gray-600">
                   {title}
                 </th>
@@ -176,7 +176,7 @@ export default function CurationEdgeRows({ edges, labels, showQid, appliedExport
                 <dd className="break-words">
                   <Genre id={edge.row.target_item_id} labels={labels} showQid={showQid} />
                 </dd>
-                <dt className="text-body text-gray-600">Détails</dt>
+                <dt className="text-body text-gray-600">Details</dt>
                 <dd className="flex flex-col break-words">
                   <Details edge={edge} />
                 </dd>

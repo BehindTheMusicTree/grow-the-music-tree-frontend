@@ -60,13 +60,13 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
 
   return (
     <BasePopup
-      title={entry ? "Modifier l'entrée" : "Ajouter une entrée"}
+      title={entry ? "Edit entry" : "Add entry"}
       topOffset={BANNER_HEIGHT}
       isDismissable
       showOkButton
       showCancelButton
-      okButtonText="Enregistrer"
-      cancelButtonText="Annuler"
+      okButtonText="Save"
+      cancelButtonText="Cancel"
       okButtonPending={isPending}
       onOk={submit}
       onCancel={onClose}
@@ -146,7 +146,7 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
               </label>
               {choices ? (
                 <Select {...fieldProps} onChange={(event) => set(column, event.target.value)}>
-                  <option value="">{optional ? "Aucun" : "Choisir…"}</option>
+                  <option value="">{optional ? "None" : "Choose…"}</option>
                   {choices.map((choice) => (
                     <option key={choice} value={choice}>
                       {choice}
@@ -165,7 +165,7 @@ export default function CurationEntryEditor({ list, entry, initialRow, labels, o
           <div role="alert" className="flex flex-col gap-1 text-red-500">
             {errors.map((error, index) => (
               <p key={index}>
-                {error.field.startsWith("row.") ? `${curationColumnTitle(error.field.slice(4))} : ` : ""}
+                {error.field.startsWith("row.") ? `${curationColumnTitle(error.field.slice(4))}: ` : ""}
                 {error.message}
               </p>
             ))}

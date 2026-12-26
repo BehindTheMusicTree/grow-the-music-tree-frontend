@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@lib/curation", () => ({
   fetchCurationStatus: async () => ({ appliedExportOn: null, pendingCount: 0 }),
-  fetchCurationLists: async () => [{ name: "global_parent_additions" }],
+  fetchCurationLists: async () => [{ name: "genre_additions" }],
   fetchCurationHistory: (...args: unknown[]) => fetchHistoryMock(...args),
 }));
 vi.mock("@components/features/curation/CurationHistory", () => ({ default: () => null }));
@@ -47,25 +47,25 @@ describe("CurationHistoryPage", () => {
 
   it("redirects a former list name, keeping the filter", async () => {
     await expect(CurationHistoryPage(props({ list: "canonical_parent_additions", page: "2" }))).rejects.toThrow(
-      "NEXT_REDIRECT /admin/curation/history?list=global_parent_additions&page=2",
+      "NEXT_REDIRECT /admin/curation/history?list=genre_additions&page=2",
     );
     expect(fetchHistoryMock).not.toHaveBeenCalled();
   });
 
   it("keeps the filter across pages", async () => {
-    render(await CurationHistoryPage(props({ list: "global_parent_additions", page: "2" })));
+    render(await CurationHistoryPage(props({ list: "genre_additions", page: "2" })));
 
     expect(fetchHistoryMock).toHaveBeenCalledWith(
-      { list: "global_parent_additions", entry: undefined, itemId: undefined },
+      { list: "genre_additions", entry: undefined, itemId: undefined },
       { page: 2, pageSize: 50 },
     );
-    expect(screen.getByRole("link", { name: "Précédent" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
       "href",
-      "/admin/curation/history?list=global_parent_additions",
+      "/admin/curation/history?list=genre_additions",
     );
-    expect(screen.getByRole("link", { name: "Suivant" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
       "href",
-      "/admin/curation/history?list=global_parent_additions&page=3",
+      "/admin/curation/history?list=genre_additions&page=3",
     );
   });
 

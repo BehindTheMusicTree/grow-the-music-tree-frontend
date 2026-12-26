@@ -21,7 +21,7 @@ describe("EntityPicker", () => {
 
     expect(screen.getByText("Normandy")).toBeInTheDocument();
     expect(document.querySelectorAll("datalist option")).toHaveLength(2);
-    expect(document.querySelector('datalist option[value="Q18677875"]')?.textContent).toBe("Normandy (masquée)");
+    expect(document.querySelector('datalist option[value="Q18677875"]')?.textContent).toBe("Normandy (hidden)");
   });
 
   it("passes a typed id up, including one the map does not list", () => {
