@@ -43,7 +43,7 @@ export type SongPanelContentProps = {
 
 const MAX_GENRE_TRAILS = 5;
 const numberFormat = new Intl.NumberFormat("en");
-const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
 const externalLink = "text-[var(--color-primary)] hover:underline focus-visible:underline";
 

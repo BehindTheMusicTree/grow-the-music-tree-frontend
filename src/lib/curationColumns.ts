@@ -27,6 +27,8 @@ const COLUMN_TITLES: Record<string, string> = {
   code: "ISO 3166 code",
   decision: "Decision",
   wikidata_id: "Wikidata QID",
+  child_item_id: "Child",
+  origin_item_id: "Origin",
 };
 
 export function curationColumnTitle(column: string): string {
