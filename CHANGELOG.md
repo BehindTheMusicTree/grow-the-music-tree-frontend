@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `AGENTS.md`: all UI text is English and dates use `en-GB` (#1055).
 - Curation: every list has a title and a group instead of falling under "Non classées" (#1049). Links to the lists merged into genre additions (global parents, regional overviews, local identities) open that list (#645).
 - The whole interface is in English, admin pages included (list titles and columns, forms, run stages, messages); dates use the `en-GB` format.
 - A genre with several parents, a regional genre or a genre under a non-classification parent can no longer be moved from the app, and parent chips no longer show the overview globe (#830).
@@ -84,6 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Curation history: snapshots of former lists show their parent as a genre link instead of a bare QID, and their yes/no values are no longer blank (#1054).
 - Refused curation edits (such as excluding a genre that a rule still names) show the API's explanation instead of "Invalid input".
 - Undoing a song genre assignment with an expired session asks to sign in again instead of showing a generic error (#1013).
 - Admin imports: an artists recovery answered by a success response whose body is not JSON is now reported as a contract failure (#1008).
