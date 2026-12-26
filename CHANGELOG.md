@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Genre panel: playable songs are listed first, then the others (#1077).
 - Map labels: a tileset label can ask to sit above or below its point, so France and metropolitan France show together, each selecting its own region.
 - Tree browser checks cover labels during a drag that reverses with the pointer down and during a zoom-out in progress (#986).
 - Unfolding World opens faster: genre colors are computed once per parent instead of once per descendant (#1069).
