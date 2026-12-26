@@ -38,7 +38,7 @@ vi.mock("@behindthemusictree/grow-core/player", async (importOriginal) => ({
 
 import GenreTreeWheelRadialPopCore, {
   type GenreFocusProps,
-  type GenrePlaylistTreeWheelRadialPopCoreProps,
+  type GenreTreeWheelRadialPopCoreProps,
 } from "./TreeWheelRadialPopCore";
 import type { GenreSelectionCount, GenreSelectionNode, TrackBase } from "@behindthemusictree/grow-core/genre-tree";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
@@ -73,10 +73,10 @@ const countsFor = (...entries: [string, number][]) =>
   );
 
 function renderWheelRadialPopCore(
-  overrides: Partial<Omit<GenrePlaylistTreeWheelRadialPopCoreProps<TrackBase>, keyof GenreFocusProps>> &
+  overrides: Partial<Omit<GenreTreeWheelRadialPopCoreProps<TrackBase>, keyof GenreFocusProps>> &
     GenreFocusProps = {},
 ) {
-  const props: GenrePlaylistTreeWheelRadialPopCoreProps<TrackBase> = {
+  const props: GenreTreeWheelRadialPopCoreProps<TrackBase> = {
     scope: "reference",
     nodes: [makeNode()],
     treeNodes: (overrides.nodes ?? [makeNode()]).map((node) => treeNode(node.uuid, node.uuid)),
@@ -91,7 +91,7 @@ function renderWheelRadialPopCore(
 
 const wheelProps = () => genreTreeWheelRadialPopCorePropsMock.mock.calls[0][0];
 
-describe("GenrePlaylistTreeWheelRadialPopCore", () => {
+describe("GenreTreeWheelRadialPopCore", () => {
   it("forwards bottomRootId to genre-tree-view's wheel", () => {
     renderWheelRadialPopCore({ bottomRootId: ROCK });
     expect(wheelProps().bottomRootId).toBe(ROCK);

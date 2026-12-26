@@ -1,16 +1,19 @@
-import type { z } from "zod";
+import { z } from "zod";
+import { zRegionMapGenresResponse, zV1GenresSearchListResponse } from "@behindthemusictree/grow-api";
 import type {
-  zRegionMapGenresResponse,
   zV1ArtistsSearchListResponse,
-  zV1GenresSearchListResponse,
   zV1LibrarySongsHistoryListResponse,
   zV1LibrarySongsSearchListResponse,
 } from "@behindthemusictree/grow-api";
 
-export type GenreSearchResult = z.output<typeof zV1GenresSearchListResponse>[number];
+// The playlist UUIDs are omitted so responses parse whether or not the API still sends them.
+export const GenreSearchResultsSchema = z.array(zV1GenresSearchListResponse.element.omit({ genrePlaylistUuid: true }));
+export const RegionGenreLexiconSchema = z.array(zRegionMapGenresResponse.element.omit({ genrePlaylistUuid: true }));
+
+export type GenreSearchResult = z.output<typeof GenreSearchResultsSchema>[number];
 export type ArtistSearchResult = z.output<typeof zV1ArtistsSearchListResponse>[number];
 export type SongSearchResult = z.output<typeof zV1LibrarySongsSearchListResponse>[number];
-export type RegionGenreLexiconEntry = z.output<typeof zRegionMapGenresResponse>[number];
+export type RegionGenreLexiconEntry = z.output<typeof RegionGenreLexiconSchema>[number];
 export type SongHistoryEntry = z.output<typeof zV1LibrarySongsHistoryListResponse>[number];
 
 export type GenreSearchTreeName = "global" | "regional";

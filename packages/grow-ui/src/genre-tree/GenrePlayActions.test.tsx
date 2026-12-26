@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { DetailPanel } from "@behindthemusictree/ui";
 import GenrePlayActions, { type GenrePlayDetail } from "./GenrePlayActions";
-import type { GenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
+import type { GenreSelectionPlayback } from "./tree/useGenreSelectionPlayback";
 
 const { setIsPlayingMock, state } = vi.hoisted(() => ({
   setIsPlayingMock: vi.fn(),

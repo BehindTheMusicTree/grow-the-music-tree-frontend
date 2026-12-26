@@ -16,8 +16,8 @@ vi.mock("@behindthemusictree/grow-core/player", async (importOriginal) => ({
   usePlayer: () => ({ isPlaying: false, setIsPlaying: vi.fn() }),
 }));
 
-import GenrePlaylistTreeWheelRadialPopCore, {
-  type GenrePlaylistTreeWheelRadialPopCoreProps,
+import GenreTreeWheelRadialPopCore, {
+  type GenreTreeWheelRadialPopCoreProps,
 } from "./TreeWheelRadialPopCore";
 import type { TrackBase } from "@behindthemusictree/grow-core/genre-tree";
 
@@ -30,7 +30,7 @@ vi.stubGlobal(
   },
 );
 
-describe("GenrePlaylistTreeWheelRadialPopCore focus (real genre-tree-view)", () => {
+describe("GenreTreeWheelRadialPopCore focus (real genre-tree-view)", () => {
   it("resets an unknown focusNodeId via onFocusNodeChange(null, rejected) without throwing", () => {
     const onFocusNodeChange = vi.fn();
     const nodes = [
@@ -48,11 +48,11 @@ describe("GenrePlaylistTreeWheelRadialPopCore focus (real genre-tree-view)", () 
         wikidataId: null,
         viewsCount: 0,
       },
-    ] as GenrePlaylistTreeWheelRadialPopCoreProps<TrackBase>["nodes"];
+    ] as GenreTreeWheelRadialPopCoreProps<TrackBase>["nodes"];
 
     expect(() =>
       render(
-        <GenrePlaylistTreeWheelRadialPopCore
+        <GenreTreeWheelRadialPopCore
           scope="reference"
           nodes={nodes}
           treeNodes={[{ id: "gp1", parentId: null, genreId: "gp1", name: "Mainstream Pop", itemCount: 0 }]}

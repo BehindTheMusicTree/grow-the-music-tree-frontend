@@ -59,7 +59,6 @@ const genreDetailed = (uuid: string, parent: { uuid: string; name: string } | nu
   classificationParents: [],
   classificationRoot: null,
   children: [],
-  criteriaPlaylist: { uuid: makeGenreUuid("p1"), name: "Folk", genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 0 } },
   tracksCount: 0,
   side: null,
   essentialSongs: [],

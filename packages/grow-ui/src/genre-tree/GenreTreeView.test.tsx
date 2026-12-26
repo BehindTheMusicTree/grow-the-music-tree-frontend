@@ -24,7 +24,6 @@ const {
   useSongSearchMock,
   useSongMock,
   useArtistMock,
-  useArtistGenreCountsMock,
   playNewTrackListFromArtistMock,
   updateGenreMock,
   updateGenreState,
@@ -42,7 +41,6 @@ const {
   useSongSearchMock: vi.fn(),
   useSongMock: vi.fn(),
   useArtistMock: vi.fn(),
-  useArtistGenreCountsMock: vi.fn(),
   playNewTrackListFromArtistMock: vi.fn(() => Promise.resolve()),
   updateGenreMock: vi.fn(),
   updateGenreState: { updatingUuids: [] as string[] },
@@ -99,10 +97,6 @@ vi.mock("../../../grow-core/src/genre-tree/useSongHistory", () => ({
   useSongHistory: () => ({ status: "idle" }),
 }));
 
-vi.mock("../../../grow-core/src/genre-tree/useArtistGenreCounts", () => ({
-  useArtistGenreCounts: (uuid: string | null) => useArtistGenreCountsMock(uuid),
-}));
-
 vi.mock("../../../grow-core/src/genre-tree/useArtist", () => ({
   useArtist: (uuid: string | null, getBaseUrl: () => string) => useArtistMock(uuid, getBaseUrl),
 }));
@@ -137,7 +131,7 @@ vi.mock("./GenreSelectionTracks", () => ({
   ),
 }));
 
-vi.mock("./playlist-tree/TreeWheelRadialPopCore", () => ({
+vi.mock("./tree/TreeWheelRadialPopCore", () => ({
   default: (props: { onNodeStyleResolverChange?: (resolver: typeof nodeStyleResolver) => void }) => {
     treeWheelRadialPopCorePropsMock(props);
     // The real tree publishes how it draws each node; the host's panel waits for it.
@@ -268,7 +262,6 @@ describe("GenreTreeView", () => {
     useSongSearchMock.mockReturnValue({ songs: [], isError: false, settled: false, pending: false });
     useSongMock.mockImplementation((uuid: string | null) => (uuid === null ? { status: "idle" } : { status: "loading" }));
     useArtistMock.mockImplementation((uuid: string | null) => (uuid === null ? { status: "idle" } : { status: "loading" }));
-    useArtistGenreCountsMock.mockReturnValue({ data: undefined, isPending: false, isError: false });
   });
 
   it("shows the wheel skeleton while the genre playlists are loading", () => {
@@ -281,7 +274,7 @@ describe("GenreTreeView", () => {
     const skeleton = screen.getByTestId("genre-tree-wheel-skeleton");
     expect(skeleton).toBeInTheDocument();
     // Loading state must occupy the same box as the loaded wheel/pop-core view
-    // (see GenrePlaylistTreeWheel's "tree-container" wrapper below), not a smaller,
+    // (see GenreTreeWheel's "tree-container" wrapper below), not a smaller,
     // intrinsically-sized one — otherwise the skeleton doesn't match the real view's box.
     expect(skeleton.parentElement).toHaveClass(
       "tree-container",
@@ -1074,7 +1067,7 @@ describe("GenreTreeView", () => {
       };
       const { rerender } = render(<GenreTreeView {...props} />);
 
-      // Loading finishes on data with no "Mainstream Pop" root. GenrePlaylistTreeWheelRadialPopCore
+      // Loading finishes on data with no "Mainstream Pop" root. GenreTreeWheelRadialPopCore
       // throws on mount without that root, so it must never be rendered here, not even for one commit.
       useVisibleGenresMock.mockReturnValue({
         data: [

@@ -27,7 +27,6 @@ const {
   hidePopupMock,
   useArtistSearchMock,
   useArtistMock,
-  useArtistGenreCountsMock,
   playNewTrackListFromArtistMock,
   updateGenreMock,
   genreDetails,
@@ -42,7 +41,6 @@ const {
   hidePopupMock: vi.fn(),
   useArtistSearchMock: vi.fn(),
   useArtistMock: vi.fn(),
-  useArtistGenreCountsMock: vi.fn(),
   playNewTrackListFromArtistMock: vi.fn(() => Promise.resolve()),
   updateGenreMock: vi.fn(),
   genreDetails: new Map<string, unknown>(),
@@ -75,10 +73,6 @@ vi.mock("../../../grow-core/src/genre-tree/useArtistSearch", () => ({
   useArtistSearch: (getBaseUrl: () => string, text: string) => useArtistSearchMock(getBaseUrl, text),
 }));
 
-vi.mock("../../../grow-core/src/genre-tree/useArtistGenreCounts", () => ({
-  useArtistGenreCounts: (uuid: string | null) => useArtistGenreCountsMock(uuid),
-}));
-
 vi.mock("../../../grow-core/src/genre-tree/useArtist", () => ({
   useArtist: (uuid: string | null, getBaseUrl: () => string) => useArtistMock(uuid, getBaseUrl),
 }));
@@ -106,8 +100,8 @@ vi.mock("../../../grow-core/src/genre-tree/useGenre", async (importOriginal) => 
   useUpdateGenre: () => ({ mutate: updateGenreMock, updatingUuids: [] }),
 }));
 
-vi.mock("./playlist-tree/TreeWheelRadialPopCore", async (importOriginal) => {
-  const { default: TreeWheelRadialPopCore } = await importOriginal<typeof import("./playlist-tree/TreeWheelRadialPopCore")>();
+vi.mock("./tree/TreeWheelRadialPopCore", async (importOriginal) => {
+  const { default: TreeWheelRadialPopCore } = await importOriginal<typeof import("./tree/TreeWheelRadialPopCore")>();
   return {
     default: (props: ComponentProps<typeof TreeWheelRadialPopCore>) => (
       <Profiler id="tree" onRender={() => { treeCommit(props.countsByGenreId); selectedNodeIds.push(props.selectedNodeId); }}><TreeWheelRadialPopCore {...props} /></Profiler>
@@ -228,7 +222,6 @@ describe("GenreTreeView with the real renderer", () => {
     vi.stubGlobal("fetch", fetchMock);
     useArtistSearchMock.mockReturnValue({ artists: [], isError: false, settled: false, pending: false });
     useArtistMock.mockReturnValue({ status: "idle" });
-    useArtistGenreCountsMock.mockReturnValue({ data: undefined, isPending: false, isError: false });
     fetchGenreSelectionTracksPageMock.mockResolvedValue({ tracks: [], total: 0, nextPage: null });
   });
   afterEach(() => { cleanup(); queryClient.clear(); localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });

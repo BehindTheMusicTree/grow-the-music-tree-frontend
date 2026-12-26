@@ -10,7 +10,7 @@ import {
 } from "@behindthemusictree/grow-core/genre-tree";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 
-import type { GenreSelectionPlayback, PlayableGenre } from "./playlist-tree/useGenreSelectionPlayback";
+import type { GenreSelectionPlayback, PlayableGenre } from "./tree/useGenreSelectionPlayback";
 import { RegionGlobeIcon } from "./RegionGlobeIcon";
 import { TreeMarkIcon } from "./TreeMarkIcon";
 

@@ -1,12 +1,11 @@
 /**
  * Track-list origins: a single track, a genre selection (genre UUID or `genreless`, optionally
- * scoped to an artist), a genre catalogue, a genre playlist, and an artist's playable songs
+ * scoped to an artist), a genre catalogue, and an artist's playable songs
  * (paged through `playNewTrackListFromArtist`).
  */
 import type { GenreMusicSelection } from "../lib/genre-music-selection";
 import type { GenreSelection, GenreSelectionMode, GenreSelectionOrdering } from "../lib/genre-selection";
 import { TrackBase } from "../schemas/track/base";
-import { CriteriaPlaylistMinimum } from "../schemas/criteria-playlist/minimum";
 import type { GenreUuid } from "../schemas/ids";
 import type { GenreScope } from "../lib/reference-scope";
 import { TrackListOriginType } from "./TrackListOriginType";
@@ -28,19 +27,6 @@ export class TrackListOriginFromTrack<T extends TrackBase = TrackBase> extends T
       track.uuid,
       scope,
     );
-  }
-}
-
-export class TrackListOriginFromCriteriaPlaylist extends TrackListOrigin {
-  /** `from`: the track the list starts at (server-side `?from=`), kept so later pages use it too. */
-  constructor(
-    public criteriaPlaylist: CriteriaPlaylistMinimum,
-    scope: GenreScope,
-    public from?: string,
-    public selection?: GenreMusicSelection,
-    public artistUuid?: string,
-  ) {
-    super(TrackListOriginType.GENRE_PLAYLIST, criteriaPlaylist.name, criteriaPlaylist.uuid, scope);
   }
 }
 

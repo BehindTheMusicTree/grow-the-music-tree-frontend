@@ -21,14 +21,10 @@ import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { parseWithLog } from "../transport/lib/parse-with-log";
 import { reportBackendFailure } from "../transport/backend-failure-reporter";
 import { TrackBase } from "./schemas/track/base";
-import { CriteriaPlaylistMinimum } from "./schemas/criteria-playlist/minimum";
-import { makeTrackPlaylistRelPageSchema } from "./schemas/track-playlist-rel/without-playlist";
-import { genrePlaylistEndpoints } from "./api/genre-playlists";
 import { libraryEndpoints } from "./api/library";
-import TrackList, { TrackListFromTrack, TrackListFromCriteriaPlaylist, TrackListFromArtist } from "./models/TrackList";
+import TrackList, { TrackListFromTrack, TrackListFromArtist } from "./models/TrackList";
 import {
   TrackListOriginFromTrack,
-  TrackListOriginFromCriteriaPlaylist,
   TrackListOriginFromArtist,
   TrackListOriginFromGenreCatalogue,
   TrackListOriginFromGenreSelection,
@@ -39,7 +35,7 @@ import { TrackListOriginType } from "./models/TrackListOriginType";
 import { usePlayer } from "../player/PlayerContext";
 import type { PlayerTrackEndEvent } from "../player/PlayerContext";
 import { useTrackListSidebarVisibility } from "./TrackListSidebarVisibilityContext";
-import type { GenrePlaylistUuid, GenreUuid } from "./schemas/ids";
+import type { GenreUuid } from "./schemas/ids";
 import { isSong, songUnplayableReason } from "./schemas/song/detailed";
 import { genreSelectionTrackParams, getGenreSelectionCursor, type GenreSelection, type GenreSelectionMode, type GenreSelectionOrdering } from "./lib/genre-selection";
 import { assertReferenceScope, type GenreScope } from "./lib/reference-scope";
@@ -54,7 +50,7 @@ const AUTO_SKIP_DELAY_MS = 1_000;
 // A stale playback context has its own single immediate retry, as playback queries do.
 const PAGE_RETRY_BASE_DELAY_MS = 1_000;
 
-// `nextPage` is a page number for playlist, artist and catalogue origins and a cursor for genre selections.
+// `nextPage` is a page number for artist and catalogue origins and a cursor for genre selections.
 function requirePageNumber(nextPage: number | string): number {
   if (typeof nextPage !== "number") throw new Error(`Expected a page number, got cursor "${nextPage}"`);
   return nextPage;
@@ -84,7 +80,7 @@ function isTrackPlayable<T extends TrackBase>(
   );
 }
 
-export type GenrePlaylistTracksPage<T> = { tracks: T[]; total: number; nextPage: number | null };
+export type NumberedTracksPage<T> = { tracks: T[]; total: number; nextPage: number | null };
 
 // Keys a page by the playing list it belongs to, so replaying identical criteria never reuses an old page.
 const originKeys = new WeakMap<object, number>();
@@ -103,8 +99,6 @@ export type GenreSelectionTracksPage<T> = { tracks: T[]; total: number | null; n
 
 export type PlayGenreSelectionOptions = { label: string; ordering?: GenreSelectionOrdering; startSongUuid?: string };
 
-export type PlayGenrePlaylistOptions = { startSongUuid?: string; selection?: GenreMusicSelection; artistUuid?: string };
-
 export type PlayArtistOptions = { ordering: ArtistSongsOrdering; startSongUuid?: string; genreUuid?: GenreUuid; selection?: GenreMusicSelection };
 
 interface TrackListContextType<T extends TrackBase> {
@@ -121,16 +115,6 @@ interface TrackListContextType<T extends TrackBase> {
   closePlayer: () => void;
   playNewTrackListFromTrackUuid: (track: T, scope: GenreScope) => void;
   /**
-   * Fetches the playlist's first tracks page and plays its first track. Rejects on fetch/parse failure.
-   * With `startSongUuid`, the list starts at that track (`?from=`), so earlier tracks aren't
-   * queued; rejects when the playlist doesn't contain it.
-   */
-  playNewTrackListFromGenrePlaylist: (
-    genrePlaylist: CriteriaPlaylistMinimum,
-    scope: GenreScope,
-    options?: PlayGenrePlaylistOptions,
-  ) => Promise<void>;
-  /**
    * Fetches the artist's first page of playable songs in `ordering` and plays the first one;
    * later pages load lazily. With `startSongUuid`, the list starts at that song (`?from=`); with
    * `genreUuid`, only the songs in that genre's subtree are queued (`?genre=`).
@@ -141,7 +125,7 @@ interface TrackListContextType<T extends TrackBase> {
     scope: GenreScope,
     options: PlayArtistOptions,
   ) => Promise<void>;
-  /** Plays the selected genre's catalogue, independently of playlist membership. */
+  /** Plays the selected genre's catalogue. */
   playNewTrackListFromGenreCatalogue: (
     genre: { uuid: GenreUuid; name: string },
     scope: GenreScope,
@@ -162,16 +146,7 @@ interface TrackListContextType<T extends TrackBase> {
     mode: GenreSelectionMode,
     options?: { ordering?: GenreSelectionOrdering; from?: string; cursor?: string; withTotal?: boolean },
   ) => Promise<GenreSelectionTracksPage<T>>;
-  /** One page of a genre playlist's tracks, parsed with the provider's track schema; `from` starts the list at that track. */
-  fetchGenrePlaylistTracksPage: (
-    uuid: GenrePlaylistUuid,
-    scope: GenreScope,
-    page: number,
-    from?: string,
-    selection?: GenreMusicSelection,
-    artistUuid?: string,
-  ) => Promise<GenrePlaylistTracksPage<T>>;
-  /** Appends the next tracks page of the current genre-playlist or artist list; no-op when fully loaded or already loading. */
+  /** Appends the next tracks page of the current list; no-op when fully loaded or already loading. */
   loadMore: () => Promise<void>;
   /**
    * Swaps in a fresh copy of a listed track (matched by `uuid`), and the selected track if it is
@@ -212,7 +187,6 @@ export function TrackListProvider<T extends TrackBase>({
   const { showTrackListSidebar } = useTrackListSidebarVisibility();
   const playback = usePlaybackContext();
   const { fetchBound, fetchLatest } = usePlaybackFetch(getBackendBaseUrl);
-  const pageSchema = useMemo(() => makeTrackPlaylistRelPageSchema(schema), [schema]);
   // Identifies the latest play request / in-flight page load, so late responses for a list that's
   // no longer current are dropped.
   const latestPlayRequestRef = useRef(0);
@@ -220,8 +194,8 @@ export function TrackListProvider<T extends TrackBase>({
   const loadedContextRef = useRef(playback.key);
   const autoAdvanceScrollRequestIdRef = useRef(0);
   const delayedTrackLoadRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loadingOriginRef = useRef<TrackListOriginFromCriteriaPlaylist | TrackListOriginFromArtist | TrackListOriginFromGenreCatalogue | TrackListOriginFromGenreSelection | null>(null);
-  const loadObserverRef = useRef<QueryObserver<GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T>> | null>(null);
+  const loadingOriginRef = useRef<TrackListOriginFromArtist | TrackListOriginFromGenreCatalogue | TrackListOriginFromGenreSelection | null>(null);
+  const loadObserverRef = useRef<QueryObserver<GenreSelectionTracksPage<T> | NumberedTracksPage<T>> | null>(null);
   // Destroying the observer of a replaced list keeps its late failure from toasting over the new one.
   useEffect(
     () => () => {
@@ -264,26 +238,10 @@ export function TrackListProvider<T extends TrackBase>({
     [clearDelayedTrackLoad, loadTrackForPlayer],
   );
 
-  const fetchTracksPage = useCallback(
-    async (uuid: GenrePlaylistUuid, scope: GenreScope, page: number, from?: string, selection?: GenreMusicSelection, artistUuid?: string): Promise<GenrePlaylistTracksPage<T>> => {
-      assertReferenceScope(scope);
-      const endpoint = genrePlaylistEndpoints.reference.tracks(uuid);
-      const params = { page, pageSize: TRACKS_PAGE_SIZE, ...(from && { from }), ...genreMusicQueryParams(selection), ...(artistUuid && { artist: artistUuid }) };
-      const response = await (page === 1 ? fetchLatest : fetchBound)(endpoint, true, {}, params, false);
-      const parsed = parseWithLog(pageSchema, response, "fetchGenrePlaylistTracksPage");
-      return {
-        tracks: parsed.results.map((rel) => rel.track as T),
-        total: parsed.overallTotal,
-        nextPage: parsed.next ? parsed.page + 1 : null,
-      };
-    },
-    [fetchBound, fetchLatest, pageSchema],
-  );
-
   const cataloguePageSchema = useMemo(() => PaginatedResponseSchema(schema), [schema]);
 
   const fetchCatalogueTracksPage = useCallback(
-    async (origin: TrackListOriginFromArtist | TrackListOriginFromGenreCatalogue, page: number): Promise<GenrePlaylistTracksPage<T>> => {
+    async (origin: TrackListOriginFromArtist | TrackListOriginFromGenreCatalogue, page: number): Promise<NumberedTracksPage<T>> => {
       const params = {
         ...(origin instanceof TrackListOriginFromArtist && { artist: origin.uuid }),
         playable: true,
@@ -395,54 +353,13 @@ export function TrackListProvider<T extends TrackBase>({
     [dropLoadingList, clearDelayedTrackLoad, showTrackListSidebar, loadTrackForPlayer],
   );
 
-  const playNewTrackListFromGenrePlaylist = useCallback(
-    async (genrePlaylist: CriteriaPlaylistMinimum, scope: GenreScope, options?: PlayGenrePlaylistOptions) => {
-      clearDelayedTrackLoad();
-      const request = ++latestPlayRequestRef.current;
-      startingPlaybackRef.current = true;
-      const from = options?.startSongUuid;
-      let page: GenrePlaylistTracksPage<T>;
-      try {
-        page = await fetchTracksPage(genrePlaylist.uuid, scope, 1, from, options?.selection, options?.artistUuid);
-      } catch (error) {
-        if (request !== latestPlayRequestRef.current) {
-          // Returning hides the error from the caller, so nothing else can report it.
-          reportBackendFailure(error, "query");
-          return;
-        }
-        startingPlaybackRef.current = false;
-        throw error;
-      }
-      if (request !== latestPlayRequestRef.current) return;
-      startingPlaybackRef.current = false;
-      loadedContextRef.current = playback.snapshot().key;
-
-      const startTrack = page.tracks[0];
-      if (from && startTrack?.uuid !== from) {
-        throw new Error(`Genre playlist ${genrePlaylist.uuid} did not start at track ${from}`);
-      }
-      if (!startTrack) {
-        console.warn("No playable tracks found in genre playlist");
-        return;
-      }
-
-      const origin = new TrackListOriginFromCriteriaPlaylist(genrePlaylist, scope, from, options?.selection, options?.artistUuid);
-      setAutoAdvanceScrollRequest(null);
-      setTrackList(new TrackListFromCriteriaPlaylist(page.tracks, origin, page.total, page.nextPage));
-      setSelectedTrack(startTrack);
-      showTrackListSidebar();
-      loadTrackForPlayer(startTrack.uuid);
-    },
-    [clearDelayedTrackLoad, fetchTracksPage, showTrackListSidebar, loadTrackForPlayer],
-  );
-
   const playCatalogue = useCallback(
     async (origin: TrackListOriginFromArtist | TrackListOriginFromGenreCatalogue) => {
       clearDelayedTrackLoad();
       const request = ++latestPlayRequestRef.current;
       startingPlaybackRef.current = true;
       const from = origin.from;
-      let page: GenrePlaylistTracksPage<T>;
+      let page: NumberedTracksPage<T>;
       try {
         page = await fetchCatalogueTracksPage(origin, 1);
       } catch (error) {
@@ -601,11 +518,7 @@ export function TrackListProvider<T extends TrackBase>({
         reportBackendFailure(error, "query");
       }
     };
-    if (origin instanceof TrackListOriginFromCriteriaPlaylist) {
-      void restore((startSongUuid) =>
-        playNewTrackListFromGenrePlaylist(origin.criteriaPlaylist, origin.scope, { startSongUuid, selection: origin.selection, artistUuid: origin.artistUuid }),
-      );
-    } else if (origin instanceof TrackListOriginFromArtist) {
+    if (origin instanceof TrackListOriginFromArtist) {
       const options = { ordering: origin.ordering, genreUuid: origin.genreUuid, selection: origin.selection };
       void restore((startSongUuid) => playNewTrackListFromArtist(origin.artist, origin.scope, { ...options, startSongUuid }));
     } else if (origin instanceof TrackListOriginFromGenreSelection) {
@@ -627,7 +540,7 @@ export function TrackListProvider<T extends TrackBase>({
         reportBackendFailure(error, "query");
       });
     }
-  }, [playback.key, trackList, selectedTrack, clearDelayedTrackLoad, playNewTrackListFromGenrePlaylist, playNewTrackListFromArtist, playNewTrackListFromGenreCatalogue, playGenreSelection, schema, fetchBound]);
+  }, [playback.key, trackList, selectedTrack, clearDelayedTrackLoad, playNewTrackListFromArtist, playNewTrackListFromGenreCatalogue, playGenreSelection, schema, fetchBound]);
 
   const updateTrack = useCallback((track: T) => {
     setTrackList((prev) => {
@@ -640,15 +553,15 @@ export function TrackListProvider<T extends TrackBase>({
 
   // loadMore reads the fetchers through a ref so its identity survives playback refreshes: a changed loadMore
   // re-runs every automatic caller (auto-load, pending advance, sidebar sentinel) after each failed refresh.
-  const pageFetchersRef = useRef({ fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage });
+  const pageFetchersRef = useRef({ fetchCatalogueTracksPage, fetchGenreSelectionTracksPage });
   useEffect(() => {
-    pageFetchersRef.current = { fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage };
-  }, [fetchTracksPage, fetchCatalogueTracksPage, fetchGenreSelectionTracksPage]);
+    pageFetchersRef.current = { fetchCatalogueTracksPage, fetchGenreSelectionTracksPage };
+  }, [fetchCatalogueTracksPage, fetchGenreSelectionTracksPage]);
 
   const loadMore = useCallback(async () => {
     if (!trackList || trackList.nextPage === null) return;
     const origin = trackList.origin;
-    if (!(origin instanceof TrackListOriginFromCriteriaPlaylist || origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue || origin instanceof TrackListOriginFromGenreSelection)) return;
+    if (!(origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue || origin instanceof TrackListOriginFromGenreSelection)) return;
     if (loadingOriginRef.current === origin) return;
 
     const requestedPage = trackList.nextPage;
@@ -656,11 +569,9 @@ export function TrackListProvider<T extends TrackBase>({
     const fetchRequestedPage = (fetchers: typeof pageFetchersRef.current) =>
       origin instanceof TrackListOriginFromGenreSelection
         ? fetchers.fetchGenreSelectionTracksPage(origin.selection, origin.mode, { ordering: origin.ordering, cursor: requireCursor(requestedPage) })
-        : origin instanceof TrackListOriginFromArtist || origin instanceof TrackListOriginFromGenreCatalogue
-          ? fetchers.fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage))
-          : fetchers.fetchTracksPage(origin.criteriaPlaylist.uuid, origin.scope, requirePageNumber(requestedPage), origin.from, origin.selection, origin.artistUuid);
+        : fetchers.fetchCatalogueTracksPage(origin, requirePageNumber(requestedPage));
     // The observer puts the page in the query cache, so a terminal failure reaches the shared fallback notifier.
-    const observer = new QueryObserver<GenreSelectionTracksPage<T> | GenrePlaylistTracksPage<T>>(queryClient, {
+    const observer = new QueryObserver<GenreSelectionTracksPage<T> | NumberedTracksPage<T>>(queryClient, {
       queryKey: ["genre-tracks-page", originKeyOf(origin), requestedPage],
       queryFn: async () => {
         let staleRetried = false;
@@ -705,9 +616,7 @@ export function TrackListProvider<T extends TrackBase>({
         const total = page.total ?? prev.total;
         return origin instanceof TrackListOriginFromArtist
           ? new TrackListFromArtist(tracks, origin, total, requireNumberedNextPage(page.nextPage))
-          : origin instanceof TrackListOriginFromGenreCatalogue || origin instanceof TrackListOriginFromGenreSelection
-            ? new TrackList(tracks, origin, total, page.nextPage)
-            : new TrackListFromCriteriaPlaylist(tracks, origin, total, requireNumberedNextPage(page.nextPage));
+          : new TrackList(tracks, origin, total, page.nextPage);
       });
     } catch (error) {
       // Also covers a pending advance that joined this load: its own loadMore returned early without failing.
@@ -842,12 +751,10 @@ export function TrackListProvider<T extends TrackBase>({
       playTrack,
       closePlayer,
       playNewTrackListFromTrackUuid,
-      playNewTrackListFromGenrePlaylist,
       playNewTrackListFromArtist,
       playNewTrackListFromGenreCatalogue,
       playNewTrackListFromGenreSelection,
       fetchGenreSelectionTracksPage,
-      fetchGenrePlaylistTracksPage: fetchTracksPage,
       loadMore,
       updateTrack,
     }),
@@ -863,12 +770,10 @@ export function TrackListProvider<T extends TrackBase>({
       playTrack,
       closePlayer,
       playNewTrackListFromTrackUuid,
-      playNewTrackListFromGenrePlaylist,
       playNewTrackListFromArtist,
       playNewTrackListFromGenreCatalogue,
       playNewTrackListFromGenreSelection,
       fetchGenreSelectionTracksPage,
-      fetchTracksPage,
       loadMore,
       updateTrack,
     ],

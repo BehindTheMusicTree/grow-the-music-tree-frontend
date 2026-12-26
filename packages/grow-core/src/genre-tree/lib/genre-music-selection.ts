@@ -28,10 +28,3 @@ export function genreMusicQueryParams(selection?: GenreMusicSelection): Record<s
 export function genreMusicSelectionKey(selection?: GenreMusicSelection): readonly string[] {
   return selection ? [selection.coverage, ...(selection.coverage === "genreAndSubgenres" ? [selection.subgenres] : [])] : [];
 }
-
-/** Personal playlists keep their existing count contract; reference parsers require explicit counts. */
-export function genrePlaylistTrackCount(playlist: { tracksCount: number; genreOnlyTracksCount?: number; genreAndSubgenresTracksCount?: GenreMusicCounts["genreAndSubgenresTracksCount"] }): number {
-  if (playlist.genreOnlyTracksCount === undefined && playlist.genreAndSubgenresTracksCount === undefined) return playlist.tracksCount;
-  if (playlist.genreOnlyTracksCount === undefined || playlist.genreAndSubgenresTracksCount === undefined) throw new Error("Incomplete genre playlist counts");
-  return genreMusicCount({ genreOnlyTracksCount: playlist.genreOnlyTracksCount, genreAndSubgenresTracksCount: playlist.genreAndSubgenresTracksCount });
-}

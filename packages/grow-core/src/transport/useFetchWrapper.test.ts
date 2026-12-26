@@ -32,7 +32,7 @@ describe("useFetchWrapper", () => {
     playbackState.isCurrent.mockReturnValue(false);
     rawFetchMock.mockResolvedValueOnce({ results: [] });
     const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
-    await expect(result.current.fetch("genre-playlists/tree/", true)).resolves.toEqual({ results: [] });
+    await expect(result.current.fetch("genres/tree/", true)).resolves.toEqual({ results: [] });
     expect(playbackState.refresh).not.toHaveBeenCalled();
   });
 

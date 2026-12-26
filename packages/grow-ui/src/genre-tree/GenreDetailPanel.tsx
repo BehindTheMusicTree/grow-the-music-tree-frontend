@@ -20,7 +20,6 @@ import {
   useFetchGenreDetail,
   defaultGenreMusicSelection,
   genreMusicCount,
-  GenrePlaylistSummarySchema,
   GenreCatalogueCountsSchema,
   useGenrePlayCountsState,
   useGenreSelectionTree,
@@ -36,7 +35,7 @@ import GenrePlayActions, { type GenrePlayDetail } from "./GenrePlayActions";
 import ShareActionButton from "./ShareActionButton";
 import { RegionGlobeIcon } from "./RegionGlobeIcon";
 import type { GenreTreeShareTarget } from "./share";
-import { useGenreSelectionPlayback, type GenreSelectionPlayback, type PlayableGenre } from "./playlist-tree/useGenreSelectionPlayback";
+import { useGenreSelectionPlayback, type GenreSelectionPlayback, type PlayableGenre } from "./tree/useGenreSelectionPlayback";
 
 export type GenreDetailPanelProps<O extends CriteriaOverview> = {
   /** May be a raw URL value: one that names no genre renders "Genre not found". */
@@ -170,7 +169,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
         id: detail.uuid,
         parentId: onlyParent?.uuid ?? null,
         name: detail.name,
-        itemCount: genreMusicCount(detail.criteriaPlaylist ? GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist) : GenreCatalogueCountsSchema.parse(detail.catalogue)),
+        itemCount: genreMusicCount(GenreCatalogueCountsSchema.parse(detail.catalogue)),
         wikidataId: detail.wikidataId,
         tmtId: detail.tmtId,
         isOverview: detail.isOverview,

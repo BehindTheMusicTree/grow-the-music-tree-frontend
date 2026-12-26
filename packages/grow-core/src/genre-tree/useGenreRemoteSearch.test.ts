@@ -15,7 +15,7 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 import { useGenreRemoteSearch } from "./useGenreRemoteSearch";
-import { zV1GenresSearchListResponse } from "@behindthemusictree/grow-api";
+import { GenreSearchResultsSchema } from "./schemas/reference";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
 
@@ -46,7 +46,7 @@ describe("useGenreRemoteSearch", () => {
     const { queryKey, enabled, queryFn, schema } = useQueryWithParseMock.mock.calls.at(-1)?.[0];
     expect(queryKey).toEqual(["genreSearch", { q: "bossa", limit: 20, treeName: "global" }]);
     expect(enabled).toBe(true);
-    expect(schema).toBe(zV1GenresSearchListResponse);
+    expect(schema).toBe(GenreSearchResultsSchema);
     const signal = new AbortController().signal;
     queryFn({ signal });
     expect(fetchMock).toHaveBeenCalledWith("genres/search/", true, { signal }, { q: "bossa", limit: 20, treeName: "global" });

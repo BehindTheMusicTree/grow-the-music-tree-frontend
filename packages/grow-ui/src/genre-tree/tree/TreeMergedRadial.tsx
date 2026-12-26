@@ -1,27 +1,27 @@
 "use client";
 
 import {
-  GenreTreeMergedRadial,
-  type GenreTreeMergedRadialProps,
+  GenreTreeMergedRadial as MergedRadial,
+  type GenreTreeMergedRadialProps as MergedRadialProps,
 } from "@behindthemusictree/genre-tree-view";
 
 import { TreeMarkIcon } from "../TreeMarkIcon";
 import type { GenreFocusProps } from "./TreeWheelRadialPopCore";
 
-export type GenrePlaylistTreeMergedRadialProps = Omit<
-  GenreTreeMergedRadialProps,
+export type GenreTreeMergedRadialProps = Omit<
+  MergedRadialProps,
   "focusNodeId" | "onFocusChange" | "breadcrumbHomeIcon"
 > &
   GenreFocusProps;
 
 /** The merged layout: every genre once, with no play or edit affordances on the nodes. */
-export default function GenrePlaylistTreeMergedRadial({
+export default function GenreTreeMergedRadial({
   focusNodeId,
   onFocusNodeChange,
   ...props
-}: GenrePlaylistTreeMergedRadialProps) {
+}: GenreTreeMergedRadialProps) {
   return (
-    <GenreTreeMergedRadial
+    <MergedRadial
       {...props}
       breadcrumbHomeIcon={<TreeMarkIcon className="h-3.5 w-3.5" />}
       {...(onFocusNodeChange

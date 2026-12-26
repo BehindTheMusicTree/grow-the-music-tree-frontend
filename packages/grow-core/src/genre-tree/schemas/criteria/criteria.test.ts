@@ -43,7 +43,6 @@ describe("CriteriaDetailedSchema", () => {
     descendants: [],
     classificationRoot: minimumCriteria,
     children: [],
-    criteriaPlaylist: minimumCriteria,
     tracks: [],
     essentialSongs: [track],
     tracksCount: 3,

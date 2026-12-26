@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { makeTrackPlaylistRelPageSchema } from "../track-playlist-rel/without-playlist";
+import { PaginatedResponseSchema } from "../../../transport/lib/paginated-response";
 import {
   NO_VIDEO_LABEL,
   SongDetailed,
@@ -46,15 +46,15 @@ describe("SongDetailedSchema", () => {
       next: null,
       previous: null,
       results: [
-        { track: withVideo, position: 1 },
-        { track: withoutVideo, position: 2 },
+        withVideo,
+        withoutVideo,
       ],
       page: 1,
       pageSize: 100,
       totalPages: 1,
     };
-    const parsed = makeTrackPlaylistRelPageSchema(SongDetailedSchema).parse(page);
-    expect(parsed.results.map((rel) => rel.track.youtubeVideo?.id ?? null)).toEqual(["abc123", null]);
+    const parsed = PaginatedResponseSchema(SongDetailedSchema).parse(page);
+    expect(parsed.results.map((track) => track.youtubeVideo?.id ?? null)).toEqual(["abc123", null]);
   });
 
   it("rejects an unknown unplayable reason and a non-uuid MBID", () => {

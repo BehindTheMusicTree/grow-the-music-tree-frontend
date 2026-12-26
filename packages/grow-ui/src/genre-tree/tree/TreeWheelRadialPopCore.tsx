@@ -2,13 +2,13 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
-  GenreTreeWheelRadialPopCore,
+  GenreTreeWheelRadialPopCore as WheelRadialPopCore,
   type GenreTreeViewport,
   type GenreTreeProps,
   type FocusChangeReason,
   type GenreTreeAction,
   type GenreTreeNode,
-  type GenreTreeWheelRadialPopCoreProps,
+  type GenreTreeWheelRadialPopCoreProps as WheelRadialPopCoreProps,
 } from "@behindthemusictree/genre-tree-view";
 
 import { usePlayer } from "@behindthemusictree/grow-core/player";
@@ -42,7 +42,7 @@ export type GenreFocusProps =
       onFocusNodeChange: (nodeId: string | null, reason: FocusChangeReason) => void;
     };
 
-export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
+export type GenreTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   scope: GenreScope;
   className?: string;
   /** The placed genres, resolved from a node's genre. */
@@ -77,7 +77,7 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   /** Rendered in the floating controls, beside the zoom buttons. */
   floatingControlsLeading?: ReactNode;
   /** Places the zoom breadcrumb in the host layout; see GenreTreeWheelRadialPopCoreProps. */
-  renderBreadcrumb?: GenreTreeWheelRadialPopCoreProps["renderBreadcrumb"];
+  renderBreadcrumb?: WheelRadialPopCoreProps["renderBreadcrumb"];
   /** Mount-only seed for the pan/zoom, replacing the initial fit. */
   defaultViewport?: GenreTreeViewport;
   /** Runtime viewport restoration request. */
@@ -89,8 +89,8 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
 } & GenreFocusProps &
   HostPanelProps;
 
-export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>(
-  props: GenrePlaylistTreeWheelRadialPopCoreProps<T>,
+export default function GenreTreeWheelRadialPopCore<T extends TrackBase>(
+  props: GenreTreeWheelRadialPopCoreProps<T>,
 ) {
   const {
     scope,
@@ -206,7 +206,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
   };
 
   return (
-    <GenreTreeWheelRadialPopCore
+    <WheelRadialPopCore
       {...treeProps}
       allowWheelRotation={allowWheelRotation}
       bottomRootId={bottomRootId}
