@@ -248,5 +248,33 @@ describe("ToRefineList", () => {
       expect(await screen.findByText("Page two song")).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
+
+    it("keeps pagination next to the error of a failed page, so the previous page is reachable", async () => {
+      renderList();
+      await waitFor(() => expect(requests.has(1)).toBe(true));
+      requests.get(1)?.resolve(pageOf(1, "Page one song"));
+      requests.delete(1);
+      await screen.findByText("Page one song");
+
+      fireEvent.click(screen.getByRole("button", { name: "2" }));
+      await waitFor(() => expect(requests.has(2)).toBe(true));
+      requests.get(2)?.reject(new Error("boom"));
+      requests.delete(2);
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not load songs.");
+      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "1" }));
+      expect(await screen.findByText("Page one song")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("offers no pagination when the first load fails", async () => {
+      renderList();
+      await waitFor(() => expect(requests.has(1)).toBe(true));
+      requests.get(1)?.reject(new Error("boom"));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "2" })).not.toBeInTheDocument();
+    });
   });
 });

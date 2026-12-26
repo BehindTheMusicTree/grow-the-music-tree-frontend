@@ -50,6 +50,10 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
     meta: INLINE_ERROR_META,
   });
 
+  // A failed page or sort request has no data, so the pagination needs the last known count.
+  const [totalPages, setTotalPages] = useState(0);
+  if (data && data.totalPages !== totalPages) setTotalPages(data.totalPages);
+
   const playMutation = useMutation({
     mutationFn: (startSongUuid: string) =>
       playNewTrackListFromArtist({ uuid: artist.uuid, name: artist.name }, "reference", { ordering, startSongUuid }),
@@ -61,9 +65,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
     <PanelSection title="Songs">
       {isPending ? (
         <Skeleton className="h-14" aria-busy="true" />
-      ) : isError ? (
-        <InlineError message="Could not load songs." onRetry={() => void refetch()} />
-      ) : data.results.length === 0 ? (
+      ) : !isError && data.results.length === 0 ? (
         <p className="text-[var(--color-text-muted)]">No songs yet.</p>
       ) : (
         <>
@@ -85,23 +87,27 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
               ))}
             </div>
           </div>
-          <ul
-            aria-busy={isPlaceholderData}
-            className="overflow-hidden mb-2 rounded-lg text-body [container-type:inline-size] transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
-          >
-            {data.results.map((song) => (
-              <li key={song.uuid}>
-                <TrackItem
-                  showAlbum
-                  track={song}
-                  renderArtistLink={renderArtistLink}
-                  renderSongLink={renderSongLink}
-                  onPlay={(track) => playMutation.mutate(track.uuid)}
-                />
-              </li>
-            ))}
-          </ul>
-          <Pagination currentPage={page} totalPages={data.totalPages} onPageChange={setPage} />
+          {isError ? (
+            <InlineError message="Could not load songs." onRetry={() => void refetch()} />
+          ) : (
+            <ul
+              aria-busy={isPlaceholderData}
+              className="overflow-hidden mb-2 rounded-lg text-body [container-type:inline-size] transition-opacity motion-reduce:transition-none aria-busy:opacity-60"
+            >
+              {data.results.map((song) => (
+                <li key={song.uuid}>
+                  <TrackItem
+                    showAlbum
+                    track={song}
+                    renderArtistLink={renderArtistLink}
+                    renderSongLink={renderSongLink}
+                    onPlay={(track) => playMutation.mutate(track.uuid)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
         </>
       )}
     </PanelSection>

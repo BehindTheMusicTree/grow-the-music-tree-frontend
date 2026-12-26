@@ -83,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Artist panel songs and the to-refine list: after a failed page or sort request, the sort and pagination controls stay usable next to the error and Retry (#813).
 - Refused curation edits (such as excluding a genre that a rule still names) show the API's explanation instead of "Invalid input".
 - Undoing a song genre assignment with an expired session asks to sign in again instead of showing a generic error (#1013).
 - Admin imports: an artists recovery answered by a success response whose body is not JSON is now reported as a contract failure (#1008).

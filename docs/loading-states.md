@@ -18,6 +18,7 @@ Four states apply to every remote list and search. Use the same meaning everywhe
 ## Presentation rules
 
 - No global loader and no new query state; each region owns its feedback.
+- A failed page or sort request replaces the rows only: sort and pagination controls stay usable next to the error. A failed first load has no page count, so it shows no pagination.
 - No indicator for silent background refetches of the same key.
 - Keep the request's own values in controls (sort, page) so rapid actions accumulate.
 - Number rows from the response's page, not the requested page.

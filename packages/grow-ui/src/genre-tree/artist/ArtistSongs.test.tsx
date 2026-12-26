@@ -115,6 +115,13 @@ describe("ArtistSongs", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("offers no pagination when the first load fails", async () => {
+    fetchMock.mockRejectedValue(new Error("boom"));
+    renderTracks();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "2" })).not.toBeInTheDocument();
+  });
+
   describe("while a new page, sort or artist loads", () => {
     type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
     let requests: Map<string, Pending>;
@@ -166,6 +173,47 @@ describe("ArtistSongs", () => {
       respond("-albumYear-1", page(1, ["Y1"]));
       expect(await screen.findByRole("button", { name: "Y1" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "B1" })).not.toBeInTheDocument();
+    });
+
+    const fail = (key: string) => {
+      requests.get(key)?.reject(new Error("boom"));
+      requests.delete(key);
+    };
+
+    it("keeps sort and pagination next to the error of a failed page, so the previous page is reachable", async () => {
+      renderTracks();
+      await waitForRequest("title-1");
+      respond("title-1", page(1, ["A1", "A2"]));
+      await screen.findByRole("button", { name: "A1" });
+
+      fireEvent.click(screen.getByRole("button", { name: "2" }));
+      await waitForRequest("title-2");
+      fail("title-2");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not load songs.");
+      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Sort songs by" })).toBeInTheDocument();
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "1" }));
+      expect(await screen.findByRole("button", { name: "A1" })).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("lets another sort be picked after a failed sort change", async () => {
+      renderTracks();
+      await waitForRequest("title-1");
+      respond("title-1", page(1, ["A1", "A2"]));
+      await screen.findByRole("button", { name: "A1" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Year" }));
+      await waitForRequest("-albumYear-1");
+      fail("-albumYear-1");
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "3" })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Title" }));
+      expect(await screen.findByRole("button", { name: "A1" })).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
     it("ends on the last requested page when an earlier request resolves later", async () => {
