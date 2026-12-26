@@ -13,7 +13,7 @@ import SongPanelContent from "./SongPanelContent";
 import type { OverlayPanel } from "../overlayPanel";
 import InlineError from "../../feedback/InlineError";
 
-/** How the song's genre is opened: through the loaded tree's playlists, or by the genre alone for a host without a tree. */
+/** How the song's genre is opened: through the loaded tree's genre paths, or by the genre alone for a host without a tree. */
 export type SongGenreNavigation =
   | {
       /** One root-to-genre trail per placement of the genre in the loaded tree; empty when the tree doesn't hold it. */
