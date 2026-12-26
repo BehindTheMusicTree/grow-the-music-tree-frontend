@@ -315,10 +315,10 @@ nav.gtv-wheel-breadcrumb {
 /* Three fixed columns (parents, node, children) whatever their content, all starting on the same
    row: every first dot is centered `--gtv-mini-axis` below it, where the connectors run. */
 .gtv-info-panel-mini-tree {
-  --gtv-mini-axis: 1.25rem;
+  --gtv-mini-axis: calc(0.25rem + 16px);
   --gtv-mini-line: 1.5px solid var(--gtv-border-strong, var(--color-neutral-300, #d4d4d8));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(5.5rem, 1fr) minmax(5.5rem, 1fr) minmax(0, 2fr);
   align-items: start;
 }
 
@@ -435,7 +435,7 @@ nav.gtv-wheel-breadcrumb {
 
 /* One line of label is centered on its dot; more lines grow downwards. */
 .gtv-info-panel-mini-tree-children .gtv-info-panel-mini-label {
-  margin-top: calc(1rem - 0.575em);
+  margin-top: calc(16px - 0.575em);
 }
 
 .gtv-info-panel-mini-tree-current {
@@ -443,7 +443,7 @@ nav.gtv-wheel-breadcrumb {
 }
 
 /* Horizontal connectors: parent dot to column edge, node column edge to dot (and dot to edge
-   towards the children), then the rail to each child. 1rem is half a dot. */
+   towards the children), then the rail to each child. 16px is half a dot. */
 .gtv-info-panel-mini-tree-parent li::before,
 .gtv-info-panel-mini-tree-node--has-parent::before,
 .gtv-info-panel-mini-tree-node--has-child::after,
@@ -456,13 +456,13 @@ nav.gtv-wheel-breadcrumb {
 
 .gtv-info-panel-mini-tree-parent li::before,
 .gtv-info-panel-mini-tree-node--has-child::after {
-  left: calc(50% + 1rem);
+  left: calc(50% + 16px);
   right: 0;
 }
 
 .gtv-info-panel-mini-tree-node--has-parent::before {
   left: 0;
-  right: calc(50% + 1rem);
+  right: calc(50% + 16px);
 }
 
 .gtv-info-panel-mini-tree-children li::before {

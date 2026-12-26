@@ -184,9 +184,6 @@ export function GenreNodeFamily({
   return (
     <PanelSection title="Family">
       <div className="gtv-info-panel-mini-tree">
-        <span className="gtv-info-panel-mini-tree-children-title">
-          {childNodes.length} {childNodes.length <= 1 ? "child" : "children"}
-        </span>
         {parentNodes.length > 0 && (
           <ul className="gtv-info-panel-mini-tree-parent" aria-label="Parents">
             {parentNodes.map((parent) => (
@@ -199,6 +196,9 @@ export function GenreNodeFamily({
         <div className={nodeClassName}>
           <CurrentNodeChip node={node} fill={fill} renderNodeIcon={renderNodeIcon} />
         </div>
+        <span className="gtv-info-panel-mini-tree-children-title">
+          {childNodes.length} {childNodes.length <= 1 ? "child" : "children"}
+        </span>
         {childNodes.length > 0 && (
           <ul className="gtv-info-panel-mini-tree-children" aria-label="Children">
             {sortedChildNodes.map((child) => (
