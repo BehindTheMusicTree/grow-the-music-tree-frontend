@@ -89,6 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Curation: the regional overview flag is no longer offered when adding or editing a genre addition, as Grow refuses new manual overviews; stored ones show it checked and read-only (#983).
 - Genre curation: the "Alias of…" action, removed from the Grow API (#967).
 - **Breaking:** the genre name review page (`/admin/genre-review`) and its links in the admin page, admin navigation and account menu (#1024).
+- **Breaking:** the genre playlist API of grow-core (endpoints, query keys, schemas, `useGenrePlaylist`, `useArtistGenreCounts` and the playlist playback of `TrackListContext`): a genre plays, pages and counts through its UUID and the genre song selection. No playlist field is read from API responses, so this version must be deployed before Grow removes them ([#763](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend/issues/763)).
 
 ### Fixed
 

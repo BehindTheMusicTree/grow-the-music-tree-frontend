@@ -239,7 +239,7 @@ export async function capture(configFile: string, output: string): Promise<void>
     page.on("response", (response) => {
       if (response.status() >= 400) errors.push({ kind: "http", message: `${response.status()} ${response.url()}` });
       const pathname = new URL(response.url()).pathname.replace(/\/$/, "");
-      if (response.status() !== 200 || !["/api/grow-proxy/genre-playlists/tree", "/api/grow-proxy/regions/map", "/api/grow-proxy/regions/map/genres"].includes(pathname)) return;
+      if (response.status() !== 200 || !["/api/grow-proxy/genres/tree", "/api/grow-proxy/regions/map", "/api/grow-proxy/regions/map/genres"].includes(pathname)) return;
       responses.push((async () => {
         const body = await response.body();
         datasets.push({ url: response.url(), status: response.status(), etag: await response.headerValue("etag"), decodedBytes: body.length, sha256: sha256(body) });

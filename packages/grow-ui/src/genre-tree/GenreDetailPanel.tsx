@@ -35,7 +35,7 @@ import GenrePlayActions, { type GenrePlayDetail } from "./GenrePlayActions";
 import ShareActionButton from "./ShareActionButton";
 import { RegionGlobeIcon } from "./RegionGlobeIcon";
 import type { GenreTreeShareTarget } from "./share";
-import { useGenreSelectionPlayback, type GenreSelectionPlayback, type PlayableGenre } from "./playlist-tree/useGenreSelectionPlayback";
+import { useGenreSelectionPlayback, type GenreSelectionPlayback, type PlayableGenre } from "./tree/useGenreSelectionPlayback";
 
 export type GenreDetailPanelProps<O extends CriteriaOverview> = {
   /** May be a raw URL value: one that names no genre renders "Genre not found". */

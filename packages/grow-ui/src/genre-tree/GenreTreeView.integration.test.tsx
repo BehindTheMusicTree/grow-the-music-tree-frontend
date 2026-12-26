@@ -100,8 +100,8 @@ vi.mock("../../../grow-core/src/genre-tree/useGenre", async (importOriginal) => 
   useUpdateGenre: () => ({ mutate: updateGenreMock, updatingUuids: [] }),
 }));
 
-vi.mock("./playlist-tree/TreeWheelRadialPopCore", async (importOriginal) => {
-  const { default: TreeWheelRadialPopCore } = await importOriginal<typeof import("./playlist-tree/TreeWheelRadialPopCore")>();
+vi.mock("./tree/TreeWheelRadialPopCore", async (importOriginal) => {
+  const { default: TreeWheelRadialPopCore } = await importOriginal<typeof import("./tree/TreeWheelRadialPopCore")>();
   return {
     default: (props: ComponentProps<typeof TreeWheelRadialPopCore>) => (
       <Profiler id="tree" onRender={() => { treeCommit(props.countsByGenreId); selectedNodeIds.push(props.selectedNodeId); }}><TreeWheelRadialPopCore {...props} /></Profiler>

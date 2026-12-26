@@ -35,7 +35,7 @@ instead of hardcoding path strings.
 `AuthCallbackHandler`/`SessionProvider`-driven Google/Spotify login flow that served them were
 removed in v2.4.0 (see `CHANGELOG.md`) — `grow-the-music-tree-api` is single-tenant with no
 per-user account model, so per-user auth was never going to be built against it. `docs/pages/account.md`,
-`spotify-library.md`, `my-genre-tree.md`, and `spotify-auth-callback.md` under `docs/pages/`
+`spotify-library.md`, and `spotify-auth-callback.md` under `docs/pages/`
 describe this removed feature and are stale.
 
 ## Talking to `grow-the-music-tree-api`

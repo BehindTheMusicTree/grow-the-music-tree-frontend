@@ -23,7 +23,7 @@ vi.mock("./GenreInfoPanelBody", () => ({
   );
   },
 }));
-vi.mock("./playlist-tree/useGenreSelectionPlayback", () => ({
+vi.mock("./tree/useGenreSelectionPlayback", () => ({
   useGenreSelectionPlayback: () => ({ playing: null, play: vi.fn() }),
 }));
 

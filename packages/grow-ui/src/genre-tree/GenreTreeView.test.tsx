@@ -131,7 +131,7 @@ vi.mock("./GenreSelectionTracks", () => ({
   ),
 }));
 
-vi.mock("./playlist-tree/TreeWheelRadialPopCore", () => ({
+vi.mock("./tree/TreeWheelRadialPopCore", () => ({
   default: (props: { onNodeStyleResolverChange?: (resolver: typeof nodeStyleResolver) => void }) => {
     treeWheelRadialPopCorePropsMock(props);
     // The real tree publishes how it draws each node; the host's panel waits for it.
@@ -274,7 +274,7 @@ describe("GenreTreeView", () => {
     const skeleton = screen.getByTestId("genre-tree-wheel-skeleton");
     expect(skeleton).toBeInTheDocument();
     // Loading state must occupy the same box as the loaded wheel/pop-core view
-    // (see GenrePlaylistTreeWheel's "tree-container" wrapper below), not a smaller,
+    // (see GenreTreeWheel's "tree-container" wrapper below), not a smaller,
     // intrinsically-sized one — otherwise the skeleton doesn't match the real view's box.
     expect(skeleton.parentElement).toHaveClass(
       "tree-container",

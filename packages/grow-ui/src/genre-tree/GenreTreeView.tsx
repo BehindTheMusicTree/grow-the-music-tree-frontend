@@ -44,12 +44,12 @@ import { usePopup } from "@behindthemusictree/grow-core/popup";
 import type { GenreDetailSlots } from "./GenreDetailExtras";
 import type { GenreSelectionTracksSlots } from "./GenreSelectionTracks";
 import type { HostOverlayPanel } from "./overlayPanel";
-import { toGraphNodes, toTreeNodes } from "./playlist-tree/toTreeNodes";
-import { toGenreNodeStyles } from "./playlist-tree/toGenreNodeStyles";
+import { toGraphNodes, toTreeNodes } from "./tree/toTreeNodes";
+import { toGenreNodeStyles } from "./tree/toGenreNodeStyles";
 import type { RenderArtistLink, RenderPlaceLink } from "@behindthemusictree/grow-core/genre-tree";
 
-import GenrePlaylistTreeWheelRadialPopCore, { type GenreFocusProps } from "./playlist-tree/TreeWheelRadialPopCore";
-import GenrePlaylistTreeMergedRadial from "./playlist-tree/TreeMergedRadial";
+import GenreTreeWheelRadialPopCore, { type GenreFocusProps } from "./tree/TreeWheelRadialPopCore";
+import GenreTreeMergedRadial from "./tree/TreeMergedRadial";
 import { LayoutToggle, type GenreTreeLayout } from "./LayoutToggle";
 import { GenrePlacements, type GenrePlacement } from "./GenrePlacements";
 import { GenreTreeWheelHandoff } from "./GenreTreeWheelHandoff";
@@ -61,12 +61,12 @@ import ChangeParentPopup, { type ParentChange } from "./ChangeParentPopup";
 import { useEntityPanel } from "./useEntityPanel";
 import { SizeMetricToggle } from "./SizeMetricToggle";
 import { WorldSubtreeToggle } from "./WorldSubtreeToggle";
-import type { GenreTreeSizeMetric } from "./playlist-tree/size-metric";
-import { useGenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
+import type { GenreTreeSizeMetric } from "./tree/size-metric";
+import { useGenreSelectionPlayback } from "./tree/useGenreSelectionPlayback";
 import type { GetGenreTreeShareUrl, GenreTreeShareTarget } from "./share";
 
 export type { FocusChangeReason } from "@behindthemusictree/genre-tree-view";
-export type { GenreFocusProps } from "./playlist-tree/TreeWheelRadialPopCore";
+export type { GenreFocusProps } from "./tree/TreeWheelRadialPopCore";
 export type { GenreTreeLayout } from "./LayoutToggle";
 
 /** Artists are searched by default; picking one opens its panel (see `artistUuid`). */
@@ -869,7 +869,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
             <div className="tree-container search-overlay relative flex-1 w-full min-h-0 ">
               <GenreTreeWheelHandoff skeleton={<GenreTreeWheelSkeleton />} onRevealedChange={setIsWheelRevealed}>
                 {isMerged ? (
-                  <GenrePlaylistTreeMergedRadial
+                  <GenreTreeMergedRadial
                     nodes={graphNodes}
                     links={graphLinks}
                     {...treeViewProps}
@@ -878,7 +878,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                     {...focusProps}
                   />
                 ) : (
-                  <GenrePlaylistTreeWheelRadialPopCore
+                  <GenreTreeWheelRadialPopCore
                     scope={scope}
                     nodes={nodes}
                     treeNodes={treeNodes}

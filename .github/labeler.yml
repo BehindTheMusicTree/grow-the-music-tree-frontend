@@ -15,7 +15,6 @@
       - any-glob-to-any-file:
           - "src/app/genre-tree/**"
           - "src/hooks/useGenre*.ts*"
-          - "src/lib/genre-playlist-helpers.ts"
           - "packages/genre-tree-view/**"
           - "apps/genre-tree-view-playground/**"
           - "browser/**"
@@ -28,15 +27,6 @@
           - "src/contexts/TrackListContext.tsx"
           - "src/models/track-list/**"
           - "src/hooks/useTrackEdition.js"
-
-# Component: Playlist
-"component: playlist":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "src/app/genre-playlists/**"
-          - "src/app/spotify-library/**"
-          - "src/schemas/domain/playlist/**"
-          - "src/hooks/useGenrePlaylist.tsx"
 
 # Component: Auth
 "component: auth":
@@ -103,8 +93,8 @@ tailwind:
 d3:
   - changed-files:
       - any-glob-to-any-file:
-          - "src/app/genre-tree/d3-helper/**"
-          - "src/app/genre-tree/playlist-tree/**"
+          - "packages/genre-tree-view/**"
+          - "packages/grow-ui/src/genre-tree/tree/**"
 
 # Documentation
 documentation:

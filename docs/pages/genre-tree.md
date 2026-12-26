@@ -19,7 +19,7 @@ Provides a public, read-only, interactive visualization of the shared music genr
 
 - Genre tree data from the shared taxonomy
 - Genre classifications and relationships
-- Uses hooks: `useListFullGenrePlaylists`
+- Uses hooks: `useGenreSelectionTree`
 
 ## Environment Variables
 

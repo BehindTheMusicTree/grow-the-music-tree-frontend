@@ -9,7 +9,7 @@ classifying all music: the genre tree comes from Wikidata's music-genre taxonomy
 backend holds every MusicBrainz song (both prepared by `the-music-tree-pipelines`), including songs
 without a genre or video, so users can later link genreless songs to a genre. A genre's
 detail panel lists all its songs (primary-descendant subtree included), playable or
-not; genre playlists and the tracklist hold only playable ones (`youtube_video_id` set and
+not; the playable selection and the tracklist hold only playable ones (`youtube_video_id` set and
 no `youtube_unplayable_reason`).
 
 ## Stack
