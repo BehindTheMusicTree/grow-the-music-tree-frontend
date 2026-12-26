@@ -37,6 +37,7 @@ describe("CurationPage", () => {
 
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(headings).toEqual(["Arêtes de genres", "Genres ajoutés et fusionnés", "Non classées"]);
+    expect(screen.getByRole("region", { name: "Genres ajoutés et fusionnés" })).toBeInTheDocument();
     const genreAdditions = screen.getByRole("link", { name: /genres ajoutés/i });
     expect(genreAdditions).toHaveAttribute("href", "/admin/curation/genre_additions");
     expect(within(genreAdditions).getByText("118")).toBeInTheDocument();
