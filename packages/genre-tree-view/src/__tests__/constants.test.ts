@@ -21,6 +21,7 @@ import {
   LABEL_SCREEN_MAX_PX,
   LABEL_SCREEN_MIN_PX,
   ZOOM_FOCUS_SCALE,
+  ZOOM_MAX_SCALE,
   ZOOM_MIN_SCALE,
   NODE_DOT_MIN_RADIUS,
   NODE_DOT_MAX_RADIUS,
@@ -228,6 +229,12 @@ describe("isLabelRankedForZoom", () => {
   it("names only the main genres fully zoomed out", () => {
     expect(isLabelRankedForZoom(calculateLabelRank(5, range, 1), ZOOM_MIN_SCALE)).toBe(false);
     expect(isLabelRankedForZoom(calculateLabelRank(1000, range, 1), ZOOM_MIN_SCALE / 2)).toBe(true);
+  });
+
+  it("leaves no depth unnamed at the maximum zoom", () => {
+    for (let depth = 1; depth <= 13; depth++) {
+      expect(isLabelRankedForZoom(calculateLabelRank(1, range, depth), ZOOM_MAX_SCALE)).toBe(true);
+    }
   });
 
   it("ranks a deeper genre below a same-size shallower one", () => {

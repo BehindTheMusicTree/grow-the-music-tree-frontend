@@ -446,9 +446,10 @@ export function calculateLabelRank(itemCount: number, range: ItemCountRange, dep
 
 /** Whether a label of `rank` (see calculateLabelRank) is named at `zoomScale` (see
  * LABEL_MIN_RANK_AT_MIN_ZOOM); the threshold falls linearly in log-zoom from ZOOM_MIN_SCALE to
- * ZOOM_FOCUS_SCALE, and below 0 past it so deep levels keep appearing while zooming further in. */
+ * ZOOM_FOCUS_SCALE, and below 0 past it so deep levels keep appearing while zooming further in. Ranks
+ * are floored at LABEL_GATE_MIN_RANK here only, not in the rank that orders collisions. */
 export function isLabelRankedForZoom(rank: number, zoomScale: number): boolean {
-  return isRankShownAtZoom(rank, zoomScale, {
+  return isRankShownAtZoom(Math.max(rank, LABEL_GATE_MIN_RANK), zoomScale, {
     minScale: ZOOM_MIN_SCALE,
     focusScale: ZOOM_FOCUS_SCALE,
     minRankAtMinZoom: LABEL_MIN_RANK_AT_MIN_ZOOM,
@@ -551,6 +552,18 @@ export const LABEL_SCREEN_MAX_PX = 22;
 export const LABEL_MIN_RANK_AT_MIN_ZOOM = 0.6;
 // Rank (see calculateLabelRank) a label loses per hierarchy level below its root's direct children.
 export const LABEL_DEPTH_RANK_PENALTY = 0.15;
+// Lowest rank the zoom gate sees: without it the depth penalty would keep the deepest genres unnamed
+// even at ZOOM_MAX_SCALE. At -0.9 every label passes from about zoom 1.6.
+export const LABEL_GATE_MIN_RANK = -0.9;
+// The best-ranked nodes of each grid cell may be named whatever the zoom gate says: the gate is
+// global, so it would blank a whole deep branch of small genres lying in free space.
+export const LABEL_LOCAL_QUOTA = 3;
+// Grid cell side of that quota: between this and twice this on screen (cells follow powers of two of
+// the zoom, so they nest and a nominated label stays nominated when zooming in).
+export const LABEL_LOCAL_CELL_PX = 96;
+// No quota below this zoom: far-out views stay uncluttered, and labels added outside the rim there
+// would push the fitted wheel off centre.
+export const LABEL_LOCAL_MIN_ZOOM = 0.125;
 // placeLabels tier of muted nodes' labels: below the default 0 of focused ones, so a muted label is
 // placed only after every focused one whatever the depth penalty did to their ranks.
 export const MUTED_LABEL_TIER = -1;
