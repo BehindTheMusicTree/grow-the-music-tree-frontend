@@ -16,7 +16,7 @@ const item = (overrides: Partial<CurationHistoryItem>): CurationHistoryItem => (
 });
 
 const parentAdditions = {
-  name: "global_parent_additions",
+  name: "genre_additions",
   keyColumns: ["item_id"],
   columns: ["item_id", "parent_id", "reason", "exclude_other_parents"],
   columnSpecs: [
@@ -31,7 +31,7 @@ const parentAdditions = {
 const labels = { Q1: "Rock", Q2: "Pop", Q3: "Jazz" };
 
 const snapshot = (row: Record<string, string | boolean>) =>
-  JSON.stringify({ list_name: "global_parent_additions", ...row });
+  JSON.stringify({ list_name: "genre_additions", ...row });
 
 describe("CurationHistory", () => {
   afterEach(cleanup);
@@ -56,7 +56,7 @@ describe("CurationHistory", () => {
     );
 
     expect(screen.getByText("· Modification")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Parents globaux ajoutés" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Genres ajoutés" })).toBeInTheDocument();
     expect(screen.getByRole("deletion")).toHaveTextContent("Pop");
     expect(screen.getByRole("insertion")).toHaveTextContent("Jazz");
     expect(screen.queryByText("Raison")).not.toBeInTheDocument();
@@ -184,7 +184,7 @@ describe("CurationHistory", () => {
   it.each(["canonical_parent_additions", "canonical_overrides"])(
     "reads a snapshot stored under the former list name %s with the current list",
     (formerName) => {
-      const current = formerName === "canonical_overrides" ? "forced_global_genres" : "global_parent_additions";
+      const current = formerName === "canonical_overrides" ? "forced_global_genres" : "genre_additions";
       render(
         <CurationHistory
           lists={[{ ...parentAdditions, name: current }]}

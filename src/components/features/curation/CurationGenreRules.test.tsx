@@ -24,7 +24,7 @@ vi.mock("@behindthemusictree/grow-core/transport", () => ({
 }));
 
 const parentAdditions = {
-  name: "global_parent_additions",
+  name: "genre_additions",
   keyColumns: ["item_id"],
   columns: ["item_id", "reason", "parent_item_id"],
   columnSpecs: [
@@ -44,7 +44,7 @@ const capitalized = {
   count: 0,
 };
 const rule = {
-  listName: "global_parent_additions",
+  listName: "genre_additions",
   uuid: "11111111-1111-4111-8111-111111111111",
   row: { item_id: "Q2", reason: "Because", parent_item_id: "Q1" },
   createdOn: "2026-10-01T00:00:00Z",
@@ -65,10 +65,10 @@ describe("CurationGenreRules", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Parents globaux ajoutés" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Parents globaux ajoutés" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Genres ajoutés" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Genres ajoutés" })).toHaveAttribute(
       "href",
-      "/admin/curation/global_parent_additions",
+      "/admin/curation/genre_additions",
     );
     expect(within(screen.getByRole("table")).getByRole("link", { name: "Palaeo" })).toHaveAttribute(
       "href",
@@ -93,7 +93,7 @@ describe("CurationGenreRules", () => {
       within(select)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["Parents globaux ajoutés"]);
+    ).toEqual(["Genres ajoutés"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
 
