@@ -14,7 +14,6 @@ export { default as GenreSearch } from "./GenreSearch";
 export type { GenreSearchProps, GenreSearchExtraGroup } from "./GenreSearch";
 export * from "./search";
 export {
-  GenreTreeSkeleton,
   GenreTreeWheelSkeleton,
   GenreTreeViewSkeleton,
 } from "@behindthemusictree/genre-tree-view";

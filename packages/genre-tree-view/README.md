@@ -9,15 +9,16 @@ A private package of the `grow-the-music-tree-frontend` workspace, consumed as `
 license). It is no longer published to npm.
 
 ```tsx
-import { GenreTree, type GenreTreeNode } from "@behindthemusictree/genre-tree-view";
+import { GenreTreeWheelRadialPopCore, type GenreTreeNode } from "@behindthemusictree/genre-tree-view";
 import "@behindthemusictree/genre-tree-view/styles.css";
 
 const nodes: GenreTreeNode[] = [
+  { id: "pop", parentId: null, name: "Mainstream Pop", itemCount: 3 },
   { id: "root", parentId: null, name: "Rock", itemCount: 5, actionable: false },
   { id: "punk", parentId: "root", name: "Punk", itemCount: 5 },
 ];
 
-<GenreTree nodes={nodes} onPlayPause={(id) => play(id)} />;
+<GenreTreeWheelRadialPopCore nodes={nodes} onPlayPause={(id) => play(id)} />;
 ```
 
 `itemCount` is a **subtree total**: the node's own items plus all its descendants'. A parent must
@@ -31,23 +32,13 @@ mutations, and popups/dialogs are the consumer's responsibility.
 
 ### Components
 
-Four components are exported, all built on the same tree-building/layout pipeline:
-
-- **`GenreTree`** — one connected hierarchy as an interactive, pannable/zoomable D3/SVG tree.
-- **`GenreTreeWheel`** — distributes all root genres around a wheel hugging the bottom of its
-  container; clicking a chip swaps in that root's subtree growing upward from the top-center.
-- **`GenreTreeWheelRight`** — same idea, hugging the left edge; clicking a chip swaps in that
-  root's subtree growing rightward from the right-center.
-- **`GenreTreeWheelRadial`** — all root genres around a full circle, with up to 4 roots developed
-  as full subtrees simultaneously (one per cardinal direction); clicking a chip re-lays-out the
-  ring so that root lands on the right.
-
-```tsx
-import { GenreTreeWheel, type GenreTreeNode } from "@behindthemusictree/genre-tree-view";
-import "@behindthemusictree/genre-tree-view/styles.css";
-
-<GenreTreeWheel nodes={nodes} onRootSelect={(rootId) => console.log(rootId)} />;
-```
+- **`GenreTreeWheelRadialPopCore`** — all root genres around a full circle, each root's core branches
+  growing outward and its pop branches inward, around the required "Mainstream Pop" root at the
+  center; clicking a chip re-lays-out the ring so that root lands on the right. It fills its parent,
+  which must have a fixed size (`DEFAULT_FRAME_WIDTH` × `DEFAULT_FRAME_HEIGHT` is a suggestion).
+- **`GenreTreeMergedRadial`** — each genre drawn once, with a link to every parent; it takes
+  `GenreGraphNode[]` and `GenreGraphLink[]` instead of `GenreTreeNode[]`.
+- **`GenreTreeViewSkeleton`** — the loading placeholder of `GenreTreeWheelRadialPopCore`.
 
 ### Styling hooks
 

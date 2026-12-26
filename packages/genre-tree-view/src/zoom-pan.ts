@@ -93,22 +93,10 @@ export function classifyWheelEvent(deltaY: number, now: number, state: WheelClas
   return type;
 }
 
-/** Radial renderers expose natural dot/label envelopes separately from zoom-dependent
- * label placement. Cartesian cards and labels keep their existing tight-content measurement.
- * Toolbar clearance and SVG canvas dimensions are never part of the fitted content. */
-export const TREE_CONTENT_SELECTOR = ".gtv-node-rect, .gtv-node-dot, text.gtv-node-label:not([data-gtv-radial-label]), .gtv-radial-fit-bounds, .gtv-link";
-
-/** Collects the tight-content elements (see TREE_CONTENT_SELECTOR) under `container`, ready to
- * pass into usePanZoom's fitToFrame. */
-export function queryTreeContentElements(container: Element | null | undefined): Element[] {
-  if (!container) return [];
-  return Array.from(container.querySelectorAll(TREE_CONTENT_SELECTOR));
-}
-
 /** Scale that fits `contentWidth`×`contentHeight` inside `viewportWidth`×`viewportHeight` with
  * `padding` px of clearance on every side, picking whichever dimension is more constraining.
  * Capped at 1 (never zooms in past the tree's natural size), not just `ZOOM_MAX_SCALE`: content is
- * measured from `TREE_CONTENT_SELECTOR` alone, excluding the ACTIONS_OVERLAY_WIDTH/HEIGHT space
+ * measured from the tree's own elements alone, excluding the ACTIONS_OVERLAY_WIDTH space
  * the layout reserves for toolbars/menus. That reserved space scales together with the tree
  * under the shared zoom transform, so scaling past 1 would inflate it past the fixed-px `padding`
  * and clip an edge node's toolbar/menu against the viewport. At scale ≤ 1 the layout's own reserved
