@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { AppError, BackendError, ClientError } from "./app-errors/app-error";
+import { AppError, AuthRequired, BackendError, ClientError, isRetryableError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
 
 const { createAppErrorFromResultMock, createNetworkOrBackendErrorMock } = vi.hoisted(() => ({
@@ -117,6 +117,38 @@ describe("fetchWrapper", () => {
     await expect(fetchWrapper("things/")).rejects.toBe(appError);
     expect(classifyBackendFailure(appError, "query") !== undefined).toBe(reportable);
   });
+
+  it.each([
+    [401, 1006, "Unauthorized", "Authentication required", "authentication_required", ErrorCode.BACKEND_UNAUTHORIZED, undefined],
+    [403, 1004, "Forbidden", "You do not have permission to perform this action.", "permission_denied", ErrorCode.BACKEND_FORBIDDEN, undefined],
+    [400, 6001, "Bad Request", "Invalid request", "suspicious_operation", ErrorCode.BACKEND_INVALID_INPUT, "contract"],
+  ])(
+    "treats the API's %s as final and not a server failure",
+    async (status, apiCode, message, detailsMessage, detailsCode, errorCode, failureKind) => {
+      const { createAppErrorFromResult } = await vi.importActual<typeof import("./app-errors/app-error-factory")>(
+        "./app-errors/app-error-factory",
+      );
+      createAppErrorFromResultMock.mockImplementation(createAppErrorFromResult);
+      const body = { code: apiCode, message, success: false, details: { message: detailsMessage, code: detailsCode } };
+      const response = new Response(JSON.stringify(body), { status });
+      Object.defineProperty(response, "url", { value: "https://api.example.test/things/" });
+      vi.mocked(fetch).mockResolvedValue(response);
+
+      const error = await fetchWrapper(
+        "https://api.example.test/things/",
+        {},
+        undefined,
+        false,
+        "https://api.example.test",
+      ).catch((thrown: unknown) => thrown);
+
+      expect(error).toMatchObject({ code: errorCode });
+      expect(error instanceof AuthRequired).toBe(status === 401);
+      expect(isRetryableError(error)).toBe(false);
+      expect(classifyBackendFailure(error, "query")?.kind).toBe(failureKind);
+      expect(classifyBackendFailure(error, "mutation")?.kind).toBe(failureKind);
+    },
+  );
 
   it("rejects with the app error for a non-ok GET, so callers keep the typed error", async () => {
     const response = { ok: false } as unknown as Response;
