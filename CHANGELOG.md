@@ -107,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Curation history: snapshots of former lists show their parent as a genre link instead of a bare QID, and their yes/no values are no longer blank (#1054).
 - Refused curation edits (such as excluding a genre that a rule still names) show the API's explanation instead of "Invalid input".
 - Undoing a song genre assignment with an expired session asks to sign in again instead of showing a generic error (#1013).
+- Region map: reduce stutter when new tiles load on phones by grouping regions by fill colour (#947).
 - Admin imports: an artists recovery answered by a success response whose body is not JSON is now reported as a contract failure (#1008).
 - Writes: a failure with a status the client did not map, such as 409 or 429, now shows a message instead of failing silently; 409 and 429 have their own (#1004).
 - A successful response whose body is not JSON now says the server sent an invalid response, and is reported as a contract failure, instead of failing silently or showing the browser's parser message (#1003).
