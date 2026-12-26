@@ -15,7 +15,7 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 import { useRegionGenreLexicon } from "./useRegionGenreLexicon";
-import { zRegionMapGenresResponse } from "@behindthemusictree/grow-api";
+import { RegionGenreLexiconSchema } from "./schemas/reference";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
 
@@ -40,7 +40,7 @@ describe("useRegionGenreLexicon", () => {
   });
 
   it("parses the response keeping itemId for LOCAL graph IDs and QIDs", () => {
-    const parsed = zRegionMapGenresResponse.parse([localOverview, qidGenre]);
+    const parsed = RegionGenreLexiconSchema.parse([localOverview, qidGenre]);
 
     expect(parsed.map(({ itemId, uuid }) => ({ itemId, uuid }))).toEqual([
       { itemId: "LOCAL:region-q10690", uuid: localOverview.uuid },
@@ -62,7 +62,7 @@ describe("useRegionGenreLexicon", () => {
 
     expect(result.current).toEqual({ entries: [], isError: false, isPending: true });
     expect(options.queryKey).toEqual(["regionGenreLexicon"]);
-    expect(options.schema).toBe(zRegionMapGenresResponse);
+    expect(options.schema).toBe(RegionGenreLexiconSchema);
     expect(options.staleTime).toBe(Infinity);
     await options.queryFn({ signal });
     expect(fetchMock).toHaveBeenCalledWith("regions/map/genres/", true, { signal });

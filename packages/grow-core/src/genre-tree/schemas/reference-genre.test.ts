@@ -13,7 +13,12 @@ import {
 } from "@behindthemusictree/grow-api";
 import { ReferenceArtistGenreCountsSchema, ReferenceArtistSchema } from "./reference-artist";
 import { ReferenceSongSchema } from "./reference-song";
-import { isSongSearchResultPlayable, type SongSearchResult } from "./reference";
+import {
+  GenreSearchResultsSchema,
+  RegionGenreLexiconSchema,
+  isSongSearchResultPlayable,
+  type SongSearchResult,
+} from "./reference";
 
 import { ReferenceGenreDetailedSchema, ReferenceGenrePlaylistSchema } from "./reference-genre";
 import { ArtistGenreCountSchema } from "./artist-genre-count";
@@ -37,8 +42,8 @@ const detail = {
 };
 
 describe("reference genre contracts", () => {
-  it("preserves distinct catalogue and playlist summaries on tree and detail responses", () => {
-    expect(ReferenceGenreDetailedSchema.parse(detail).criteriaPlaylist).toMatchObject(counts);
+  it("preserves distinct catalogue and playlist summaries on tree responses and drops the playlist on detail", () => {
+    expect(ReferenceGenreDetailedSchema.parse(detail)).not.toHaveProperty("criteriaPlaylist");
     expect(ReferenceGenrePlaylistSchema.parse([playlist])[0]).toMatchObject({ ...counts, catalogue: counts });
   });
 
@@ -54,7 +59,6 @@ describe("reference genre contracts", () => {
     expect(parse({ catalogue: inclusive(10, 10) })).toBe(true);
     expect(parse({ catalogue: inclusive(4, 10) })).toBe(false);
     expect(parse({ catalogue: inclusive(10, 8) })).toBe(false);
-    expect(parse({ criteriaPlaylist: { ...identity, ...inclusive(4, 10) } })).toBe(false);
   });
 
   it("rejects tree rows whose combined count excludes a scoped selection", () => {
@@ -66,7 +70,6 @@ describe("reference genre contracts", () => {
   it("requires both populations on music summaries while keeping identities minimal", () => {
     expect(CriteriaPlaylistMinimumSchema.parse(identity)).toEqual(identity);
     expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, catalogue: undefined }).success).toBe(false);
-    expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, criteriaPlaylist: identity }).success).toBe(false);
     expect(ReferenceGenrePlaylistSchema.safeParse([{ ...playlist, genreOnlyTracksCount: undefined }]).success).toBe(false);
     expect(ReferenceGenrePlaylistSchema.safeParse([{ ...playlist, catalogue: undefined }]).success).toBe(false);
   });
@@ -124,6 +127,28 @@ describe("refined reference schemas accept the captured responses", () => {
     ["songDetail", ReferenceSongSchema],
   ])("%s", (name, schema) => {
     const result = schema.safeParse(fixture(name));
+    expect(result.error?.issues ?? []).toEqual([]);
+  });
+});
+
+describe("accept responses without playlist fields", () => {
+  const without = (row: object, field: string) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== field));
+
+  it.each([
+    ["genreDetail", "criteriaPlaylist", ReferenceGenreDetailedSchema],
+    ["songDetail", "playlists", ReferenceSongSchema],
+  ])("%s without %s", (name, field, schema) => {
+    const result = schema.safeParse(without(fixture(name), field));
+    expect(result.error?.issues ?? []).toEqual([]);
+  });
+
+  it.each([
+    ["searchGenres", GenreSearchResultsSchema],
+    ["regionGenres", RegionGenreLexiconSchema],
+  ])("%s without genrePlaylistUuid", (name, schema) => {
+    const rows: object[] = fixture(name);
+    expect(rows.length).toBeGreaterThan(0);
+    const result = schema.safeParse(rows.map((row) => without(row, "genrePlaylistUuid")));
     expect(result.error?.issues ?? []).toEqual([]);
   });
 });

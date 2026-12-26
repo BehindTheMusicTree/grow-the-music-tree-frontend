@@ -302,7 +302,7 @@ export const UpdateGenreParentInputSchema = z.object({
 });
 export type UpdateGenreParentInput = z.infer<typeof UpdateGenreParentInputSchema>;
 // The PUT answers a full genre; only `uuid` is kept, which also drops its int64 fields parsed as bigint.
-export const UpdateGenreOutputSchema = zV1GenresUpdateResponse.transform(({ uuid }) => ({ uuid }));
+export const UpdateGenreOutputSchema = zV1GenresUpdateResponse.omit({ criteriaPlaylist: true }).transform(({ uuid }) => ({ uuid }));
 
 export const SetGenreRootInputSchema = z.object({ uuid: GenreUuidSchema, name: z.string() });
 export type SetGenreRootInput = z.infer<typeof SetGenreRootInputSchema>;
