@@ -4,7 +4,7 @@ packages:
 
 catalog:
   "@behindthemusictree/brand": 12.18.0
-  "@behindthemusictree/ui": 0.45.2
+  "@behindthemusictree/ui": 0.45.3
 
 overrides:
   "@csstools/css-parser-algorithms@<4.0.3": "^4.0.3"

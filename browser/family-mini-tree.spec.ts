@@ -4,11 +4,11 @@ test("lays the Family children out as a compact column whose labels use its widt
   await page.setViewportSize({ width: 900, height: 900 });
   await page.goto("/?family");
   const panel = page.getByRole("region", { name: "Parent + 47 children" });
-  await expect(panel.getByRole("listitem")).toHaveCount(47);
+  await expect(panel.getByRole("list", { name: "Children" }).getByRole("listitem")).toHaveCount(47);
 
   const geometry = await panel.evaluate((section) => {
     const box = (element: Element) => element.getBoundingClientRect();
-    const items = Array.from(section.querySelectorAll(".gtv-info-panel-children-list li"));
+    const items = Array.from(section.querySelectorAll(".gtv-info-panel-mini-tree-children li"));
     const dots = items.map((item) => box(item.querySelector(".gtv-info-panel-mini-dot")!));
     const label = (name: string) => {
       const item = items.find((entry) => entry.textContent === name)!;
@@ -25,71 +25,57 @@ test("lays the Family children out as a compact column whose labels use its widt
       // 0.25rem above and below each chip; a coarse pointer only grows the chip to its touch target.
       rowPadding: Math.round(box(items[1]).height - box(items[1].querySelector("button")!).height),
       dotsEvenlySpaced: new Set(dots.slice(1, 10).map((dot, i) => Math.round(dot.top - dots[i].top))).size === 1,
-      childrenOffset: Math.round(box(items[0]).left - current.right),
+      nodeOnFirstChildRow: Math.round(current.top - dots[0].top),
     };
   });
-  expect(geometry).toEqual({ shortOnOneLine: true, longWraps: true, longInsidePanel: true, rowPadding: 8, dotsEvenlySpaced: true, childrenOffset: 36 });
+  expect(geometry).toEqual({ shortOnOneLine: true, longWraps: true, longInsidePanel: true, rowPadding: 8, dotsEvenlySpaced: true, nodeOnFirstChildRow: 0 });
 });
 
 for (const width of ["grow", "narrow"]) {
-  test(`keeps a parentless node's label inside a ${width} panel beside a wide children column`, async ({ page }) => {
+  test(`keeps the three columns and the first dots aligned in a ${width} panel`, async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
     await page.goto("/?family");
     // Consumers such as Grow load Tailwind's preflight, which makes every box border-box.
     await page.addStyleTag({ content: "*, ::before, ::after { box-sizing: border-box; }" });
     await page.getByLabel("Panel width").selectOption(width);
-    const panel = page.getByRole("region", { name: "Root (no parent) + 12 children" });
-    await expect(panel.getByRole("listitem")).toHaveCount(12);
 
-    const bounds = await panel.evaluate((section) => {
-      const tree = section.querySelector(".gtv-info-panel-mini-tree")!.getBoundingClientRect();
-      const label = section.querySelector(".gtv-info-panel-mini-tree-node .gtv-info-panel-mini-label")!.getBoundingClientRect();
-      const longest = Array.from(section.querySelectorAll(".gtv-info-panel-children-list .gtv-info-panel-mini-label"))
-        .map((element) => element.getBoundingClientRect().right);
-      return { labelInside: label.left >= tree.left, childrenInside: Math.max(...longest) <= tree.right };
-    });
-    expect(bounds).toEqual({ labelInside: true, childrenInside: true });
+    const layout = (name: string) =>
+      page.getByRole("region", { name }).evaluate((section) => {
+        const tree = section.querySelector(".gtv-info-panel-mini-tree")!.getBoundingClientRect();
+        const dots = Array.from(section.querySelectorAll(".gtv-info-panel-mini-tree li:first-child, .gtv-info-panel-mini-tree-node"))
+          .map((element) => element.querySelector(".gtv-info-panel-mini-dot")!.getBoundingClientRect());
+        const nodeElement = section.querySelector(".gtv-info-panel-mini-tree-node")!;
+        const node = nodeElement.getBoundingClientRect();
+        const labels = Array.from(section.querySelectorAll(".gtv-info-panel-mini-label")).map((element) =>
+          element.getBoundingClientRect(),
+        );
+        const connectorMeetsDot = (element: Element, pseudo: "::before" | "::after") => {
+          const styles = getComputedStyle(element, pseudo);
+          if (styles.content === "none") return true;
+          const dot = element.querySelector(".gtv-info-panel-mini-dot")!.getBoundingClientRect();
+          return Math.round(element.getBoundingClientRect().top + parseFloat(styles.top)) === Math.round(dot.top + dot.height / 2);
+        };
+        const connectorsMeetDots = [
+          ...Array.from(section.querySelectorAll(".gtv-info-panel-mini-tree-parent li:first-child"), (element) =>
+            connectorMeetsDot(element, "::before"),
+          ),
+          ...["::before", "::after"].map((pseudo) => connectorMeetsDot(nodeElement, pseudo as "::before" | "::after")),
+          ...Array.from(section.querySelectorAll(".gtv-info-panel-mini-tree-children li:first-child"), (element) =>
+            connectorMeetsDot(element, "::before"),
+          ),
+        ];
+        return {
+          nodeColumn: [Math.round(node.left - tree.left), Math.round(node.width)],
+          firstDotTops: new Set(dots.map((dot) => Math.round(dot.top))).size,
+          connectorsMeetDots: connectorsMeetDots.every(Boolean),
+          labelsInside: labels.every((label) => label.left >= tree.left && label.right <= tree.right),
+        };
+      });
 
-    const header = panel.getByRole("button", { name: "Family" });
-    await header.scrollIntoViewIfNeeded();
-    const headerBox = (await header.boundingBox())!;
-    const titleBox = (await panel.locator(".gtv-info-panel-mini-tree-children-title").boundingBox())!;
-    expect(titleBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
-    // Real mouse clicks: a locator click would fail on the overlay rather than reproduce it.
-    // Each position starts expanded: a collapsed section no longer renders the title that could cover it.
-    for (const ratio of [0.98, 0.5]) {
-      for (const expanded of ["false", "true"]) {
-        const box = (await header.boundingBox())!;
-        await page.mouse.click(box.x + box.width * ratio, box.y + box.height / 2);
-        await expect(header).toHaveAttribute("aria-expanded", expanded);
-      }
+    const names = ["Parent + 47 children", "Root (no parent) + 12 children", "Three parents with long names", "Leaf (parent, no children)"];
+    const layouts = await Promise.all(names.map(layout));
+    for (const result of layouts) {
+      expect(result).toEqual({ nodeColumn: layouts[0].nodeColumn, firstDotTops: 1, connectorsMeetDots: true, labelsInside: true });
     }
-  });
-}
-
-for (const width of ["grow", "narrow"]) {
-  test(`keeps three parents with long names apart and inside a ${width} panel`, async ({ page }) => {
-    await page.setViewportSize({ width: 900, height: 900 });
-    await page.goto("/?family");
-    await page.getByLabel("Panel width").selectOption(width);
-    const panel = page.getByRole("region", { name: "Three parents with long names" });
-    const parents = panel.getByRole("list", { name: "Parents" }).getByRole("button");
-    await expect(parents).toHaveCount(3);
-
-    const geometry = await panel.evaluate((section) => {
-      const boxes = Array.from(section.querySelectorAll(".gtv-info-panel-parents-list li")).map((item) =>
-        item.getBoundingClientRect(),
-      );
-      const tree = section.querySelector(".gtv-info-panel-mini-tree")!.getBoundingClientRect();
-      const bounds = section.getBoundingClientRect();
-      return {
-        overlap: boxes.some((a, i) =>
-          boxes.slice(i + 1).some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
-        ),
-        inside: boxes.every((box) => box.left >= bounds.left && box.right <= bounds.right),
-        aboveNode: boxes.every((box) => box.bottom <= tree.top),
-      };
-    });
-    expect(geometry).toEqual({ overlap: false, inside: true, aboveNode: true });
   });
 }
