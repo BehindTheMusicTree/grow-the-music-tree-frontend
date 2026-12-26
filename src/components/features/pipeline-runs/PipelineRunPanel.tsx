@@ -80,9 +80,9 @@ function progressOf({
 function labelOf({ kind, status, stage, stageCurrent, stageTotal, error, stepTelemetry }: PipelineRunRequest): string {
   switch (status) {
     case "queued":
-      return "En file d'attente";
+      return "Queued";
     case "running": {
-      if (kind === "sync_artists" && stage === null) return "Préparation";
+      if (kind === "sync_artists" && stage === null) return "Preparing";
       const waitingForWikidata =
         stage === "building_genres" && stepTelemetry?.foreground.some((step) => step.stage === "building_genres");
       const label = waitingForWikidata ? WIKIDATA_JOIN_LABEL : STAGE_LABELS[stage ?? "fetching_rules"];
@@ -91,16 +91,16 @@ function labelOf({ kind, status, stage, stageCurrent, stageTotal, error, stepTel
         : label;
     }
     case "succeeded":
-      return kind === "curation" ? "Appliquée" : kind === "sync" ? "Réimportée" : "Terminée";
+      return kind === "curation" ? "Applied" : kind === "sync" ? "Reimported" : "Completed";
     case "failed":
-      if (stage === "ingesting_geohistory") return `Échec — ${STAGE_LABELS[stage]} : ${error ?? "erreur inconnue"}`;
-      return `Échec : ${error ?? "erreur inconnue"}`;
+      if (stage === "ingesting_geohistory") return `Failed — ${STAGE_LABELS[stage]}: ${error ?? "unknown error"}`;
+      return `Failed: ${error ?? "unknown error"}`;
     case "superseded":
-      return "Déjà appliquée par le run nightly";
+      return "Already applied by the nightly run";
     case "cancelled":
-      return "Annulée";
+      return "Cancelled";
     case "expired":
-      return "Expirée (aucun signe de vie depuis 30 min)";
+      return "Expired (no sign of life for 30 min)";
   }
 }
 
@@ -121,12 +121,12 @@ function useNow(ticking: boolean) {
   );
 }
 
-const START_DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+const START_DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
   month: "2-digit",
   timeZone: "Europe/Paris",
 });
-const START_TIME_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+const START_TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Europe/Paris",
@@ -135,9 +135,9 @@ const START_TIME_FORMAT = new Intl.DateTimeFormat("fr-FR", {
 function durationOf({ status, startedOn, finishedOn }: PipelineRunRequest, now: number | null) {
   if (!startedOn || status === "queued") return null;
   const startedAt = new Date(startedOn);
-  const started = `démarré le ${START_DATE_FORMAT.format(startedAt)} à ${START_TIME_FORMAT.format(startedAt)}`;
-  if (finishedOn) return `${started} · durée totale : ${formatDuration(startedOn, finishedOn)}`;
-  if (status === "running" && now !== null) return `${started} · durée écoulée : ${formatDuration(startedOn, now)}`;
+  const started = `started on ${START_DATE_FORMAT.format(startedAt)} at ${START_TIME_FORMAT.format(startedAt)}`;
+  if (finishedOn) return `${started} · total duration: ${formatDuration(startedOn, finishedOn)}`;
+  if (status === "running" && now !== null) return `${started} · elapsed: ${formatDuration(startedOn, now)}`;
   return started;
 }
 
@@ -148,23 +148,23 @@ function ImportProgressNote({ progress, now }: { progress: ImportProgress; now: 
   if (TERMINAL_IMPORT_STATES.includes(progress.state)) return null;
   const parts = [
     progress.step
-      ? `Fusion : étape ${progress.step}${progress.stepStartedAt && now !== null ? ` depuis ${formatDuration(progress.stepStartedAt, now)}` : ""}`
-      : "Fusion : en attente",
-    `tentative ${progress.attempt}`,
+      ? `Merge: step ${progress.step}${progress.stepStartedAt && now !== null ? ` for ${formatDuration(progress.stepStartedAt, now)}` : ""}`
+      : "Merge: waiting",
+    `attempt ${progress.attempt}`,
     progress.heartbeatAt && now !== null
-      ? `dernier signe de vie il y a ${formatDuration(progress.heartbeatAt, now)}`
+      ? `last sign of life ${formatDuration(progress.heartbeatAt, now)} ago`
       : null,
     progress.sql.waitEventType
-      ? `attente SQL : ${progress.sql.waitEventType} (${progress.sql.blockerCount ?? 0} bloquant${progress.sql.blockerCount === 1 ? "" : "s"})`
+      ? `SQL wait: ${progress.sql.waitEventType} (${progress.sql.blockerCount ?? 0} blocker${progress.sql.blockerCount === 1 ? "" : "s"})`
       : null,
-    progress.bootstrap ? "bootstrap (premier import du graphe, peut durer plusieurs heures)" : null,
+    progress.bootstrap ? "bootstrap (first graph import, can take several hours)" : null,
   ];
   return (
     <>
       <p className="text-body text-gray-600">{parts.filter(Boolean).join(" · ")}</p>
       {progress.observabilityStale && (
         <p role="status" className="text-body text-red-600">
-          Aucun signe de vie récent de la fusion : l&rsquo;avancement affiché peut être périmé.
+          No recent sign of life from the merge: the progress shown may be stale.
         </p>
       )}
     </>
@@ -243,60 +243,60 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
   const retry = request && wikidataRetryLabel(request);
 
   return (
-    <section className="flex flex-col gap-2" aria-label="Runs du pipeline">
+    <section className="flex flex-col gap-2" aria-label="Pipeline runs">
       <div className="flex flex-wrap gap-2">
         <Button
           onClick={() => launch.mutate("curation")}
           disabled={pendingCount === 0 || active || (launch.isPending && launch.variables !== "curation")}
           pending={launch.isPending && launch.variables === "curation"}
         >
-          Appliquer la curation
+          Apply curation
         </Button>
         <Button
           onClick={() =>
-            window.confirm("Lancer une ingestion complète ? Le run dure plusieurs heures.") && launch.mutate("full")
+            window.confirm("Launch a full ingestion? The run takes several hours.") && launch.mutate("full")
           }
           disabled={active || (launch.isPending && launch.variables !== "full")}
           pending={launch.isPending && launch.variables === "full"}
         >
-          Lancer une ingestion complète
+          Launch a full ingestion
         </Button>
         <Button
           onClick={() => launch.mutate("sync")}
           disabled={active || (launch.isPending && launch.variables !== "sync")}
           pending={launch.isPending && launch.variables === "sync"}
         >
-          Réimporter le dernier Gold
+          Reimport the latest Gold
         </Button>
         {request && active && (
           <Button onClick={() => cancel.mutate(request.uuid)} disabled={request.cancelRequested || cancel.isPending}>
-            {request.cancelRequested ? "Annulation demandée…" : "Annuler"}
+            {request.cancelRequested ? "Cancellation requested…" : "Cancel"}
           </Button>
         )}
       </div>
       {pollFailed && (
-        <InlineError message="Impossible de charger l'état du run." retryLabel="Réessayer" onRetry={() => void refetch()} />
+        <InlineError message="Could not load the run status." retryLabel="Retry" onRetry={() => void refetch()} />
       )}
       {request && (
         <div className="flex flex-col gap-1">
           {progress !== null && (
-            <progress value={progress} max={1} aria-label="Progression du run" className="w-full" />
+            <progress value={progress} max={1} aria-label="Run progress" className="w-full" />
           )}
           {steps.length > 0 && (
             <StepList
-              aria-label="Étapes du run"
-              statusLabels={{ done: "terminée", current: "en cours", pending: "à venir", failed: "interrompue" }}
+              aria-label="Run steps"
+              statusLabels={{ done: "done", current: "in progress", pending: "upcoming", failed: "interrupted" }}
               steps={steps}
             />
           )}
           {wikidataSteps.length > 0 && (
             <div className="mt-2 flex flex-col gap-1">
               <p id={wikidataHeadingId} className="text-body font-medium">
-                Chaîne Wikidata et Geohistory
+                Wikidata and Geohistory chain
               </p>
               <StepList
                 aria-labelledby={wikidataHeadingId}
-                statusLabels={{ done: "terminée", current: "en cours", pending: "à venir", failed: "interrompue" }}
+                statusLabels={{ done: "done", current: "in progress", pending: "upcoming", failed: "interrupted" }}
                 steps={wikidataSteps}
               />
             </div>
@@ -310,7 +310,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
             </p>
           )}
           <p aria-live="polite" className={request.status === "failed" ? "text-red-600" : "text-gray-700"}>
-            {KIND_LABELS[request.kind]} : {labelOf(request)}
+            {KIND_LABELS[request.kind]}: {labelOf(request)}
           </p>
           <p className="text-body text-gray-600">
             {originOf(request)}
@@ -322,7 +322,7 @@ export default function PipelineRunPanel({ pendingCount, initialRequest }: Props
               request.stage === "merging_artists" ||
               request.stage === "merging_region_map") && (
               <p className="text-body text-gray-600">
-                Une annulation laisse la fusion déjà commencée aller à son terme.
+                Cancelling lets a merge already started run to completion.
               </p>
             )}
         </div>

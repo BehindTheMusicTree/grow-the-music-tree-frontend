@@ -56,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Curation: every list has a title and a group instead of falling under "Non classées" (#1049). Links to the lists merged into genre additions (global parents, regional overviews, local identities) open that list (#645).
+- The whole interface is in English, admin pages included (list titles and columns, forms, run stages, messages); dates use the `en-GB` format.
 - A genre with several parents, a regional genre or a genre under a non-classification parent can no longer be moved from the app, and parent chips no longer show the overview globe (#830).
 - Grow API client `19.0.0-next.18`: the genre graph gives typed edges and classification parents and root; the app no longer reads the deprecated placement fields (#830).
 - Genre wheel: a genre with several pop children can be zoomed into (it becomes a label-only center), and Mainstream Pop draws its pop children (#830).
@@ -68,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Grow API client `19.0.0-next.13`: genre graph ids can be `LOCAL:` ids of up to 255 characters; only Wikidata QIDs link to Wikidata (#967).
 - Grow API client `19.0.0-next.14`: genres no longer carry `hasNameConflict` (#1024).
 - Grow API client `19.0.0-next.17`: creating a genre now records it in the curation, so it appears after the next graph import; the popup confirms it and can cancel it (#967).
+- `AGENTS.md`: checks an agent cannot do locally, typically those that need a Google session, go to one shared issue labelled `non-local-checks` (#1051).
 
 ### Removed
 

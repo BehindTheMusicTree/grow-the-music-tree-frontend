@@ -31,15 +31,16 @@ describe("CurationPage", () => {
 
   it("groups lists under titled sections with counts, unknown lists last", async () => {
     authMock.mockResolvedValue({ user: {} });
-    fetchListsMock.mockResolvedValue([list("brand_new", 3), list("global_parent_additions", 118)]);
+    fetchListsMock.mockResolvedValue([list("brand_new", 3), list("genre_additions", 118)]);
 
     render(await CurationPage());
 
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual(["Arêtes de genres", "Parenté", "Non classées"]);
-    const globalParent = screen.getByRole("link", { name: /parents globaux ajoutés/i });
-    expect(globalParent).toHaveAttribute("href", "/admin/curation/global_parent_additions");
-    expect(within(globalParent).getByText("118")).toBeInTheDocument();
+    expect(headings).toEqual(["Genre edges", "Added and merged genres", "Uncategorized"]);
+    expect(screen.getByRole("region", { name: "Added and merged genres" })).toBeInTheDocument();
+    const genreAdditions = screen.getByRole("link", { name: /added genres/i });
+    expect(genreAdditions).toHaveAttribute("href", "/admin/curation/genre_additions");
+    expect(within(genreAdditions).getByText("118")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /brand_new/ })).toHaveAttribute("href", "/admin/curation/brand_new");
   });
 });

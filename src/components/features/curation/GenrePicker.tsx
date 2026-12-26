@@ -33,7 +33,7 @@ const GENRE_LIMIT = 25;
 
 type Option = { key: string; name: string; itemId: string; uuid?: GenreUuid; isUmbrella: boolean; tree?: string };
 
-const TREE_LABELS: Partial<Record<string, string>> = { global: "global", regional: "régional", local: "local" };
+const TREE_LABELS: Partial<Record<string, string>> = { global: "global", regional: "regional", local: "local" };
 
 /** Finds a genre by name, or takes a QID / LOCAL:<slug> typed as is. */
 export default function GenrePicker({
@@ -126,7 +126,7 @@ export default function GenrePicker({
         describedBy={`${id}-qid`}
         listLabel={label}
         value={text}
-        placeholder="Nom du genre, Q123 ou LOCAL:slug"
+        placeholder="Genre name, Q123 or LOCAL:slug"
         groups={[
           {
             key: "genres",
@@ -136,7 +136,7 @@ export default function GenrePicker({
                 <div className="flex justify-between gap-2">
                   <span>
                     {option.name}
-                    {warnUmbrellas && option.isUmbrella && <span className="ml-2 text-caption text-yellow-900">parapluie</span>}
+                    {warnUmbrellas && option.isUmbrella && <span className="ml-2 text-caption text-yellow-900">umbrella</span>}
                   </span>
                   <span className="font-mono text-caption text-gray-500">
                     {option.tree ? `${option.itemId} · ${option.tree}` : option.itemId}
@@ -160,17 +160,17 @@ export default function GenrePicker({
         onPick={pick}
       />
       <p id={`${id}-qid`} className="font-mono text-caption text-gray-500">
-        {value ? `QID : ${value}` : "Aucun genre choisi"}
-        {isFetching && " · recherche…"}
+        {value ? `QID: ${value}` : "No genre chosen"}
+        {isFetching && " · searching…"}
       </p>
       {targets.isError && (
         <p role="alert" className="text-caption text-red-500">
-          Recherche impossible.
+          Search failed.
         </p>
       )}
       {umbrellaPicked && (
         <p role="status" className="text-caption text-yellow-900">
-          Genre parapluie : la chanson sera affectée mais restera à affiner.
+          Umbrella genre: the song will be assigned but will still need refining.
         </p>
       )}
     </div>

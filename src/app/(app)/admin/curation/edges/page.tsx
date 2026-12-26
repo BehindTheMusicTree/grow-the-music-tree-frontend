@@ -37,10 +37,10 @@ export default async function CurationEdgesPage({ searchParams }: Props) {
   }
 
   return (
-    <Page title="Arêtes de genres" data-page="admin-curation-edges">
+    <Page title="Genre edges" data-page="admin-curation-edges">
       <div className="flex flex-col gap-4 p-4">
         <CurationStatus status={status} />
-        <p>Classification, dérivations et influences entre genres, affirmées ou interdites.</p>
+        <p>Classification, derivations and influences between genres, asserted or prohibited.</p>
         <CurationEdges
           edges={edges}
           q={q}

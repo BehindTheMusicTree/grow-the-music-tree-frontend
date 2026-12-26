@@ -49,22 +49,22 @@ describe("CurationEdgeRows", () => {
     renderRows();
 
     for (const view of [table(), card()]) {
-      expect(view.getByText("Dérivation")).toBeInTheDocument();
+      expect(view.getByText("Derivation")).toBeInTheDocument();
       expect(view.getByText("Palaeo")).toBeInTheDocument();
       expect(view.getByText("Rock")).toBeInTheDocument();
-      expect(view.getByText("Affirmer")).toBeInTheDocument();
+      expect(view.getByText("Assert")).toBeInTheDocument();
       expect(view.getByText("Because")).toBeInTheDocument();
     }
-    expect(card().getByText("Dérivé de")).toBeInTheDocument();
-    fireEvent.click(table().getByRole("button", { name: "Modifier Palaeo → Rock" }));
+    expect(card().getByText("Derived from")).toBeInTheDocument();
+    fireEvent.click(table().getByRole("button", { name: "Edit Palaeo → Rock" }));
     expect(onEdit).toHaveBeenCalledWith(edge());
   });
 
   it("flags a prohibited edge", () => {
     renderRows(edge({ action: "prohibit" }));
 
-    expect(table().getByText("Interdit")).toBeInTheDocument();
-    expect(card().getByText("Interdit")).toBeInTheDocument();
+    expect(table().getByText("Prohibited")).toBeInTheDocument();
+    expect(card().getByText("Prohibited")).toBeInTheDocument();
   });
 
   it.each([{ relation: "later_relation" }, { action: "later_action" }])(
@@ -74,8 +74,8 @@ describe("CurationEdgeRows", () => {
 
       for (const view of [table(), card()]) {
         expect(view.getByText(Object.values(row)[0])).toBeInTheDocument();
-        expect(view.getByRole("button", { name: "Modifier Palaeo → Rock" })).toBeDisabled();
-        expect(view.getByRole("button", { name: "Supprimer Palaeo → Rock" })).toBeEnabled();
+        expect(view.getByRole("button", { name: "Edit Palaeo → Rock" })).toBeDisabled();
+        expect(view.getByRole("button", { name: "Delete Palaeo → Rock" })).toBeEnabled();
       }
     },
   );

@@ -32,7 +32,7 @@ function ToRefineRow({ song }: { song: ToRefineSong }) {
       </div>
       <div className="min-w-64 flex-1">
         <GenrePicker
-          label={`Sous-genre de ${song.title}`}
+          label={`Subgenre of ${song.title}`}
           value={target?.name ?? ""}
           defaultText=""
           warnUmbrellas
@@ -46,7 +46,7 @@ function ToRefineRow({ song }: { song: ToRefineSong }) {
         pending={isPending}
         onClick={() => target && mutate({ songs: [song.uuid], genre: target.uuid })}
       >
-        Affiner
+        Refine
       </Button>
     </li>
   );
@@ -67,10 +67,10 @@ export default function ToRefineList() {
   if (isPending) return <Skeleton className="h-14" aria-busy="true" />;
   if (isError) {
     return (
-      <InlineError message="Impossible de charger les chansons." retryLabel="Réessayer" onRetry={() => void refetch()} />
+      <InlineError message="Could not load songs." retryLabel="Retry" onRetry={() => void refetch()} />
     );
   }
-  if (data.results.length === 0) return <p>Rien à affiner</p>;
+  if (data.results.length === 0) return <p>Nothing to refine</p>;
 
   return (
     <div className="flex flex-col gap-4">

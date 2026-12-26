@@ -47,7 +47,7 @@ export default async function ImportsPage({ searchParams }: Props) {
         <PipelineRunPanel pendingCount={curationStatus.pendingCount} initialRequest={latestRun} />
         <section aria-labelledby="pipeline-run-history" className="flex flex-col gap-2">
           <h2 id="pipeline-run-history" className="text-heading">
-            Historique des runs
+            Run history
           </h2>
           <PipelineRunHistory runs={runs} />
         </section>

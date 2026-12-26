@@ -47,12 +47,12 @@ export default function CurationGenreRules({ itemId, lists, rules, appliedExport
   return (
     <div className="flex flex-col gap-6">
       {sections.length === 0 && edges.length === 0 && (
-        <p className="text-gray-600">Aucune règle de curation ne concerne ce genre.</p>
+        <p className="text-gray-600">No curation rule concerns this genre.</p>
       )}
       <section aria-labelledby="rules-edges" className="flex flex-col gap-2">
         <h2 id="rules-edges" className="text-heading">
           <Link href="/admin/curation/edges" className="underline">
-            Arêtes de genres
+            Genre edges
           </Link>
         </h2>
         {edges.length > 0 && (
@@ -65,7 +65,7 @@ export default function CurationGenreRules({ itemId, lists, rules, appliedExport
           />
         )}
         <Button onClick={() => setEditingEdge("new")} className="self-start">
-          Ajouter une arête
+          Add edge
         </Button>
       </section>
       {sections.map(({ list, entries }) => (
@@ -87,7 +87,7 @@ export default function CurationGenreRules({ itemId, lists, rules, appliedExport
       ))}
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-body font-medium text-gray-700">
-          Ajouter une règle pour ce genre
+          Add a rule for this genre
           <Select
             value={addTo}
             onChange={(event) => setAddTo(event.target.value)}
@@ -99,7 +99,7 @@ export default function CurationGenreRules({ itemId, lists, rules, appliedExport
             ))}
           </Select>
         </label>
-        <Button onClick={add}>Ajouter</Button>
+        <Button onClick={add}>Add</Button>
       </div>
       {editingEdge && (
         <CurationEdgeEditor

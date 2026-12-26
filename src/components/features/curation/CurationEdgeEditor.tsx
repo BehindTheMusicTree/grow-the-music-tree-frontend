@@ -34,13 +34,13 @@ const FIELD_TITLES: Record<string, string> = {
   relation: "Relation",
   item_id: "Genre",
   action: "Action",
-  reason: "Raison",
+  reason: "Reason",
 };
 
 const EdgeInputSchema = z.object({
   relation: zRelationEnum,
-  item_id: z.string().min(1, "Choisir un genre"),
-  target_item_id: z.string().regex(ITEM_ID_PATTERN, "Choisir un genre"),
+  item_id: z.string().min(1, "Choose a genre"),
+  target_item_id: z.string().regex(ITEM_ID_PATTERN, "Choose a genre"),
   action: zGenreEdgeActionEnum,
   reason: z.string(),
 });
@@ -95,13 +95,13 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
 
   return (
     <BasePopup
-      title={edge ? "Modifier l'arête" : "Ajouter une arête"}
+      title={edge ? "Edit edge" : "Add edge"}
       topOffset={BANNER_HEIGHT}
       isDismissable
       showOkButton
       showCancelButton
-      okButtonText="Enregistrer"
-      cancelButtonText="Annuler"
+      okButtonText="Save"
+      cancelButtonText="Cancel"
       okButtonPending={isPending}
       onOk={submit}
       onCancel={onClose}
@@ -133,7 +133,7 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
         </div>
         {edge ? (
           <p className="text-body">
-            <span className="font-medium text-gray-700">{FIELD_TITLES.item_id} : </span>
+            <span className="font-medium text-gray-700">{FIELD_TITLES.item_id}: </span>
             {labels[input.item_id] || input.item_id}
           </p>
         ) : (
@@ -180,7 +180,7 @@ export default function CurationEdgeEditor({ edge, itemId, labels, onClose }: Pr
               const field = errorField(error.field);
               return (
                 <p key={index}>
-                  {titles[field] ? `${titles[field]} : ` : ""}
+                  {titles[field] ? `${titles[field]}: ` : ""}
                   {error.message}
                 </p>
               );

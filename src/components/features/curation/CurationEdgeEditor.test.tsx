@@ -42,7 +42,7 @@ const renderEditor = (props: { edge?: typeof edge; itemId?: string } = {}) =>
     </QueryClientProvider>,
   );
 
-const save = () => fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
 const sent = () => {
   const [url, , options] = fetchMock.mock.calls[0] as [string, boolean, { method: string; body: string }];
@@ -86,14 +86,14 @@ describe("CurationEdgeEditor", () => {
     renderEditor();
     fireEvent.change(screen.getByRole("combobox", { name: "Relation" }), { target: { value: "influence" } });
 
-    expect(screen.getByRole("textbox", { name: "Influencé par" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Influenced by" })).toBeInTheDocument();
   });
 
   it("shows a missing target under its field's title without calling the server", async () => {
     renderEditor({ itemId: "Q2" });
     save();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Parent : Choisir un genre");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Parent: Choose a genre");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -106,6 +106,6 @@ describe("CurationEdgeEditor", () => {
     renderEditor({ edge });
     save();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Dérivé de : Unknown genre");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Derived from: Unknown genre");
   });
 });
