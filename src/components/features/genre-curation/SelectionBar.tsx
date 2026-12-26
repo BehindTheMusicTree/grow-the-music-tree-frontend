@@ -12,7 +12,7 @@ export default function SelectionBar() {
   const songs = Array.from(selected);
 
   return (
-    <PanelBleed padded className="sticky top-0 z-10 flex flex-wrap items-center gap-2 py-2 bg-white border-b">
+    <PanelBleed padded className="sticky -top-2 z-10 flex flex-wrap items-center gap-2 py-2 bg-white border-b">
       {genre && (
         <button
           type="button"
