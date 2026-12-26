@@ -85,6 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The song panel history dates use the `en-GB` format (#1058).
+- Curation history: the former `child_item_id` and `origin_item_id` columns have a heading (#1059).
 - Curation history: snapshots of former lists show their parent as a genre link instead of a bare QID, and their yes/no values are no longer blank (#1054).
 - Refused curation edits (such as excluding a genre that a rule still names) show the API's explanation instead of "Invalid input".
 - Undoing a song genre assignment with an expired session asks to sign in again instead of showing a generic error (#1013).
