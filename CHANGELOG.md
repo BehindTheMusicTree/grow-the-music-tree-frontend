@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Genre panel: playable songs are listed first, then the others (#1077).
 - Map labels: a tileset label can ask to sit above or below its point, so France and metropolitan France show together, each selecting its own region.
 - Tree browser checks cover labels during a drag that reverses with the pointer down and during a zoom-out in progress (#986).
 - Unfolding World opens faster: genre colors are computed once per parent instead of once per descendant (#1069).
@@ -90,6 +91,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Curation history: `item_id` of retired lists is a genre link instead of a raw id (#1079).
 - Curation history: style and expression of former `expression_styles` entries are genre links instead of raw ids (#1074).
 - Genre panel, Family section: parents, genre and children sit in three fixed columns that start on the same row, so the genre stays in view under a long list of children and several parents are visibly linked to it.
 - Curation admin: the genre panel's selection actions stay visible while scrolling the song list (#921).
