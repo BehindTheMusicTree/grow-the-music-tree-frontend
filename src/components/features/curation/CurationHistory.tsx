@@ -15,10 +15,13 @@ import {
 
 type Snapshot = Record<string, string | boolean | null>;
 
-/** `parent_item_id` and the former labels only occur in history recorded before edges were typed. */
-const EDGE_GENRE_COLUMNS = ["item_id", "target_item_id", "parent_item_id"];
-/** Genre columns of retired lists and former edges: the current list no longer declares their kind. */
+/**
+ * Genre columns of retired lists and edge rules, former ones included: no current list declares their kind for those
+ * snapshots. `parent_item_id` and the former labels below only occur in history recorded before edges were typed.
+ */
 const FORMER_GENRE_COLUMNS = [
+  "item_id",
+  "target_item_id",
   "parent_id",
   "parent_item_id",
   "child_item_id",
@@ -77,8 +80,7 @@ function Value({ column, snapshot, lists, labels }: Context & { column: string; 
   const list = findList(lists, snapshot.list_name);
   const isEdge = typeof snapshot.relation === "string";
   const isFormerGenreColumn = FORMER_GENRE_COLUMNS.includes(column) && !list?.columns.includes(column);
-  const kind =
-    isFormerGenreColumn || (isEdge && EDGE_GENRE_COLUMNS.includes(column))
+  const kind = isFormerGenreColumn
       ? "item_id"
       : isEdge && column === "exclude_other_parents" && value !== null
         ? "bool"

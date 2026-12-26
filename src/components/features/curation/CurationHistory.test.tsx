@@ -265,6 +265,24 @@ describe("CurationHistory", () => {
     expect(screen.getByRole("link", { name: /Rumba/ })).toBeInTheDocument();
   });
 
+  it("links both genre columns of the retired derivations list", () => {
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={{ Q1: "Flamenco", Q2: "Rumba" }}
+        items={[
+          item({
+            action: "created",
+            newValue: JSON.stringify({ list_name: "genre_derivations", item_id: "Q1", origin_item_id: "Q2" }),
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Flamenco/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Rumba/ })).toBeInTheDocument();
+  });
+
   it("degrades only the item whose snapshot is unreadable", () => {
     render(
       <CurationHistory
