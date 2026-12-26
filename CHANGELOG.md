@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- New issues are no longer given a `priority:` label guessed from words in their text; priority is the organization's `Priority` issue field.
 - `AGENTS.md`: all UI text is English and dates use `en-GB` (#1055).
 - Curation: every list has a title and a group instead of falling under "Non classées" (#1049). Links to the lists merged into genre additions (global parents, regional overviews, local identities) open that list (#645).
 - The whole interface is in English, admin pages included (list titles and columns, forms, run stages, messages); dates use the `en-GB` format.
