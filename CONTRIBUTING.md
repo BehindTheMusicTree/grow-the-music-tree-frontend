@@ -85,7 +85,7 @@ _Note: Contributors can submit fixes for critical issues via feature branches. M
 
 - Suggest changes to auto-labeling configuration (`.github/labeler.yml`) via PRs, especially when adding new features/components
 - Suggest improvements or report issues with automation via GitHub Issues
-- Add/remove labels on their own issues and PRs (type labels like `bug`, `enhancement`, priority labels, etc.)
+- Add/remove labels on their own issues and PRs (type labels like `bug`, `enhancement`, etc.)
 - Discuss automation behavior in discussions or issues
 
 **What contributors cannot do:**
@@ -539,7 +539,6 @@ This repository uses a comprehensive labeling system to categorize issues and pu
 ### Label Categories
 
 - **Type** - bug, enhancement, feature, documentation, refactor, performance, accessibility, security
-- **Priority** - critical, high, medium, low
 - **Component** - player, genre-tree, track-list, playlist, auth, api, ui
 - **Technology** - react, nextjs, typescript, tailwind, d3
 - **Status** - needs-triage, needs-info, in-progress, blocked, ready, won't-fix
@@ -569,7 +568,7 @@ This repository uses automated workflows to apply labels:
 1. **File-based PR labeling** ([labeler.yml](.github/workflows/labeler.yml)) - Labels PRs based on changed files (components, technologies, documentation)
 2. **PR size labeling** ([pr-size-labeler.yml](.github/workflows/pr-size-labeler.yml)) - Calculates and labels PR size (xs/s/m/l/xl) with line counts
 3. **PR type labeling** ([pr-type-labeler.yml](.github/workflows/pr-type-labeler.yml)) - Detects type from title/description (feat, fix, docs, breaking changes)
-4. **Issue labeling** ([issue-labeler.yml](.github/workflows/issue-labeler.yml)) - Auto-labels issues by type, component, platform, priority
+4. **Issue labeling** ([issue-labeler.yml](.github/workflows/issue-labeler.yml)) - Auto-labels issues by type, component, platform
 
 These workflows reduce manual labeling overhead and ensure consistent label application across all issues and PRs.
 
