@@ -36,7 +36,9 @@ mutations, and popups/dialogs are the consumer's responsibility.
   growing outward and its pop branches inward, around the required "Mainstream Pop" root at the
   center; clicking a chip re-lays-out the ring so that root lands on the right. It fills its parent,
   which must have a fixed size (`DEFAULT_FRAME_WIDTH` × `DEFAULT_FRAME_HEIGHT` is a suggestion).
-- **`GenreTreeViewSkeleton`** — its loading placeholder.
+- **`GenreTreeMergedRadial`** — each genre drawn once, with a link to every parent; it takes
+  `GenreGraphNode[]` and `GenreGraphLink[]` instead of `GenreTreeNode[]`.
+- **`GenreTreeViewSkeleton`** — the loading placeholder of `GenreTreeWheelRadialPopCore`.
 
 ### Styling hooks
 

@@ -108,9 +108,9 @@ and its subtrees.
   - `GenreTreeNode.scene`: `GenreTreeWheelRadialPopCoreBase` draws an `"underground"` node and its descendants in a darker shade (`shadeSurface`, `UNDERGROUND_DARKEN_RATIO`); its zone (`gtv-wheel-scene-sector`, `SCENE_SECTOR_OUTER_RADIUS`) out to the wheel's edge is juxtaposed with, not layered over, the root's sector: `WheelBackdrop` cuts it out of the sector path (evenodd, span bounded by `clampSpanToSector`) and fills it with one color, `getSceneWashFill`; a muted root gives every zone `MUTED_SECTOR_FILL`, so all muted areas share one grey; a parent whose children switch between an underground subtree and a non-underground one is placed on that zone boundary (`sceneBoundaryAnchor`, used by `measureWedge` and `layoutWedge` only for core wedges via `anchorOnSceneBoundaries`; pop hierarchies draw no zones), the edge `computeUndergroundSceneSpans` draws; a root with a single core branch whose top node sits on such a boundary (the first branching node, `hasSceneBoundary`) moves its chip onto that edge (`computeRootChipOffsetDegrees`, clamped only by its sector), and its pop wedge follows that axis only as far as its measured need allows (`computeRootWedgeAxes`), so pop nodes are never crowded.
 - **Layout vs. size metric**: radial layouts (wedge measurement, ring radius, root sectors, positions) depend on tree topology only, every node reserving the fixed `NODE_LAYOUT_SLOT_RADIUS`. `itemCount` drives rendering only (dot radius, fonts, border widths, label rank), so switching the size metric never moves nodes. A root with `forceMaxRootRadius` is drawn at the largest dot size while keeping its own `itemCount` for labels and info panels.
 - **`itemCount` contract**: every node's `itemCount` is a subtree total (itself plus all descendants),
-  supplied by the consumer. `buildTreeHierarchyStructure` only stratifies, and the renderer, root chip
-  and the info panel reads `itemCount` as-is — nothing rolls counts up.
-- **Node selection and the host-owned detail panel**: the library no longer draws a panel. The
+  supplied by the consumer. `buildTreeHierarchyStructure` only stratifies, and the renderers, root chips
+  and info panel read `itemCount` as-is — nothing rolls counts up.
+- **Node selection and the host-owned detail panel**: the library no longer draws a panel. Each
   renderer owns one `useNodeInfoPanel({ selectedNodeId, onSelectedNodeChange })` instance
   (`use-node-info-panel.ts`), so a click, a controlled
   `selectedNodeId` or a cleared one (`null`/`undefined`) drives selection, and `onSelectedNodeChange`
@@ -129,7 +129,7 @@ and its subtrees.
   - `centeringRevision`: the host changes it to center the last centered node again with the current
     `centeringInset`, e.g. after its panel shrinks. `usePanZoom` ignores it on mount and once the view has moved
     since that centering (a gesture, a zoom button, a viewport restore or a fit to a new frame).
-  - `onNodeStyleResolverChange`: the renderer publishes once a stable `(node) => { fill, textColor }`
+  - `onNodeStyleResolverChange`: each renderer publishes once a stable `(node) => { fill, textColor }`
     (`use-expose-node-style.ts`) so the host's panel colors a node exactly like the tree does.
   `GenreNodeAncestryGraph` renders a supplied graph of direct parent-to-child edges in an
   Ancestors section. Its input is a connected, acyclic graph rooted at the selected genre,
