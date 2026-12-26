@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- New issues are no longer given a `priority:` label guessed from words in their text; priority is the organization's `Priority` issue field.
 - Tests pin how the API's 400, 401 and 403 errors are handled in the browser: not retried, not reported as server faults (#1041).
 - `AGENTS.md`: all UI text is English and dates use `en-GB` (#1055).
 - Curation: every list has a title and a group instead of falling under "Non classées" (#1049). Links to the lists merged into genre additions (global parents, regional overviews, local identities) open that list (#645).
@@ -86,6 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Curation admin: every column has an English heading instead of showing its raw name, and a missing one fails the type check (#1061).
 - Genre tree: share links no longer carry the sharer's node size choice (`?size=`), nor their viewport or zoom.
 - Artist panel songs and the to-refine list: after a failed page or sort request, the sort and pagination controls stay usable next to the error and Retry (#813).
 - The song panel history dates use the `en-GB` format (#1058).

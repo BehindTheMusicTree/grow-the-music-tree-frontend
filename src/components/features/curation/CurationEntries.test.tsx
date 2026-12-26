@@ -463,7 +463,7 @@ describe("CurationEntries column with choices", () => {
   const openEditor = (button: string, container: Pick<typeof screen, "getByRole"> = screen) => {
     fireEvent.click(container.getByRole("button", { name: button }));
     const dialog = within(screen.getByRole("dialog"));
-    return { dialog, select: dialog.getByRole("combobox", { name: "operation" }) };
+    return { dialog, select: dialog.getByRole("combobox", { name: "Operation" }) };
   };
 
   afterEach(() => {
