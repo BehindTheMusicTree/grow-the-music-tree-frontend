@@ -18,7 +18,14 @@ type Snapshot = Record<string, string | boolean | null>;
 /** `parent_item_id` and the former labels only occur in history recorded before edges were typed. */
 const EDGE_GENRE_COLUMNS = ["item_id", "target_item_id", "parent_item_id"];
 /** Genre columns of retired lists and former edges: the current list no longer declares their kind. */
-const FORMER_GENRE_COLUMNS = ["parent_id", "parent_item_id", "child_item_id", "origin_item_id"];
+const FORMER_GENRE_COLUMNS = [
+  "parent_id",
+  "parent_item_id",
+  "child_item_id",
+  "origin_item_id",
+  "expression_item_id",
+  "style_item_id",
+];
 const FORMER_EDGE_RELATIONS: Partial<Record<string, string>> = {
   canonical_parent: "Canonical parent",
   regional_genre_parent: "Regional parent",
