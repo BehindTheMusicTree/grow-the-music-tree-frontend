@@ -183,18 +183,41 @@ const CHILD_LIGHTNESS_STEP = 0.06;
 const CHILD_MIN_LIGHTNESS = 0.25;
 const CHILD_MAX_LIGHTNESS = 0.6;
 
+type ColorIndex = Pick<TreeIndex, "byId" | "childrenByParentId">;
+type ChildPalette = { base: ReturnType<typeof hsl>; positions: Map<string, number> };
+
+// A new tree index can reuse ids with a different parent or sibling order.
+const palettesByIndex = new WeakMap<ColorIndex, Map<string, ChildPalette>>();
+
+function childPalette(index: ColorIndex, parentId: string): ChildPalette {
+  let palettes = palettesByIndex.get(index);
+  if (!palettes) {
+    palettes = new Map();
+    palettesByIndex.set(index, palettes);
+  }
+  let palette = palettes.get(parentId);
+  if (!palette) {
+    const positions = new Map<string, number>();
+    for (const child of index.childrenByParentId.get(parentId) ?? []) {
+      if (child.side !== "pop") positions.set(child.id, positions.size);
+    }
+    palette = { base: hsl(getGenreNodeColor(index, parentId)), positions };
+    palettes.set(parentId, palette);
+  }
+  return palette;
+}
+
 /** Color of `nodeId`: a top-level root's fixed color, otherwise a variation of its parent's color
  * (hue spread and alternating lightness by position among its non-pop siblings). A pure function of
  * the full tree, so a genre keeps its color at every zoom depth. */
-export function getGenreNodeColor(index: Pick<TreeIndex, "byId" | "childrenByParentId">, nodeId: string): string {
+export function getGenreNodeColor(index: ColorIndex, nodeId: string): string {
   const node = index.byId.get(nodeId);
   if (!node) return FALLBACK_ROOT_COLOR;
   if (node.parentId === null) return getGenreTreeColorByTmtId(node.tmtId);
-  const siblings = (index.childrenByParentId.get(node.parentId) ?? []).filter((sibling) => sibling.side !== "pop");
-  const position = Math.max(0, siblings.findIndex((sibling) => sibling.id === nodeId));
-  const base = hsl(getGenreNodeColor(index, node.parentId));
+  const { base, positions } = childPalette(index, node.parentId);
+  const position = positions.get(nodeId) ?? 0;
   const hueOffset =
-    siblings.length > 1 ? -CHILD_HUE_SPREAD_DEG + (2 * CHILD_HUE_SPREAD_DEG * position) / (siblings.length - 1) : 0;
+    positions.size > 1 ? -CHILD_HUE_SPREAD_DEG + (2 * CHILD_HUE_SPREAD_DEG * position) / (positions.size - 1) : 0;
   const lightness = base.l + (position % 2 === 0 ? -CHILD_LIGHTNESS_STEP : CHILD_LIGHTNESS_STEP);
   return hsl(
     base.h + hueOffset,
