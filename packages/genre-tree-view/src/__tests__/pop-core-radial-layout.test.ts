@@ -17,6 +17,7 @@ import {
   hasSceneBoundary,
   hideCollidingLabels,
   createRadialLabelBoundsMeasurer,
+  locallyRankedIds,
   nodeLabelPlacementItem,
   measureWedge,
   MIN_DOT_GAP,
@@ -1705,6 +1706,65 @@ describe("scene boundary anchoring", () => {
     measureWedge(d3, anchored, () => 1000, undefined, true);
     expect(plain.x).toBeCloseTo((plain.children![0].x! + plain.children![2].x!) / 2, 9);
     expect(anchored.x).not.toBeCloseTo(plain.x!, 6);
+  });
+});
+
+describe("local label quota", () => {
+  // One big genre sets the item count range, so the deep chain of empty genres ranks far below the gate.
+  const deepBranch: GenreTreeNode[] = [
+    { id: "root", parentId: null, name: "Root", itemCount: 1 },
+    { id: "big", parentId: "root", name: "Big", itemCount: 100_000 },
+    ...Array.from({ length: 6 }, (_, i) => ({
+      id: `deep-${i + 1}`,
+      parentId: i === 0 ? "root" : `deep-${i}`,
+      name: `Deep ${i + 1}`,
+      itemCount: 0,
+    })),
+  ];
+  const namedDeepGenres = (zoomScale: number) => {
+    const range = getItemCountRange(deepBranch);
+    const svg = createSvg();
+    renderPopSubtree(d3, svg, computePopRadialLayout(d3, buildPopHierarchy(d3, deepBranch), 0, 1000, 20), "#123456", null, [], noopCallbacks, range);
+    const placed = labelPlacements(svg, range, zoomScale);
+    document.body.innerHTML = "";
+    return ["deep-4", "deep-5", "deep-6"].filter((id) => placed.get(id)?.hidden === false);
+  };
+
+  it("names a deep branch of small genres that has free space", () => {
+    expect(namedDeepGenres(0.3)).not.toEqual([]);
+  });
+
+  it("adds nothing far zoomed out", () => {
+    expect(namedDeepGenres(0.12)).toEqual([]);
+  });
+
+  const inputs = (nodes: { id: string; x: number; rank: number; muted?: boolean }[]) => ({
+    nodes: nodes.map(({ id, x, rank, muted }) => ({
+      element: document.createElementNS("http://www.w3.org/2000/svg", "g"),
+      datum: { x, y: 0, data: { id, muted } } as unknown as Parameters<typeof locallyRankedIds>[0]["nodes"][number]["datum"],
+      rank,
+    })),
+    locallyRankedByLevel: new Map<number, Set<string>>(),
+  });
+
+  it("keeps a nominee nominated when zooming in", () => {
+    const crowd = inputs(Array.from({ length: 40 }, (_, i) => ({ id: `n-${i}`, x: i * 50, rank: (i * 17) % 40 })));
+    const [far, middle, near] = [0.25, 0.5, 1].map((zoom) => locallyRankedIds(crowd, zoom));
+
+    expect(far.size).toBeGreaterThan(0);
+    for (const id of far) expect(middle).toContain(id);
+    for (const id of middle) expect(near).toContain(id);
+  });
+
+  it("nominates non-muted genres before higher-ranked muted ones", () => {
+    const cell = inputs([
+      { id: "muted", x: 1, rank: 1, muted: true },
+      { id: "a", x: 2, rank: -1 },
+      { id: "b", x: 3, rank: -2 },
+      { id: "c", x: 4, rank: -3 },
+    ]);
+
+    expect([...locallyRankedIds(cell, 1)].sort()).toEqual(["a", "b", "c"]);
   });
 });
 
