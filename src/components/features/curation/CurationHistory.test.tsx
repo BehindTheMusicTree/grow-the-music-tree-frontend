@@ -229,6 +229,24 @@ describe("CurationHistory", () => {
     expect(screen.getByText("Yes")).toBeInTheDocument();
   });
 
+  it("titles the genre columns of former edges", () => {
+    render(
+      <CurationHistory
+        lists={[parentAdditions]}
+        labels={labels}
+        items={[
+          item({
+            action: "created",
+            newValue: JSON.stringify({ relation: "derivation", child_item_id: "Q1", origin_item_id: "Q2" }),
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Child")).toBeInTheDocument();
+    expect(screen.getByText("Origin")).toBeInTheDocument();
+  });
+
   it("degrades only the item whose snapshot is unreadable", () => {
     render(
       <CurationHistory
