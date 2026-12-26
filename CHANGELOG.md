@@ -88,6 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Map: the genre panel share link carries only the genre, no longer the sharer's region, camera (`?region=`, `?at=`) or hidden artist and song.
 - Admin pages redirect to `/admin` and ask to sign in again when the API refuses the session (401 or 403), instead of showing a load error and reporting it (#1066).
 - Curation admin: every column has an English heading instead of showing its raw name, and a missing one fails the type check (#1061).
 - Genre tree: share links no longer carry the sharer's node size choice (`?size=`), nor their viewport or zoom.
