@@ -5,7 +5,7 @@ write access. There are no user accounts beyond that.
 
 ## Flow
 
-1. Anyone can click the header user button (**Sign in**), which starts the Google flow and returns to `/admin`. Non-admin accounts are rejected and land on `/admin?error=AccessDenied`, which shows an error message.
+1. Anyone can click the header user button (**Sign in**), which starts the Google flow and returns to `/admin`. Non-admin accounts are rejected and land on `/admin?error=AccessDenied`, which shows an error message. When the API refuses a server-rendered admin read (401, 403 or no usable ID token), the page redirects to `/admin?error=SessionRejected`, which asks to sign in again.
 2. [Auth.js v5](https://authjs.dev) (`next-auth@5`, config in [`src/lib/auth.ts`](../src/lib/auth.ts),
    handlers at `src/app/api/auth/[...nextauth]/route.ts`) runs the Google OAuth flow with
    `access_type=offline` and `prompt=consent`, so Google returns a refresh token.
