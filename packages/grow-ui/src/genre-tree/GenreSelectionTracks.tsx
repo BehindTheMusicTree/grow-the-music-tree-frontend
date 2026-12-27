@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { PanelSection, Skeleton } from "@behindthemusictree/ui";
 
@@ -17,6 +17,7 @@ import { MusicBrainzRecordingLink } from "./MusicBrainzRecordingLink";
 import { ArtistNames, RenderArtistLink, type RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
 import { capitalize, useTrackNoun } from "@behindthemusictree/grow-core/track-noun";
 import TrackRow from "./TrackRow";
+import { LOAD_AHEAD_ROWS, useLoadNearEnd } from "./useLoadNearEnd";
 import { useIsTrackUnplayable } from "./useIsTrackUnplayable";
 
 // Artist lists are read and queued by title; the genre's own lists use the backend's order. The catalogue puts
@@ -85,21 +86,10 @@ export function GenreSelectionTracks({
     meta: INLINE_ERROR_META,
   });
 
-  // State, not a ref object: PanelSection unmounts its body when collapsed, so the observer must
-  // re-attach when the sentinel remounts.
-  const [sentinel, setSentinel] = useState<HTMLLIElement | null>(null);
   // Nothing loads on its own while a request runs or the list is in error: a failed page leaves the sentinel
   // visible, and observing it again would re-request that page in a loop, or cancel a refresh in progress.
-  useEffect(() => {
-    if (!hasNextPage || isFetching || isError || !sentinel) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        void fetchNextPage({ cancelRefetch: false });
-      }
-    });
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetching, isError, fetchNextPage, sentinel]);
+  const loadNextPage = useCallback(() => void fetchNextPage({ cancelRefetch: false }), [fetchNextPage]);
+  const { nearEndRowRef, endRef } = useLoadNearEnd(hasNextPage && !isFetching && !isError, loadNextPage);
 
   const pages = data?.pages ?? [];
   const tracks = pages.flatMap((page) => page.tracks);
@@ -145,7 +135,7 @@ export function GenreSelectionTracks({
             const isActive = isCurrent && (playState === PlayStates.PLAYING || playState === PlayStates.LOADING);
             const playOrToggle = () => (isCurrent ? handlePlayPauseAction() : play(track.uuid));
             return (
-              <li key={track.uuid}>
+              <li key={track.uuid} ref={index === Math.max(0, tracks.length - LOAD_AHEAD_ROWS) ? nearEndRowRef : undefined}>
                 <TrackRow
                   uuid={track.uuid}
                   label={artistNames ? `${track.title} — ${artistNames}` : track.title}
@@ -173,7 +163,7 @@ export function GenreSelectionTracks({
               </li>
             );
           })}
-          {hasNextPage && <li ref={setSentinel} aria-hidden="true" className="h-4" />}
+          {hasNextPage && <li ref={endRef} aria-hidden="true" className="h-4" />}
         </ul>
       )}
       {isError && tracks.length > 0 && (isFetchNextPageError ? (
