@@ -54,7 +54,7 @@ function checkAncestry(genre: AncestryShape, ctx: z.RefinementCtx) {
   if (ready.length !== ids.length) return issue("Ancestry edges must not form a cycle");
 }
 
-export const ReferenceGenreDetailedSchema = zV1GenresRetrieveResponse.omit({ criteriaPlaylist: true }).superRefine((genre, ctx) => {
+export const ReferenceGenreDetailedSchema = zV1GenresRetrieveResponse.superRefine((genre, ctx) => {
   checkGenreCounts(genre.catalogue, ["catalogue"], ctx);
   checkAncestry(genre, ctx);
 });
