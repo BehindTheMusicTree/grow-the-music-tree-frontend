@@ -13,7 +13,7 @@ trap 'rm -rf "$tmp_dir"' EXIT
 printf 'Captured: %s\nAPI: %s\n' "$(date -u +%FT%TZ)" "$base_url"
 curl --version | sed -n '1,2p'
 printf '\nendpoint\tencoding\trun\tstatus\tbody_bytes\tttfb_seconds\ttotal_seconds\n'
-for endpoint in 'genre-playlists/tree/?tree_name=canonical' 'regions/map/genres/' 'regions/map/'; do
+for endpoint in 'genres/tree/' 'regions/map/genres/' 'regions/map/'; do
   for encoding in identity br; do
     for run in 1 2 3; do
       printf '%s\t%s\t%s\t' "$endpoint" "$encoding" "$run"

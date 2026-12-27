@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import graph from "@schemas/api/region-map.v2.fixture.json";
 import { RegionMapIndexSchema, type ParentRelation, type RegionKind } from "@schemas/api/region-map";
-import { drawingLayer } from "./region-map-drawings";
+import { drawingBase, drawingLayer } from "./region-map-drawings";
 import { projectRegionMap } from "./region-map-projection";
 
 type Spec = { kind?: RegionKind; parents?: [string, ParentRelation][]; from?: number; to?: number; drawingId?: string | null };
@@ -20,7 +20,7 @@ function graphOf(specs: Record<string, Spec>) {
         endYear: spec.to ?? null,
         parents: (spec.parents ?? [["world", "cultural"]]).map(([parent, relation]) => ({ id: parent, relation })),
         drawingId,
-        bbox: drawingId === null ? null : [0, 0, 1, 1],
+        bbox: drawingId === null ? null : spec.kind === "city" ? [0.5, 0.5, 0.5, 0.5] : [0, 0, 1, 1],
         centroid: drawingId === null ? null : [0.5, 0.5],
       };
     }),
@@ -57,6 +57,16 @@ describe("shared drawings", () => {
     expect(drawingsAt(2026, source).openBand).toEqual([]);
   });
 
+  it("splits a region whose districts hang under a point city", () => {
+    const source = graphOf({
+      state: { kind: "country" },
+      town: { kind: "city", parents: [["state", "political"]] },
+      borough: { kind: "district", parents: [["town", "political"]] },
+    });
+
+    expect(Array.from(drawingBase(source.regions, projectRegionMap(source, 2026).regions).splitAtBuild)).toEqual(["state"]);
+  });
+
   it("renames the drawing while its namesake is inactive", () => {
     const source = graphOf({ a: { kind: "country", from: 1800 }, b: { kind: "country", drawingId: "a" } });
 
@@ -70,7 +80,7 @@ describe("a year other than buildYear", () => {
     country: { kind: "country" },
     today: { parents: [["country", "political"]], from: 1900 },
     former: { kind: "country", to: 1900 },
-    oldCity: { kind: "city", parents: [["country", "point"]], to: 1900 },
+    oldCity: { kind: "city", parents: [["country", "political"]], to: 1900 },
   });
 
   it("is neutral at buildYear", () => {

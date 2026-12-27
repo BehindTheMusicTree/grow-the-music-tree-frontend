@@ -24,7 +24,6 @@ describe("createAppErrorFromErrorCode", () => {
   it.each([
     [ErrorCode.BACKEND_UNAUTHORIZED, AuthRequired],
     [ErrorCode.SESSION_EXPIRED, AuthRequired],
-    [ErrorCode.SESSION_REQUIRED, AuthRequired],
   ])("returns AuthRequired for %s", (code, cls) => {
     expect(createAppErrorFromErrorCode(code)).toBeInstanceOf(cls);
   });
@@ -65,6 +64,23 @@ describe("createAppErrorFromErrorCode", () => {
 
 describe("createAppErrorFromResult", () => {
   const backendBaseUrl = "https://api.example.com";
+
+  describe("409", () => {
+    const url = `${backendBaseUrl}/foo`;
+
+    it("keeps the backend's detail", async () => {
+      const err = await createAppErrorFromResult(makeResponse(409, url, { detail: "Already imported" }), backendBaseUrl);
+      expect(err).toMatchObject({ code: ErrorCode.CLIENT_CONFLICT, detail: "Already imported" });
+    });
+
+    it.each([
+      ["without a detail", {}],
+      ["with an unreadable body", undefined],
+    ])("has none %s", async (_case, body) => {
+      const err = await createAppErrorFromResult(makeResponse(409, url, body), backendBaseUrl);
+      expect(err).toMatchObject({ code: ErrorCode.CLIENT_CONFLICT, detail: undefined });
+    });
+  });
 
   describe("status 400", () => {
     it("backend: parses json and returns BACKEND_INVALID_INPUT", async () => {
@@ -268,6 +284,17 @@ describe("createAppErrorFromResult", () => {
     });
   });
 
+  it.each([
+    [409, ErrorCode.CLIENT_CONFLICT],
+    [429, ErrorCode.CLIENT_RATE_LIMITED],
+  ])("returns a client error for status %i", async (status, code) => {
+    for (const url of [`${backendBaseUrl}/foo`, "https://other.example.com/foo"]) {
+      const err = await createAppErrorFromResult(makeResponse(status, url), backendBaseUrl);
+      expect(err.code).toBe(code);
+      expect(err).toBeInstanceOf(ClientError);
+    }
+  });
+
   it("returns CLIENT_UNKNOWN for an unhandled status code", async () => {
     const res = makeResponse(418, `${backendBaseUrl}/foo`);
     const err = await createAppErrorFromResult(res, backendBaseUrl);
@@ -295,6 +322,14 @@ describe("createNetworkOrBackendError", () => {
       if (original) Object.defineProperty(navigator, "onLine", original);
     }
   };
+
+  it.each([
+    ["backend", backendUrl, ErrorCode.BACKEND_INVALID_RESPONSE],
+    ["non-backend", otherUrl, ErrorCode.SERVICE_UNKNOWN],
+  ])("classifies a body that is not JSON from a %s URL", (_, url, code) => {
+    const err = createNetworkOrBackendError(new SyntaxError("Unexpected token <"), url, backendBaseUrl);
+    expect(err.code).toBe(code);
+  });
 
   it("returns NETWORK_OFFLINE when navigator is offline", () => {
     withOnlineStatus(false, () => {

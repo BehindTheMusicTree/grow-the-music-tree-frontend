@@ -11,7 +11,6 @@ import { ADMIN_HREF } from "@lib/constants/routes";
 const MENU_LINKS = [
   { href: ADMIN_HREF, label: "Admin" },
   { href: "/admin/curation", label: "Curation" },
-  { href: "/admin/genre-review", label: "Genre review" },
   { href: "/admin/root-review", label: "Root review" },
 ];
 

@@ -26,7 +26,6 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
     adoptRefreshed: boolean,
     backendEndpointOrUrl: string,
     fromBackend: boolean,
-    requiresAuth: boolean,
     options: RequestInit,
     queryParams: Record<string, string | number | boolean> | undefined,
     expectBinary: boolean,
@@ -40,7 +39,7 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
       if (!playback.isCurrent(requestContext.key)) throw staleError();
       try {
         const result = await request<T>(
-          backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary,
+          backendEndpointOrUrl, fromBackend, options, queryParams, expectBinary,
           async (response) => {
             const responseCountry = response.headers.get("x-playback-country");
             if (playback.key !== null && responseCountry !== null && responseCountry !== (requestContext.country ?? "unknown")) {
@@ -67,20 +66,18 @@ export const usePlaybackFetch = (getBackendBaseUrl: () => string) => {
   const fetchBound = useCallback(<T,>(
     backendEndpointOrUrl: string,
     fromBackend: boolean = true,
-    requiresAuth: boolean = true,
     options: RequestInit = {},
     queryParams?: Record<string, string | number | boolean>,
     expectBinary: boolean = false,
-  ) => run<T>(false, backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary), [run]);
+  ) => run<T>(false, backendEndpointOrUrl, fromBackend, options, queryParams, expectBinary), [run]);
 
   const fetchLatest = useCallback(<T,>(
     backendEndpointOrUrl: string,
     fromBackend: boolean = true,
-    requiresAuth: boolean = true,
     options: RequestInit = {},
     queryParams?: Record<string, string | number | boolean>,
     expectBinary: boolean = false,
-  ) => run<T>(true, backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary), [run]);
+  ) => run<T>(true, backendEndpointOrUrl, fromBackend, options, queryParams, expectBinary), [run]);
 
   return { fetchBound, fetchLatest };
 };

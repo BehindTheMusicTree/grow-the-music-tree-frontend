@@ -37,6 +37,7 @@ type Resources = {
   matrix: WebGLUniformLocation;
   pixelRatio: WebGLUniformLocation;
   sizeRange: WebGLUniformLocation;
+  pointSizeRange: Float32Array;
 };
 
 /**
@@ -82,6 +83,8 @@ export function createStarfieldLayer(): CustomLayerInterface {
         matrix: requireUniform(gl, LABEL, program, "u_matrix"),
         pixelRatio: requireUniform(gl, LABEL, program, "u_pixel_ratio"),
         sizeRange: requireUniform(gl, LABEL, program, "u_size_range"),
+        // A constant of the context. Reading it per frame stalls the main thread until the GPU catches up.
+        pointSizeRange: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array,
       };
     },
     render(context, { fov }: CustomRenderMethodInput) {
@@ -99,11 +102,10 @@ export function createStarfieldLayer(): CustomLayerInterface {
         fov,
         gl.drawingBufferWidth / gl.drawingBufferHeight,
       );
-      const sizeRange = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array;
       gl.useProgram(resources.program);
       gl.uniformMatrix4fv(resources.matrix, false, matrix);
       gl.uniform1f(resources.pixelRatio, window.devicePixelRatio);
-      gl.uniform2f(resources.sizeRange, sizeRange[0], sizeRange[1]);
+      gl.uniform2f(resources.sizeRange, resources.pointSizeRange[0], resources.pointSizeRange[1]);
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.STENCIL_TEST);
       gl.disable(gl.CULL_FACE);

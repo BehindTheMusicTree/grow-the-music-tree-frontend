@@ -3,9 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PIPELINE_RUN_LATEST_QUERY_KEY, type PipelineRunLatest, type PipelineRunRequest, type PipelineRunsPage } from "@schemas/api/pipeline-runs";
 import PipelineRunHistory from "./PipelineRunHistory";
-import { createQueryClient, setBackendFailureReporter } from "@behindthemusictree/grow-core/transport";
+import { createQueryClient, ErrorCode, setBackendFailureReporter } from "@behindthemusictree/grow-core/transport";
 
 const refresh = vi.fn();
+const notify = vi.fn();
+vi.mock("@lib/backend-error-toast", () => ({ notifyBackendFailure: (error: Error) => notify(error) }));
 const pushMock = vi.fn();
 let search = "";
 vi.mock("next/navigation", () => ({
@@ -22,7 +24,10 @@ const source: PipelineRunRequest = {
   artistsRecovery: { eligible: true, reason: null, songsApplied: true, artistsApplied: false, snapshotsFinalized: false },
 };
 const queued: PipelineRunRequest = { ...source, uuid: "22222222-2222-4222-8222-222222222222", kind: "sync_artists", status: "queued", sourceRunUuid: source.uuid };
-const button = () => screen.getByRole("button", { name: "Importer les artistes de ce Gold" });
+// The transport only treats a response as a backend one when its URL is under the backend base URL.
+const backendResponse = (body: string, status: number) =>
+  Object.defineProperty(new Response(body, { status }), "url", { value: "/api/grow-proxy/pipeline/runs/" });
+const button = () => screen.getByRole("button", { name: "Import the artists of this Gold" });
 function setup(
   latest: PipelineRunLatest | null = null,
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }),
@@ -31,11 +36,11 @@ function setup(
   render(<QueryClientProvider client={client}><PipelineRunHistory runs={{ overallTotal: 1, page: 1, totalPages: 1, results: [source] }} /></QueryClientProvider>);
   return client;
 }
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); refresh.mockReset(); pushMock.mockClear(); search = ""; });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); refresh.mockReset(); notify.mockReset(); pushMock.mockClear(); search = ""; });
 
 describe("PipelineRunHistory", () => {
   it.each([200, 201])("requests recovery and shares the queued run after HTTP %s", async (status) => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(queued), { status }));
+    const fetchMock = vi.fn().mockResolvedValue(backendResponse(JSON.stringify(queued), status));
     vi.stubGlobal("fetch", fetchMock);
     const client = setup();
     fireEvent.click(button());
@@ -46,7 +51,7 @@ describe("PipelineRunHistory", () => {
     expect(button()).toBeDisabled();
   });
   it("does not let an older latest request overwrite the newly queued run", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(queued), { status: 201 })));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(backendResponse(JSON.stringify(queued), 201)));
     const client = setup();
     let resolveLatest!: (value: PipelineRunLatest | null) => void;
     const pending = client.fetchQuery({
@@ -64,11 +69,31 @@ describe("PipelineRunHistory", () => {
     expect(button()).toBeDisabled();
   });
   it("shows the validated conflict reason and refreshes", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: { message: "Gold modifié" } }), { status: 409 })));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(backendResponse(JSON.stringify({ details: { message: "Gold modifié" } }), 409)));
     setup();
     fireEvent.click(button());
     expect(await screen.findByRole("alert")).toHaveTextContent("Gold modifié");
     expect(refresh).toHaveBeenCalledOnce();
+  });
+  it("toasts an expired session, since the refreshed page leaves no room for an inline message", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(backendResponse("{}", 401)));
+    setup();
+    fireEvent.click(button());
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(notify).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: ErrorCode.BACKEND_UNAUTHORIZED }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+  it("reports a success response that is not JSON as a contract failure", async () => {
+    const report = vi.fn();
+    setBackendFailureReporter(report);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(backendResponse("<html></html>", 200)));
+    setup(null, createQueryClient({ onFallbackError: vi.fn() }));
+    fireEvent.click(button());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not request the artist import.");
+    expect(report.mock.calls.map(([failure]) => failure)).toEqual([
+      expect.objectContaining({ kind: "contract", route: "pipeline/runs/", status: 200 }),
+    ]);
+    setBackendFailureReporter(undefined);
   });
   it.each([
     [503, [{ kind: "server", code: "BAC2000", route: "pipeline/runs/", status: 503 }]],
@@ -76,7 +101,7 @@ describe("PipelineRunHistory", () => {
   ])("reports HTTP %s recovery failures only when unexpected", async (status, expected) => {
     const report = vi.fn();
     setBackendFailureReporter(report);
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: { message: "Gold modifié" } }), { status }));
+    const fetchMock = vi.fn().mockResolvedValue(backendResponse(JSON.stringify({ details: { message: "Gold modifié" } }), status));
     vi.stubGlobal("fetch", fetchMock);
     setup(null, createQueryClient({ onFallbackError: vi.fn() }));
     fireEvent.click(button());
@@ -140,10 +165,10 @@ describe("PipelineRunHistory", () => {
 
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      "12 Oct 2026, 04:00CurationManuel · admin@example.comEn cours—",
-      "12 Oct 2026, 04:00Ingestion complèteNightlyRéussi3 h 12 min",
-      "12 Oct 2026, 04:00Réimport du dernier GoldManuelRéussi3 h 12 min",
-      "12 Oct 2026, 08:30CurationManuelEn file d'attente—",
+      "12 Oct 2026, 04:00CurationManual · admin@example.comRunning—",
+      "12 Oct 2026, 04:00Full ingestionNightlySucceeded3 h 12 min",
+      "12 Oct 2026, 04:00Reimport of the latest GoldManualSucceeded3 h 12 min",
+      "12 Oct 2026, 08:30CurationManualQueued—",
     ]);
   });
 
@@ -168,7 +193,7 @@ describe("PipelineRunHistory", () => {
   it("says when there is no run yet", () => {
     renderHistory({ overallTotal: 0, page: 1, totalPages: 1, results: [] });
 
-    expect(screen.getByText("Aucun run pour l'instant")).toBeInTheDocument();
+    expect(screen.getByText("No run yet")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });

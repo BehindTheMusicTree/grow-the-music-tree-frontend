@@ -13,17 +13,16 @@ import {
   type GenreTreeNode,
   type InfoPanelChild,
 } from "@behindthemusictree/genre-tree-view";
-import { DetailPanel, Skeleton, useSheetViewport } from "@behindthemusictree/ui";
-import { PanelExpandButton } from "./PanelExpandButton";
+import { DetailPanel, Skeleton, useDetailPanelSheetLayout } from "@behindthemusictree/ui";
 import InlineError from "../feedback/InlineError";
 
 import {
   useFetchGenreDetail,
   defaultGenreMusicSelection,
   genreMusicCount,
-  GenrePlaylistSummarySchema,
   GenreCatalogueCountsSchema,
   useGenrePlayCountsState,
+  useGenreSelectionTree,
   type CriteriaOverview,
   type GenreScope,
   type GenreUuid,
@@ -32,11 +31,11 @@ import {
 
 import { GenreOverviewDetailPanel } from "./GenreOverviewDetailPanel";
 import { GenreInfoPanelBody, type GenreInfoPanelBodyProps } from "./GenreInfoPanelBody";
-import GenrePlayActions from "./GenrePlayActions";
+import GenrePlayActions, { type GenrePlayDetail } from "./GenrePlayActions";
 import ShareActionButton from "./ShareActionButton";
 import { RegionGlobeIcon } from "./RegionGlobeIcon";
 import type { GenreTreeShareTarget } from "./share";
-import { useGenreSelectionPlayback, type GenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
+import { useGenreSelectionPlayback, type GenreSelectionPlayback, type PlayableGenre } from "./tree/useGenreSelectionPlayback";
 
 export type GenreDetailPanelProps<O extends CriteriaOverview> = {
   /** May be a raw URL value: one that names no genre renders "Genre not found". */
@@ -93,13 +92,47 @@ type GenreDetailContentOptions<O extends CriteriaOverview> = {
   expanded?: boolean;
   /** How the mounted tree draws this genre and its relatives, by genre uuid; genres it omits fall back to the root color. */
   treeStyles?: ReadonlyMap<GenreUuid, GenreNodeStyle>;
+  /** Rendered above the family, for a genre drawn in several places. */
+  placements?: ReactNode;
 };
+
+type GenreHeaderActionsProps = {
+  genre: PlayableGenre;
+  playDetail: GenrePlayDetail | null | undefined;
+  isOverview: boolean;
+  playback: GenreSelectionPlayback;
+  shareTarget?: GenreTreeShareTarget;
+  shareUrl?: string;
+};
+
+// The sheet layout is only known inside the panel, so what depends on it renders there, not in useGenreDetailContent.
+/** In a sheet the title row carries Share and the genre-only play; the band keeps the rest. */
+function GenreHeaderActions({ genre, playDetail, isOverview, playback, shareTarget, shareUrl }: GenreHeaderActionsProps) {
+  if (!useDetailPanelSheetLayout()) return null;
+  return (
+    <>
+      {playDetail && <GenrePlayActions genre={genre} detail={playDetail} isOverview={isOverview} playback={playback} placement="header" />}
+      {shareTarget && shareUrl && <ShareActionButton target={shareTarget} url={shareUrl} placement="header" />}
+    </>
+  );
+}
+
+function GenrePanelBody<O extends CriteriaOverview>({ band, ...props }: Omit<GenreInfoPanelBodyProps<O>, "playPlacement">) {
+  const sheetLayout = useDetailPanelSheetLayout();
+  return (
+    <GenreInfoPanelBody<O>
+      {...props}
+      playPlacement={sheetLayout ? "remaining" : "all"}
+      band={{ ...band, shareTarget: sheetLayout ? undefined : band.shareTarget, shareUrl: sheetLayout ? undefined : band.shareUrl }}
+    />
+  );
+}
 
 /** Shared entity data and content; the host owns the panel shell and placement. */
 export function useGenreDetailContent<O extends CriteriaOverview>({
   genreUuid, scope, getBackendBaseUrl, onSelectGenre, extras, band, playback: hostPlayback, trailing, expanded, treeStyles,
+  placements,
 }: GenreDetailContentOptions<O>) {
-  const sheetViewport = useSheetViewport();
   const result = useFetchGenreDetail(genreUuid, scope, getBackendBaseUrl);
   const detail = result.status === "success" ? result.genre : undefined;
   const defaultPlayback = useGenreSelectionPlayback({ scope, artist: extras?.artist });
@@ -108,9 +141,14 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   // Play actions and the playable state read playable songs, not the catalogue (which includes unplayable ones).
   const playCounts = useGenrePlayCountsState({ scope, getBackendBaseUrl }, detail ? GenreUuidSchema.parse(detail.uuid) : null, catalogueCounts, extras?.artist?.uuid ?? null);
 
+  // The detail names its root without the tmtId that picks its color; the tree has it, and is cached once loaded.
+  const tree = useGenreSelectionTree({ scope, getBackendBaseUrl });
+  const rootUuid = detail?.classificationRoot?.uuid;
+  const rootTmtId = tree.data?.nodes.find((node) => node.uuid === rootUuid)?.tmtId;
+
   const view = useMemo(() => {
     if (!detail) return null;
-    const rootColor = getGenreTreeColorByTmtId(detail.root.tmtId);
+    const rootColor = getGenreTreeColorByTmtId(rootTmtId);
     const relativeStyle = (genre: Pick<GenreRelative, "uuid">) =>
       treeStyles?.get(genre.uuid as GenreUuid) ?? { fill: tintSurface(rootColor), textColor: TEXT_COLOR };
     const relative = (genre: GenreRelative, parentId: string | null): InfoPanelChild => ({
@@ -125,23 +163,26 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       ],
       edges: detail.ancestorEdges.map(({ parentUuid, childUuid }) => ({ parentId: parentUuid, childId: childUuid })),
     } : null;
+    const onlyParent = detail.classificationParents.length === 1 ? detail.classificationParents[0] : null;
     return {
       node: {
         id: detail.uuid,
-        parentId: detail.parent?.uuid ?? null,
+        parentId: onlyParent?.uuid ?? null,
         name: detail.name,
-        itemCount: genreMusicCount(detail.criteriaPlaylist ? GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist) : GenreCatalogueCountsSchema.parse(detail.catalogue)),
+        itemCount: genreMusicCount(GenreCatalogueCountsSchema.parse(detail.catalogue)),
         wikidataId: detail.wikidataId,
         tmtId: detail.tmtId,
         isOverview: detail.isOverview,
       } satisfies GenreTreeNode,
       fill: own.fill,
       textColor: own.textColor,
-      parentNode: detail.parent ? relative(detail.parent, null) : null,
+      parentNodes: detail.classificationParents.map(({ uuid, name }) =>
+        relative({ uuid, name, isOverview: false }, null),
+      ),
       childNodes: detail.children.map((child) => relative(child, detail.uuid)),
       referenceAncestry,
     };
-  }, [detail, treeStyles]);
+  }, [detail, treeStyles, rootTmtId]);
 
   if (result.status === "not-found") return {
     name: null,
@@ -169,7 +210,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       node={view.node}
       fill={view.fill}
       textColor={view.textColor}
-      parentNode={view.parentNode}
+      parentNodes={view.parentNodes}
       childNodes={view.childNodes}
       onSelectNode={selectGenre}
       renderNodeIcon={renderOverviewIcon}
@@ -180,35 +221,36 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   );
 
   const shareTarget = band?.shareTarget?.kind === "genre" ? { ...band.shareTarget, name: detail.name } : band?.shareTarget;
-  // Below md the title row carries Share and the genre-only play; the band keeps the rest.
-  const headerActions = sheetViewport ? (
-    <>
-      {playCounts.counts && <GenrePlayActions genre={{ uuid: detail.uuid as GenreUuid, name: detail.name }} detail={playCounts.counts} isOverview={detail.isOverview} playback={playback} placement="header" />}
-      {shareTarget && band?.shareUrl && <ShareActionButton target={shareTarget} url={band.shareUrl} placement="header" />}
-    </>
-  ) : undefined;
+  const headerActions = (
+    <GenreHeaderActions
+      genre={{ uuid: detail.uuid as GenreUuid, name: detail.name }}
+      playDetail={playCounts.counts}
+      isOverview={detail.isOverview}
+      playback={playback}
+      shareTarget={shareTarget}
+      shareUrl={band?.shareUrl}
+    />
+  );
 
   return {
     name: detail.name,
     title: detail.name,
     headerAccent: { background: view.fill, color: view.textColor },
     headerActions,
-    headerActionGroup: sheetViewport ? { surface: `color-mix(in srgb, ${view.fill} 88%, white)`, foreground: view.textColor, gap: "15px" } : undefined,
     aside: expanded ? ancestors : undefined,
     content: <>
-      <GenreInfoPanelBody<O>
-        family={<>{family}{!expanded && ancestors}</>}
+      <GenrePanelBody<O>
+        family={<>{placements}{family}{!expanded && ancestors}</>}
         genreUuid={detail.uuid as GenreUuid}
         playDetail={playCounts.counts}
         isOverview={detail.isOverview}
-        playPlacement={sheetViewport ? "remaining" : "all"}
         playUnavailable={playCounts.failed ? { onRetry: playCounts.retry } : null}
         selection={catalogueCounts ? defaultGenreMusicSelection(catalogueCounts) : undefined}
         wikidataId={detail.wikidataId}
         scope={scope}
         getBackendBaseUrl={getBackendBaseUrl}
         playback={playback}
-        band={{ node: view.node, ...band, shareTarget: sheetViewport ? undefined : shareTarget, shareUrl: sheetViewport ? undefined : band?.shareUrl }}
+        band={{ node: view.node, ...band, shareTarget }}
         extras={{ ...extras, imageInCover: true }}
       />
       {trailing}
@@ -225,10 +267,10 @@ export function GenreDetailPanel<O extends CriteriaOverview>({
     band: { onZoomIn, shareUrl, shareTarget: shareUrl ? shareTarget : undefined },
   });
   return (
-    <GenreOverviewDetailPanel genreUuid={panel.name ? GenreUuidSchema.parse(genreUuid) : null} scope={scope} getBackendBaseUrl={getBackendBaseUrl} criteriaOverviewSchema={extras?.criteriaOverviewSchema} side="left" title={panel.title} headerAccent={panel.headerAccent} headerActionGroup={panel.headerActionGroup}
+    <GenreOverviewDetailPanel genreUuid={panel.name ? GenreUuidSchema.parse(genreUuid) : null} scope={scope} getBackendBaseUrl={getBackendBaseUrl} criteriaOverviewSchema={extras?.criteriaOverviewSchema} side="left" title={panel.title} headerAccent={panel.headerAccent}
       onClose={onClose} collapsed={collapsed} expanded={expanded}
       onExpandedChange={onExpandedChange} edgeTab={edgeTab} aside={panel.aside} titleInSearch={titleInSearch}
-      headerActions={<>{panel.headerActions}{onExpandedChange ? <PanelExpandButton expanded={expanded === true} onToggle={() => onExpandedChange(!expanded)} grouped={panel.headerActionGroup !== undefined} inheritColor={false} /> : undefined}</>}
+      headerActions={panel.headerActions}
     >
       {panel.content}
     </GenreOverviewDetailPanel>

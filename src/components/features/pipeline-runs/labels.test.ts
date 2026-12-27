@@ -128,31 +128,31 @@ describe("foregroundStepDetails", () => {
     };
 
     it("shows the usual duration next to the elapsed time", () => {
-      expect(detailAt(15)).toBe("depuis 15 min · habituellement ~10 min");
+      expect(detailAt(15)).toBe("for 15 min · usually ~10 min");
     });
 
     it("flags a stage past max(2 × median, median + 600 s)", () => {
-      expect(detailAt(20)).toBe("depuis 20 min · habituellement ~10 min");
-      expect(detailAt(21)).toBe("depuis 21 min · habituellement ~10 min · plus long que d'habitude");
+      expect(detailAt(20)).toBe("for 20 min · usually ~10 min");
+      expect(detailAt(21)).toBe("for 21 min · usually ~10 min · longer than usual");
     });
 
     it("uses the 600 s margin when it beats twice a short median", () => {
       const detail = detailAt(12, { typicalStageSeconds: { foreground: { importing_graph: 60 }, wikidata: {} } });
 
-      expect(detail).toBe("depuis 12 min · habituellement ~1 min · plus long que d'habitude");
+      expect(detail).toBe("for 12 min · usually ~1 min · longer than usual");
       expect(detailAt(11, { typicalStageSeconds: { foreground: { importing_graph: 60 }, wikidata: {} } })).toBe(
-        "depuis 11 min · habituellement ~1 min",
+        "for 11 min · usually ~1 min",
       );
     });
 
     it("shows no usual duration without a median for the stage", () => {
-      expect(detailAt(15, { typicalStageSeconds: null })).toBe("depuis 15 min");
+      expect(detailAt(15, { typicalStageSeconds: null })).toBe("for 15 min");
     });
 
     it("shows neither the usual duration nor the alert during a graph bootstrap", () => {
       const activeImport = { bootstrap: true } as ImportProgress;
 
-      expect(detailAt(120, { activeImport })).toBe("depuis 2 h 00 min");
+      expect(detailAt(120, { activeImport })).toBe("for 2 h 00 min");
     });
   });
 });

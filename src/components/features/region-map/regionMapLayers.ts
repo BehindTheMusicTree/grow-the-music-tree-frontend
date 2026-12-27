@@ -7,7 +7,7 @@ import type {
   StyleSpecification,
 } from "maplibre-gl";
 import { labelHalo } from "@behindthemusictree/ui";
-import { DRAWING_FAMILY, drawingLayer, type DrawingFamily, type DrawingLayer, type MapDrawings } from "@lib/region-map-drawings";
+import { drawingFamily, drawingLayer, type DrawingFamily, type DrawingLayer, type MapDrawings } from "@lib/region-map-drawings";
 import type { RegionMapProjection } from "@lib/region-map-projection";
 import { WORLD_ID, type Region } from "@schemas/api/region-map";
 import type { Vec3 } from "./moon";
@@ -55,8 +55,8 @@ export const WORLD_BOUNDS: LngLatBoundsLike = [
 
 export const describe = (region: Region) => `${region.name} · ${region.songCount} songs · ${region.genreCount} genres`;
 
-const isAdmin = (region: Region) => DRAWING_FAMILY[region.kind] === "regions";
-const isArea = (region: Region) => DRAWING_FAMILY[region.kind] === "zones";
+const isAdmin = (region: Region) => drawingFamily(region) === "regions";
+const isArea = (region: Region) => drawingFamily(region) === "zones";
 
 /** Whether an administrative region above this one, through political links, has songs. */
 function hasSingingAncestor(region: Region, regions: ReadonlyMap<string, Region>): boolean {
@@ -116,8 +116,18 @@ export function backdropColors(regions: ReadonlyMap<string, Region>): Map<string
 }
 
 export function fillColorExpression(colors: ReadonlyMap<string, string>): string | ExpressionSpecification {
-  if (colors.size === 0) return EMPTY_FILL;
-  return ["match", ["get", "id"], ...Array.from(colors).flat(), EMPTY_FILL] as unknown as ExpressionSpecification;
+  // Ids are grouped by colour because MapLibre's worker copies the parsed expression back to the main thread with every
+  // tile, one object per output: one output per region made panning and zooming stutter on phones.
+  const idsByColor = new Map<string, string[]>();
+  for (const [id, color] of Array.from(colors)) {
+    if (color === EMPTY_FILL) continue;
+    const ids = idsByColor.get(color);
+    if (ids) ids.push(id);
+    else idsByColor.set(color, [id]);
+  }
+  if (idsByColor.size === 0) return EMPTY_FILL;
+  const branches = Array.from(idsByColor).flatMap(([color, ids]) => [ids, color]);
+  return ["match", ["get", "id"], ...branches, EMPTY_FILL] as unknown as ExpressionSpecification;
 }
 
 /**
@@ -706,7 +716,20 @@ function baseLayers(drawings: MapDrawings): LayerSpecification[] {
       "text-size": 13,
       "text-letter-spacing": 0.05,
     }),
-    ...drawn(REGION_LABEL_LAYER, "symbol", textPaint(REGION_LABEL_COLOR, 13), { "text-font": FONT }),
+    ...drawn(REGION_LABEL_LAYER, "symbol", textPaint(REGION_LABEL_COLOR, 13), {
+      "text-font": FONT,
+      // Two labels sharing a point (a country and the subdivision repeating it) sit above and below it.
+      "text-anchor": ["coalesce", ["get", "label_anchor"], "center"],
+      "text-offset": [
+        "match",
+        ["coalesce", ["get", "label_anchor"], "center"],
+        "bottom",
+        ["literal", [0, -0.3]],
+        "top",
+        ["literal", [0, 0.3]],
+        ["literal", [0, 0]],
+      ],
+    }),
   ];
 }
 

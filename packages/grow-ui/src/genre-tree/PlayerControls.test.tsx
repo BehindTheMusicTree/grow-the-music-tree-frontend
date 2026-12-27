@@ -53,6 +53,20 @@ describe("PlayerControls", () => {
     vi.clearAllMocks();
   });
 
+  it("replaces the seek slider with the empty label after the disabled transport", () => {
+    setup({ ready: false });
+    render(<PlayerControls variant="compact" emptyLabel="No song playing" />);
+
+    const label = screen.getByText("No song playing");
+    for (const name of ["Previous track", "Play", "Next track"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toBeDisabled();
+      expect(button.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Elapsed time")).not.toBeInTheDocument();
+  });
+
   it("shows playback time and calls the shared player and track-list actions", () => {
     setup();
     render(<PlayerControls />);

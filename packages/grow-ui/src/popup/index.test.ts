@@ -8,9 +8,6 @@ describe("popup barrel", () => {
     expect(popup.PopupButtons).toBeTypeOf("function");
     expect(popup.BasePopup).toBeTypeOf("function");
     expect(popup.TrackUploadPopup).toBeTypeOf("function");
-    expect(popup.AuthErrorPopup).toBeTypeOf("function");
     expect(popup.InternalErrorPopup).toBeTypeOf("function");
-    expect(popup.AuthPopup).toBeTypeOf("function");
-    expect(popup.SpotifyAuthErrorPopup).toBeTypeOf("function");
   });
 });

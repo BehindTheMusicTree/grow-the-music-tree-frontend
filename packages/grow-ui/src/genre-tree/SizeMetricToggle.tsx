@@ -3,7 +3,7 @@
 import { MdMusicNote, MdVisibility } from "react-icons/md";
 import { RingLoader, SegmentedControl } from "@behindthemusictree/ui";
 
-import type { GenreTreeSizeMetric } from "./playlist-tree/size-metric";
+import type { GenreTreeSizeMetric } from "./tree/size-metric";
 
 export function SizeMetricToggle({
   value,

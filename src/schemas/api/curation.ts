@@ -3,6 +3,7 @@ import {
   zGenreEdgeActionEnum,
   zGrowResponseCurationEdgesPage,
   zGrowResponseCurationEntriesPage,
+  zGrowResponseCurationEntry,
   zGrowResponseCurationHistoryPage,
   zGrowResponseCurationRule,
   zGrowResponseCurationRules,
@@ -11,6 +12,7 @@ import {
   zV1CurationListsListResponse,
   zV1CurationReviewListResponse,
   zV1GenresUpdateResponse,
+  zV1CurationGenreAliasTargetsRetrieveResponse,
 } from "@behindthemusictree/grow-api";
 import { z } from "zod";
 
@@ -19,13 +21,18 @@ const GenreUuidSchema = z.string().uuid().brand<"GenreUuid">();
 
 export const ITEM_ID_PATTERN = /^(Q\d+|LOCAL:[a-z0-9-]+)$/;
 const TRADITION_ID_PATTERN = /^Q\d+$/;
-const ENTITY_ID_PATTERN = /^([a-z]{4}[0-9]{4}|Q\d+)$/;
+const ENTITY_ID_PATTERN = /^([a-z]{4}[0-9]{4}|Q\d+(@-?[1-9]\d*)?)$/;
+const QID_PATTERN = /^Q[1-9]\d*$/;
 const INT_PATTERN = /^-?\d+$/;
 
 const PATTERN_KINDS = {
   item_id: { pattern: ITEM_ID_PATTERN, message: "Must be a Wikidata QID (Q123) or a LOCAL:<slug> id" },
   tradition_id: { pattern: TRADITION_ID_PATTERN, message: "Must be a Wikidata QID (Q123)" },
-  entity_id: { pattern: ENTITY_ID_PATTERN, message: "Must be a Glottocode (abcd1234) or a Wikidata QID (Q123)" },
+  qid: { pattern: QID_PATTERN, message: "Must be a Wikidata QID (Q123)" },
+  entity_id: {
+    pattern: ENTITY_ID_PATTERN,
+    message: "Must be a Glottocode (abcd1234), a Wikidata QID (Q123) or a period id (Q123@1918)",
+  },
   int: { pattern: INT_PATTERN, message: "Must be a whole number" },
 } as const;
 
@@ -35,7 +42,7 @@ export type CurationList = z.infer<typeof CurationListsSchema>[number];
 export type CurationColumnSpec = CurationList["columnSpecs"][number];
 
 /** `row` keeps the list's own columns: `toCurationRow` reads it against the list. */
-export const CurationEntrySchema = zGrowResponseCurationRule;
+export const CurationEntrySchema = zGrowResponseCurationEntry;
 
 export type CurationEntry = z.infer<typeof CurationEntrySchema>;
 
@@ -47,15 +54,15 @@ export type CurationEntriesPage = z.infer<typeof CurationEntriesPageSchema>;
 
 export const EDGE_RELATIONS = {
   classification: "Classification",
-  derivation: "Dérivation",
+  derivation: "Derivation",
   influence: "Influence",
 } as const satisfies Record<z.infer<typeof zRelationEnum>, string>;
 
 export type EdgeRelation = keyof typeof EDGE_RELATIONS;
 
 export const EDGE_ACTIONS = {
-  assert: "Affirmer",
-  prohibit: "Interdire",
+  assert: "Assert",
+  prohibit: "Prohibit",
 } as const satisfies Record<z.infer<typeof zGenreEdgeActionEnum>, string>;
 
 export type EdgeAction = keyof typeof EDGE_ACTIONS;
@@ -63,8 +70,8 @@ export type EdgeAction = keyof typeof EDGE_ACTIONS;
 /** What `target_item_id` is to `item_id`, which is always the child side of the edge. */
 export const EDGE_TARGET_TITLES: Record<EdgeRelation, string> = {
   classification: "Parent",
-  derivation: "Dérivé de",
-  influence: "Influencé par",
+  derivation: "Derived from",
+  influence: "Influenced by",
 };
 
 export const isEdgeRelation = (value: string | null | undefined): value is EdgeRelation =>
@@ -114,16 +121,19 @@ export type CurationOrdering = (typeof CURATION_ORDERINGS)[number];
 
 export type CurationRow = Record<string, string>;
 
-const SUPPORTED_KINDS = ["item_id", "tradition_id", "entity_id", "int", "bool", "text"] as const;
+const SUPPORTED_KINDS = ["item_id", "tradition_id", "qid", "entity_id", "int", "bool", "text"] as const;
 type SupportedKind = (typeof SUPPORTED_KINDS)[number];
 
 /** Null on a kind this build cannot validate. */
 const supportedKind = (kind: string): SupportedKind | null => knownOrFallback(kind, SUPPORTED_KINDS, null);
 
-function buildColumnSchema(kind: SupportedKind, optional: boolean, isKey: boolean) {
+function buildColumnSchema(kind: SupportedKind, optional: boolean, isKey: boolean, choices?: string[]) {
   if (kind === "bool") return z.enum(["true", ""]);
   const value = z.string().trim();
   const filled = optional ? value : value.min(1, "Required");
+  if (choices) {
+    return filled.refine((entry) => entry === "" || choices.includes(entry), `Must be one of: ${choices.join(", ")}`);
+  }
   const keyed = isKey ? filled.regex(/^[^\t]*$/, "Must not contain a tab") : filled;
   if (kind === "text") return keyed;
   const { pattern, message } = PATTERN_KINDS[kind];
@@ -136,10 +146,10 @@ function buildColumnSchema(kind: SupportedKind, optional: boolean, isKey: boolea
 export function buildCurationRowSchema(list: CurationList): z.ZodType<CurationRow> {
   return z.object(
     Object.fromEntries(
-      list.columnSpecs.map(({ name, kind, optional }) => {
+      list.columnSpecs.map(({ name, kind, optional, choices }) => {
         const known = supportedKind(kind);
         if (!known) throw new Error(`Unsupported column kind in ${list.name}: ${kind}`);
-        return [name, buildColumnSchema(known, optional, list.keyColumns.includes(name))];
+        return [name, buildColumnSchema(known, optional, list.keyColumns.includes(name), choices)];
       }),
     ),
   ) as z.ZodType<CurationRow>;
@@ -174,6 +184,8 @@ export function curationValueText(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
+export const GenreAliasTargetsSchema = zV1CurationGenreAliasTargetsRetrieveResponse;
+
 export const CurationItemSearchSchema = z.object({
   results: z.array(z.object({ id: z.string(), label: z.string() })),
 });
@@ -192,6 +204,11 @@ export const CurationReviewEvidenceSchema = z.object({
   conflictList: optionalString,
   detail: optionalString,
   members: z.array(z.string()).optional().catch(undefined),
+  entryUuid: z.uuid().optional().catch(undefined),
+  exposure: z
+    .object({ recording: z.int(), releaseGroup: z.int(), artist: z.int(), any: z.int() })
+    .optional()
+    .catch(undefined),
 });
 
 export type CurationReviewEvidence = z.infer<typeof CurationReviewEvidenceSchema>;
@@ -256,15 +273,6 @@ export const GenreTreeRowsSchema = z.array(
   }),
 );
 
-export const AliasGenreInputSchema = z.object({ uuid: z.string(), target: z.string() });
-export type AliasGenreInput = z.infer<typeof AliasGenreInputSchema>;
-export const AliasGenreOutputSchema = UuidOutputSchema;
-export const AliasPreviewSchema = z.object({
-  songs: z.number(),
-  essentialSongs: z.number(),
-  children: z.number(),
-});
-
 // Mirrors grow-api's EXCLUDED_GENRE_LISTS keys.
 export const EXCLUDE_CATEGORIES = {
   theme: "Theme",
@@ -294,7 +302,7 @@ export const UpdateGenreParentInputSchema = z.object({
 });
 export type UpdateGenreParentInput = z.infer<typeof UpdateGenreParentInputSchema>;
 // The PUT answers a full genre; only `uuid` is kept, which also drops its int64 fields parsed as bigint.
-export const UpdateGenreOutputSchema = zV1GenresUpdateResponse.transform(({ uuid }) => ({ uuid }));
+export const UpdateGenreOutputSchema = zV1GenresUpdateResponse.omit({ criteriaPlaylist: true }).transform(({ uuid }) => ({ uuid }));
 
 export const SetGenreRootInputSchema = z.object({ uuid: GenreUuidSchema, name: z.string() });
 export type SetGenreRootInput = z.infer<typeof SetGenreRootInputSchema>;

@@ -5,6 +5,7 @@ import CurationGenreRules from "./CurationGenreRules";
 vi.mock("@behindthemusictree/grow-core/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@behindthemusictree/grow-core/genre-tree")>()),
   useRemoteSearch: () => ({ results: [], isError: false, settled: true, pending: false }),
+  useCancelGenreCreation: () => ({ mutate: vi.fn(), error: null, isPending: false }),
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
@@ -23,7 +24,7 @@ vi.mock("@behindthemusictree/grow-core/transport", () => ({
 }));
 
 const parentAdditions = {
-  name: "global_parent_additions",
+  name: "genre_additions",
   keyColumns: ["item_id"],
   columns: ["item_id", "reason", "parent_item_id"],
   columnSpecs: [
@@ -43,11 +44,12 @@ const capitalized = {
   count: 0,
 };
 const rule = {
-  listName: "global_parent_additions",
+  listName: "genre_additions",
   uuid: "11111111-1111-4111-8111-111111111111",
   row: { item_id: "Q2", reason: "Because", parent_item_id: "Q1" },
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
+  pendingGenreCreation: false,
 };
 
 describe("CurationGenreRules", () => {
@@ -63,16 +65,16 @@ describe("CurationGenreRules", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Parents globaux ajoutés" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Parents globaux ajoutés" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Added genres" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Added genres" })).toHaveAttribute(
       "href",
-      "/admin/curation/global_parent_additions",
+      "/admin/curation/genre_additions",
     );
     expect(within(screen.getByRole("table")).getByRole("link", { name: "Palaeo" })).toHaveAttribute(
       "href",
       "/admin/curation/genre/Q2",
     );
-    expect(screen.queryByText(/aucune règle/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no curation rule/i)).not.toBeInTheDocument();
   });
 
   it("says when no rule concerns the genre, and adds one prefilled with it", () => {
@@ -85,19 +87,19 @@ describe("CurationGenreRules", () => {
       />,
     );
 
-    expect(screen.getByText(/aucune règle/i)).toBeInTheDocument();
-    const select = screen.getByRole("combobox", { name: "Ajouter une règle pour ce genre" });
+    expect(screen.getByText(/no curation rule/i)).toBeInTheDocument();
+    const select = screen.getByRole("combobox", { name: "Add a rule for this genre" });
     expect(
       within(select)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["Parents globaux ajoutés"]);
+    ).toEqual(["Added genres"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("combobox", { name: "Genre" })).toHaveValue("Q1");
-    expect(dialog.getByText("QID : Q1")).toBeInTheDocument();
+    expect(dialog.getByText("QID: Q1")).toBeInTheDocument();
   });
 
   it("lists the genre's edges and opens the edge editor prefilled", () => {
@@ -123,14 +125,14 @@ describe("CurationGenreRules", () => {
       />,
     );
 
-    expect(screen.queryByText(/aucune règle/i)).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Modifier Palaeo → Rock" })).not.toHaveLength(0);
+    expect(screen.queryByText(/no curation rule/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Edit Palaeo → Rock" })).not.toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter une arête" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add edge" }));
 
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("combobox", { name: "Relation" })).toHaveValue("classification");
     expect(dialog.getByRole("combobox", { name: "Genre" })).toHaveValue("Rock");
-    expect(dialog.getByText("QID : Q1")).toBeInTheDocument();
+    expect(dialog.getByText("QID: Q1")).toBeInTheDocument();
   });
 });

@@ -3,6 +3,7 @@ import { fetchAsAdmin } from "@lib/admin-fetch";
 import {
   CurationEdgesPageSchema,
   CurationEntriesPageSchema,
+  CurationEntrySchema,
   CurationHistoryPageSchema,
   CurationListsSchema,
   CurationReviewItemsSchema,
@@ -30,6 +31,12 @@ export async function fetchCurationEntries(
   if (q) query.set("q", q);
   const response = await fetchAsAdmin(`curation/${encodeURIComponent(listName)}/entries/?${query}`);
   return response.ok ? CurationEntriesPageSchema.parse(await response.json()) : null;
+}
+
+/** Null when the entry no longer exists. */
+export async function fetchCurationEntry(listName: string, uuid: string) {
+  const response = await fetchAsAdmin(`curation/${encodeURIComponent(listName)}/entries/${encodeURIComponent(uuid)}/`);
+  return response.ok ? CurationEntrySchema.parse(await response.json()) : null;
 }
 
 /** Null when `page` is past the last page. */

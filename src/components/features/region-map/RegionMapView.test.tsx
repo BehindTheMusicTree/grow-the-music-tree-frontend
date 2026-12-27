@@ -1,7 +1,7 @@
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import fixture from "@schemas/api/region-map.world.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
 import type { RegionMapProjection } from "@lib/region-map-projection";
@@ -21,6 +21,7 @@ type ChartProps = {
   focus: { ids: readonly string[]; seq: number } | null;
   highlightIds: readonly string[];
   onCameraChange: (camera: { lng: number; lat: number; zoom: number }) => void;
+  onWebglFailed: () => void;
 };
 let lastProps: ChartProps;
 let indexPending = false;
@@ -85,6 +86,7 @@ vi.mock("./RegionMapSearch", () => ({
   ),
 }));
 vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
+  RegionGlobeIcon: () => <svg data-testid="region-globe-icon" />,
   EntityDetailPanel: ({ songUuid, artistUuid, onSongUuidChange, onArtistUuidChange, onSelectGenre }: { songUuid: string | null; artistUuid: string | null; onSongUuidChange: (uuid: string | null) => void; onArtistUuidChange: (uuid: string | null) => void; onSelectGenre: (genre: { uuid: string }) => void }) => (
     <section aria-label="Entity detail">
       {songUuid ?? artistUuid}
@@ -93,9 +95,11 @@ vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
       <button onClick={() => onSelectGenre({ uuid: makeGenreUuid("relative") })}>Open song genre</button>
     </section>
   ),
-  GenreDetailPanel: ({ genreUuid, onClose, onSelectGenre, collapsed, edgeTab, extras }: { extras?: { renderGenreDetailExtras?: (overview: { uuid: string }) => React.ReactNode }; genreUuid: string; onClose: () => void; onSelectGenre: (uuid: string) => void; collapsed: boolean; edgeTab: { edge: { label: string; onClick: () => void } | null; center: { label: string; onClick: () => void } | null } }) => (
-    <section aria-label="Genre detail" data-collapsed={String(collapsed)}>
+  GenreDetailPanel: ({ genreUuid, onClose, onSelectGenre, collapsed, expanded, onExpandedChange, edgeTab, extras, shareUrl }: { shareUrl?: string; expanded?: boolean; onExpandedChange?: (expanded: boolean) => void; extras?: { renderGenreDetailExtras?: (overview: { uuid: string }) => React.ReactNode }; genreUuid: string; onClose: () => void; onSelectGenre: (uuid: string) => void; collapsed: boolean; edgeTab: { edge: { label: string; onClick: () => void } | null; center: { label: string; onClick: () => void } | null } }) => (
+    <section aria-label="Genre detail" data-collapsed={String(collapsed)} data-expanded={String(expanded)}>
+      <button onClick={() => onExpandedChange?.(true)}>Extend genre</button>
       {genreUuid}<button onClick={onClose}>Close genre</button>
+      <span data-testid="share-url">{shareUrl}</span>
       {extras?.renderGenreDetailExtras?.({ uuid: genreUuid })}
       <button onClick={() => onSelectGenre(makeGenreUuid("relative"))}>Relative</button>
       <button onClick={(edgeTab.edge ?? edgeTab.center)!.onClick}>{(edgeTab.edge ?? edgeTab.center)!.label}</button>
@@ -105,7 +109,7 @@ vi.mock("@behindthemusictree/grow-ui/genre-tree", () => ({
 
 vi.mock("./RegionDetailPanel", () => ({
   default: ({ region, onZoomTo, onClose }: { region: Region; onZoomTo: (r: Region) => void; onClose: () => void }) => (
-    <section aria-label={`Panel ${region.name}`}>
+    <section aria-label={`Panel ${region.name}`} data-detail-panel="">
       <button type="button" onClick={() => onZoomTo(region)}>
         Zoom to
       </button>
@@ -216,6 +220,26 @@ describe("RegionMapView", () => {
     }
   });
 
+  it("drops the selection when the selected region's period ends", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      data = datedFrance({ startYear: 1600, endYear: 1713 });
+      vi.setSystemTime(new Date(1712, 5, 1));
+      setSearch("region=Q12130");
+      const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
+      expect(lastProps.selectedId).toBe("Q12130");
+
+      vi.setSystemTime(new Date(1713, 5, 1));
+      rerender(<RegionMapView />);
+      await flushNavigation();
+
+      expect(lastProps.selectedId).toBeNull();
+      expect(replaceState).toHaveBeenCalledWith(null, "", "/map");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows the genre history (Modifications) to admins only", () => {
     setSearch(`genre=${makeGenreUuid("regional")}`);
     const { unmount } = render(<RegionMapView />, { wrapper: ViewStateProvider });
@@ -263,12 +287,55 @@ describe("RegionMapView", () => {
     expect(params.get("region")).toBeNull();
   });
 
+  it("follows a released sheet on every frame, while it moves by transform alone", async () => {
+    setSearch("region=Q142");
+    const { container } = render(<RegionMapView />, { wrapper: ViewStateProvider });
+    const panel = container.querySelector<HTMLElement>("[data-detail-panel]")!;
+    let top = -300;
+    vi.spyOn(panel, "getBoundingClientRect").mockImplementation(() => ({ top }) as DOMRect);
+    const inset = () => container.querySelector<HTMLElement>('[style*="--region-sheet-inset"]')?.style.getPropertyValue("--region-sheet-inset");
+
+    panel.setAttribute("data-sheet-resizing", "");
+    await waitFor(() => expect(inset()).toBe("300px"));
+    // A running transition mutates nothing: only the box moves.
+    top = -200;
+    await waitFor(() => expect(inset()).toBe("200px"));
+  });
+
   it("opens About over the map without leaving it", () => {
     setSearch("about");
     render(<RegionMapView />, { wrapper: ViewStateProvider });
 
     expect(screen.getByText("The map of the world's music.")).toBeInTheDocument();
     expect(window.location.pathname).toBe("/map");
+  });
+
+  it("lists the map data sources in About", () => {
+    setSearch("about");
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.getByRole("heading", { name: "Map data" })).toBeInTheDocument();
+  });
+
+  it("hides the map credit label once WebGL is refused", () => {
+    data = RegionMapIndexSchema.parse({
+      ...fixture,
+      sources: {
+        geography: {
+          ...fixture.sources.geography,
+          credits: [
+            { credit: "© OpenStreetMap contributors", license: "ODbL-1.0", licenseUrl: "https://www.openstreetmap.org/copyright", sourceUrl: null, citation: null },
+          ],
+        },
+      },
+    });
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+    const credit = screen.getByRole("link", { name: "© OpenStreetMap contributors" });
+    expect(credit).toBeInTheDocument();
+
+    act(() => lastProps.onWebglFailed());
+
+    expect(credit).not.toBeInTheDocument();
   });
 
   it("closes About with its button, keeping the camera", async () => {
@@ -280,6 +347,19 @@ describe("RegionMapView", () => {
     const params = url(pushState.mock.calls.at(-1)!).searchParams;
     expect(params.has("about")).toBe(false);
     expect(params.get("at")).toBe("2.5,46,5");
+  });
+
+  it("starts compact again when another genre is selected", async () => {
+    setSearch(`genre=${makeGenreUuid("rock")}`);
+    const { rerender } = render(<RegionMapView />, { wrapper: ViewStateProvider });
+    const panel = () => screen.getByRole("region", { name: "Genre detail" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Extend genre" }));
+    expect(panel()).toHaveAttribute("data-expanded", "true");
+
+    setSearch(`genre=${makeGenreUuid("relative")}`);
+    rerender(<RegionMapView />);
+    expect(panel()).toHaveAttribute("data-expanded", "false");
   });
 
   it("opening About collapses an expanded tracklist", () => {
@@ -532,6 +612,13 @@ describe("RegionMapView", () => {
     expect(lastProps.focus).toEqual({ ids: ["Q142"], seq: 1 });
   });
 
+  it("frames the genre when the region of the link is dropped", () => {
+    setSearch("region=Q0&genre=" + makeGenreUuid("relative"));
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(lastProps.focus).toEqual({ ids: ["Q142"], seq: 1 });
+  });
+
   it("outlines and frames every region listing the genre", () => {
     data = RegionMapIndexSchema.parse({
       ...fixture,
@@ -562,6 +649,14 @@ describe("RegionMapView", () => {
     expect(lastProps.highlightIds).toEqual([]);
   });
 
+  it("shares only the genre from the genre panel", () => {
+    const genre = makeGenreUuid("relative");
+    setSearch("region=Q142&at=2,46,5&artist=" + makeGenreUuid("regional") + "&genre=" + genre);
+    render(<RegionMapView />, { wrapper: ViewStateProvider });
+
+    expect(screen.getByTestId("share-url")).toHaveTextContent(new RegExp(`^/map\\?genre=${genre}$`));
+  });
+
   it("keeps a shared camera instead of framing the genre on opening", () => {
     setSearch("at=2,46,5&genre=" + makeGenreUuid("relative"));
     render(<RegionMapView />, { wrapper: ViewStateProvider });
@@ -584,7 +679,7 @@ describe("RegionMapView", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(breadcrumb).getAllByRole("button")).toHaveLength(1);
-    expect(within(breadcrumb).getByRole("button", { name: "World" })).toBeInTheDocument();
+    expect(within(breadcrumb).getByRole("button", { name: "World" })).toContainElement(within(breadcrumb).getByTestId("region-globe-icon"));
   });
 
   it("clears World music from its root crumb", async () => {

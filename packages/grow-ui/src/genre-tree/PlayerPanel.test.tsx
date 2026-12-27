@@ -56,8 +56,10 @@ vi.mock("./track-list-sidebar/TrackListSidebar", () => ({
   ),
 }));
 vi.mock("./PlayerControls", () => ({
-  default: ({ className, variant }: { className?: string; variant?: string }) => (
-    <div data-testid="player-controls" data-variant={variant ?? "full"} className={className} />
+  default: ({ className, variant, emptyLabel }: { className?: string; variant?: string; emptyLabel?: string }) => (
+    <div data-testid="player-controls" data-variant={variant ?? "full"} className={className}>
+      {emptyLabel}
+    </div>
   ),
 }));
 
@@ -439,6 +441,35 @@ describe("PlayerPanel", () => {
     });
   });
 
+  describe("side", () => {
+    it("renders a full-width video, title, compact controls and close button", () => {
+      setupPanel(false);
+      render(<PlayerPanel presentation="side" onExpand={onExpand} />);
+
+      expect(screen.getByTestId("video")).toHaveClass("w-full", "min-h-[200px]");
+      expect(screen.getByText("Artist 1")).toBeInTheDocument();
+      expect(screen.getByTestId("player-controls")).toHaveAttribute("data-variant", "compact");
+      fireEvent.click(screen.getByRole("button", { name: "Close player" }));
+      expect(closePlayer).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("idle", () => {
+    it("shows the compact control row and keeps no title of a closed player", () => {
+      setupPanel(false);
+      const { rerender } = render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
+      usePlayerMock.mockReturnValue({ playerTrackObject: null, playState: "STOPPED", duration: 0 });
+      rerender(<PlayerPanel presentation="idle" />);
+
+      const controls = screen.getByTestId("player-controls");
+      expect(controls).toHaveAttribute("data-variant", "compact");
+      expect(controls).toHaveTextContent("No song playing");
+      expect(screen.queryByText("Song A")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Expand player" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Close player" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("video surface identity across presentations", () => {
     it("keeps the same video surface node and its child across every presentation", () => {
       setupPanel(true);
@@ -454,6 +485,8 @@ describe("PlayerPanel", () => {
         <PlayerPanel presentation="compact" onExpand={onExpand} />,
         <PlayerPanel presentation="panel" extendedWidth="500px" />,
         <PlayerPanel presentation="panel" isVisible={false} extendedWidth="500px" />,
+        <PlayerPanel presentation="idle" />,
+        <PlayerPanel presentation="side" onExpand={onExpand} />,
         <PlayerPanel presentation="mini" onExpand={onExpand} />,
       ];
       for (const step of steps) {

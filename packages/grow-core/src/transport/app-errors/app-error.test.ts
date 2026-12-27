@@ -9,7 +9,6 @@ import {
   isRetryableError,
 } from "./app-error";
 import { AUTH_DETAIL_ERROR_CODES, ErrorCode } from "./app-error-codes";
-import { getSpotifyAllowlistMailtoHref } from "./app-error-messages";
 
 describe("app-error classes", () => {
   it("includes the JSON payload in InvalidInputError.toString()", () => {
@@ -32,21 +31,6 @@ describe("app-error classes", () => {
 
     expect(error.name).toBe("BackendSpotifyUserNotAllowlistedError");
     expect(error.detailsMessage).toBe("you're not on the list");
-  });
-});
-
-describe("getSpotifyAllowlistMailtoHref", () => {
-  it("returns null when no contact email is configured", () => {
-    expect(getSpotifyAllowlistMailtoHref(null)).toBeNull();
-    expect(getSpotifyAllowlistMailtoHref(undefined)).toBeNull();
-  });
-
-  it("builds a mailto href with the request subject and body", () => {
-    const href = getSpotifyAllowlistMailtoHref("contact@example.com");
-
-    expect(href).toContain("mailto:contact@example.com?");
-    expect(href).toContain("subject=");
-    expect(href).toContain("body=");
   });
 });
 

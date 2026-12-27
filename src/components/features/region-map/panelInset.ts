@@ -14,10 +14,11 @@ export function measurePanelInset(container: HTMLElement): PanelInset {
   if (!scope || !panel || panel.dataset.collapsed === "true") return {};
   const panelRect = panel.getBoundingClientRect();
   const scopeRect = scope.getBoundingClientRect();
-  if (window.getComputedStyle(panel).getPropertyValue("--detail-panel-obscured-edge").trim() === "left") {
+  const edge = window.getComputedStyle(panel).getPropertyValue("--detail-panel-obscured-edge").trim();
+  if (edge === "left") {
     return { left: Math.max(0, Math.round(panelRect.right - scopeRect.left)) };
   }
-  if (panel.dataset.sheet === "true" && window.matchMedia(SHEET_QUERY).matches) {
+  if (edge === "bottom" || (panel.dataset.sheet === "true" && window.matchMedia(SHEET_QUERY).matches)) {
     return { bottom: Math.max(0, Math.round(scopeRect.bottom - panelRect.top)) };
   }
   if (panel.dataset.side === "right") {

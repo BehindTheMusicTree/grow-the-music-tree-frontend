@@ -8,11 +8,11 @@ export default async function ToRefinePage() {
   if (!session || session.error) redirect("/admin");
 
   return (
-    <Page title="À affiner" data-page="admin-to-refine">
+    <Page title="To refine" data-page="admin-to-refine">
       <div className="flex flex-col gap-4 p-4">
         <p>
-          Ces chansons sont rattachées à un genre parapluie. Choisissez un sous-genre précis : elles quittent la liste
-          dès qu&apos;elles en ont un.
+          These songs are attached to an umbrella genre. Choose a precise subgenre: they leave the list
+          as soon as they have one.
         </p>
         <ToRefineList />
       </div>

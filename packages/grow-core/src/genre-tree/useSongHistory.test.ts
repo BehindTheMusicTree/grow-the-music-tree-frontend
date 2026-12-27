@@ -52,7 +52,7 @@ describe("useSongHistory", () => {
     expect(options.queryKey).toEqual(["referenceSongs", "history", uuid]);
     expect(options.schema).toBe(zV1LibrarySongsHistoryListResponse);
     await options.queryFn({ signal });
-    expect(fetchMock).toHaveBeenCalledWith(`library/songs/${uuid}/history/`, true, false, { signal });
+    expect(fetchMock).toHaveBeenCalledWith(`library/songs/${uuid}/history/`, true, { signal });
   });
 
   it("reports entries on success and error on failure", () => {

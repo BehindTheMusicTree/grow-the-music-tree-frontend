@@ -8,7 +8,7 @@ export * from "./backend-reachability";
 export * from "./backend-failure";
 export * from "./backend-failure-reporter";
 export * from "./site-urls";
-export * from "./connectivity-error-context";
+export { fieldErrorMessages } from "./lib/field-errors";
 export * from "./lib/parse-with-log";
 export * from "./lib/paginated-response";
 export * from "./lib/resource-result";

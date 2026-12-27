@@ -14,7 +14,7 @@ import {
 import GenreActionBand from "./GenreActionBand";
 import GenrePlayActions, { type GenrePlayDetail } from "./GenrePlayActions";
 import { GenreDetailExtras, type GenreDetailExtrasProps } from "./GenreDetailExtras";
-import type { GenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
+import type { GenreSelectionPlayback } from "./tree/useGenreSelectionPlayback";
 
 export type GenreInfoPanelBodyProps<O extends CriteriaOverview> = {
   /** genre-tree-view's toolbar section, rendered first. */

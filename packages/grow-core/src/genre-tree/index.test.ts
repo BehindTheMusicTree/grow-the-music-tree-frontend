@@ -12,9 +12,6 @@ describe("genre-tree barrel", () => {
     expect(genreTree.useRegionGenreLexicon).toBeTypeOf("function");
     expect(genreTree.rankByName).toBeTypeOf("function");    expect(genreTree.useArtist).toBeTypeOf("function");
     expect(genreTree.useArtistSearch).toBeTypeOf("function");
-    expect(genreTree.useArtistGenreCounts).toBeTypeOf("function");
-    expect(genreTree.useVisibleGenrePlaylists).toBeTypeOf("function");
-    expect(genreTree.projectGenrePlaylistsForArtist).toBeTypeOf("function");
     expect(genreTree.useListGenres).toBeTypeOf("function");
     expect(genreTree.useFetchGenre).toBeTypeOf("function");
   });
@@ -30,10 +27,8 @@ describe("genre-tree barrel", () => {
   it("re-exports models", () => {
     expect(genreTree.TrackList).toBeTypeOf("function");
     expect(genreTree.TrackListFromTrack).toBeTypeOf("function");
-    expect(genreTree.TrackListFromCriteriaPlaylist).toBeTypeOf("function");
     expect(genreTree.TrackListOrigin).toBeTypeOf("function");
     expect(genreTree.TrackListOriginFromTrack).toBeTypeOf("function");
-    expect(genreTree.TrackListOriginFromCriteriaPlaylist).toBeTypeOf("function");
   });
 
   it("re-exports schemas", () => {
@@ -45,18 +40,13 @@ describe("genre-tree barrel", () => {
     expect(genreTree.MbArtistDetailedSchema).toBeTypeOf("object");
     expect(genreTree.MbRecordingDetailedSchema).toBeTypeOf("object");
     expect(genreTree.CriteriaMinimumSchema).toBeTypeOf("object");
-    expect(genreTree.CriteriaPlaylistDetailedSchema).toBeTypeOf("object");
-    expect(genreTree.CriteriaPlaylistSimpleSchema).toBeTypeOf("object");
     expect(genreTree.SongDetailedSchema).toBeTypeOf("object");
     expect(genreTree.TrackBaseSchema).toBeTypeOf("object");
-    expect(genreTree.makeTrackPlaylistRelSchema).toBeTypeOf("function");
   });
 
   it("re-exports API domain contracts", () => {
     expect(genreTree.genreEndpoints).toBeDefined();
     expect(genreTree.genreQueryKeys).toBeDefined();
-    expect(genreTree.genrePlaylistEndpoints).toBeDefined();
-    expect(genreTree.genrePlaylistQueryKeys).toBeDefined();
     expect(genreTree.libraryEndpoints).toBeDefined();
     expect(genreTree.libraryQueryKeys).toBeDefined();
   });

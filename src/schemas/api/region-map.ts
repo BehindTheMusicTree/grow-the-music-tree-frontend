@@ -3,8 +3,8 @@ import { z } from "zod";
 
 export const WORLD_ID = "world";
 
-export const REGION_KINDS = ["macro_region", "country", "subdivision", "cultural_region", "city"] as const;
-export const PARENT_RELATIONS = ["political", "cultural", "point"] as const;
+export const REGION_KINDS = ["macro_region", "country", "subdivision", "cultural_region", "district", "city"] as const;
+export const PARENT_RELATIONS = ["political", "cultural"] as const;
 export const REGION_GENRE_RELATIONS = ["global", "regional", "tradition"] as const;
 
 export type RegionKind = (typeof REGION_KINDS)[number];
@@ -16,6 +16,8 @@ export type RegionGenreRelation = KnownRegionGenreRelation | (string & {});
 export type ParentLink = { id: string; relation: ParentRelation };
 
 type GraphRegion = z.output<typeof zGrowResponseRegionMapGraph>["regions"][number];
+/** Credits and licensing of the geometries the map draws. */
+export type RegionGeography = z.output<typeof zGrowResponseRegionMapGraph>["sources"]["geography"];
 
 // The generated schema leaves `kind` and `relation` open, and checks no reference between regions.
 const Graph = zGrowResponseRegionMapGraph.superRefine(({ buildYear, minYear, maxYear, regions }, ctx) => {
@@ -73,6 +75,7 @@ export const RegionMapIndexSchema = Graph.transform((graph) => ({
   buildYear: graph.buildYear,
   minYear: graph.minYear,
   maxYear: graph.maxYear,
+  geography: graph.sources.geography,
   regions: graph.regions.map(normalizeRegion),
 }));
 

@@ -79,12 +79,12 @@ describe("GenreHistory", () => {
     renderHistory();
 
     const items = within(await screen.findByRole("list")).getAllByRole("listitem");
-    expect(fetchMock).toHaveBeenCalledWith(`genres/${GENRE_UUID}/history/`, true, false);
+    expect(fetchMock).toHaveBeenCalledWith(`genres/${GENRE_UUID}/history/`, true);
     expect(items).toHaveLength(3);
     expect(items[0]).toHaveTextContent("Renamed Pub Rock → Pub rock by alice");
     expect(items[1]).toHaveTextContent("Moved from Rock to Punk by bob");
     expect(items[2]).toHaveTextContent("Created by Pipeline");
-    expect(screen.getByText(new Date("2026-01-01T00:00:00Z").toLocaleDateString())).toHaveAttribute(
+    expect(screen.getByText(new Date("2026-01-01T00:00:00Z").toLocaleDateString("en-GB"))).toHaveAttribute(
       "dateTime",
       "2026-01-01T00:00:00Z",
     );

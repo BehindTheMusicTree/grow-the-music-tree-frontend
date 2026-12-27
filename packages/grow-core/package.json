@@ -2,7 +2,7 @@
   "name": "@behindthemusictree/grow-core",
   "private": true,
   "version": "0.0.0",
-  "description": "Headless transport, auth, popup state, player, and genre-tree data plumbing for BehindTheMusicTree React apps",
+  "description": "Headless transport, popup state, player, and genre-tree data plumbing for BehindTheMusicTree React apps",
   "repository": {
     "type": "git",
     "url": "https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend.git",
@@ -17,10 +17,6 @@
     "./transport": {
       "types": "./src/transport/index.ts",
       "default": "./src/transport/index.ts"
-    },
-    "./auth": {
-      "types": "./src/auth/index.ts",
-      "default": "./src/auth/index.ts"
     },
     "./popup": {
       "types": "./src/popup/index.ts",
@@ -38,6 +34,10 @@
       "types": "./src/genre-tree/index.ts",
       "default": "./src/genre-tree/index.ts"
     },
+    "./genre-tree/classification-fixture": {
+      "types": "./src/genre-tree/classification-fixture.ts",
+      "default": "./src/genre-tree/classification-fixture.ts"
+    },
     "./genre-tree/testing": {
       "types": "./src/genre-tree/testing.ts",
       "default": "./src/genre-tree/testing.ts"
@@ -48,9 +48,8 @@
     "test": "vitest run --coverage"
   },
   "peerDependencies": {
-    "@behindthemusictree/grow-api": ">=19.0.0-next.4 <20.0.0",
+    "@behindthemusictree/grow-api": ">=19.0.0-next.20 <20.0.0",
     "@tanstack/react-query": ">=5.0.0",
-    "next": ">=14.0.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"
   },
@@ -59,7 +58,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@behindthemusictree/grow-api": "19.0.0-next.5",
+    "@behindthemusictree/grow-api": "19.0.0-next.24",
     "@tanstack/react-query": "^5.72.2",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
@@ -70,7 +69,6 @@
     "@types/youtube": "^0.3.0",
     "@vitest/coverage-v8": "^4.1.11",
     "jsdom": "^30.0.1",
-    "next": "^15.5.27",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "typescript": "^5.0.0",

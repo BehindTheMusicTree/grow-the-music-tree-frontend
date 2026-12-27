@@ -68,7 +68,7 @@ describe("useSongSearch", () => {
     expect(schema).toBe(zV1LibrarySongsSearchListResponse);
     const signal = new AbortController().signal;
     queryFn({ signal });
-    expect(fetchMock).toHaveBeenCalledWith("library/songs/search/", true, false, { signal }, { q: "taylor", limit: 8 });
+    expect(fetchMock).toHaveBeenCalledWith("library/songs/search/", true, { signal }, { q: "taylor", limit: 8 });
     expect(result.current.songs).toEqual([swift]);
     expect(result.current.settled).toBe(true);
     expect(result.current.pending).toBe(false);

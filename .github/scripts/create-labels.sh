@@ -18,12 +18,6 @@ gh label create "performance" --color "f97316" --description "Performance improv
 gh label create "accessibility" --color "7e22ce" --description "Accessibility improvements" --force
 gh label create "security" --color "dc2626" --description "Security-related" --force
 
-# Priority labels
-gh label create "priority: critical" --color "b60205" --description "Requires immediate attention" --force
-gh label create "priority: high" --color "d93f0b" --description "Should be addressed soon" --force
-gh label create "priority: medium" --color "fbca04" --description "Normal priority" --force
-gh label create "priority: low" --color "c2e0c6" --description "Nice to have" --force
-
 # Component labels
 gh label create "component: player" --color "0e8a16" --description "Audio player functionality" --force
 gh label create "component: genre-tree" --color "0e8a16" --description "Genre tree visualization" --force

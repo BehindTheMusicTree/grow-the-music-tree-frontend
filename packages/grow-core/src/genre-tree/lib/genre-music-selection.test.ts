@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenreMusicSelection, genreMusicCount, genreMusicQueryParams, genreMusicSelectionKey, genrePlaylistTrackCount } from "./genre-music-selection";
+import { defaultGenreMusicSelection, genreMusicCount, genreMusicQueryParams, genreMusicSelectionKey } from "./genre-music-selection";
 
 const global = { genreOnlyTracksCount: 2, genreAndSubgenresTracksCount: { global: 5, regional: 7, all: 9 } };
 const regional = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 4 } };
@@ -29,12 +29,5 @@ describe("genre music selections", () => {
       expect(genreMusicQueryParams(selection)).toEqual({ coverage: "genre_and_subgenres", subgenres });
       expect(genreMusicSelectionKey(selection)).toEqual(["genreAndSubgenres", subgenres]);
     }
-  });
-
-  it("uses explicit membership when present and preserves per-playlist totals", () => {
-    expect(genrePlaylistTrackCount({ tracksCount: 99, ...global })).toBe(5);
-    expect(genrePlaylistTrackCount({ tracksCount: 99 })).toBe(99);
-    expect(() => genrePlaylistTrackCount({ tracksCount: 99, genreOnlyTracksCount: 2 })).toThrow("Incomplete");
-    expect(() => genrePlaylistTrackCount({ tracksCount: 99, genreAndSubgenresTracksCount: { all: 2 } })).toThrow("Incomplete");
   });
 });

@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { GenreUuidSchema, useFetchGenreDetail } from "@behindthemusictree/grow-core/genre-tree";
-import { EntityDetailPanel, GenreDetailPanel } from "@behindthemusictree/grow-ui/genre-tree";
+import { EntityDetailPanel, GenreDetailPanel, RegionGlobeIcon } from "@behindthemusictree/grow-ui/genre-tree";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
 import { usePlaybackContext } from "@behindthemusictree/grow-core/transport";
 import { Breadcrumb, DetailPanel, DetailPanelSearchLayout } from "@behindthemusictree/ui";
-import { DRAWING_FAMILY } from "@lib/region-map-drawings";
+import { drawingFamily } from "@lib/region-map-drawings";
 import { defaultYear, projectRegionMap } from "@lib/region-map-projection";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
@@ -28,6 +28,7 @@ import type { Region, RegionMapSnapshot } from "@schemas/api/region-map";
 import RegionDetailPanel from "./RegionDetailPanel";
 import RegionMapSearch from "./RegionMapSearch";
 import type { FocusRequest } from "./RegionMapCanvas";
+import { RegionMapCreditLabel, RegionMapSources } from "./RegionMapCredits";
 import { homeCenter, trailOf } from "./regionMapLayers";
 import { serializeCamera, useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
 import { useViewState } from "@contexts/ViewStateProvider";
@@ -82,7 +83,7 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
   // call `flyTo` themselves (search and breadcrumb picks); map clicks, back/forward and edited URLs fly here.
   const lastFlown = useRef<string | null>(state.region);
   const lastGenreFlown = useRef<string | null>(
-    state.at === null && state.region === null ? null : state.genre,
+    state.at === null && selected === undefined ? null : state.genre,
   );
   const flyTo = useCallback((ids: readonly string[]) => {
     lastFlown.current = ids.length === 1 ? ids[0] : null;
@@ -91,10 +92,17 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
   }, [regions]);
 
   const [collapsed, setCollapsed] = useState(false);
+  const [drawn, setDrawn] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
   const selectedId = state.region;
   // Only a well-formed uuid can be shared or looked up in the lexicon; the panel itself says when a genre is not found.
   const genreUuid = state.genre === null ? null : GenreUuidSchema.safeParse(state.genre).data ?? null;
   const selectedExists = selected !== undefined;
+  // Keyed on what is shown, so another selection starts compact.
+  const panelKey = state.genre !== null ? `genre:${state.genre}` : selected ? `region:${selected.id}` : null;
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const expanded = panelKey !== null && expandedKey === panelKey;
+  const onExpandedChange = (on: boolean) => setExpandedKey(on ? panelKey : null);
   useEffect(() => {
     if (selectedId === null) lastFlown.current = null;
     else if (selectedExists && selectedId !== lastFlown.current) flyTo([selectedId]);
@@ -161,6 +169,8 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
     },
     [pathname],
   );
+  const genreShareTarget: GenreTreeShareTarget | undefined =
+    genreUuid === null ? undefined : { kind: "genre", genreUuid, name: "Genre", scope: "reference", artistUuid: null };
   const genreHasNoRegion =
     genreUuid !== null && !lexicon.isPending && !lexicon.isError && !genreEntries.some((entry) => entry.genre.uuid === genreUuid);
   // World music stands for the whole map, so it is never a genre without a region. The panel shares this query.
@@ -211,6 +221,8 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
     const panel = root?.querySelector<HTMLElement>("[data-detail-panel]");
     if (!root || !panel || collapsed) return;
     const measure = () => {
+      // Mid-drag only the zoom controls follow, and touch hides them: skip the per-frame style recalculation.
+      if (panel.hasAttribute("data-sheet-resizing") && window.matchMedia("(pointer: coarse)").matches) return;
       const inset = Math.max(0, Math.round(root.getBoundingClientRect().bottom - panel.getBoundingClientRect().top));
       root.style.setProperty("--region-sheet-inset", `${inset}px`);
     };
@@ -218,8 +230,23 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     observer.observe(panel);
+    // A dragged or released sheet only moves by transform, which no observer reports: follow it frame by frame.
+    let frame = 0;
+    const follow = () => {
+      measure();
+      frame = panel.hasAttribute("data-sheet-resizing") && !window.matchMedia("(pointer: coarse)").matches
+        ? requestAnimationFrame(follow)
+        : 0;
+    };
+    const mutations = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      follow();
+    });
+    mutations.observe(panel, { attributes: true, attributeFilter: ["style", "data-sheet-resizing"] });
     return () => {
       observer.disconnect();
+      mutations.disconnect();
+      cancelAnimationFrame(frame);
       root.style.removeProperty("--region-sheet-inset");
     };
   }, [panelReady, state.about, state.genre, state.artist, state.song, selected, collapsed]);
@@ -232,7 +259,7 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
         <RegionMapCanvas
           projection={projection}
           selectedId={selected?.id ?? null}
-          zoneId={selected && DRAWING_FAMILY[selected.kind] === "zones" ? selected.id : null}
+          zoneId={selected && drawingFamily(selected) === "zones" ? selected.id : null}
           initialCamera={initial.camera}
           homeCenter={home.current.center}
           focus={focus}
@@ -240,7 +267,10 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
           onRegionClick={select}
           onClearSelection={clearSelection}
           onCameraChange={onCameraChange}
+          onDrawn={() => setDrawn(true)}
+          onWebglFailed={() => setWebglFailed(true)}
         />
+        {!webglFailed && <RegionMapCreditLabel geography={snapshot.geography} drawn={drawn} />}
         <RegionMapSearch regions={regions} onPick={pick} onPickArtist={(artist) => { setCollapsed(false); update({ artist }); }} onPickSong={(song) => { setCollapsed(false); update({ song }); }} selectedRegion={selected} selectedGenreUuid={state.genre} selectedArtistUuid={state.artist} selectedSongUuid={state.song} onClosePanel={clearSelection} className="absolute left-[var(--layout-search-inset)] right-[var(--layout-search-inset)] top-[max(var(--layout-search-inset),env(safe-area-inset-top))] z-20 sm:right-auto sm:w-[var(--layout-search-w)] sm:max-md:max-w-sm" />
         {showsNoRegionNotice && (
           <p role="status" className="absolute left-1/2 top-[calc(var(--layout-search-inset)+var(--layout-search-h)+0.5rem)] z-10 max-w-[calc(100%-theme(spacing.6))] -translate-x-1/2 rounded bg-white px-3 py-1 shadow">
@@ -252,6 +282,7 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
             className="absolute left-1/2 top-[calc(var(--layout-search-inset)+var(--layout-search-h)+0.5rem)] z-10 max-w-[calc(100%-theme(spacing.6))] -translate-x-1/2"
             home={{
               label: "World",
+              icon: <RegionGlobeIcon className="h-3.5 w-3.5" />,
               onSelect: () => {
                 update({ region: null, genre: null, artist: null, song: null });
                 flyTo([]);
@@ -268,7 +299,7 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
         )}
         {state.about ? (
           <DetailPanel title="TheMusicTree" side="left" onClose={closeAbout} collapsed={collapsed} edgeTab={collapseEdgeTab(collapsed, setCollapsed)}>
-            <AboutContent onClose={closeAbout} />
+            <AboutContent onClose={closeAbout} mapSources={<RegionMapSources geography={snapshot.geography} />} />
           </DetailPanel>
         ) : state.genre !== null ? (
           <GenreDetailPanel
@@ -278,9 +309,11 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
             getBackendBaseUrl={getGrowBackendBaseUrl}
             onSelectGenre={(genre) => { setCollapsed(false); update({ genre }); }}
             onClose={clearSelection}
-            shareUrl={typeof window === "undefined" ? undefined : window.location.href}
-            shareTarget={genreUuid === null ? undefined : { kind: "genre", genreUuid, name: "Genre", scope: "reference", artistUuid: null }}
+            shareUrl={genreShareTarget && getShareUrl(genreShareTarget)}
+            shareTarget={genreShareTarget}
             collapsed={collapsed}
+            expanded={expanded}
+            onExpandedChange={onExpandedChange}
             edgeTab={collapseEdgeTab(collapsed, setCollapsed)}
             extras={{
               renderGenreDetailExtras: isAdmin ? (overview) => <GenreHistory genreUuid={overview.uuid} /> : undefined,
@@ -310,6 +343,8 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
             region={selected}
             collapsed={collapsed}
             onCollapsedChange={setCollapsed}
+            expanded={expanded}
+            onExpandedChange={onExpandedChange}
             onSelectGenre={(genre) => { setCollapsed(false); update({ genre }); }}
             onZoomTo={(region) => flyTo([region.id])}
             onClose={clearSelection}

@@ -9,7 +9,7 @@ classifying all music: the genre tree comes from Wikidata's music-genre taxonomy
 backend holds every MusicBrainz song (both prepared by `the-music-tree-pipelines`), including songs
 without a genre or video, so users can later link genreless songs to a genre. A genre's
 detail panel lists all its songs (primary-descendant subtree included), playable or
-not; genre playlists and the tracklist hold only playable ones (`youtube_video_id` set and
+not; the playable selection and the tracklist hold only playable ones (`youtube_video_id` set and
 no `youtube_unplayable_reason`).
 
 ## Stack
@@ -27,6 +27,8 @@ no `youtube_unplayable_reason`).
 - `pnpm typecheck` — `tsc --noEmit` over everything, test files included (`next build` skips them)
 - `pnpm lint` — ESLint (flat config, `eslint.config.mjs`)
 - `pnpm test` — Vitest run; `pnpm test:watch` / `pnpm test:coverage` for iterating
+- `pnpm test:kit` — package and playground tests and the replay script tests; `pnpm kit:check` — package checks
+- `pnpm --filter genre-tree-view-playground build && pnpm test:tree` — tree browser checks
 - Validation before calling anything done: `pnpm lint && pnpm typecheck && pnpm build && pnpm test`
 
 ## Structure
@@ -34,6 +36,10 @@ no `youtube_unplayable_reason`).
 - `src/app/` — App Router pages (route group `(app)/`)
 - `src/components/` — `ui/` (incl. `popup/`; local, unrelated to the `@behindthemusictree/ui` package), `features/`
 - `src/api/domains/` — API client modules per domain
+- `packages/` — workspace packages: `grow-core`, `grow-ui` and `genre-tree-view` (the D3 tree library;
+  read its `AGENTS.md` before touching it)
+- `apps/genre-tree-view-playground/` — Vite playground of the tree library
+- `browser/` — Playwright checks of the tree against the playground, desktop and Android
 - `src/hooks/`, `src/lib/`, `src/models/`, `src/schemas/`, `src/types/`, `src/utils/`
 - Tests are co-located next to source as `*.test.ts(x)` — no separate test dir
 - `docs/` — canonical conventions and architecture docs (imported below)
@@ -55,6 +61,32 @@ outside Git and document their storage location and measurement limitations.
 Git workflow, PRs, releases, versioning: read `CONTRIBUTING.md`, `docs/VERSIONING.md`,
 `docs/SEMVER_GUIDE.md` when doing branch/PR/release work.
 
+## Physical Android replays
+
+A change that can affect what the playground builds waits for the `Android / missing tiles` and
+`Android / pinch jank` checks: a replay on a phone validated for each check, connected to the operator's
+machine (`docs/genre-tree-view/phone-replays.md`). You may replay a PR of this repository whose author is
+you (the `gh api user` login) and that is not from a fork, or a Dependabot PR of this repository that is not
+from a fork and that `pnpm android:pr` confirms as a verified dependency bump, after its final review, and
+again after a new head commit leaves the checks waiting: first run `pnpm android:pr --check-device`; if it
+fails, tell the user that no validated phone is connected (with its message) and do not prepare the replay.
+Otherwise, from a dedicated worktree detached at `origin/develop` with dependencies installed, run
+`pnpm android:pr <PR> --confirm <first 12 characters of the head SHA>`. Never replay any other PR or a fork,
+never dispatch `android-replay-publish.yml` and never write that check yourself. If no validated phone is
+connected or the replay is invalid, follow the Retries rule of that document: retry only an invalid replay
+that measured nothing, once its cause is fixed, and at most once more. Otherwise state in the PR description
+and in your final report that it needs an Android replay, with `pnpm android:pr <PR>`.
+
+## Checks an agent cannot do locally
+
+Do every check that can be done locally (tests, browser, local API) before merge. A check you cannot do
+locally, typically because it needs a Google session, goes to the open issue labelled `non-local-checks`
+(`gh issue list --label non-local-checks`), not to a separate `follow-up` issue. Before arming auto-merge, add a
+section for the PR there: what to open, the expected result and why it cannot be done locally. Reference it in
+the PR with `Refs #N`. If none is open, create one (type `Task`, that label). Checks that wait for a
+pipeline run still go to the `Post-pipeline-run checks` issue in `infrastructure`. Android replays go in
+neither issue: follow [Physical Android replays](#physical-android-replays).
+
 ## Critical rules agents get wrong here
 
 - **Branching**: PRs to `develop` only from `feature/*`,
@@ -67,6 +99,8 @@ Git workflow, PRs, releases, versioning: read `CONTRIBUTING.md`, `docs/VERSIONIN
 - **Versioning**: prepare `package.json` and `CHANGELOG.md` on `release/*` or
   `hotfix/*` without creating a tag. After the PR merges into `main`, the shared
   release workflow creates the matching immutable tag. See `docs/VERSIONING.md`.
+- **UI text is English**, admin pages included (labels, messages, titles, `aria-label`s), and dates are
+  formatted with `en-GB`.
 - **`src/components/ui/`** is a local folder, unrelated to the `@behindthemusictree/ui` package.
 - **Styling**: Tailwind utility classes only. No `.module.css` files, no inline
   styles. Class order: Layout → Typography → Visual → Interactive → States (see

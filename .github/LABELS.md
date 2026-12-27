@@ -5,7 +5,6 @@ This file documents the labels used in this repository for issues and pull reque
 ## Table of Contents
 
 - [Type Labels (Issue/PR Classification)](#type-labels-issuepr-classification)
-- [Priority Labels](#priority-labels)
 - [Component Labels (Frontend Areas)](#component-labels-frontend-areas)
 - [Technology Labels](#technology-labels)
 - [Status Labels](#status-labels)
@@ -33,12 +32,7 @@ This file documents the labels used in this repository for issues and pull reque
 - `accessibility` - Accessibility improvements
 - `security` - Security-related issues or improvements
 
-## Priority Labels
-
-- `priority: critical` - Requires immediate attention
-- `priority: high` - Should be addressed soon
-- `priority: medium` - Normal priority
-- `priority: low` - Nice to have
+Priority is not a label: set the organization's `Priority` issue field.
 
 ## Component Labels (Frontend Areas)
 
@@ -133,7 +127,6 @@ Automatically labels new issues based on:
 - Issue template type (bug report vs feature request)
 - Component mentions in description
 - Browser/platform information
-- Priority keywords
 - Security/performance/accessibility keywords
 
 ---
@@ -141,7 +134,6 @@ Automatically labels new issues based on:
 ## Label Color Scheme
 
 - **Type** (blue): `#0075ca`
-- **Priority** (red/orange): Critical `#d73a4a`, High `#ff9800`, Medium `#ffa500`, Low `#ffeb3b`
 - **Component** (green): `#0e8a16`
 - **Technology** (purple): `#8b5cf6`
 - **Status** (yellow): `#fef2c0`
@@ -164,12 +156,6 @@ gh label create "refactor" --color "fbca04" --description "Code refactoring"
 gh label create "performance" --color "f97316" --description "Performance improvements"
 gh label create "accessibility" --color "7e22ce" --description "Accessibility improvements"
 gh label create "security" --color "dc2626" --description "Security-related"
-
-# Create priority labels
-gh label create "priority: critical" --color "b60205" --description "Requires immediate attention"
-gh label create "priority: high" --color "d93f0b" --description "Should be addressed soon"
-gh label create "priority: medium" --color "fbca04" --description "Normal priority"
-gh label create "priority: low" --color "c2e0c6" --description "Nice to have"
 
 # Create component labels
 gh label create "component: player" --color "0e8a16" --description "Audio player functionality"

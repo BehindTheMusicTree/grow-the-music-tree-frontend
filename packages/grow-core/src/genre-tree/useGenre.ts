@@ -1,14 +1,15 @@
 import { z } from "zod";
 import {
+  zV1CurationGenresCreateResponse,
   zV1GenresListResponse,
   zV1GenresOverviewRetrieveResponse,
 } from "@behindthemusictree/grow-api";
 import { ReferenceGenreDetailedSchema, type ReferenceGenreDetailed } from "./schemas/reference-genre";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { libraryQueryKeys } from "./api/library";
 import { useCallback, useState } from "react";
 
 import { useFetchWrapper } from "../transport/useFetchWrapper";
-import { useInvalidateAllGenrePlaylistQueries } from "./useGenrePlaylist";
 import { parseWithLog } from "../transport/lib/parse-with-log";
 import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
@@ -36,7 +37,7 @@ export function useListGenres(
 
   return useQueryWithParse({
     queryKey: genreQueryKeys.reference.list(page),
-    queryFn: () => fetch(genreEndpoints.reference.list(), true, false, {}, { page, pageSize }),
+    queryFn: () => fetch(genreEndpoints.reference.list(), true, {}, { page, pageSize }),
     schema: zV1GenresListResponse,
     context: "useListGenres",
     enabled: true,
@@ -49,7 +50,7 @@ export function useFetchGenre(scope: GenreScope, getBackendBaseUrl: () => string
 
   return useCallback(
     async (id: GenreUuid): Promise<GenreDetail> => {
-      const response = await fetch(genreEndpoints.reference.detail(id), true, false);
+      const response = await fetch(genreEndpoints.reference.detail(id), true);
       return parseWithLog(ReferenceGenreDetailedSchema, response, "useFetchGenre");
     },
     [fetch],
@@ -79,7 +80,7 @@ export function useFetchGenreDetail<D extends GenreDetail = GenreDetail>(
   const genreUuid = validUuid ?? ("" as GenreUuid);
   const { data, error, isPending, refetch } = useQueryWithParse({
     queryKey: [...genreQueryKeys.reference.detail(genreUuid), getBackendBaseUrl(), "ancestorEdgesV1"],
-    queryFn: () => fetch(genreEndpoints.reference.detail(genreUuid), true, false),
+    queryFn: () => fetch(genreEndpoints.reference.detail(genreUuid), true),
     schema,
     context: "useFetchGenreDetail",
     enabled: validUuid !== null,
@@ -97,7 +98,7 @@ export function useGenreByWikidataId(qid: string | null, scope: GenreScope, getB
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
   const { data, ...rest } = useQueryWithParse({
     queryKey: genreQueryKeys.reference.byWikidataId(qid ?? ""),
-    queryFn: () => fetch(genreEndpoints.reference.list(), true, false, {}, { wikidataId: qid ?? "", pageSize: 1 }),
+    queryFn: () => fetch(genreEndpoints.reference.list(), true, {}, { wikidataId: qid ?? "", pageSize: 1 }),
     schema: zV1GenresListResponse,
     context: "useGenreByWikidataId",
     enabled: qid !== null,
@@ -123,7 +124,7 @@ function useGenreOverviewQueryOptions<O extends GenreOverview>(
     (id: GenreUuid) => ({
       queryKey: genreQueryKeys.reference.overview(id),
       queryFn: async () =>
-        parseWithLog(schema, await fetch(genreEndpoints.reference.overview(id), true, false), "useFetchGenreOverview"),
+        parseWithLog(schema, await fetch(genreEndpoints.reference.overview(id), true), "useFetchGenreOverview"),
       staleTime: GENRE_OVERVIEW_STALE_TIME_MS,
       retry: readRetry,
       // The cover is decorative: a failed overview keeps the default cover, with no inline error and no toast.
@@ -168,7 +169,6 @@ async function waitForNewestTreeRefresh(queryClient: QueryClient) {
 
 function useRefreshGenreTree() {
   const queryClient = useQueryClient();
-  const invalidateAllGenrePlaylistQueries = useInvalidateAllGenrePlaylistQueries();
 
   // Returned so the mutation stays pending until the tree has refetched.
   return ({ changedUuid, deletedUuid }: { changedUuid?: GenreUuid; deletedUuid?: GenreUuid } = {}) => {
@@ -182,28 +182,39 @@ function useRefreshGenreTree() {
     latestTreeRefresh.set(queryClient, Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.all }),
       ...(changedUuid ? [queryClient.invalidateQueries({ queryKey: queryKeys.detail(changedUuid) })] : []),
-      invalidateAllGenrePlaylistQueries(),
+      queryClient.invalidateQueries({ queryKey: libraryQueryKeys.reference.songs.all }),
     ]));
     return waitForNewestTreeRefresh(queryClient);
   };
 }
 
+/** Declares a genre in the curation; it only enters the tree at the next graph import, so nothing is refreshed. */
 export function useCreateGenre(scope: GenreScope, getBackendBaseUrl: () => string) {
   assertReferenceScope(scope);
-  const refreshGenreTree = useRefreshGenreTree();
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
 
   return useValidatedMutation({
     inputSchema: CriteriaCreationSchema,
-    outputSchema: CriteriaDetailedSchema,
-    mutationFn: async (data) => {
-      const response = await fetch(genreEndpoints.reference.create(), true, false, {
+    outputSchema: zV1CurationGenresCreateResponse,
+    mutationFn: (data) =>
+      fetch(genreEndpoints.declare(), true, {
         method: "POST",
         body: JSON.stringify(data),
-      });
-      return response;
-    },
-    onSuccess: () => refreshGenreTree(),
+      }),
+    meta: { blocking: false },
+  });
+}
+
+/** Cancels a declared genre that the graph has not imported yet. */
+export function useCancelGenreCreation(scope: GenreScope, getBackendBaseUrl: () => string) {
+  assertReferenceScope(scope);
+  const { fetch } = useFetchWrapper(getBackendBaseUrl);
+
+  return useValidatedMutation({
+    inputSchema: z.object({ itemId: z.string().min(1) }),
+    outputSchema: z.null(),
+    mutationFn: ({ itemId }) => fetch(genreEndpoints.cancelDeclaration(itemId), true, { method: "DELETE" }),
+    meta: { blocking: false, ...INLINE_ERROR_META },
   });
 }
 
@@ -229,7 +240,7 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     }),
     outputSchema: CriteriaDetailedSchema,
     mutationFn: async ({ uuid, data }) => {
-      const response = await fetch(genreEndpoints.reference.update(uuid), true, false, {
+      const response = await fetch(genreEndpoints.reference.update(uuid), true, {
         method: "PUT",
         body: JSON.stringify(data),
       });
@@ -263,7 +274,7 @@ export function useDeleteGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     outputSchema: z.null(),
     mutationFn: async ({ uuid }) => {
       // Global error handling makes the wrapper return null too, indistinguishable from a 204.
-      return fetch(genreEndpoints.reference.delete(uuid), true, false, { method: "DELETE" }, undefined, false);
+      return fetch(genreEndpoints.reference.delete(uuid), true, { method: "DELETE" }, undefined, false);
     },
     onSuccess: (_, { uuid }) => refreshGenreTree({ deletedUuid: uuid }),
   });

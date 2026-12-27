@@ -68,7 +68,7 @@ export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
   const enabled = query.length >= SEARCH_QUERY_MIN_LENGTH && extraEnabled;
   const { data, isFetching, isError, isPlaceholderData, refetch } = useQueryWithParse({
     queryKey: queryKey(query),
-    queryFn: ({ signal }) => fetch(endpoint, true, false, { signal }, params(query)),
+    queryFn: ({ signal }) => fetch(endpoint, true, { signal }, params(query)),
     schema,
     context,
     enabled,

@@ -12,14 +12,15 @@ describe("RegionMapIndexSchema", () => {
     const snapshot = RegionMapIndexSchema.parse(graph);
 
     expect(snapshot).toMatchObject({ buildYear: 2026, minYear: 1600, maxYear: 2026, tileset: graph.tileset });
+    expect(snapshot.geography).toEqual(graph.sources.geography);
     expect(new Set(snapshot.regions.map((region) => region.kind))).toEqual(
-      new Set(["macro_region", "country", "subdivision", "cultural_region", "city"]),
+      new Set(["macro_region", "country", "subdivision", "cultural_region", "district", "city"]),
     );
-    expect(snapshot.regions.find((region) => region.id === "C")).toMatchObject({
+    expect(snapshot.regions.find((region) => region.id === "C@1600")).toMatchObject({
       startYear: 1600,
       endYear: 1713,
       parents: [{ id: "A", relation: "political" }],
-      drawingId: "drawing-C",
+      drawingId: "drawing-C@1600",
       mainBbox: c.bbox,
       boundaryStatus: "available",
     });

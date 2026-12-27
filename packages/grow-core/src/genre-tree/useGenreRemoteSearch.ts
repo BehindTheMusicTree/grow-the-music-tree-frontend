@@ -1,7 +1,7 @@
 "use client";
 
 import { genreEndpoints, genreSearchQueryKeys } from "./api/genres";
-import { zV1GenresSearchListResponse } from "@behindthemusictree/grow-api";
+import { GenreSearchResultsSchema } from "./schemas/reference";
 import type { GenreSearchResult, GenreSearchTreeName } from "./schemas/reference";
 import { useRemoteSearch } from "./useRemoteSearch";
 
@@ -33,7 +33,7 @@ export function useGenreRemoteSearch(
     queryKey: (q) => genreSearchQueryKeys.search(params(q)),
     endpoint: genreEndpoints.search(),
     params,
-    schema: zV1GenresSearchListResponse,
+    schema: GenreSearchResultsSchema,
     context: "useGenreRemoteSearch",
     text: enabled === false ? "" : text,
     scope: JSON.stringify([treeName ?? null, limit]),

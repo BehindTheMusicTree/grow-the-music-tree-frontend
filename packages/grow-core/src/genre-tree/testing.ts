@@ -1,7 +1,6 @@
-import { GenrePlaylistUuidSchema, GenreUuidSchema, type GenrePlaylistUuid, type GenreUuid } from "./schemas/ids";
+import { GenreUuidSchema, type GenreUuid } from "./schemas/ids";
 
 // Test fixtures only. A readable name ("jazz") maps to a stable UUID, so the same name yields the same id across runs.
-// Genre and playlist names are salted apart so the two id spaces never collide.
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function fnv1a(input: string, offsetBasis: number): number {
@@ -23,6 +22,3 @@ function nameToUuid(salt: string, name: string): string {
 
 export const makeGenreUuid = (value: string): GenreUuid =>
   GenreUuidSchema.parse(UUID_PATTERN.test(value) ? value : nameToUuid("genre", value));
-
-export const makeGenrePlaylistUuid = (value: string): GenrePlaylistUuid =>
-  GenrePlaylistUuidSchema.parse(UUID_PATTERN.test(value) ? value : nameToUuid("genre-playlist", value));

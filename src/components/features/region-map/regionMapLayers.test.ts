@@ -55,7 +55,7 @@ function project(specs: Record<string, Spec>, year = 2000): RegionMapProjection 
         endYear: spec.to ?? null,
         parents: (spec.parents ?? [["world", "cultural"]]).map(([parent, relation]) => ({ id: parent, relation })),
         drawingId,
-        bbox: drawingId === null ? null : [0, 0, 1, 1],
+        bbox: drawingId === null ? null : spec.kind === "city" ? [0.5, 0.5, 0.5, 0.5] : [0, 0, 1, 1],
         centroid: drawingId === null ? null : [0.5, 0.5],
         songCount: spec.songs ?? 0,
       };
@@ -70,7 +70,7 @@ const WORLD: Record<string, Spec> = {
   france: { kind: "country", parents: [["europe", "cultural"]], songs: 100 },
   germany: { kind: "country", parents: [["europe", "cultural"]] },
   brittany: { parents: [["france", "political"], ["celtic", "cultural"]], songs: 10 },
-  paris: { kind: "city", parents: [["france", "point"]] },
+  paris: { kind: "city", parents: [["france", "political"]] },
 };
 const { regions } = project(WORLD);
 const france = regions.get("france")!;
@@ -284,7 +284,30 @@ describe("fillColorExpression", () => {
   });
 
   it("matches drawing ids to colours", () => {
-    expect(fillColorExpression(new Map([["d", "#123456"]]))).toEqual(["match", ["get", "id"], "d", "#123456", EMPTY_FILL]);
+    expect(fillColorExpression(new Map([["d", "#123456"]]))).toEqual(["match", ["get", "id"], ["d"], "#123456", EMPTY_FILL]);
+  });
+
+  it("groups region ids by colour and leaves out the regions on the fallback", () => {
+    const colors = new Map([
+      ["Q142", "#123456"],
+      ["Q30", EMPTY_FILL],
+      ["Q145", "#123456"],
+      ["Q183", "#abcdef"],
+    ]);
+
+    expect(fillColorExpression(colors)).toEqual([
+      "match",
+      ["get", "id"],
+      ["Q142", "Q145"],
+      "#123456",
+      ["Q183"],
+      "#abcdef",
+      EMPTY_FILL,
+    ]);
+  });
+
+  it("uses the empty fill when every region is on it", () => {
+    expect(fillColorExpression(new Map([["Q142", EMPTY_FILL]]))).toBe(EMPTY_FILL);
   });
 });
 
@@ -386,6 +409,21 @@ describe("buildStyle at buildYear", () => {
     expect(layer(built, "zone-labels").filter).toEqual(inBand);
   });
 
+  it("puts a label above or below its point when its tile asks for it, centered otherwise", () => {
+    expect(layer(built, "region-labels").layout).toMatchObject({
+      "text-anchor": ["coalesce", ["get", "label_anchor"], "center"],
+      "text-offset": [
+        "match",
+        ["coalesce", ["get", "label_anchor"], "center"],
+        "bottom",
+        ["literal", [0, -0.3]],
+        "top",
+        ["literal", [0, 0.3]],
+        ["literal", [0, 0]],
+      ],
+    });
+  });
+
   it("rounds the joins of every border", () => {
     for (const id of ["region-line", "disputed", "zone-line", "zone-supra-hover", "region-selected-line"]) {
       expect(layer(built, id).layout).toMatchObject({ "line-join": "round", "line-cap": "round" });
@@ -430,7 +468,7 @@ describe("buildStyle away from buildYear", () => {
     kingdom: { kind: "country", from: 1900 },
     province: { parents: [["empire", "political"], ["kingdom", "political"]], name: "province" },
     later: { kind: "country", from: 2000 },
-    oldTown: { kind: "city", to: 1900, parents: [["empire", "point"]] },
+    oldTown: { kind: "city", to: 1900, parents: [["empire", "political"]] },
   };
   const projection = project(history, 1800);
   const built = style(projection);

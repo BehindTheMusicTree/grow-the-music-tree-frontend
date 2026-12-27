@@ -12,8 +12,8 @@ describe("AdminNav", () => {
     render(<AdminNav />);
 
     expect(screen.getByRole("link", { name: "Curation" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Genre review" })).not.toHaveAttribute("aria-current");
-    expect(screen.getByRole("link", { name: "Historique" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Root review" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "History" })).not.toHaveAttribute("aria-current");
   });
 
   it("links to the imports page", () => {
@@ -28,6 +28,6 @@ describe("AdminNav", () => {
     pathname = "/admin/curation/history";
     render(<AdminNav />);
 
-    expect(screen.getAllByRole("link", { current: "page" }).map((link) => link.textContent)).toEqual(["Historique"]);
+    expect(screen.getAllByRole("link", { current: "page" }).map((link) => link.textContent)).toEqual(["History"]);
   });
 });

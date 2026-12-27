@@ -10,7 +10,10 @@ export class AppError extends Error {
 }
 
 export class ClientError extends AppError {
-  constructor(code: ErrorCode) {
+  constructor(
+    code: ErrorCode,
+    public readonly detail?: string,
+  ) {
     super(code);
     this.name = "ClientError";
   }

@@ -22,6 +22,8 @@ export type GenreActionBandProps = {
   onRename?: () => void;
   /** When set, shows the "Parent" (change parent) action. */
   onChangeParent?: () => void;
+  /** When set, disables the "Parent" action and explains why in its tooltip. */
+  changeParentDisabledReason?: string;
   side?: "core" | "pop";
   /** When set, shows the "Make pop" / "Make core" action. */
   onToggleSide?: () => void;
@@ -50,6 +52,7 @@ export default function GenreActionBand({
   onAddChild,
   onRename,
   onChangeParent,
+  changeParentDisabledReason,
   side,
   onToggleSide,
   toggleSideDisabledReason,
@@ -75,7 +78,7 @@ export default function GenreActionBand({
     adminItems.push({ key: "rename", label: "Rename", icon: <Pencil aria-hidden="true" className="w-5 h-5" />, onClick: onRename });
   }
   if (onChangeParent) {
-    adminItems.push({ key: "change-parent", label: "Parent", icon: <MoveUpRight aria-hidden="true" className="w-5 h-5" />, onClick: onChangeParent });
+    adminItems.push({ key: "change-parent", label: "Parent", icon: <MoveUpRight aria-hidden="true" className="w-5 h-5" />, onClick: onChangeParent, disabled: !!changeParentDisabledReason, title: changeParentDisabledReason });
   }
   if (onToggleSide) {
     adminItems.push({

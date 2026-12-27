@@ -191,6 +191,13 @@ describe("GenreDetailExtras", () => {
     expect(linksSection!.compareDocumentPosition(summarySection!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("offers no Wikidata link for a local genre", () => {
+    useFetchGenreOverviewMock.mockReturnValue({ data: overview, isPending: false });
+    renderExtras({ wikidataId: "LOCAL:swing" });
+
+    expect(screen.queryByRole("link", { name: /wikidata/i })).not.toBeInTheDocument();
+  });
+
   it("renders the renderSummary slot as the body of the titled Summary section", () => {
     useFetchGenreOverviewMock.mockReturnValue({ data: overview, isPending: false });
     renderExtras({ renderSummary: () => <p>Custom summary</p> });

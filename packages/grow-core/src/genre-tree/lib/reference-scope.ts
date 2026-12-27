@@ -1,4 +1,4 @@
-/** Genre trees, counts, catalogues and playlists are read from the reference tree only. */
+/** Genre trees, counts, catalogues and song selections are read from the reference tree only. */
 export type GenreScope = "reference";
 
 /** Fails before any request so an invalid scope cannot read the reference catalogue. */

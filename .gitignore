@@ -58,6 +58,12 @@ next-env.d.ts
 test-results/
 playwright-report/
 
+# Android replays
+android-results/
+android-report/
+android-diagnostics/
+android-physical-results/
+
 # Generated test coverage reports (root and workspace packages)
 coverage/
 

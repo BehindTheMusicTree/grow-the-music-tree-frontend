@@ -3,7 +3,12 @@
 import { hashKey, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { z } from "zod";
-import { INLINE_ERROR_META, useFetchWrapper, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import {
+  INLINE_ERROR_META,
+  fieldErrorMessages,
+  useFetchWrapper,
+  useValidatedMutation,
+} from "@behindthemusictree/grow-core/transport";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 
 type Fetch = ReturnType<typeof useFetchWrapper>["fetch"];
@@ -47,7 +52,7 @@ export function useCurationMutation<I, O>(config: CurationMutationConfig<I, O>) 
     },
     onError: (error: Error, _input: I, context?: { snapshot: [QueryKey, unknown][] }) => {
       context?.snapshot.forEach(([key, data]) => queryClient.setQueryData<unknown>(key, data));
-      toast.error(error.message);
+      toast.error(fieldErrorMessages(error).join(" ") || error.message);
     },
     onSuccess: (output: O, input: I) => {
       const inverse = config.undo?.(input, output) ?? null;

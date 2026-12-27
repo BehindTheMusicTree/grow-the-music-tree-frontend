@@ -3,17 +3,17 @@ export type { GenreTreeShareTarget, GetGenreTreeShareUrl } from "./share";
 export type { ParentChange } from "./ChangeParentPopup";
 export type { GenreDetailSlots } from "./GenreDetailExtras";
 export { GenreDetailPanel } from "./GenreDetailPanel";
+export { RegionGlobeIcon } from "./RegionGlobeIcon";
 export type { GenreDetailPanelProps } from "./GenreDetailPanel";
 export { GenreInfoPanelBody } from "./GenreInfoPanelBody";
 export type { GenreInfoPanelBodyProps } from "./GenreInfoPanelBody";
-export { useGenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
-export type { GenreSelectionPlayback, PlayableGenre, UseGenreSelectionPlaybackOptions } from "./playlist-tree/useGenreSelectionPlayback";
+export { useGenreSelectionPlayback } from "./tree/useGenreSelectionPlayback";
+export type { GenreSelectionPlayback, PlayableGenre, UseGenreSelectionPlaybackOptions } from "./tree/useGenreSelectionPlayback";
 export type { GenreSelectionTracksSlots } from "./GenreSelectionTracks";
 export { default as GenreSearch } from "./GenreSearch";
 export type { GenreSearchProps, GenreSearchExtraGroup } from "./GenreSearch";
 export * from "./search";
 export {
-  GenreTreeSkeleton,
   GenreTreeWheelSkeleton,
   GenreTreeViewSkeleton,
 } from "@behindthemusictree/genre-tree-view";

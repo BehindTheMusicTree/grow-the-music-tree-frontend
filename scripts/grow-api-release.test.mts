@@ -12,6 +12,7 @@ import {
   findViolations,
   GROW_API_PACKAGE,
   prepareRelease,
+  readContractSource,
   updatePnpmLockfile,
 } from "./grow-api-release.mjs";
 
@@ -69,6 +70,74 @@ describe("findViolations", () => {
 
   it("rejects a minimum below the pin, comparing numbers", () => {
     expect(check({ minVersion: "9.0.0" })).toEqual([expect.stringContaining("below")]);
+  });
+});
+
+describe("readContractSource", () => {
+  const OTHER = "a".repeat(40);
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "grow-api-source-"));
+  });
+  afterEach(() => rm(root, { recursive: true, force: true }));
+
+  type Installed = { version: string; growApiSource?: string; map?: object };
+
+  const write = async (file: string, content: object) => {
+    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await writeFile(path.join(root, file), JSON.stringify(content));
+  };
+
+  const setup = async (installed?: Installed, options: { pin?: string; corePin?: string } = {}) => {
+    const { pin = installed?.version ?? "19.0.0" } = options;
+    const { corePin = pin } = options;
+    await write("package.json", { dependencies: { [GROW_API_PACKAGE]: pin } });
+    await write("packages/grow-core/package.json", { devDependencies: { [GROW_API_PACKAGE]: corePin } });
+    if (!installed) return;
+    const { map, ...manifest } = installed;
+    const directory = `node_modules/${GROW_API_PACKAGE}`;
+    await write(`${directory}/package.json`, { name: GROW_API_PACKAGE, ...manifest });
+    if (map) await write(`${directory}/dist/contract-map.json`, map);
+  };
+
+  it("reads the source a prerelease declares", async () => {
+    await setup({ version: PRERELEASE, growApiSource: SOURCE });
+    await expect(readContractSource(root)).resolves.toBe(SOURCE);
+  });
+
+  it("reads the last source of a stable release's contract map", async () => {
+    await setup({ version: "19.0.0", map: { apiVersion: "19.0.0", sources: [OTHER, SOURCE] } });
+    await expect(readContractSource(root)).resolves.toBe(SOURCE);
+  });
+
+  it.each([undefined, "0484075"])("rejects a prerelease whose source is %s", async (growApiSource) => {
+    await setup({ version: PRERELEASE, growApiSource });
+    await expect(readContractSource(root)).rejects.toThrow(PRERELEASE);
+  });
+
+  it.each([
+    ["no map", undefined],
+    ["no sources", { apiVersion: "19.0.0", sources: [] }],
+    ["another version's map", { apiVersion: "19.1.0", sources: [SOURCE] }],
+  ])("rejects a stable release with %s", async (_, map) => {
+    await setup({ version: "19.0.0", growApiSource: SOURCE, map });
+    await expect(readContractSource(root)).rejects.toThrow("19.0.0");
+  });
+
+  it("rejects different pins", async () => {
+    await setup({ version: "19.0.0" }, { corePin: PRERELEASE });
+    await expect(readContractSource(root)).rejects.toThrow(`19.0.0, ${PRERELEASE}`);
+  });
+
+  it("rejects an installed version other than the pin", async () => {
+    await setup({ version: PRERELEASE, growApiSource: SOURCE }, { pin: "19.0.0-next.3" });
+    await expect(readContractSource(root)).rejects.toThrow("19.0.0-next.3");
+  });
+
+  it("rejects a package that is not installed", async () => {
+    await setup();
+    await expect(readContractSource(root)).rejects.toThrow("not installed");
   });
 });
 

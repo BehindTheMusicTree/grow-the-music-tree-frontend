@@ -12,7 +12,6 @@ export enum ErrorCode {
 
   // Backend Errors
   BACKEND_UNAVAILABLE = "BAC2000",
-  BACKEND_RATE_LIMIT = "BAC2001",
   BACKEND_AUTH_ERROR = "BAC2002",
   BACKEND_INVALID_RESPONSE = "BAC2003",
   BACKEND_INTERNAL_ERROR = "BAC5000",
@@ -34,12 +33,13 @@ export enum ErrorCode {
 
   // Session Errors
   SESSION_EXPIRED = "SES4011",
-  SESSION_REQUIRED = "SES4012",
 
   // Client Errors (4xx/5xx)
   CLIENT_FORBIDDEN = "CLI4030",
   CLIENT_NOT_FOUND = "CLI4040",
   CLIENT_UNAUTHORIZED = "CLI4010",
+  CLIENT_CONFLICT = "CLI4090",
+  CLIENT_RATE_LIMITED = "CLI4290",
   CLIENT_INTERNAL_ERROR = "CLI5000",
   CLIENT_UNKNOWN = "CLI5001",
 
@@ -57,7 +57,7 @@ export enum ErrorCode {
   BACKEND_INVALID_INPUT = "INP4220",
 }
 
-/** Backend auth failures that carry their own popup/flow: retrying cannot fix them. */
+/** Backend auth failures: retrying cannot fix them. */
 export const AUTH_DETAIL_ERROR_CODES: readonly ErrorCode[] = [
   ErrorCode.BACKEND_GOOGLE_OAUTH_CODE_INVALID_OR_EXPIRED,
   ErrorCode.BACKEND_SPOTIFY_USER_NOT_IN_ALLOWLIST,

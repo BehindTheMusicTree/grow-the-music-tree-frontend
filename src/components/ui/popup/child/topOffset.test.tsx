@@ -15,6 +15,7 @@ vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api/grow-proxy
 vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   useUpdateGenre: () => ({ mutate: vi.fn(), formErrors: [] }),
   useCreateGenre: () => ({ mutate: vi.fn(), formErrors: [] }),
+  useCancelGenreCreation: () => ({ mutate: vi.fn() }),
 }));
 
 const genre = { uuid: makeGenreUuid("00000000-0000-0000-0000-000000000000"), name: "Rock" };
@@ -22,7 +23,7 @@ const genre = { uuid: makeGenreUuid("00000000-0000-0000-0000-000000000000"), nam
 const popups: Array<[string, () => React.ReactElement]> = [
   ["GenreRenamePopup", () => <GenreRenamePopup onClose={vi.fn()} genre={genre} />],
   ["ImagePopup", () => <ImagePopup imageUrl="https://example.com/image.jpg" />],
-  ["GenreCreationPopup", () => <GenreCreationPopup onClose={vi.fn()} onCreated={vi.fn()} />],
+  ["GenreCreationPopup", () => <GenreCreationPopup onClose={vi.fn()} parent={genre} />],
   ["InternalErrorPopup", () => <InternalErrorPopup errorCode={ErrorCode.CLIENT_INTERNAL_ERROR} />],
   ["InvalidInputPopup", () => <InvalidInputPopup details={{ message: "Invalid input" }} />],
 ];

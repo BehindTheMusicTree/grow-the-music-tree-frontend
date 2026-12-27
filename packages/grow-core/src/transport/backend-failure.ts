@@ -20,7 +20,10 @@ export type BackendFailure = {
   issues?: { path: string; code: string }[];
 };
 
-export type BackendFailureContext = { status?: number; route?: string };
+// reportedByServer: the app's own server already sent this failure to error reporting.
+export type BackendFailureContext = { status?: number; route?: string; reportedByServer?: boolean };
+
+export const isReportedByServer = (response: Response): boolean => response.headers?.get("x-error-reported") === "1";
 
 const contexts = new WeakMap<object, BackendFailureContext>();
 
@@ -31,9 +34,14 @@ export const recordBackendFailureContext = (error: object, context: BackendFailu
 const ID_SEGMENT = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+)$/i;
 
 /** For a request made without `fetchWrapper`: a 5xx carrying the context reporting needs. */
-export const createServerFailure = (status: number, route: string, message?: string): BackendError => {
+export const createServerFailure = (
+  status: number,
+  route: string,
+  message?: string,
+  reportedByServer?: boolean,
+): BackendError => {
   const error = new BackendError(backendServerErrorCode(status), message);
-  recordBackendFailureContext(error, { status, route });
+  recordBackendFailureContext(error, { status, route, reportedByServer });
   return error;
 };
 
@@ -50,10 +58,11 @@ export const toRouteModel = (url: string, backendBaseUrl: string): string | unde
 };
 
 // Unexpected failures: any 5xx the backend returned, or a BAC5000 that never got a response (server);
-// a 400 the API rejected as a contract mismatch, or a response that failed its schema (contract).
+// a 400 the API rejected as a contract mismatch, or a response that is not JSON or failed its schema (contract).
 // Handled outcomes (auth, 4xx, offline, aborts, third-party services) are not reported.
 // A 400 with field errors from a mutation is form validation shown inline, so it is not reported.
 export const classifyBackendFailure = (error: unknown, source: FailureSource): BackendFailure | undefined => {
+  if (typeof error === "object" && error !== null && contexts.get(error)?.reportedByServer) return undefined;
   if (error instanceof z.ZodError) {
     const { route } = contexts.get(error) ?? {};
     return {
@@ -67,6 +76,7 @@ export const classifyBackendFailure = (error: unknown, source: FailureSource): B
     return withContext("contract", error);
   }
   if (!(error instanceof BackendError)) return undefined;
+  if (error.code === ErrorCode.BACKEND_INVALID_RESPONSE) return withContext("contract", error);
   const status = contexts.get(error)?.status;
   const unexpected =
     status !== undefined ? status >= 500 && status <= 599 : error.code === ErrorCode.BACKEND_INTERNAL_ERROR;

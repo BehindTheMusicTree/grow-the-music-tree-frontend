@@ -26,7 +26,10 @@ describe("genre selection transport parameters", () => {
 
   it("leaves availability and coverage unrestricted for the genreless catalogue", () => {
     expect(genreSelectionTrackParams({ genre: "genreless" }, "catalogue", { pageSize: 10 })).toEqual({
-      genre: "genreless", page_size: 10,
+      genre: "genreless", page_size: 10, playable_first: true,
+    });
+    expect(genreSelectionTrackParams({ genre: "genreless" }, "catalogue", { pageSize: 10, cursor: "next" })).toEqual({
+      genre: "genreless", page_size: 10, playable_first: true, cursor: "next",
     });
     expect(getGenreSelectionCursor(null)).toBeNull();
     expect(() => getGenreSelectionCursor("?page=2")).toThrow("Invalid continuation");
@@ -41,6 +44,7 @@ describe("toCriteriaMinimum", () => {
     treeName: "global",
     displayParentId: null,
     rootId: null,
+    classificationRootId: null,
     scene: null,
     isUnacceptedRoot: false,
     tmtId: null,

@@ -22,7 +22,7 @@ function graphOf(specs: Record<string, Spec>) {
         endYear: spec.to ?? null,
         parents: (spec.parents ?? [["world", "cultural"]]).map(([parent, relation]) => ({ id: parent, relation })),
         drawingId,
-        bbox: drawingId === null ? null : [0, 0, 1, 1],
+        bbox: drawingId === null ? null : spec.kind === "city" ? [0.5, 0.5, 0.5, 0.5] : [0, 0, 1, 1],
         centroid: drawingId === null ? null : [0.5, 0.5],
       };
     }),
@@ -35,8 +35,8 @@ const parentsOf = (year: number, id: string, source = snapshot) =>
 
 describe("projectRegionMap on grow's shared fixture", () => {
   it.each([
-    [1712, ["A", "C", "M", "P", "R", "S", "V"]],
-    [1713, ["A", "C@1713", "M", "P", "R", "S", "V"]],
+    [1712, ["A", "C@1600", "M", "P", "Q", "R", "S", "V"]],
+    [1713, ["A", "C@1713", "M", "P", "Q", "R", "S", "V"]],
     [2026, ["A", "M", "R", "S", "V"]],
   ])("keeps the regions active in %i", (year, ids) => {
     const projection = at(year);
@@ -48,11 +48,12 @@ describe("projectRegionMap on grow's shared fixture", () => {
   });
 
   it("moves the subdivision and its city from one country to the other", () => {
-    expect(parentsOf(1712, "C")).toEqual(["A"]);
-    expect(parentsOf(1712, "P")).toEqual(["C"]);
-    expect(at(1712).regions.get("A")!.childIds).toEqual(["C"]);
+    expect(parentsOf(1712, "C@1600")).toEqual(["A"]);
+    expect(parentsOf(1712, "P")).toEqual(["C@1600"]);
+    expect(at(1712).regions.get("A")!.childIds).toEqual(["C@1600"]);
     expect(at(1712).regions.get("V")!.childIds).toEqual([]);
-    expect(at(1712).regions.get("C")).toMatchObject({ depth: 1, zoneIds: ["M"], cityIds: ["P"] });
+    expect(at(1712).regions.get("C@1600")).toMatchObject({ depth: 1, zoneIds: ["M"], cityIds: ["P"] });
+    expect(at(1712).regions.get("P")!.childIds).toEqual(["Q"]);
 
     expect(parentsOf(1713, "C@1713")).toEqual(["V"]);
     expect(parentsOf(1713, "P")).toEqual(["C@1713"]);
@@ -161,9 +162,61 @@ describe("activity and links", () => {
     expect(at(1900, source).regions.get("empty")).toMatchObject({ childIds: [], drillable: false });
   });
 
+  it("puts a country and a subdivision under the same macro-region", () => {
+    const source = graphOf({
+      europe: { kind: "macro_region" },
+      france: { kind: "country", parents: [["europe", "cultural"]] },
+      lapland: { parents: [["europe", "cultural"]] },
+    });
+
+    expect(at(2026, source).regions.get("europe")!.childIds).toEqual(["france", "lapland"]);
+  });
+
+  it("keeps the kind of an area whose members all expire", () => {
+    const source = graphOf({
+      area: { kind: "cultural_region" },
+      land: { kind: "country", parents: [["area", "cultural"]], to: 1900 },
+    });
+
+    expect(at(1899, source).regions.get("area")!.kind).toBe("cultural_region");
+    expect(at(1900, source).regions.get("area")).toMatchObject({ kind: "cultural_region", childIds: [] });
+  });
+
   it("rejects a cycle", () => {
     const source = graphOf({ a: { parents: [["b", "political"]] }, b: { parents: [["a", "political"]] } });
 
     expect(() => at(2026, source)).toThrow(/cycle/);
+  });
+});
+
+describe("a city with an area", () => {
+  const source = RegionMapIndexSchema.parse({
+    ...graph,
+    regions: [
+      ["state", "subdivision", "world", [-80, 40, -71, 45]],
+      ["new-york", "city", "state", [-74.3, 40.5, -73.7, 40.9]],
+      ["brooklyn", "district", "new-york", [-74.05, 40.57, -73.83, 40.74]],
+      ["albany", "city", "state", [-73.75, 42.65, -73.75, 42.65]],
+    ].map(([id, kind, parent, bbox]) => ({
+      ...graph.regions[0],
+      id,
+      kind,
+      startYear: null,
+      endYear: null,
+      parents: [{ id: parent, relation: "political" }],
+      drawingId: id,
+      bbox,
+      mainBbox: bbox,
+      centroid: [-74, 40.7],
+    })),
+  });
+
+  it("is a child like any administrative region, unlike a point city", () => {
+    const { regions, drawings } = at(2026, source);
+
+    expect(regions.get("state")).toMatchObject({ childIds: ["new-york"], cityIds: ["albany"], drillable: true });
+    expect(regions.get("new-york")).toMatchObject({ childIds: ["brooklyn"], depth: 1, drillable: true });
+    expect(drawings.owners.get("regions")!.get("new-york")).toBe("new-york");
+    expect(drawings.owners.get("cities")).toEqual(new Map([["albany", "albany"]]));
   });
 });

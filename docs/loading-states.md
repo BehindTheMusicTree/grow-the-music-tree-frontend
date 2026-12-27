@@ -18,6 +18,7 @@ Four states apply to every remote list and search. Use the same meaning everywhe
 ## Presentation rules
 
 - No global loader and no new query state; each region owns its feedback.
+- A failed page or sort request replaces the rows only: sort and pagination controls stay usable next to the error. A failed first load has no page count, so it shows no pagination.
 - No indicator for silent background refetches of the same key.
 - Keep the request's own values in controls (sort, page) so rapid actions accumulate.
 - Number rows from the response's page, not the requested page.
@@ -25,6 +26,6 @@ Four states apply to every remote list and search. Use the same meaning everywhe
 ## Pending actions
 
 - The acting control shows `pending` (ui `Button`: spinner, `aria-busy`, a repeat click is ignored) and stays focusable. Other controls in the same region stay usable.
-- Blocking overlay only for tree-restructuring writes (`useCreateGenre`, `useUpdateGenre`, `useUpdateGenreParent`, `useAliasGenre`, `useSetGenreRoot`, `useExcludeGenre`, `useDeleteGenre`) and for full-list or full-text writes (`useEssentialSongs`, `useUpdateGenreSummary`), which must not race a second submit. Any other curation write opts out with `blocking: false` in its `useCurationMutation` config, or `meta: { blocking: false }` on a direct `useValidatedMutation`.
+- Blocking overlay only for tree-restructuring writes (`useUpdateGenre`, `useUpdateGenreParent`, `useSetGenreRoot`, `useExcludeGenre`, `useDeleteGenre`) and for full-list or full-text writes (`useEssentialSongs`, `useUpdateGenreSummary`), which must not race a second submit. Any other curation write opts out with `blocking: false` in its `useCurationMutation` config, or `meta: { blocking: false }` on a direct `useValidatedMutation`.
 - Guard keyboard paths with `isPending` (a shortcut can fire while a button is pending).
-- Move and Unlink popups hide Cancel, the title close button and Escape/backdrop dismissal while their write is pending, so their `onSuccess` (`onDone`, `onClose`) always runs. Other popups keep Cancel enabled; closing during their write is safe, and the mutation's toast reports the result.
+- Move, Unlink and genre creation popups hide Cancel, the title close button and Escape/backdrop dismissal while their write is pending, so their `onSuccess` (`onDone`, `onClose`) always runs. Other popups keep Cancel enabled; closing during their write is safe, and the mutation's toast reports the result.

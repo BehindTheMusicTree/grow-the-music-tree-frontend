@@ -7,6 +7,8 @@ import {
   GenreUuidSchema,
   type GenreUuid,
   getReparentCandidates,
+  getReparentSource,
+  type GenreClassification,
   toGenreUuid,
   useUpdateGenre,
 } from "@behindthemusictree/grow-core/genre-tree";
@@ -20,7 +22,7 @@ export type ParentChange = { genre: GenreUuid; from: GenreUuid | null; to: Genre
 
 type ChangeParentPopupProps = {
   node: GenreSelectionNode;
-  nodes: GenreSelectionNode[];
+  classification: GenreClassification;
   scope: GenreScope;
   getBackendBaseUrl: () => string;
   onClose: () => void;
@@ -29,21 +31,25 @@ type ChangeParentPopupProps = {
 
 export default function ChangeParentPopup({
   node,
-  nodes,
+  classification,
   scope,
   getBackendBaseUrl,
   onClose,
   onParentChanged,
 }: ChangeParentPopupProps) {
   const { mutate, isPending, formErrors } = useUpdateGenre(scope, getBackendBaseUrl);
-  const candidates = useMemo(() => getReparentCandidates(nodes, GenreUuidSchema.parse(node.uuid)), [nodes, node.uuid]);
-  const parent = nodes.find(({ uuid }) => uuid === node.displayParentId);
+  const candidates = useMemo(
+    () => getReparentCandidates(classification, GenreUuidSchema.parse(node.uuid)),
+    [classification, node.uuid],
+  );
+  const source = getReparentSource(classification, node.uuid);
+  const parent = source.kind === "parent" ? classification.nodesByUuid.get(source.uuid) : undefined;
 
   const [confirmingRoot, setConfirmingRoot] = useState(false);
 
   const handleMove = (to: GenreUuid | null) => {
     const genre = GenreUuidSchema.parse(node.uuid);
-    const from = toGenreUuid(node.displayParentId);
+    const from = source.kind === "parent" ? toGenreUuid(source.uuid) : null;
     mutate(
       { uuid: genre, data: { parent: to } },
       {
@@ -64,6 +70,14 @@ export default function ChangeParentPopup({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
+
+  if (source.kind === "disabled") {
+    return (
+      <BasePopup title={`Change parent of ${node.name}`} onClose={onClose} showCancelButton fitContent>
+        <p className="text-body text-[var(--color-text-muted)]">{source.reason}</p>
+      </BasePopup>
+    );
+  }
 
   return (
     <BasePopup title={`Change parent of ${node.name}`} onClose={onClose} showCancelButton fitContent>

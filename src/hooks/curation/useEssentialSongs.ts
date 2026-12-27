@@ -9,7 +9,7 @@ export function useEssentialSongs() {
     inputSchema: UpdateEssentialSongsInputSchema,
     outputSchema: UpdateGenreOutputSchema,
     request: (fetch, { uuid, tracks }) =>
-      fetch(`genres/${uuid}/`, true, false, {
+      fetch(`genres/${uuid}/`, true, {
         method: "PUT",
         body: JSON.stringify({ essentialSongs: tracks.map((track) => track.uuid) }),
       }),

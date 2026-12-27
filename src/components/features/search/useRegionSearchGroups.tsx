@@ -11,6 +11,7 @@ const KIND_LABEL: Record<RegionKind, string> = {
   subdivision: "Region",
   macro_region: "Macro-region",
   cultural_region: "Cultural region",
+  district: "District",
   city: "City",
 };
 

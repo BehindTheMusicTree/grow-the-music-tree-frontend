@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 
-import type { GenreSelectionNode } from "@behindthemusictree/grow-core/genre-tree";
+import { buildGenreClassification, type GenreSelectionNode } from "@behindthemusictree/grow-core/genre-tree";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 
 const { useUpdateGenreMock, mutateMock } = vi.hoisted(() => ({ useUpdateGenreMock: vi.fn(), mutateMock: vi.fn() }));
@@ -18,15 +18,17 @@ const JAZZ = makeGenreUuid("jazz");
 const BLUES = makeGenreUuid("blues");
 const SOUL = makeGenreUuid("soul");
 
-const makeGenre = (uuid: string, name: string, displayParentId: string | null = null): GenreSelectionNode => ({
-  uuid, name, treeName: "global", displayParentId, rootId: null, scene: null, isUnacceptedRoot: false,
-  tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0,
-} as GenreSelectionNode);
+const makeGenre = (uuid: string, name: string, rootUuid: string = uuid): GenreSelectionNode => ({
+  uuid, name, treeName: "global", displayParentId: null, rootId: null, classificationRootId: rootUuid,
+  scene: null, isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0,
+});
 
 const rock = makeGenre(ROCK, "Rock");
 const jazz = makeGenre(JAZZ, "Jazz", ROCK);
 const blues = makeGenre(BLUES, "Blues");
 const soul = makeGenre(SOUL, "Soul");
+const edge = (parentId: string, childId: string, type = "classification") => ({ parentId, childId, type });
+const classification = buildGenreClassification([rock, jazz, blues, soul], [edge(ROCK, JAZZ)]);
 const getBackendBaseUrl = () => "https://b.example.com";
 
 const mockMutation = (overrides: Partial<{ isPending: boolean; formErrors: { field: string; message: string }[] }> = {}) =>
@@ -37,7 +39,7 @@ const renderPopup = (overrides: Partial<React.ComponentProps<typeof ChangeParent
   render(
     <ChangeParentPopup
       node={jazz}
-      nodes={[rock, jazz, blues, soul]}
+      classification={classification}
       scope="reference"
       getBackendBaseUrl={getBackendBaseUrl}
       onClose={onClose}
@@ -179,5 +181,16 @@ describe("ChangeParentPopup", () => {
     mockMutation({ formErrors: [{ field: "parent", message: "Invalid parent" }] });
     renderPopup();
     expect(screen.getByRole("alert")).toHaveTextContent("Invalid parent");
+  });
+
+  it.each([
+    ["a genre with several parents", [edge(ROCK, JAZZ), edge(BLUES, JAZZ)], "A genre with several parents cannot be moved."],
+    ["a genre that succeeds its parent", [edge(ROCK, JAZZ, "succession")], "A genre that succeeds its parent cannot be moved."],
+  ])("explains why %s cannot be moved", (_, edges, reason) => {
+    renderPopup({ classification: buildGenreClassification([rock, jazz, blues, soul], edges) });
+
+    expect(screen.getByText(reason)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Search a new parent…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Make root" })).not.toBeInTheDocument();
   });
 });

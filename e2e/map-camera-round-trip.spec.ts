@@ -3,6 +3,9 @@ import { installApi } from "./support/api";
 import { ids, names } from "./support/fixtures";
 import { APP_TITLE, expectState, expectUrlInvariants } from "./support/invariants";
 
+// The default 30 s is barely above the 25 s that `settledCamera` alone may take.
+test.describe.configure({ timeout: 90_000 });
+
 let unstubbed: string[] = [];
 
 test.beforeEach(async ({ page }) => {

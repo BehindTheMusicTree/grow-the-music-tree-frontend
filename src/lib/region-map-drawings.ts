@@ -1,15 +1,14 @@
-import type { Region, RegionKind, SnapshotRegion } from "@schemas/api/region-map";
+import type { Region, SnapshotRegion } from "@schemas/api/region-map";
 
 export type DrawingFamily = "regions" | "zones" | "cities";
 export type DrawingLayer = DrawingFamily | `historical_${DrawingFamily}`;
 
-export const DRAWING_FAMILY: Record<RegionKind, DrawingFamily> = {
-  country: "regions",
-  subdivision: "regions",
-  macro_region: "zones",
-  cultural_region: "zones",
-  city: "cities",
-};
+/** A city is a point when its box has neither width nor height, or when it is not drawn; any other is an area. */
+export function drawingFamily({ kind, bbox }: Pick<SnapshotRegion, "kind" | "bbox">): DrawingFamily {
+  if (kind === "macro_region" || kind === "cultural_region") return "zones";
+  if (kind !== "city") return "regions";
+  return bbox !== null && (bbox[0] !== bbox[2] || bbox[1] !== bbox[3]) ? "regions" : "cities";
+}
 
 /** Which tile drawings show which region in one year. */
 export type MapDrawings = {
@@ -31,9 +30,9 @@ export type MapDrawings = {
   depths: ReadonlyMap<DrawingLayer, ReadonlyMap<string, number>>;
 };
 
-export function drawingLayer(drawings: MapDrawings, region: Pick<SnapshotRegion, "kind" | "drawingId">): DrawingLayer | null {
+export function drawingLayer(drawings: MapDrawings, region: Pick<SnapshotRegion, "kind" | "bbox" | "drawingId">): DrawingLayer | null {
   if (region.drawingId === null) return null;
-  const family = DRAWING_FAMILY[region.kind];
+  const family = drawingFamily(region);
   return drawings.current[family].has(region.drawingId) ? family : `historical_${family}`;
 }
 
@@ -48,20 +47,21 @@ export type DrawingBase = {
 
 const FAMILIES: readonly DrawingFamily[] = ["regions", "zones", "cities"];
 
-const isAdmin = (region: Region) => DRAWING_FAMILY[region.kind] === "regions";
+const isAdmin = (region: Region) => drawingFamily(region) === "regions";
 
-/** Whether an administrative region anywhere below this one matches. */
+/** Whether an administrative region anywhere below this one matches, the districts of a point city included. */
 function hasSubdivision(region: Region, regions: ReadonlyMap<string, Region>, matches: (child: Region) => boolean): boolean {
   const seen = new Set<string>();
-  const pending = [...region.childIds];
+  const pending = [...region.childIds, ...region.cityIds];
   while (pending.length > 0) {
     const id = pending.pop()!;
     if (seen.has(id)) continue;
     seen.add(id);
     const child = regions.get(id)!;
-    if (!isAdmin(child)) continue;
-    if (matches(child)) return true;
-    pending.push(...child.childIds);
+    const family = drawingFamily(child);
+    if (family === "zones") continue;
+    if (family === "regions" && matches(child)) return true;
+    pending.push(...child.childIds, ...child.cityIds);
   }
   return false;
 }
@@ -101,22 +101,23 @@ function ownersOf(regions: ReadonlyMap<string, Region>, layerOf: (region: Region
 export function drawingBase(snapshotRegions: readonly SnapshotRegion[], atBuild: ReadonlyMap<string, Region>): DrawingBase {
   const current: Record<DrawingFamily, Set<string>> = { regions: new Set(), zones: new Set(), cities: new Set() };
   for (const region of Array.from(atBuild.values())) {
-    if (region.drawingId !== null) current[DRAWING_FAMILY[region.kind]].add(region.drawingId);
+    if (region.drawingId !== null) current[drawingFamily(region)].add(region.drawingId);
   }
   const layers = new Set<DrawingLayer>();
-  for (const { kind, drawingId } of snapshotRegions) {
-    const family = DRAWING_FAMILY[kind];
+  for (const region of snapshotRegions) {
+    const { drawingId } = region;
+    const family = drawingFamily(region);
     if (drawingId !== null && !current[family].has(drawingId)) layers.add(`historical_${family}`);
   }
   const depthsAtBuild = new Map<string, number>();
-  const owners = ownersOf(atBuild, (region) => DRAWING_FAMILY[region.kind]).get("regions");
+  const owners = ownersOf(atBuild, drawingFamily).get("regions");
   owners?.forEach((region, drawingId) => depthsAtBuild.set(drawingId, region.depth));
   return { current, layers, splitAtBuild: splitDrawings(atBuild), depthsAtBuild };
 }
 
 export function yearDrawings(base: DrawingBase, regions: ReadonlyMap<string, Region>): MapDrawings {
   const held = ownersOf(regions, (region) => {
-    const family = DRAWING_FAMILY[region.kind];
+    const family = drawingFamily(region);
     return base.current[family].has(region.drawingId!) ? family : `historical_${family}`;
   });
   const owners = new Map<DrawingLayer, Map<string, string>>();

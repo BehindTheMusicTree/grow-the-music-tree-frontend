@@ -1,4 +1,4 @@
-import type { Genealogy } from "@schemas/api/genealogy";
+import type { Genealogy, GenealogyTradition } from "@schemas/api/genealogy";
 
 export const COLUMN_WIDTH = 44;
 export const AXIS_WIDTH = 44;
@@ -38,4 +38,32 @@ export function anchorPosition({ lanePosition, fragments }: AnchorIndex, anchorI
   if (!bandFragments) return null;
   const fragment = bandFragments.find(covers(year)) ?? bandFragments[0]!;
   return (fragment.startPosition + fragment.endPosition) / 2;
+}
+
+/** Where a tradition is drawn, or null when it has no known place or year. */
+export function traditionPosition(anchors: AnchorIndex, { anchorId, start, end }: GenealogyTradition) {
+  const year = start ?? end;
+  if (anchorId === null || year === null) return null;
+  const position = anchorPosition(anchors, anchorId, year);
+  return position === null ? null : { position, year };
+}
+
+/** Lowest zoom a pick moves to: column labels show from MIN_COLUMN_LABEL_WIDTH / COLUMN_WIDTH. */
+export const FOCUS_MIN_ZOOM = 1.5;
+
+export type VisibleInset = { left?: number; right?: number; bottom?: number };
+
+/** Zoom that centers a chart point in the area left visible by the headers, the year axis and the panel. */
+export function focusZoom(
+  point: { x: number; y: number },
+  k: number,
+  viewport: { width: number; height: number },
+  inset: VisibleInset,
+) {
+  const scale = Math.max(k, FOCUS_MIN_ZOOM);
+  const top = headerHeight(scale);
+  const left = Math.max(AXIS_WIDTH, inset.left ?? 0);
+  const right = viewport.width - (inset.right ?? 0);
+  const bottom = Math.max(top, viewport.height - (inset.bottom ?? 0));
+  return { k: scale, x: (left + right) / 2 - scale * point.x, y: (top + bottom) / 2 - scale * point.y };
 }

@@ -21,7 +21,7 @@ export function useSong(uuid: string | null, getBackendBaseUrl: () => string): U
     getBackendBaseUrl,
     queryKey: libraryQueryKeys.reference.songs.detail(id),
     queryFn: (fetchBound, { signal }) =>
-      fetchBound(libraryEndpoints.reference.songs.detail(id as string), true, false, { signal }),
+      fetchBound(libraryEndpoints.reference.songs.detail(id as string), true, { signal }),
     schema: ReferenceSongSchema,
     enabled: isUuid,
     retry: readRetry,

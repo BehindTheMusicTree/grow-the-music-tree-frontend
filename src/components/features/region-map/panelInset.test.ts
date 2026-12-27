@@ -38,6 +38,11 @@ describe("measurePanelInset", () => {
     expect(measurePanelInset(setup({ collapsed: "false", sheet: "true" }, { right: 510, top: 300 }, "left"))).toEqual({ left: 500 });
   });
 
+  it("reserves the bottom for a landscape sheet beside the side player, outside the sheet query", () => {
+    mockMedia(false);
+    expect(measurePanelInset(setup({ collapsed: "false", sheet: "true" }, { right: 432, top: 400 }, "bottom"))).toEqual({ bottom: 200 });
+  });
+
   it("returns nothing without a panel", () => {
     const scope = document.createElement("div");
     const canvasRoot = document.createElement("div");

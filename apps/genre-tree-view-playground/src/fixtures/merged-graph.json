@@ -1,0 +1,24 @@
+{
+  "nodes": [
+    { "id": "rock", "name": "Rock music", "itemCount": 120, "colorRootId": "rock" },
+    { "id": "electronic", "name": "Electronic music", "itemCount": 100, "colorRootId": "electronic" },
+    { "id": "pop", "name": "Mainstream Pop", "itemCount": 150, "colorRootId": "pop" },
+    { "id": "punk", "name": "Punk rock", "itemCount": 40, "colorRootId": "rock" },
+    { "id": "new-wave", "name": "New wave", "itemCount": 30, "colorRootId": null },
+    { "id": "synth-pop", "name": "Synth-pop", "itemCount": 25, "colorRootId": null },
+    { "id": "house", "name": "House", "itemCount": 50, "colorRootId": "electronic" },
+    { "id": "dance-punk", "name": "Dance-punk", "itemCount": 8, "colorRootId": null },
+    { "id": "minimal-wave", "name": "Minimal wave", "itemCount": 3, "colorRootId": "electronic", "scene": "underground" }
+  ],
+  "links": [
+    { "parentId": "rock", "childId": "punk" },
+    { "parentId": "rock", "childId": "new-wave" },
+    { "parentId": "pop", "childId": "new-wave" },
+    { "parentId": "pop", "childId": "synth-pop" },
+    { "parentId": "electronic", "childId": "synth-pop" },
+    { "parentId": "electronic", "childId": "house" },
+    { "parentId": "punk", "childId": "dance-punk" },
+    { "parentId": "house", "childId": "dance-punk" },
+    { "parentId": "synth-pop", "childId": "minimal-wave" }
+  ]
+}

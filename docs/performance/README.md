@@ -16,6 +16,13 @@ latency. CDN compression may vary between requests even with the same validator.
 
 [The year projection report](region-map-year-projection.md) records the cost of a year change and what remains to measure.
 
+## Map smoothness profiling
+
+Follow [the map profiling procedure](map-profiling.md) to measure stutter while
+zooming and dragging the region map.
+
+See also the [Android region fill colour comparison](region-fill-colours.md).
+
 ## Browser search profiling
 
 Follow [the search profiling procedure](search-profiling.md) to capture repeatable

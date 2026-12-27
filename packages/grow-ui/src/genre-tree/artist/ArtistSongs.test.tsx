@@ -23,8 +23,8 @@ vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
   useTrackList: () => ({ playNewTrackListFromArtist: playNewTrackListMock }),
 }));
 vi.mock("../track-list-sidebar/TrackItem", () => ({
-  default: ({ track, density, onPlay }: { track: { title: string }; density?: string; onPlay?: (track: unknown) => void }) => (
-    <div role="button" data-density={density} className="track-position-play-pause" onClick={() => onPlay?.(track)}>
+  default: ({ track, showAlbum, onPlay }: { track: { title: string }; showAlbum?: boolean; onPlay?: (track: unknown) => void }) => (
+    <div role="button" data-show-album={showAlbum} className="track-position-play-pause" onClick={() => onPlay?.(track)}>
       {track.title}
     </div>
   ),
@@ -59,13 +59,13 @@ describe("ArtistSongs", () => {
   });
 
   it("fetches the artist's songs page by page", async () => {
-    fetchMock.mockImplementation((_endpoint, _fromBackend, _auth, _options, { page }) =>
+    fetchMock.mockImplementation((_endpoint, _fromBackend, _options, { page }) =>
       Promise.resolve({ results: [song(`r${page}`, `Song ${page}`)], page, pageSize: 1, totalPages: 2 }),
     );
     renderTracks();
 
     expect(await screen.findByRole("button", { name: "Song 1" })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("library/songs/", true, false, undefined, {
+    expect(fetchMock).toHaveBeenCalledWith("library/songs/", true, undefined, {
       artist: ARTIST.uuid,
       ordering: "title",
       page: 1,
@@ -96,7 +96,7 @@ describe("ArtistSongs", () => {
         startSongUuid: "r2",
       }),
     );
-    expect(fetchMock).toHaveBeenLastCalledWith("library/songs/", true, false, undefined, {
+    expect(fetchMock).toHaveBeenLastCalledWith("library/songs/", true, undefined, {
       artist: ARTIST.uuid,
       ordering: "-albumYear",
       page: 1,
@@ -115,6 +115,13 @@ describe("ArtistSongs", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("offers no pagination when the first load fails", async () => {
+    fetchMock.mockRejectedValue(new Error("boom"));
+    renderTracks();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "2" })).not.toBeInTheDocument();
+  });
+
   describe("while a new page, sort or artist loads", () => {
     type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
     let requests: Map<string, Pending>;
@@ -127,7 +134,7 @@ describe("ArtistSongs", () => {
 
     beforeEach(() => {
       requests = new Map();
-      fetchMock.mockImplementation((_endpoint, _fromBackend, _auth, _options, { ordering, page: n }) =>
+      fetchMock.mockImplementation((_endpoint, _fromBackend, _options, { ordering, page: n }) =>
         new Promise((resolve, reject) => requests.set(`${ordering}-${n}`, { resolve, reject })),
       );
     });
@@ -168,6 +175,47 @@ describe("ArtistSongs", () => {
       expect(screen.queryByRole("button", { name: "B1" })).not.toBeInTheDocument();
     });
 
+    const fail = (key: string) => {
+      requests.get(key)?.reject(new Error("boom"));
+      requests.delete(key);
+    };
+
+    it("keeps sort and pagination next to the error of a failed page, so the previous page is reachable", async () => {
+      renderTracks();
+      await waitForRequest("title-1");
+      respond("title-1", page(1, ["A1", "A2"]));
+      await screen.findByRole("button", { name: "A1" });
+
+      fireEvent.click(screen.getByRole("button", { name: "2" }));
+      await waitForRequest("title-2");
+      fail("title-2");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not load songs.");
+      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Sort songs by" })).toBeInTheDocument();
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "1" }));
+      expect(await screen.findByRole("button", { name: "A1" })).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("lets another sort be picked after a failed sort change", async () => {
+      renderTracks();
+      await waitForRequest("title-1");
+      respond("title-1", page(1, ["A1", "A2"]));
+      await screen.findByRole("button", { name: "A1" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Year" }));
+      await waitForRequest("-albumYear-1");
+      fail("-albumYear-1");
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "3" })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Title" }));
+      expect(await screen.findByRole("button", { name: "A1" })).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
     it("ends on the last requested page when an earlier request resolves later", async () => {
       renderTracks();
       await waitForRequest("title-1");
@@ -196,7 +244,7 @@ describe("ArtistSongs", () => {
   it("hands the row's play to TrackItem through onPlay, without a capture hack on the list", async () => {
     fetchMock.mockResolvedValue({ results: [song("r1", "Good")], page: 1, pageSize: 100, totalPages: 1 });
     renderTracks();
-    expect(await screen.findByRole("button", { name: "Good" })).toHaveAttribute("data-density", "compact");
+    expect(await screen.findByRole("button", { name: "Good" })).toHaveAttribute("data-show-album", "true");
     fireEvent.click(screen.getByRole("button", { name: "Good" }));
     await waitFor(() =>
       expect(playNewTrackListMock).toHaveBeenCalledWith(ARTIST, "reference", { ordering: "title", startSongUuid: "r1" }),

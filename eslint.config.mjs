@@ -3,7 +3,7 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import tseslint from "typescript-eslint";
 
 const config = [
-  globalIgnores([".claude/**", "packages/**"]),
+  globalIgnores([".claude/**", "packages/grow-core/**", "packages/grow-ui/**", "**/dist/**"]),
   ...nextCoreWebVitals,
   {
     rules: {
@@ -47,6 +47,11 @@ const config = [
         },
       ],
     },
+  },
+  // The tree library and its playground predate the host's UI conventions (gtv-info-panel-* classes are its own).
+  {
+    files: ["packages/genre-tree-view/**", "apps/**", "browser/**"],
+    rules: { "no-restricted-syntax": "off" },
   },
 ];
 

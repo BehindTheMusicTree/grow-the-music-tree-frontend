@@ -11,14 +11,12 @@ const G1 = makeGenreUuid("g1");
 
 const m = vi.hoisted(() => ({
   assign: vi.fn(),
-  alias: vi.fn(),
   exclude: vi.fn(),
   del: vi.fn(),
   summary: vi.fn(),
   essential: vi.fn(),
   setGenre: vi.fn(),
   overview: { current: undefined as unknown },
-  aliasPreview: { current: undefined as unknown },
   dialog: { current: null as ((close: () => void) => ReactNode) | null },
 }));
 
@@ -60,10 +58,6 @@ vi.mock("@components/features/curation/GenrePicker", () => ({
   ),
 }));
 vi.mock("@hooks/curation/useAssignSongGenre", () => ({ useAssignSongGenre: () => ({ mutate: m.assign, isPending: false }) }));
-vi.mock("@hooks/curation/useAliasGenre", () => ({
-  useAliasGenre: () => ({ mutate: m.alias, isPending: false }),
-  useAliasPreview: () => ({ data: m.aliasPreview.current }),
-}));
 vi.mock("@hooks/curation/useExcludeGenre", () => ({ useExcludeGenre: () => ({ mutate: m.exclude, isPending: false }) }));
 vi.mock("@hooks/curation/useSetGenreRoot", () => ({ useSetGenreRoot: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock("@hooks/curation/useEssentialSongs", () => ({ useEssentialSongs: () => ({ mutate: m.essential, isPending: false }) }));
@@ -82,7 +76,6 @@ describe("genre curation actions", () => {
     vi.clearAllMocks();
     m.dialog.current = null;
     m.overview.current = undefined;
-    m.aliasPreview.current = undefined;
   });
   afterEach(cleanup);
 
@@ -117,25 +110,6 @@ describe("genre curation actions", () => {
 
     options.onSuccess();
     expect(onClose).toHaveBeenCalled();
-  });
-
-  it("merges a genre into its alias target after previewing", () => {
-    m.aliasPreview.current = { songs: 1, essentialSongs: 2, children: 3 };
-    const onAliased = vi.fn();
-    render(<GenreDangerZone genre={{ uuid: G1, name: "Folk" }} onAliased={onAliased} />);
-    fireEvent.click(screen.getByRole("button", { name: "Alias of…" }));
-    const close = openedDialog();
-
-    fireEvent.click(screen.getByRole("button", { name: "Target genre" }));
-    fireEvent.click(screen.getByRole("button", { name: "Merge" }));
-
-    const [input, options] = m.alias.mock.calls[0];
-    expect(input).toEqual({ uuid: G1, target: "t1" });
-    expect(close).not.toHaveBeenCalled();
-
-    options.onSuccess();
-    expect(close).toHaveBeenCalled();
-    expect(onAliased).toHaveBeenCalledWith("t1");
   });
 
   it("excludes a genre with the chosen category", () => {

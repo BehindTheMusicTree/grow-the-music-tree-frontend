@@ -62,8 +62,8 @@
       "genreCount": 0
     },
     {
-      "id": "C",
-      "name": "C",
+      "id": "C@1600",
+      "name": "C@1600",
       "kind": "subdivision",
       "startYear": 1600,
       "endYear": 1713,
@@ -73,7 +73,7 @@
           "relation": "political"
         }
       ],
-      "drawingId": "drawing-C",
+      "drawingId": "drawing-C@1600",
       "bbox": [
         0,
         0,
@@ -120,8 +120,8 @@
       "genreCount": 0,
       "members": [
         {
-          "id": "C",
-          "name": "C",
+          "id": "C@1600",
+          "name": "C@1600",
           "startYear": 1600,
           "endYear": 1713
         },
@@ -170,15 +170,44 @@
       "endYear": 1900,
       "parents": [
         {
-          "id": "C",
-          "relation": "point"
+          "id": "C@1600",
+          "relation": "political"
         },
         {
           "id": "C@1713",
-          "relation": "point"
+          "relation": "political"
         }
       ],
       "drawingId": "drawing-P",
+      "bbox": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "centroid": [
+        0.5,
+        0.5
+      ],
+      "overviewItemId": null,
+      "inheritedOverviewItemId": null,
+      "genres": [],
+      "songCount": 0,
+      "genreCount": 0
+    },
+    {
+      "id": "Q",
+      "name": "Q",
+      "kind": "district",
+      "startYear": 1700,
+      "endYear": 1900,
+      "parents": [
+        {
+          "id": "P",
+          "relation": "political"
+        }
+      ],
+      "drawingId": "drawing-Q",
       "bbox": [
         0,
         0,

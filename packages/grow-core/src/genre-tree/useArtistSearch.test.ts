@@ -65,7 +65,7 @@ describe("useArtistSearch", () => {
     expect(schema).toBe(zV1ArtistsSearchListResponse);
     const signal = new AbortController().signal;
     queryFn({ signal });
-    expect(fetchMock).toHaveBeenCalledWith("artists/search/", true, false, { signal }, { q: "taylor", limit: 8 });
+    expect(fetchMock).toHaveBeenCalledWith("artists/search/", true, { signal }, { q: "taylor", limit: 8 });
     expect(result.current.artists).toEqual([swift]);
     expect(result.current.settled).toBe(true);
     expect(result.current.pending).toBe(false);

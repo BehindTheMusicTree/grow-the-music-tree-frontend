@@ -6,6 +6,8 @@ import { InlineError } from "@behindthemusictree/grow-ui/feedback";
 
 export default function AdminError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
+    // A digest means the server rendered the failure and reported it, with the real message and stack.
+    if (error.digest) return;
     Sentry.captureException(error);
   }, [error]);
 

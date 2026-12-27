@@ -1,4 +1,4 @@
-import { drawingBase, yearDrawings, type DrawingBase, type MapDrawings } from "@lib/region-map-drawings";
+import { drawingBase, drawingFamily, yearDrawings, type DrawingBase, type MapDrawings } from "@lib/region-map-drawings";
 import { WORLD_ID, type ParentRelation, type Region, type RegionMapSnapshot } from "@schemas/api/region-map";
 
 export type RegionMapProjection = {
@@ -10,7 +10,7 @@ export type RegionMapProjection = {
   drawings: MapDrawings;
 };
 
-const RELATION_ORDER: Record<ParentRelation, number> = { political: 0, point: 1, cultural: 2 };
+const RELATION_ORDER: Record<ParentRelation, number> = { political: 0, cultural: 1 };
 const EMPTY: ReadonlySet<number> = new Set();
 
 type Link = { index: number; relation: ParentRelation; id: string };
@@ -32,8 +32,8 @@ function prepare({ regions }: RegionMapSnapshot): Prepared {
     ),
     start: regions.map((region) => region.startYear ?? -Infinity),
     end: regions.map((region) => region.endYear ?? Infinity),
-    area: regions.map((region) => region.kind === "macro_region" || region.kind === "cultural_region"),
-    city: regions.map((region) => region.kind === "city"),
+    area: regions.map((region) => drawingFamily(region) === "zones"),
+    city: regions.map((region) => drawingFamily(region) === "cities"),
   };
 }
 

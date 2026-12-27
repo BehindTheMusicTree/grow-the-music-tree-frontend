@@ -1,26 +1,7 @@
 import { ErrorCode } from "./app-error-codes";
 
-const SPOTIFY_ACCESS_REQUEST_SUBJECT = "Spotify access request";
-const SPOTIFY_ACCESS_REQUEST_BODY = `I would like to request access to the app.
-
-Spotify full name:
-Spotify email address:`;
-
 export function getSpotifyAllowlistMessage(): string {
   return "Your Spotify account is not yet authorized for this app.";
-}
-
-/**
- * Reads a caller-supplied contact email (e.g. `process.env.NEXT_PUBLIC_CONTACT_EMAIL` in the
- * consuming app) rather than a hardcoded env var name, so this package stays app-agnostic.
- */
-export function getSpotifyAllowlistMailtoHref(contactEmail: string | null | undefined): string | null {
-  if (!contactEmail) return null;
-  const params = new URLSearchParams({
-    subject: SPOTIFY_ACCESS_REQUEST_SUBJECT,
-    body: SPOTIFY_ACCESS_REQUEST_BODY,
-  });
-  return `mailto:${contactEmail}?${params.toString()}`;
 }
 
 export const ErrorMessages: Record<ErrorCode, string> = {
@@ -37,12 +18,11 @@ export const ErrorMessages: Record<ErrorCode, string> = {
 
   // Backend Errors
   [ErrorCode.BACKEND_UNAVAILABLE]: "Service temporarily unavailable",
-  [ErrorCode.BACKEND_RATE_LIMIT]: "Too many requests, please try again later",
   [ErrorCode.BACKEND_AUTH_ERROR]: "Authentication failed",
   [ErrorCode.BACKEND_INTERNAL_ERROR]: "Internal server error",
   [ErrorCode.BACKEND_INVALID_RESPONSE]: "Invalid response from server",
   [ErrorCode.BACKEND_BAD_REQUEST]: "Bad request",
-  [ErrorCode.BACKEND_UNAUTHORIZED]: "Unauthorized",
+  [ErrorCode.BACKEND_UNAUTHORIZED]: "Your session has expired. Sign in again to continue.",
   [ErrorCode.BACKEND_FORBIDDEN]: "Forbidden",
   [ErrorCode.BACKEND_SPOTIFY_AUTHORIZATION_REQUIRED]: "Connect Spotify to continue",
   [ErrorCode.BACKEND_GOOGLE_OAUTH_CODE_INVALID_OR_EXPIRED]:
@@ -66,13 +46,14 @@ export const ErrorMessages: Record<ErrorCode, string> = {
 
   // Session Errors
   [ErrorCode.SESSION_EXPIRED]: "Session expired",
-  [ErrorCode.SESSION_REQUIRED]: "Session required",
 
   // Client Errors
   [ErrorCode.CLIENT_UNKNOWN]: "Unknown error",
   [ErrorCode.CLIENT_FORBIDDEN]: "Forbidden",
   [ErrorCode.CLIENT_NOT_FOUND]: "Not found",
   [ErrorCode.CLIENT_UNAUTHORIZED]: "Unauthorized",
+  [ErrorCode.CLIENT_CONFLICT]: "This changed in the meantime. Reload and try again.",
+  [ErrorCode.CLIENT_RATE_LIMITED]: "Too many requests, please try again later",
   [ErrorCode.CLIENT_INTERNAL_ERROR]: "Internal client error",
 
   // Service Errors

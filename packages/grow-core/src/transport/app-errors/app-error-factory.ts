@@ -11,7 +11,7 @@ import {
 } from "./app-error";
 
 export function createAppErrorFromErrorCode(code: ErrorCode, json?: object): AppError {
-  if ([ErrorCode.BACKEND_UNAUTHORIZED, ErrorCode.SESSION_EXPIRED, ErrorCode.SESSION_REQUIRED].includes(code)) {
+  if ([ErrorCode.BACKEND_UNAUTHORIZED, ErrorCode.SESSION_EXPIRED].includes(code)) {
     return new AuthRequired(code);
   } else if (code.startsWith("NET")) {
     return new NetworkError(code);
@@ -151,6 +151,18 @@ export async function createAppErrorFromResult(result: Response, backendBaseUrl?
     } else {
       return createAppErrorFromErrorCode(ErrorCode.SERVICE_REQUEST_TIMEOUT);
     }
+  } else if (result.status === 409) {
+    if (isBackendError) {
+      try {
+        const body = (await result.json()) as { detail?: unknown };
+        if (typeof body?.detail === "string") return new ClientError(ErrorCode.CLIENT_CONFLICT, body.detail);
+      } catch {
+        // ignore parse failure
+      }
+    }
+    return createAppErrorFromErrorCode(ErrorCode.CLIENT_CONFLICT);
+  } else if (result.status === 429) {
+    return createAppErrorFromErrorCode(ErrorCode.CLIENT_RATE_LIMITED);
   } else if (result.status === 500) {
     if (isBackendError) {
       try {
@@ -182,6 +194,11 @@ export async function createAppErrorFromResult(result: Response, backendBaseUrl?
 
 export function createNetworkOrBackendError(error: unknown, url: string, backendBaseUrl?: string): AppError {
   const isBackendError = !!backendBaseUrl && url.includes(backendBaseUrl);
+
+  // Only reading a received response body throws this, so it is checked before the connection state.
+  if (error instanceof SyntaxError) {
+    return createAppErrorFromErrorCode(isBackendError ? ErrorCode.BACKEND_INVALID_RESPONSE : ErrorCode.SERVICE_UNKNOWN);
+  }
 
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     return createAppErrorFromErrorCode(ErrorCode.NETWORK_OFFLINE);

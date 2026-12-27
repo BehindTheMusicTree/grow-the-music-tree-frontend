@@ -12,13 +12,15 @@ import {
   genreSelectionTrackQueryKey, useTrackList,
   type GenreScope, type GenreSelection, type GenreSelectionOrdering,
 } from "@behindthemusictree/grow-core/genre-tree";
-import { isSong, songUnplayableReason, type TrackBase } from "@behindthemusictree/grow-core/genre-tree";
+import { isSong, type TrackBase } from "@behindthemusictree/grow-core/genre-tree";
 import { MusicBrainzRecordingLink } from "./MusicBrainzRecordingLink";
 import { ArtistNames, RenderArtistLink, type RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
 import { capitalize, useTrackNoun } from "@behindthemusictree/grow-core/track-noun";
 import TrackRow from "./TrackRow";
+import { useIsTrackUnplayable } from "./useIsTrackUnplayable";
 
-// Artist lists are read and queued by title; the genre's own lists use the backend's order.
+// Artist lists are read and queued by title; the genre's own lists use the backend's order. The catalogue puts
+// playable songs first within either.
 const ARTIST_ORDERING: GenreSelectionOrdering = "title";
 
 export type GenreSelectionTracksSlots = {
@@ -26,7 +28,7 @@ export type GenreSelectionTracksSlots = {
   renderSongLeading?: (song: TrackBase, index: number) => ReactNode;
   /** Rendered last in each row. The song's own genre is `song.genre`. */
   renderSongActions?: (song: TrackBase) => ReactNode;
-  /** Rendered between the title and the list, e.g. a "+ Link" button or a selection bar. */
+  /** Rendered after the list, e.g. a "+ Link" button or a selection bar, which can stick to the panel's bottom. */
   renderTracksToolbar?: () => ReactNode;
 };
 
@@ -45,8 +47,8 @@ export type GenreSelectionTracksProps = GenreSelectionTracksSlots & {
 };
 
 /**
- * Lists the selection's catalogue (unplayable songs included, greyed out) page by page. Playing a row queues the
- * selection's playable songs from that row, through the same selection endpoint that serves the list.
+ * Lists the selection's catalogue page by page, playable songs first, then unplayable ones. Playing a row queues
+ * the selection's playable songs from that row, through the same selection endpoint that serves the list.
  */
 export function GenreSelectionTracks({
   selection,
@@ -63,6 +65,7 @@ export function GenreSelectionTracks({
   const { fetchGenreSelectionTracksPage, playNewTrackListFromGenreSelection } = useTrackList();
   const { playerTrackObject, playState, handlePlayPauseAction } = usePlayer();
   const trackNoun = useTrackNoun();
+  const isTrackUnplayable = useIsTrackUnplayable();
   const genreName = selectedGenreName ?? "Genre";
   const ordering = selection.artistUuid ? ARTIST_ORDERING : undefined;
 
@@ -122,7 +125,6 @@ export function GenreSelectionTracks({
   return (
     <PanelSection title={`${capitalize(trackNoun.plural)}${total !== undefined ? ` (${total})` : ""}`}>
       <div>
-      {renderTracksToolbar?.()}
       {isPending ? (
         <Skeleton className="h-4 w-3/4" aria-busy="true" />
       ) : isError && tracks.length === 0 ? (
@@ -130,18 +132,21 @@ export function GenreSelectionTracks({
       ) : tracks.length === 0 ? (
         <p>—</p>
       ) : (
-        <ul className="mt-1 text-body [container-type:inline-size]" aria-label={`${genreName} ${trackNoun.plural}`}>
+        <ul
+          // A toolbar may stick over the bottom of the list: a control focused under it has to scroll above it.
+          className={`mt-1 text-body [container-type:inline-size] ${renderTracksToolbar ? "[&_:is(a,button,input)]:scroll-mb-28" : ""}`}
+          aria-label={`${genreName} ${trackNoun.plural}`}
+        >
           {tracks.map((track, index) => {
             const artistNames = track.artists?.map((artist) => artist.name).join(", ");
             const isCurrent = playerTrackObject?.track.id === track.uuid;
-            const isUnplayable = playable === false || (isSong(track) && songUnplayableReason(track) !== null);
+            const isUnplayable = playable === false || isTrackUnplayable(track);
             // A playing or loading current row has nothing to start: its title link keeps its normal click.
             const isActive = isCurrent && (playState === PlayStates.PLAYING || playState === PlayStates.LOADING);
             const playOrToggle = () => (isCurrent ? handlePlayPauseAction() : play(track.uuid));
             return (
               <li key={track.uuid}>
                 <TrackRow
-                  density="compact"
                   uuid={track.uuid}
                   label={artistNames ? `${track.title} — ${artistNames}` : track.title}
                   isCurrent={isCurrent}
@@ -160,7 +165,8 @@ export function GenreSelectionTracks({
                     )
                   }
                   artists={track.artists?.length ? <ArtistNames artists={track.artists} renderArtistLink={renderArtistLink} /> : null}
-                  column={track.album?.name}
+                  album={track.album?.name ?? null}
+                  genreName={track.genre?.name}
                   leading={renderSongLeading?.(track, index)}
                   actions={renderSongActions?.(track)}
                 />
@@ -175,6 +181,7 @@ export function GenreSelectionTracks({
       ) : (
         <InlineError message={`Couldn't refresh ${trackNoun.plural}.`} onRetry={() => void refetch()} />
       ))}
+      {renderTracksToolbar?.()}
       </div>
     </PanelSection>
   );

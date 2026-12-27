@@ -13,7 +13,8 @@ vi.mock("sonner", () => ({
   toast: { success: (...args: unknown[]) => toastSuccess(...args), error: (...args: unknown[]) => toastError(...args) },
 }));
 vi.mock("@lib/site-urls", () => ({ getGrowBackendBaseUrl: () => "/api" }));
-vi.mock("@behindthemusictree/grow-core/transport", () => ({
+vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@behindthemusictree/grow-core/transport")>()),
   INLINE_ERROR_META: { errorDisplay: "inline" },
   useFetchWrapper: () => ({ fetch: fetchMock }),
   useValidatedMutation: (options: Parameters<typeof useMutation>[0]) => useMutation(options),
@@ -33,7 +34,7 @@ function setup(options: { blocking?: boolean } = {}) {
       useCurationMutation({
         inputSchema: Schema,
         outputSchema: z.object({ previous: z.string() }),
-        request: (fetch, input) => fetch("x/", true, false, { body: input.value }),
+        request: (fetch, input) => fetch("x/", true, { body: input.value }),
         optimistic: (client, input) => {
           client.setQueryData<string>(KEY, input.value);
           return [KEY];
@@ -76,7 +77,7 @@ describe("useCurationMutation", () => {
     act(() => options.action.onClick());
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(fetchMock.mock.calls[1][3]).toEqual({ body: "original" });
+    expect(fetchMock.mock.calls[1][2]).toEqual({ body: "original" });
   });
 
   it("does not restore keys it did not touch when a mutation fails", async () => {

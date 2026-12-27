@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, cleanup } from "@testing-library/react";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
+import { PHONE_LANDSCAPE_QUERY } from "@hooks/useMediaQuery";
 import { deriveMobilePresentation, playerExpandedHref, useMobilePlayer } from "./useMobilePlayer";
 
 const push = vi.fn();
@@ -22,7 +23,7 @@ vi.mock("@behindthemusictree/grow-core/genre-tree", () => ({
 }));
 
 describe("deriveMobilePresentation", () => {
-  const base = { hasTrack: true, hasNextTrack: false, expandedParam: false };
+  const base = { hasTrack: true, hasNextTrack: false, expandedParam: false, phoneLandscape: false };
 
   it.each([
     ["hidden without a track while stopped", { ...base, hasTrack: false, playState: PlayStates.STOPPED }, "hidden"],
@@ -40,6 +41,28 @@ describe("deriveMobilePresentation", () => {
       "hidden even when the URL asks for expanded",
       { ...base, hasTrack: false, playState: PlayStates.STOPPED, expandedParam: true },
       "hidden",
+    ],
+    [
+      "idle in phone landscape without a track",
+      { ...base, phoneLandscape: true, hasTrack: false, playState: PlayStates.STOPPED },
+      "idle",
+    ],
+    [
+      "idle even when the URL asks for expanded",
+      { ...base, phoneLandscape: true, hasTrack: false, playState: PlayStates.STOPPED, expandedParam: true },
+      "idle",
+    ],
+    ["side while playing in phone landscape", { ...base, phoneLandscape: true, playState: PlayStates.PLAYING }, "side"],
+    [
+      "side between tracks in phone landscape",
+      { ...base, phoneLandscape: true, playState: PlayStates.STOPPED, hasNextTrack: true },
+      "side",
+    ],
+    ["mini while paused in phone landscape", { ...base, phoneLandscape: true, playState: PlayStates.PAUSED }, "mini"],
+    [
+      "expanded from the URL in phone landscape",
+      { ...base, phoneLandscape: true, playState: PlayStates.PLAYING, expandedParam: true },
+      "expanded",
     ],
   ])("%s", (_label, input, expected) => {
     expect(deriveMobilePresentation(input)).toBe(expected);
@@ -79,10 +102,19 @@ describe("useMobilePlayer", () => {
     expect(replace).toHaveBeenCalledWith("/map");
   });
 
-  it("drops the expanded param once the player is closed", () => {
+  it.each([
+    ["hidden", ""],
+    ["idle", "landscape"],
+  ])("drops the expanded param once the player is %s", (presentation, matching) => {
     search = "player=true";
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query !== PHONE_LANDSCAPE_QUERY || matching !== "",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     usePlayerMock.mockReturnValue({ playState: PlayStates.STOPPED, playerTrackObject: null });
-    renderHook(() => useMobilePlayer());
+    const { result } = renderHook(() => useMobilePlayer());
+    expect(result.current.presentation).toBe(presentation);
     expect(replace).toHaveBeenCalledWith("/map");
   });
 });

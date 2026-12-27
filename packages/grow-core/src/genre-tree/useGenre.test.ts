@@ -3,10 +3,8 @@ import { act, renderHook } from "@testing-library/react";
 
 const {
   fetchMock,
-  useSessionMock,
   useQueryWithParseMock,
   useValidatedMutationMock,
-  invalidateAllGenrePlaylistQueriesMock,
   invalidateQueriesMock,
   removeQueriesMock,
   parseWithLogMock,
@@ -14,10 +12,8 @@ const {
   prefetchQueryMock,
 } = vi.hoisted(() => ({
   fetchMock: vi.fn(),
-  useSessionMock: vi.fn(),
   useQueryWithParseMock: vi.fn(),
   useValidatedMutationMock: vi.fn(),
-  invalidateAllGenrePlaylistQueriesMock: vi.fn(),
   invalidateQueriesMock: vi.fn(),
   removeQueriesMock: vi.fn(),
   parseWithLogMock: vi.fn(),
@@ -44,13 +40,6 @@ vi.mock("../transport/useFetchWrapper", () => ({
   useFetchWrapper: () => ({ fetch: fetchMock }),
 }));
 
-vi.mock("../auth/SessionContext", () => ({
-  useSession: () => useSessionMock(),
-}));
-
-vi.mock("./useGenrePlaylist", () => ({
-  useInvalidateAllGenrePlaylistQueries: () => invalidateAllGenrePlaylistQueriesMock,
-}));
 
 vi.mock("../transport/lib/use-query-with-parse", () => ({
   useQueryWithParse: (options: unknown) => useQueryWithParseMock(options),
@@ -71,11 +60,13 @@ import {
   useGenreByWikidataId,
   useFetchGenreOverview,
   usePrefetchGenreOverview,
+  useCancelGenreCreation,
   useCreateGenre,
   useUpdateGenre,
   useDeleteGenre,
 } from "./useGenre";
-import { makeGenrePlaylistUuid, makeGenreUuid } from "./testing";
+import { libraryQueryKeys } from "./api/library";
+import { makeGenreUuid } from "./testing";
 import { BackendError } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
 
@@ -97,14 +88,12 @@ async function expectPendingUntilRefetched(settle: () => Promise<unknown>) {
 describe("useGenre", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useSessionMock.mockReturnValue({ session: { accessToken: "token" }, sessionRestored: true });
     useQueryWithParseMock.mockReturnValue({ data: undefined, error: null, isPending: true });
     useValidatedMutationMock.mockReturnValue({ mutate: vi.fn(), formErrors: [] });
   });
 
   describe("useListGenres", () => {
     it("refuses an invalid scope before any request", () => {
-      useSessionMock.mockReturnValue({ session: { accessToken: "token" }, sessionRestored: true });
       expect(() => renderHook(() => useListGenres(1, 50, "invalid" as never, getBackendBaseUrl))).toThrow(/reference scope/);
       expect(useQueryWithParseMock).not.toHaveBeenCalled();
     });
@@ -117,7 +106,7 @@ describe("useGenre", () => {
       expect(enabled).toBe(true);
 
       queryFn();
-      expect(fetchMock).toHaveBeenCalledWith("genres/", true, false, {}, { page: 2, pageSize: 50 });
+      expect(fetchMock).toHaveBeenCalledWith("genres/", true, {}, { page: 2, pageSize: 50 });
     });
 
 
@@ -131,7 +120,7 @@ describe("useGenre", () => {
 
       const genre = await result.current(makeGenreUuid("g1"));
 
-      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, false);
+      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true);
       expect(parseWithLogMock).toHaveBeenCalledWith(expect.anything(), { uuid: "g1" }, "useFetchGenre");
       expect(genre).toEqual({ uuid: "g1" });
     });
@@ -147,7 +136,7 @@ describe("useGenre", () => {
       expect(enabled).toBe(true);
 
       queryFn();
-      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, false);
+      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true);
     });
 
 
@@ -206,7 +195,7 @@ describe("useGenre", () => {
       expect(enabled).toBe(true);
 
       queryFn();
-      expect(fetchMock).toHaveBeenCalledWith("genres/", true, false, {}, { wikidataId: "Q672134", pageSize: 1 });
+      expect(fetchMock).toHaveBeenCalledWith("genres/", true, {}, { wikidataId: "Q672134", pageSize: 1 });
     });
 
     it("returns the first result, null when there is none, undefined while loading", () => {
@@ -241,7 +230,7 @@ describe("useGenre", () => {
       expect(staleTime).toBeGreaterThan(0);
 
       await queryFn();
-      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/overview/`, true, false);
+      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/overview/`, true);
       expect(parseWithLogMock).toHaveBeenCalledWith(expect.anything(), { uuid: "g1" }, "useFetchGenreOverview");
     });
 
@@ -268,44 +257,38 @@ describe("useGenre", () => {
   });
 
   describe("useCreateGenre", () => {
-    it("posts new genre data to the reference create endpoint", async () => {
-      fetchMock.mockResolvedValue({ uuid: "g1" });
+    const parent = "b1e6a1c8-0e3d-4d3d-9d2e-2f6c1a2b3c4d";
+
+    it("declares the genre in the curation", async () => {
       renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
+      const { mutationFn, outputSchema } = useValidatedMutationMock.mock.calls[0][0];
+
+      await mutationFn({ name: "Jazz", parent });
+
+      expect(fetchMock).toHaveBeenCalledWith("curation/genres/", true, {
+        method: "POST",
+        body: JSON.stringify({ name: "Jazz", parent }),
+      });
+      expect(outputSchema.safeParse({ itemId: "LOCAL:jazz", name: "Jazz", parent }).success).toBe(true);
+    });
+
+    it("neither refreshes the tree nor blocks the page", () => {
+      renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
+      const { onSuccess, meta } = useValidatedMutationMock.mock.calls[0][0];
+
+      expect(onSuccess).toBeUndefined();
+      expect(meta).toEqual({ blocking: false });
+    });
+  });
+
+  describe("useCancelGenreCreation", () => {
+    it("deletes the pending declaration with its id encoded", async () => {
+      renderHook(() => useCancelGenreCreation("reference", getBackendBaseUrl));
       const { mutationFn } = useValidatedMutationMock.mock.calls[0][0];
 
-      await mutationFn({ name: "Jazz" });
+      await mutationFn({ itemId: "LOCAL:dub-techno-revival" });
 
-      expect(fetchMock).toHaveBeenCalledWith("genres/", true, false, {
-        method: "POST",
-        body: JSON.stringify({ name: "Jazz" }),
-      });
-    });
-
-    it("validates reference writes with the local schemas (name required)", () => {
-      renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
-      const { inputSchema, outputSchema } = useValidatedMutationMock.mock.calls[0][0];
-
-      const result = inputSchema.safeParse({ name: "" });
-      expect(result.success).toBe(false);
-      expect(JSON.stringify(result.error.issues)).toContain("Name is required");
-      expect(outputSchema).toBeDefined();
-    });
-
-    it("onSuccess invalidates the reference genre query and genre playlist queries", () => {
-      renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
-      const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];
-
-      onSuccess();
-
-      expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres"] });
-      expect(invalidateAllGenrePlaylistQueriesMock).toHaveBeenCalled();
-    });
-
-    it("onSuccess resolves only once every invalidation has resolved", async () => {
-      renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
-      const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];
-
-      await expectPendingUntilRefetched(() => onSuccess());
+      expect(fetchMock).toHaveBeenCalledWith("curation/genres/LOCAL%3Adub-techno-revival/", true, { method: "DELETE" });
     });
   });
 
@@ -317,7 +300,7 @@ describe("useGenre", () => {
 
       const result = await mutationFn({ uuid: makeGenreUuid("g1"), data: { name: "Rock" } });
 
-      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, false, {
+      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, {
         method: "PUT",
         body: JSON.stringify({ name: "Rock" }),
       });
@@ -331,13 +314,13 @@ describe("useGenre", () => {
 
       await mutationFn({ uuid: makeGenreUuid("g1"), data: { name: "Rock" } });
 
-      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, false, {
+      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, {
         method: "PUT",
         body: JSON.stringify({ name: "Rock" }),
       });
     });
 
-    it("onSuccess invalidates the reference list and detail query keys plus genre playlist queries", () => {
+    it("onSuccess invalidates the reference list and detail query keys plus the reference songs", () => {
       renderHook(() => useUpdateGenre("reference", getBackendBaseUrl));
       const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];
 
@@ -345,7 +328,7 @@ describe("useGenre", () => {
 
       expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres"] });
       expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "detail", makeGenreUuid("g1")] });
-      expect(invalidateAllGenrePlaylistQueriesMock).toHaveBeenCalled();
+      expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: libraryQueryKeys.reference.songs.all });
     });
 
     it("renameGenre calls mutate with a name-only patch", () => {
@@ -373,19 +356,6 @@ describe("useGenre", () => {
       settle();
       await pending;
       expect(resolved).toBe(true);
-    });
-
-    it("rejects genre-playlist UUIDs at compile time", () => {
-      useValidatedMutationMock.mockReturnValue({ mutate: vi.fn(), mutateAsync: vi.fn(), formErrors: [] });
-      const { result } = renderHook(() => useUpdateGenre("reference", getBackendBaseUrl));
-      const genrePlaylistUuid = makeGenrePlaylistUuid("gp1");
-
-      // @ts-expect-error a genre-playlist UUID is not a genre UUID
-      result.current.mutate({ uuid: genrePlaylistUuid, data: { name: "Rock" } });
-      // @ts-expect-error a genre-playlist UUID is not a genre UUID
-      result.current.updateGenreParent(makeGenreUuid("g1"), genrePlaylistUuid);
-      // @ts-expect-error a genre-playlist UUID is not a genre UUID
-      result.current.renameGenre(genrePlaylistUuid, "Rock");
     });
 
     it("onSuccess starts the refetch without waiting for it, so the caller can close right after the PUT", () => {
@@ -446,10 +416,10 @@ describe("useGenre", () => {
 
       await mutationFn({ uuid: makeGenreUuid("g1") });
 
-      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, false, { method: "DELETE" }, undefined, false);
+      expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, { method: "DELETE" }, undefined, false);
     });
 
-    it("onSuccess evicts the deleted reference genre before invalidating the list and genre playlist queries", () => {
+    it("onSuccess evicts the deleted reference genre before invalidating the list and the reference songs", () => {
       renderHook(() => useDeleteGenre("reference", getBackendBaseUrl));
       const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];
 
@@ -457,11 +427,11 @@ describe("useGenre", () => {
 
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "detail", makeGenreUuid("g1")] });
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "overview", makeGenreUuid("g1")] });
-      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["referenceGenres"] }]]);
+      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["referenceGenres"] }], [{ queryKey: libraryQueryKeys.reference.songs.all }]]);
       expect(removeQueriesMock.mock.invocationCallOrder.at(-1)).toBeLessThan(
         invalidateQueriesMock.mock.invocationCallOrder[0],
       );
-      expect(invalidateAllGenrePlaylistQueriesMock).toHaveBeenCalled();
+      expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: libraryQueryKeys.reference.songs.all });
     });
 
     it("onSuccess resolves only once every invalidation has resolved", async () => {

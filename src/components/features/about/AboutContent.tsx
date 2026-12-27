@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookOpen, Compass, Headphones } from "lucide-react";
 import { TipeeeSocialLinkColored } from "@behindthemusictree/brand/components";
 import OrgSocialLinks from "@components/features/menu/OrgSocialLinks";
+import AboutDataFlow from "@components/features/about/AboutDataFlow";
 import { AboutTheMusicTreeLockup } from "@components/features/about/AboutTheMusicTreeLockup";
 import { trackEvent } from "@lib/analytics";
 import { GENEALOGY_HREF } from "@lib/constants/routes";
@@ -49,7 +50,13 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
   );
 }
 
-export default function AboutContent({ onClose }: { onClose: () => void }) {
+type Props = {
+  onClose: () => void;
+  /** The data sources of the view About opened over, when it draws any. */
+  mapSources?: React.ReactNode;
+};
+
+export default function AboutContent({ onClose, mapSources }: Props) {
   return (
     <div className="flex flex-col gap-10 w-full max-w-2xl mx-auto">
       <header className="flex flex-col items-center gap-3 text-center">
@@ -97,6 +104,8 @@ export default function AboutContent({ onClose }: { onClose: () => void }) {
         </ul>
       </section>
 
+      <AboutDataFlow />
+
       <section className="flex flex-col gap-3">
         <h2 className="text-heading text-gray-900">Support TheMusicTree</h2>
         <p className="text-body leading-relaxed text-gray-600">
@@ -120,6 +129,8 @@ export default function AboutContent({ onClose }: { onClose: () => void }) {
         </p>
         <OrgSocialLinks />
       </section>
+
+      {mapSources}
 
       <footer className="flex flex-col items-center gap-1 text-caption text-center text-gray-400">
         <p>

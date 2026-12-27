@@ -16,7 +16,6 @@ export const useFetchWrapper = (getBackendBaseUrl: () => string) => {
   const fetch = useCallback(<T,>(
     backendEndpointOrUrl: string,
     fromBackend: boolean = true,
-    requiresAuth: boolean = true,
     options: RequestInit = {},
     queryParams?: Record<string, string | number | boolean>,
     expectBinary: boolean = false,
@@ -32,7 +31,7 @@ export const useFetchWrapper = (getBackendBaseUrl: () => string) => {
         }
       }
       : undefined;
-    return request<T>(backendEndpointOrUrl, fromBackend, requiresAuth, options, queryParams, expectBinary, warnOnStampedRead);
+    return request<T>(backendEndpointOrUrl, fromBackend, options, queryParams, expectBinary, warnOnStampedRead);
   }, [request]);
 
   return { fetch };

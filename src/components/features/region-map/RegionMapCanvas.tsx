@@ -12,7 +12,7 @@ import {
 import { Protocol } from "pmtiles";
 import { useHoverTooltip } from "@hooks/useHoverTooltip";
 import { publicEnv } from "@lib/env";
-import { DRAWING_FAMILY, drawingLayer, type DrawingLayer } from "@lib/region-map-drawings";
+import { drawingFamily, drawingLayer, type DrawingLayer } from "@lib/region-map-drawings";
 import type { RegionMapProjection } from "@lib/region-map-projection";
 import type { Region } from "@schemas/api/region-map";
 import {
@@ -73,6 +73,10 @@ type Props = {
   onRegionClick: (region: Region) => void;
   onClearSelection: () => void;
   onCameraChange: (camera: Camera) => void;
+  /** The map finished drawing; called again after each later change. */
+  onDrawn: () => void;
+  /** The browser refused WebGL, so the map is replaced by the region hierarchy and never draws. */
+  onWebglFailed: () => void;
 };
 
 const TOOLTIP_OFFSET = 12;
@@ -81,11 +85,11 @@ const FIT_PADDING = 24;
 /** The Sun moves 0.04° per tick: invisible jumps, and little repaint work. */
 const SKY_TICK_MS = 10_000;
 const TILES_BASE_URL = publicEnv.NEXT_PUBLIC_TILES_BASE_URL;
-/** The polygon carrying a region's hover state; cities and undrawn regions have none. */
+/** The polygon carrying a region's hover state; point cities and undrawn regions have none. */
 type HoverTarget = { regionId: string; source: string; sourceLayer: DrawingLayer; id: string };
 
 function hoverTarget({ drawings }: RegionMapProjection, region: Region): HoverTarget | null {
-  const sourceLayer = region.kind === "city" ? null : drawingLayer(drawings, region);
+  const sourceLayer = drawingFamily(region) === "cities" ? null : drawingLayer(drawings, region);
   return sourceLayer && { regionId: region.id, source: TILES_SOURCE, sourceLayer, id: region.drawingId! };
 }
 
@@ -123,7 +127,7 @@ const HIT_LAYERS = [
 const POINT_FAMILIES = new Set(["zones", "cities"]);
 const LISTED_LAYERS = [REGION_FILL_LAYER, ZONE_LABEL_LAYER, CITY_LAYER];
 
-type PickedFeature = Pick<MapGeoJSONFeature, "properties" | "sourceLayer">;
+type PickedFeature = Pick<MapGeoJSONFeature, "properties" | "sourceLayer" | "layer">;
 
 /** The region a tile feature shows this year: its drawing's owner. */
 function regionOf({ regions, drawings }: RegionMapProjection, { properties, sourceLayer }: PickedFeature) {
@@ -132,16 +136,21 @@ function regionOf({ regions, drawings }: RegionMapProjection, { properties, sour
   return id === undefined ? undefined : regions.get(id);
 }
 
-/** The region under the pointer: a zone or city first, else the deepest one, the one drawn on top. */
+/**
+ * The region under the pointer: a zone or city first, then a country label drawn below the subdivision repeating it
+ * (that subdivision's fill is deeper and lies under it), else the deepest region, the one drawn on top.
+ */
 export function pickRegion(features: readonly PickedFeature[], projection: RegionMapProjection): Region | undefined {
   let deepest: Region | undefined;
+  let labelled: Region | undefined;
   for (const feature of features) {
     const region = regionOf(projection, feature);
     if (!region) continue;
-    if (POINT_FAMILIES.has(DRAWING_FAMILY[region.kind])) return region;
+    if (POINT_FAMILIES.has(drawingFamily(region))) return region;
+    if (feature.layer.id === REGION_LABEL_LAYER && feature.properties.label_anchor === "top") labelled ??= region;
     if (!deepest || region.depth > deepest.depth) deepest = region;
   }
-  return deepest;
+  return labelled ?? deepest;
 }
 
 const byName = (a: Region, b: Region) => a.name.localeCompare(b.name);
@@ -157,6 +166,8 @@ export default function RegionMapCanvas({
   onRegionClick,
   onClearSelection,
   onCameraChange,
+  onDrawn,
+  onWebglFailed,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -165,6 +176,8 @@ export default function RegionMapCanvas({
   const onClickRef = useRef(onRegionClick);
   const onClearRef = useRef(onClearSelection);
   const onCameraRef = useRef(onCameraChange);
+  const onDrawnRef = useRef(onDrawn);
+  const onWebglFailedRef = useRef(onWebglFailed);
   const initialRef = useRef({ initialCamera, selectedId, zoneId, focus, homeCenter });
   const focusSeqRef = useRef(focus?.seq);
   const hoveredRef = useRef<HoverTarget | null>(null);
@@ -186,13 +199,15 @@ export default function RegionMapCanvas({
     onClickRef.current = onRegionClick;
     onClearRef.current = onClearSelection;
     onCameraRef.current = onCameraChange;
+    onDrawnRef.current = onDrawn;
+    onWebglFailedRef.current = onWebglFailed;
   });
 
   const depth = useMemo(() => depthColors(regions), [regions]);
   const selected = selectedId === null ? undefined : regions.get(selectedId);
   const dimmed =
     selectedFillId(selected) !== null ||
-    (selected !== undefined && DRAWING_FAMILY[selected.kind] === "zones" && selected.boundaryStatus !== "missing");
+    (selected !== undefined && drawingFamily(selected) === "zones" && selected.boundaryStatus !== "missing");
   const colors = useMemo(() => (dimmed ? greyed(depth) : depth), [dimmed, depth]);
   const colorsRef = useRef(colors);
   colorsRef.current = colors;
@@ -244,6 +259,7 @@ export default function RegionMapCanvas({
         attributionControl: false,
       });
     } catch {
+      onWebglFailedRef.current();
       setWebglFailed(true);
       return;
     }
@@ -289,7 +305,10 @@ export default function RegionMapCanvas({
       setVisible((current) => (current.join("\n") === next.join("\n") ? current : next));
     };
 
-    map.on("load", () => {
+    // Not "load", which fires once: after a lost WebGL context MapLibre reloads the style without its custom layers.
+    map.on("style.load", () => {
+      // The sky timer stops while the context is lost.
+      sky.sun = sunDirectionAt(new Date());
       // Ready first: a failing decorative layer must not leave the region styling and selection disabled.
       setReady(true);
       syncZoomLimits();
@@ -307,6 +326,16 @@ export default function RegionMapCanvas({
         map.triggerRepaint();
       }, SKY_TICK_MS);
     });
+    map.on("webglcontextlost", () => {
+      // MapLibre has no style until the restore: `setLight` would create an empty one and setters drop their calls.
+      // Turning ready off also makes the effects apply the current props again once the style is back.
+      clearInterval(skyTimer);
+      setReady(false);
+      // Feature state is not part of the restored style.
+      hoveredRef.current = null;
+      map.getCanvas().style.cursor = "default";
+      hideTooltip();
+    });
     const syncZoomLimits = () => {
       const zoom = map.getZoom();
       const next = { canZoomIn: zoom < map.getMaxZoom(), canZoomOut: zoom > map.getMinZoom() };
@@ -316,6 +345,7 @@ export default function RegionMapCanvas({
     };
     map.on("zoom", syncZoomLimits);
     map.on("idle", listVisible);
+    map.on("idle", () => onDrawnRef.current());
     map.on("moveend", () => {
       const { lng, lat } = map.getCenter();
       onCameraRef.current({ lng, lat, zoom: map.getZoom() });
@@ -342,7 +372,7 @@ export default function RegionMapCanvas({
     map.on("mouseleave", hitLayers, clearHover);
 
     return () => {
-      if (skyTimer !== undefined) clearInterval(skyTimer);
+      clearInterval(skyTimer);
       map.remove();
       mapRef.current = null;
       hoveredRef.current = null;
@@ -505,23 +535,32 @@ type TreeProps = {
   renderButton: (region: Region) => React.ReactNode;
 };
 
+/** The point cities under a region are listed only when something hangs below them, so that it can be reached. */
+function subdivisionIds(region: Region, regions: ReadonlyMap<string, Region>): string[] {
+  const passages = region.cityIds.filter((id) => subdivisionIds(regions.get(id)!, regions).length > 0);
+  return [...region.childIds, ...passages];
+}
+
 /** The admin hierarchy as nested lists, for a device that cannot draw the map. */
 function RegionTree({ ids, regions, renderButton }: TreeProps) {
   const level = ids.flatMap((id) => regions.get(id) ?? []).sort(byName);
   if (level.length === 0) return null;
   return (
     <ul className="max-h-64 overflow-y-auto bg-white p-1 text-body">
-      {level.map((region) => (
-        <li key={region.id}>
-          {renderButton(region)}
-          {region.childIds.length > 0 && (
-            <details className="pl-4">
-              <summary className="cursor-pointer px-2 py-1 text-gray-600">Subdivisions of {region.name}</summary>
-              <RegionTree ids={region.childIds} regions={regions} renderButton={renderButton} />
-            </details>
-          )}
-        </li>
-      ))}
+      {level.map((region) => {
+        const below = subdivisionIds(region, regions);
+        return (
+          <li key={region.id}>
+            {renderButton(region)}
+            {below.length > 0 && (
+              <details className="pl-4">
+                <summary className="cursor-pointer px-2 py-1 text-gray-600">Subdivisions of {region.name}</summary>
+                <RegionTree ids={below} regions={regions} renderButton={renderButton} />
+              </details>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

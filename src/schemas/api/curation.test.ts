@@ -1,3 +1,4 @@
+import { zCurationColumnSpecKindEnum } from "@behindthemusictree/grow-api";
 import { describe, it, expect } from "vitest";
 import {
   buildCurationRowSchema,
@@ -6,6 +7,7 @@ import {
   CurationReviewEvidenceSchema,
   CurationReviewItemsSchema,
   CurationStatusSchema,
+  isEditableCurationList,
   toCurationRow,
 } from "./curation";
 
@@ -74,7 +76,7 @@ describe("buildCurationRowSchema", () => {
 });
 
 describe("buildCurationRowSchema kinds", () => {
-  const kindSchema = (kind: "tradition_id" | "entity_id" | "int", optional = false) =>
+  const kindSchema = (kind: "tradition_id" | "qid" | "entity_id" | "int", optional = false) =>
     buildCurationRowSchema({
       ...list,
       keyColumns: [],
@@ -86,8 +88,20 @@ describe("buildCurationRowSchema kinds", () => {
     ["tradition_id", "Q123", true],
     ["tradition_id", "LOCAL:blues", false],
     ["tradition_id", "abcd1234", false],
+    ["qid", "Q123", true],
+    ["qid", " Q123 ", true],
+    ["qid", "Q0", false],
+    ["qid", "Q012", false],
+    ["qid", "LOCAL:blues", false],
+    ["qid", "abcd1234", false],
+    ["qid", "Q1@1918", false],
+    ["qid", "", false],
     ["entity_id", "abcd1234", true],
     ["entity_id", "Q42", true],
+    ["entity_id", "Q33946@1918", true],
+    ["entity_id", "Q42@-300", true],
+    ["entity_id", "Q42@0", false],
+    ["entity_id", "abcd1234@1918", false],
     ["entity_id", "abc1234", false],
     ["entity_id", "LOCAL:blues", false],
     ["int", "1950", true],
@@ -106,8 +120,47 @@ describe("buildCurationRowSchema kinds", () => {
     expect(schema.safeParse({ value: "x" }).success).toBe(false);
   });
 
+  it("lets an optional qid stay blank but checks it when filled", () => {
+    const schema = kindSchema("qid", true);
+
+    expect(schema.safeParse({ value: "" }).success).toBe(true);
+    expect(schema.safeParse({ value: "Q142" }).success).toBe(true);
+    expect(schema.safeParse({ value: "Q0142" }).success).toBe(false);
+  });
+
   it("requires a non-optional int", () => {
     expect(kindSchema("int").safeParse({ value: "" }).success).toBe(false);
+  });
+});
+
+describe("buildCurationRowSchema choices", () => {
+  const choicesSchema = (optional: boolean) =>
+    buildCurationRowSchema({
+      ...list,
+      keyColumns: [],
+      columns: ["operation"],
+      columnSpecs: [{ name: "operation", kind: "text", optional, choices: ["replace", "merge"] }],
+    });
+
+  it.each([
+    [false, "merge", []],
+    [false, "", ["Required"]],
+    [false, "split", ["Must be one of: replace, merge"]],
+    [true, "replace", []],
+    [true, "", []],
+    [true, "split", ["Must be one of: replace, merge"]],
+  ])("optional %s, value %j: errors %j", (optional, operation, messages) => {
+    const result = choicesSchema(optional).safeParse({ operation });
+
+    expect(result.error?.issues.map((issue) => issue.message) ?? []).toEqual(messages);
+  });
+});
+
+describe("isEditableCurationList", () => {
+  it.each(zCurationColumnSpecKindEnum.options)("supports the %s kind of the API client", (kind) => {
+    const columnSpecs = [{ name: "value", kind, optional: false }];
+
+    expect(isEditableCurationList({ ...list, columns: ["value"], columnSpecs })).toBe(true);
   });
 });
 

@@ -1,0 +1,27 @@
+{
+  "name": "genre-tree-view-playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@behindthemusictree/genre-tree-view": "workspace:*",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "@behindthemusictree/ui": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@vitejs/plugin-react": "5.1.1",
+    "typescript": "5.8.3",
+    "vite": "^7.3.6",
+    "vitest": "4.1.12"
+  }
+}

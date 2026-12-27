@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
   artist,
-  artistGenreCounts,
   artistSongsPage,
   genreDetails,
   genreKeys,
@@ -54,7 +53,6 @@ export async function installApi(page: Page) {
   await page.route(proxy("library/songs"), (route) => route.fulfill({ json: artistSongsPage }));
   await page.route(proxy("library/songs/selection"), (route) => route.fulfill({ json: selectionSongsPage }));
   await page.route(proxy(`artists/${ids.artist}`), (route) => route.fulfill({ json: artist }));
-  await page.route(proxy(`artists/${ids.artist}/genre-counts`), (route) => route.fulfill({ json: artistGenreCounts }));
   await page.route(proxy(`library/songs/${ids.song}`), (route) => route.fulfill({ json: song }));
   return { unstubbed };
 }

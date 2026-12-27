@@ -78,7 +78,7 @@ describe("ToRefineList", () => {
   beforeEach(() => {
     songsOnServer = [SONG];
     fetchMock.mockReset();
-    fetchMock.mockImplementation(async (path: string, _auth: boolean, _x: boolean, options?: { body?: string }) => {
+    fetchMock.mockImplementation(async (path: string, _x: boolean, options?: { body?: string }) => {
       if (path === "library/songs/") return listPage();
       if (path === "library/songs/assign-genre/") {
         const body = JSON.parse(options?.body ?? "{}") as { songs: string[]; genre: string | null };
@@ -106,15 +106,15 @@ describe("ToRefineList", () => {
       release = resolve;
     });
     const defaultImpl = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation((path, auth, x, options) =>
+    fetchMock.mockImplementation((path, x, options) =>
       path === "library/songs/assign-genre/"
         ? gate.then(() => ({ undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef", previous: [], warning: null }))
-        : defaultImpl(path, auth, x, options),
+        : defaultImpl(path, x, options),
     );
     renderList();
     await screen.findByText("Song A");
-    fireEvent.click(screen.getByRole("button", { name: "Sous-genre de Song A" }));
-    const affiner = screen.getByRole("button", { name: "Affiner" });
+    fireEvent.click(screen.getByRole("button", { name: "Subgenre of Song A" }));
+    const affiner = screen.getByRole("button", { name: "Refine" });
 
     fireEvent.click(affiner);
     await waitFor(() => expect(affiner).toHaveAttribute("aria-busy", "true"));
@@ -128,14 +128,14 @@ describe("ToRefineList", () => {
   it("re-enables Affiner after a failed write so the song can be retried", async () => {
     const defaultImpl = fetchMock.getMockImplementation()!;
     let assignCalls = 0;
-    fetchMock.mockImplementation(async (path, auth, x, options) => {
+    fetchMock.mockImplementation(async (path, x, options) => {
       if (path === "library/songs/assign-genre/" && assignCalls++ === 0) throw new Error("boom");
-      return defaultImpl(path, auth, x, options);
+      return defaultImpl(path, x, options);
     });
     renderList();
     await screen.findByText("Song A");
-    fireEvent.click(screen.getByRole("button", { name: "Sous-genre de Song A" }));
-    const affiner = screen.getByRole("button", { name: "Affiner" });
+    fireEvent.click(screen.getByRole("button", { name: "Subgenre of Song A" }));
+    const affiner = screen.getByRole("button", { name: "Refine" });
 
     fireEvent.click(affiner);
     await waitFor(() => expect(toastError).toHaveBeenCalled());
@@ -151,12 +151,12 @@ describe("ToRefineList", () => {
   it("keeps an umbrella-assigned song in the list, refetches it, and warns without blocking", async () => {
     renderList();
     await screen.findByText("Song A");
-    fireEvent.click(screen.getByRole("button", { name: "Sous-genre de Song A" }));
-    fireEvent.click(screen.getByRole("button", { name: "Affiner" }));
+    fireEvent.click(screen.getByRole("button", { name: "Subgenre of Song A" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refine" }));
 
     await waitFor(() => expect(toastWarning).toHaveBeenCalledTimes(1));
     expect(toastWarning.mock.calls[0][0]).toBe("1 song assigned to an umbrella genre, still to refine");
-    expect(JSON.parse(fetchMock.mock.calls.find(([path]) => path === "library/songs/assign-genre/")![3].body)).toEqual({
+    expect(JSON.parse(fetchMock.mock.calls.find(([path]) => path === "library/songs/assign-genre/")![2].body)).toEqual({
       songs: [SONG.uuid],
       genre: UMBRELLA_TARGET,
     });
@@ -168,16 +168,16 @@ describe("ToRefineList", () => {
   it("drops the song once a leaf assignment removes it from the queue", async () => {
     renderList();
     await screen.findByText("Song A");
-    fireEvent.click(screen.getByRole("button", { name: "Sous-genre de Song A" }));
+    fireEvent.click(screen.getByRole("button", { name: "Subgenre of Song A" }));
     fetchMock.mockImplementationOnce(async () => ({
       undoToken: "c0af8092-c2d1-4ff5-af52-59d405f59cef",
       previous: [],
       warning: null,
     }));
     songsOnServer = [];
-    fireEvent.click(screen.getByRole("button", { name: "Affiner" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refine" }));
 
-    expect(await screen.findByText("Rien à affiner")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing to refine")).toBeInTheDocument();
     expect(toastWarning).not.toHaveBeenCalled();
     expect(toastSuccess).toHaveBeenCalledTimes(1);
   });
@@ -206,7 +206,7 @@ describe("ToRefineList", () => {
     beforeEach(() => {
       requests = new Map();
       fetchMock.mockImplementation(
-        (_path: string, _auth: boolean, _x: boolean, _options: unknown, params: { page: number }) =>
+        (_path: string, _x: boolean, _options: unknown, params: { page: number }) =>
           new Promise((resolve, reject) => requests.set(params.page, { resolve, reject })),
       );
     });
@@ -222,7 +222,7 @@ describe("ToRefineList", () => {
       await waitFor(() => expect(requests.has(2)).toBe(true));
       expect(screen.getByText("Page one song")).toBeInTheDocument();
       expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true");
-      expect(screen.queryByText("Rien à affiner")).not.toBeInTheDocument();
+      expect(screen.queryByText("Nothing to refine")).not.toBeInTheDocument();
 
       requests.get(2)?.resolve(pageOf(2, "Page two song"));
       expect(await screen.findByText("Page two song")).toBeInTheDocument();
@@ -240,13 +240,41 @@ describe("ToRefineList", () => {
       await waitFor(() => expect(requests.has(2)).toBe(true));
       requests.get(2)?.reject(new Error("boom"));
       requests.delete(2);
-      expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger les chansons.");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not load songs.");
 
-      fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
       await waitFor(() => expect(requests.has(2)).toBe(true));
       requests.get(2)?.resolve(pageOf(2, "Page two song"));
       expect(await screen.findByText("Page two song")).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("keeps pagination next to the error of a failed page, so the previous page is reachable", async () => {
+      renderList();
+      await waitFor(() => expect(requests.has(1)).toBe(true));
+      requests.get(1)?.resolve(pageOf(1, "Page one song"));
+      requests.delete(1);
+      await screen.findByText("Page one song");
+
+      fireEvent.click(screen.getByRole("button", { name: "2" }));
+      await waitFor(() => expect(requests.has(2)).toBe(true));
+      requests.get(2)?.reject(new Error("boom"));
+      requests.delete(2);
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not load songs.");
+      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "1" }));
+      expect(await screen.findByText("Page one song")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("offers no pagination when the first load fails", async () => {
+      renderList();
+      await waitFor(() => expect(requests.has(1)).toBe(true));
+      requests.get(1)?.reject(new Error("boom"));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "2" })).not.toBeInTheDocument();
     });
   });
 });

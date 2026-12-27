@@ -56,7 +56,7 @@ export default function LinkSongsDialog({ genre, onClose }: { genre: CuratedGenr
     enabled: tab === "suggested",
     meta: INLINE_ERROR_META,
     queryFn: async () =>
-      LinkSuggestionsSchema.parse(await fetch(`genres/${genre.uuid}/link-suggestions/`, true, false)),
+      LinkSuggestionsSchema.parse(await fetch(`genres/${genre.uuid}/link-suggestions/`, true)),
   });
   const search = useSongSearch(getGrowBackendBaseUrl, text.trim(), {
     limit: SEARCH_LIMIT,

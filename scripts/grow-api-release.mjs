@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 export const GROW_API_PACKAGE = "@behindthemusictree/grow-api";
 const PIN_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"];
 const STABLE = /^(\d+)\.(\d+)\.(\d+)$/;
+const COMMIT = /^[0-9a-f]{40}$/;
 const LOCKFILE_ENTRY = /^ {2}'@behindthemusictree\/grow-api@([^'(]+)/gm;
 
 const run = promisify(execFile);
@@ -44,6 +45,19 @@ function readPins(manifests) {
       spec: String(pkg[field][GROW_API_PACKAGE]),
     })),
   );
+}
+
+/** @param {Manifest[]} manifests */
+function readSinglePin(manifests) {
+  const specs = [...new Set(readPins(manifests).map(({ spec }) => spec))];
+  if (specs.length !== 1) {
+    throw new Error(
+      specs.length === 0
+        ? `No ${GROW_API_PACKAGE} pin: nothing to resolve`
+        : `${GROW_API_PACKAGE} is pinned to different versions: ${specs.join(", ")}`,
+    );
+  }
+  return specs[0];
 }
 
 /**
@@ -143,6 +157,39 @@ async function readManifests(root) {
 /** @param {string} root */
 const readLockfile = (root) => readFile(path.join(root, "pnpm-lock.yaml"), "utf8");
 
+/**
+ * The API commit the installed client was built from.
+ * @param {string} root
+ */
+export async function readContractSource(root) {
+  const pin = readSinglePin(await readManifests(root));
+  const directory = path.join(root, "node_modules", GROW_API_PACKAGE);
+  /** @param {string} file */
+  const readInstalled = async (file) => {
+    try {
+      return JSON.parse(await readFile(path.join(directory, file), "utf8"));
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      throw new Error(`${GROW_API_PACKAGE}@${pin}: ${file} is not installed`);
+    }
+  };
+
+  const manifest = await readInstalled("package.json");
+  if (manifest.version !== pin) {
+    throw new Error(`${GROW_API_PACKAGE} ${manifest.version} is installed but ${pin} is pinned`);
+  }
+
+  // Only prereleases carry growApiSource; a stable release lists its commits oldest first, ending at its tag.
+  let source = manifest.growApiSource;
+  if (STABLE.test(pin)) {
+    const map = await readInstalled("dist/contract-map.json");
+    if (map.apiVersion !== pin) throw new Error(`Invalid contract map in ${GROW_API_PACKAGE}@${pin}`);
+    source = map.sources?.at(-1);
+  }
+  if (!COMMIT.test(source ?? "")) throw new Error(`${GROW_API_PACKAGE}@${pin} declares no source commit`);
+  return source;
+}
+
 /** @param {Manifest[]} manifests @param {string} version */
 function applyVersion(manifests, version) {
   for (const { file, pkg } of manifests) {
@@ -164,15 +211,7 @@ function applyVersion(manifests, version) {
 /** @param {{ root: string, registry: Registry, updateLockfile: (root: string) => Promise<unknown> }} input */
 export async function prepareRelease({ root, registry, updateLockfile }) {
   const manifests = await readManifests(root);
-  const specs = [...new Set(readPins(manifests).map(({ spec }) => spec))];
-  if (specs.length !== 1) {
-    throw new Error(
-      specs.length === 0
-        ? `No ${GROW_API_PACKAGE} pin: nothing to resolve`
-        : `${GROW_API_PACKAGE} is pinned to different versions: ${specs.join(", ")}`,
-    );
-  }
-  const { version, plannedVersion } = await resolveStable({ pin: specs[0], registry });
+  const { version, plannedVersion } = await resolveStable({ pin: readSinglePin(manifests), registry });
 
   const files = [...manifests.map(({ file }) => file), "pnpm-lock.yaml"];
   const snapshot = () => Promise.all(files.map((file) => readFile(path.join(root, file), "utf8")));
@@ -228,6 +267,10 @@ export const updatePnpmLockfile = (root) =>
 
 async function main(command) {
   const root = process.cwd();
+  if (command === "source") {
+    console.log(await readContractSource(root));
+    return;
+  }
   if (command === "check") {
     const violations = findViolations({ manifests: await readManifests(root), lockfile: await readLockfile(root) });
     if (violations.length > 0) throw new Error(violations.join("\n"));
@@ -245,8 +288,8 @@ async function main(command) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [command] = process.argv.slice(2);
-  if (command !== "check" && command !== "resolve") {
-    console.error("usage: grow-api-release.mjs check|resolve");
+  if (command !== "check" && command !== "resolve" && command !== "source") {
+    console.error("usage: grow-api-release.mjs check|resolve|source");
     process.exit(2);
   }
   try {

@@ -1,6 +1,6 @@
 # grow-core
 
-`@behindthemusictree/grow-core` — headless transport, auth, popup state, player and genre-tree data
+`@behindthemusictree/grow-core` — headless transport, popup state, player and genre-tree data
 logic for BehindTheMusicTree React apps. It is a private workspace package consumed from source
 (`exports` point at `src/`), so there is no build step and no published package.
 

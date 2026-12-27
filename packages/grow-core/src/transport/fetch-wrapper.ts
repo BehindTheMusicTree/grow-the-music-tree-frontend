@@ -5,7 +5,7 @@ import {
 } from "./app-errors/app-error-factory";
 import { AppError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
-import { recordBackendFailureContext, toRouteModel } from "./backend-failure";
+import { isReportedByServer, recordBackendFailureContext, toRouteModel } from "./backend-failure";
 
 // Stale keep-alive connections (e.g. browser↔Cloudflare) can drop a request before it reaches the server.
 const NETWORK_RETRY_DELAYS_MS = [300, 900];
@@ -49,12 +49,8 @@ const isCallerAbort = (error: unknown, signal: RequestInit["signal"]) =>
 
 export const fetchWrapper = async <T>(
   url: string,
-  requiresAuth: boolean,
   options: RequestInit = {},
-  accessToken?: string,
   queryParams?: Record<string, string | number | boolean>,
-  handleMissingRequiredSession?: () => void,
-  handleError?: (error: Error) => void,
   expectBinary: boolean = false,
   backendBaseUrl?: string,
   onResponse?: (response: Response) => void | Promise<void>,
@@ -73,15 +69,9 @@ export const fetchWrapper = async <T>(
     ...options,
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
       ...(options.headers || {}),
     },
   };
-
-  if (requiresAuth && !accessToken) {
-    handleMissingRequiredSession?.();
-    return null;
-  }
 
   let responseHookFailed = false;
   let response: Response | undefined;
@@ -108,7 +98,7 @@ export const fetchWrapper = async <T>(
     if (expectBinary) {
       return (await result.arrayBuffer()) as T;
     } else {
-      return result.json();
+      return (await result.json()) as T;
     }
   } catch (caughtError: unknown) {
     if (responseHookFailed || isCallerAbort(caughtError, finalOptions.signal)) throw caughtError;
@@ -120,11 +110,11 @@ export const fetchWrapper = async <T>(
     }
     recordBackendFailureContext(appError, {
       status: response?.status,
+      reportedByServer: response && isReportedByServer(response),
       route: backendBaseUrl ? toRouteModel(finalUrl, backendBaseUrl) : undefined,
     });
 
-    // Report it, then still reject: callers (React Query's retry policy) need the typed error.
-    handleError?.(appError);
+    // Callers (React Query's retry policy) need the typed error.
     throw appError;
   }
 };

@@ -11,6 +11,7 @@ test("/: on a phone the zoom breadcrumb sits centred below the search and under 
   await page.goto(`/?genre=${ids.rock}&zoom=${ids.rock}`);
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
   await expect(crumbs).toBeVisible();
+  await expect(crumbs.getByRole("button", { name: "All genres" }).locator('svg[viewBox="0 0 551 567"]')).toBeVisible();
   const search = (await page.getByRole("combobox").boundingBox())!;
   const trail = (await crumbs.boundingBox())!;
   expect(trail.y).toBeGreaterThanOrEqual(search.y + search.height);

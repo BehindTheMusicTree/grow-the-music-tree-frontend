@@ -48,6 +48,100 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Curation shows the genre origins list under Géohistoire, with a titled place column (#1010).
+- Curation admin: a pending genre creation can be cancelled from its genre addition entry, in place of "Delete", which Grow refuses for it. The action follows the entry's `pendingGenreCreation` flag (Grow API client `19.0.0-next.19`) (#1039).
+- The region map credits its geographic data: the OpenStreetMap and geoBoundaries credit shows when the map opens, and About lists every source and license with the ODbL data download (#533).
+- About explains, in a section that opens on demand, where the data is heading: curation through the pipeline and the canonical registries, then publication of the tree and the map.
+- The genre tree shows every classification path of a genre instead of one preferred parent: a genre is drawn under each of its parents, its panel lists its placements, and `?path=` keeps the chosen one. A merged layout (`?layout=merged`) draws each genre once, linked to all its parents (#830).
+
+### Changed
+
+- Genre panel: playable songs are listed first, then the others (#1077).
+- Map labels: a tileset label can ask to sit above or below its point, so France and metropolitan France show together, each selecting its own region.
+- Tree browser checks cover labels during a drag that reverses with the pointer down and during a zoom-out in progress (#986).
+- Unfolding World opens faster: genre colors are computed once per parent instead of once per descendant (#1069).
+- New issues are no longer given a `priority:` label guessed from words in their text; priority is the organization's `Priority` issue field.
+- Tests pin how the API's 400, 401 and 403 errors are handled in the browser: not retried, not reported as server faults (#1041).
+- Browser journeys: selecting each occurrence of a genre with two parents in the wheel, on wide and narrow screens (#995).
+- `AGENTS.md`: all UI text is English and dates use `en-GB` (#1055).
+- Curation: every list has a title and a group instead of falling under "Non classées" (#1049). Links to the lists merged into genre additions (global parents, regional overviews, local identities) open that list (#645).
+- The whole interface is in English, admin pages included (list titles and columns, forms, run stages, messages); dates use the `en-GB` format.
+- A genre with several parents, a regional genre or a genre under a non-classification parent can no longer be moved from the app, and parent chips no longer show the overview globe (#830).
+- Grow API client `19.0.0-next.18`: the genre graph gives typed edges and classification parents and root; the app no longer reads the deprecated placement fields (#830).
+- Genre wheel: a genre with several pop children can be zoomed into (it becomes a label-only center), and Mainstream Pop draws its pop children (#830).
+- `GenreNodeFamily` takes `parentNodes` and draws several parents as a row above the node (#830).
+- `genre-tree-view` adds `GenreTreeMergedRadial`, a radial layout that draws each genre once with a link to every parent (#830).
+- Grow API client `19.0.0-next.11`: the genre graph contract gains the optional `countries` of an overview place (#1007).
+- Grow API client `19.0.0-next.12`: accept `genre_origins` in curation exports.
+- Editing a genre alias offers only the targets the API accepts, with their tree, and fills the genre name from the pick (#1018).
+- A genre alias review alert opens its entry in the editor and shows how many songs the tag covers (#1019).
+- Grow API client `19.0.0-next.13`: genre graph ids can be `LOCAL:` ids of up to 255 characters; only Wikidata QIDs link to Wikidata (#967).
+- Grow API client `19.0.0-next.14`: genres no longer carry `hasNameConflict` (#1024).
+- Grow API client `19.0.0-next.17`: creating a genre now records it in the curation, so it appears after the next graph import; the popup confirms it and can cancel it (#967).
+- `AGENTS.md`: checks an agent cannot do locally, typically those that need a Google session, go to one shared issue labelled `non-local-checks` (#1051).
+
+### Removed
+
+- The tree views Grow does not use (`GenreTree`, `GenreTreeWheel`, `GenreTreeWheelRight`, `GenreTreeWheelRadial`, their skeleton `GenreTreeSkeleton` and `TreeOrientation`) from `genre-tree-view` and `grow-ui`, with the code and styles only they used and their playground tabs; `GenreTreeWheelRadialPopCore` and `GenreTreeMergedRadial` are unchanged ([#987](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend/issues/987)).
+- The "Add root" button of the genre tree and the `showAddRoot` prop of grow-ui: a genre is now created under a parent (#967).
+
+- Dead auth code left from the removed Spotify/Google login: the grow-core `auth` module (`SessionProvider` included) and grow-ui `auth` subpath, the auth and connectivity error popups, the `requiresAuth` request argument, the `SESSION_REQUIRED` error code and popup types. Admin sign-in (`next-auth`) is unchanged.
+- Curation: the regional overview flag is no longer offered when adding or editing a genre addition, as Grow refuses new manual overviews; stored ones show it checked and read-only (#983).
+- Genre curation: the "Alias of…" action, removed from the Grow API (#967).
+- **Breaking:** the genre name review page (`/admin/genre-review`) and its links in the admin page, admin navigation and account menu (#1024).
+- **Breaking:** the genre playlist API of grow-core (endpoints, query keys, schemas, `useGenrePlaylist`, `useArtistGenreCounts` and the playlist playback of `TrackListContext`): a genre plays, pages and counts through its UUID and the genre song selection. No playlist field is read from API responses, so this version must be deployed before Grow removes them ([#763](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend/issues/763)).
+
+### Fixed
+
+- Curation history: `item_id` of retired lists is a genre link instead of a raw id (#1079).
+- Curation history: style and expression of former `expression_styles` entries are genre links instead of raw ids (#1074).
+- Genre panel, Family section: parents, genre and children sit in three fixed columns that start on the same row, so the genre stays in view under a long list of children and several parents are visibly linked to it.
+- Curation admin: the genre panel's selection actions stay visible while scrolling the song list (#921).
+- Map: the genre panel share link carries only the genre, no longer the sharer's region, camera (`?region=`, `?at=`) or hidden artist and song.
+- Admin pages redirect to `/admin` and ask to sign in again when the API refuses the session (401 or 403), instead of showing a load error and reporting it (#1066).
+- Genre tree: deep branches of small genres are named where there is room, instead of staying unlabelled because of their depth (#1067).
+- Curation admin: every column has an English heading instead of showing its raw name, and a missing one fails the type check (#1061).
+- Genre tree: share links no longer carry the sharer's node size choice (`?size=`), nor their viewport or zoom.
+- Artist panel songs and the to-refine list: after a failed page or sort request, the sort and pagination controls stay usable next to the error and Retry (#813).
+- The song panel history dates use the `en-GB` format (#1058).
+- Curation history: the former `child_item_id` and `origin_item_id` columns have a heading (#1059).
+- Curation history: snapshots of former lists show their parent as a genre link instead of a bare QID, and their yes/no values are no longer blank (#1054).
+- Refused curation edits (such as excluding a genre that a rule still names) show the API's explanation instead of "Invalid input".
+- Undoing a song genre assignment with an expired session asks to sign in again instead of showing a generic error (#1013).
+- Region map: reduce stutter when new tiles load on phones by grouping regions by fill colour (#947).
+- Admin imports: an artists recovery answered by a success response whose body is not JSON is now reported as a contract failure (#1008).
+- Writes: a failure with a status the client did not map, such as 409 or 429, now shows a message instead of failing silently; 409 and 429 have their own (#1004).
+- A successful response whose body is not JSON now says the server sent an invalid response, and is reported as a contract failure, instead of failing silently or showing the browser's parser message (#1003).
+- Admin imports and curation: a pipeline launch or cancel that fails on an expired session or a server error now shows a message, and an artists recovery that fails on an expired session keeps it visible through the redirect to sign-in (#1000).
+- Admin writes: curation entry and edge changes, genre and root reviews, and genre creation and deletion that fail because the session expired now say so and ask to sign in again, instead of failing silently (#997).
+- Browser journeys: the Map camera tests get a 90 s limit instead of 30 s, and a new one checks that the map controls do not depend on the tileset loading (#904).
+- Install: a Node version outside `engines.node` now fails `pnpm install` instead of only warning; `engineStrict` moves to `pnpm-workspace.yaml` and the unread `.npmrc` is removed (#975).
+- Curation: location aliases and ISO 3166 QID entries can be added and edited (#722).
+- Detail panels: a song that failed to play is greyed out in the genre and artist panels, as in the tracklist (#897).
+- Phone landscape: the detail panel header is as compact as in portrait (`@behindthemusictree/ui` `0.45.2`, BehindTheMusicTree/ui#175).
+- Curation: entity fields accept a dated period id (`Q123@1918`), as the API does (#945).
+- Detail panels: the header buttons of a tinted panel no longer turn almost white when pressed or hovered (`@behindthemusictree/ui` `0.45.1`, BehindTheMusicTree/ui#168).
+- Phone landscape, 768px and wider: the detail panel's Close and action buttons are compact circles, as on portrait phones (`@behindthemusictree/ui` `0.45.0`, BehindTheMusicTree/ui#171).
+- Phones: the account button no longer covers Close on a full-height tradition sheet (#962).
+- Phones: the detail panel no longer offers "Extend panel", which slid under the search field; the sheet is resized by its drag handle (#957).
+- Phone landscape: the detail panel offers the same action buttons as in portrait, at every width (#960).
+- Genre tree: shrinking the detail panel centers the selected genre again in the visible area (#938).
+
+### Added
+
+- Tree replays: `pnpm android:pr` and the `Android / missing tiles` and `Android / pinch jank` checks run from this repository, a measurement is carried over a branch update that changes nothing the playground builds, and the nightly Android browser gestures run here (#948).
+- Genealogy: a search field finds traditions by name; picking one opens its panel and brings it into view on the chart (#962).
+- Sentry: unexpected Next.js server errors (render, route handlers, server actions, grow proxy) are reported once, without request data (#739).
+- Tooling: `scripts/perf-map.mts --phone` measures region map stutter on a USB-connected Android phone (#935).
+- Tooling: the phone mode of `scripts/perf-map.mts` closes its tab on Android and fails a run that is slow while idle (#935).
+- Tests: browser journeys cover dragging the phone detail sheet from its body, tapping its actions and scrolling its list at full height (#876).
+- Phone landscape: a greyed mini player sits beside the tabs before any playback (#934).
+- Phone landscape: the greyed mini player keeps the previous, play and next buttons, disabled, before "No song playing" (#952).
+- Phone landscape: "No song playing" is centered between the buttons and the right edge of the greyed mini player (#958).
+- Docs: how to check browser error reporting on staging without alerting anyone (#737).
+- Docs: who receives production Sentry alerts, how to triage them and how to confirm a fix (#825).
+- CI: PRs to `develop` and the staging deployment fail unless the staging grow API serves the contract of the pinned client (#697).
+- Depend on `@behindthemusictree/grow-api` `19.0.0-next.9`, which matches the staging API: parent references of the dated region graph lose `startYear` and `endYear`, regions gain a required `kind` (BehindTheMusicTree/grow-the-music-tree-api#933), and `region_parent_overrides` rows of the curation export carry `action` and `reason` instead of `start_year` and `end_year` (BehindTheMusicTree/grow-the-music-tree-api#940). Nothing in Grow read the removed fields (#945).
 - Releases: `pnpm grow-api:resolve` replaces the grow API client prerelease with the stable release that contains the same API commit, and `main` refuses any remaining prerelease before the production build.
 - Shared links preview the Grow logo as a crop-safe 1200×630 card, with absolute URLs from `NEXT_PUBLIC_GROW_SITE_ORIGIN` (#840).
 - On phones, drag a tree or map detail panel between title-only, peek, and full height without clearing the selection. Reopening starts at peek (#798).
@@ -79,9 +173,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Region map: reads only grow-api's dated region graph (version 2) and derives the current year in the browser, so the map, search and `region` links follow the regions active that year. Needs grow-api to serve version 2; depends on `@behindthemusictree/grow-api` `19.0.0-next.5` (#679).
+- Curation: the add/edit form shows a list to choose from, with nothing preselected, for columns with a closed set of values (genre merge operation, genre scene), and rejects any other value. Depend on `@behindthemusictree/grow-api` `19.0.0-next.10`, which provides `choices` (BehindTheMusicTree/grow-the-music-tree-api#950, #977).
+- Curation: CI fails when the API client adds a column kind the add/edit form does not support (#979).
+- The genre tree breadcrumb root shows the tree mark and the region map one shows rotating globes, instead of a house; depends on `@behindthemusictree/genre-tree-view` `15.0.0` (#906).
+- Tooling: `@behindthemusictree/genre-tree-view` is developed in this repository (`packages/genre-tree-view`, with its playground and browser tests), imported from BehindTheMusicTree/genre-tree-view with its history. The app consumes it as a workspace package instead of an npm release (#948).
+- Phones: dragging a tree or map detail panel moves it without resizing it on every frame (`@behindthemusictree/ui` `0.42.1`, #870).
+- Track rows: the genre and artist panels use the tracklist design (title with the artist below, genre column, album on a wide list; on a narrow curation list the genre follows the artist), and a non-playable song no longer has a grey background (#915, #916).
+- Region map: reads only grow-api's dated region graph (version 2) and derives the current year in the browser, so the map, search and `region` links follow the regions active that year. Needs grow-api to serve version 2; depends on `@behindthemusictree/grow-api` `19.0.0-next.24`. Regions gain the `district` kind and drop the `point` parent relation: a city with a boundary is drawn and listed as an area, one without as a point (#679).
 - Region map: the ocean, lakes and rivers are a darker blue, and outside night mode no face of the globe is darker.
-- Track rows share one component across the genre and artist panels and the tracklist, with the same position play control, current-track title and non-playable style (muted surface). The genre panel's separate hover play button and ring loader are gone. The play icon now appears only on the hovered row, not on every row while the pointer is anywhere in the page (#886).
+- Track rows share one component across the genre and artist panels and the tracklist, with the same position play control, current-track title and non-playable state. The genre panel's separate hover play button and ring loader are gone. The play icon now appears only on the hovered row, not on every row while the pointer is anywhere in the page (#886).
 - Track rows show a music note instead of the position number (#902).
 - The music note of a non-playable track row is faded (#908).
 - Backend failures are scoped (#734, #765): a read area shows its own error with Retry, a failed write or unopted query gets one toast, a network failure shows an offline banner that the next backend response clears, and auth keeps its popups. Only terminal failures reach Sentry.
@@ -121,6 +221,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Install: the `legacy-peer-deps` setting in `.npmrc`, which pnpm does not read.
 - **Breaking** (internal packages, no release): `ConnectivityErrorPopupRenderers` loses two renderers, the `NetworkErrorPopup` components are gone, the `queryClient` singleton gives way to `createQueryClient({ onFallbackError })`, `skipGlobalError` and `TracksFailureAlreadyReportedError` are removed.
 - Unused `FormPopup` and `SyncButton` (no callers).
 - Pipeline run telemetry no longer accepts the retired `legacy_silver` variant or the `building_wikidata_silver` stage (#783). The Grow API drops both (its migration clears stored telemetry that carried them); the panel and history schemas follow.
@@ -135,6 +236,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Region map: restore the stars, Moon, Sun and night shade after the browser restores a lost WebGL context.
+- Genre tree: with no genre selected, an artist, song or host panel that opens before the tree is ready no longer offers its Hide or Extend tabs, so it can't be hidden before it appears (#939).
+- Map: zooming and dragging stall less, as the starfield no longer queries the GPU on every frame.
+- Phone landscape: the player no longer covers the detail panel header. It takes the right half of the screen while playing and the right half of the footer when paused, and the map no longer pushes the sheet under the tabs (#932).
+- Genre tree: a genre opened by URL is centered in the area the detail panel leaves visible (#903).
+- Region map: a link with an unknown `region`, a `genre` and no camera frames the genre's regions instead of staying on the world view (#920).
+- Genre tree: the Family section of a genre without parents (e.g. world music) collapses and expands again, chevron included; the “N children” title no longer overlaps its header. Depends on `@behindthemusictree/genre-tree-view` `14.4.1` (BehindTheMusicTree/genre-tree-view#622, #623).
+- On phones, the docked player's rounded corners show the content behind them instead of the white page background (#899).
 - Genre tree on phones: dragging the sheet no longer pays for the wheel backdrop on every frame; depends on `@behindthemusictree/genre-tree-view` `14.3.1` (BehindTheMusicTree/genre-tree-view#617, refs #870).
 - Region map: selecting World music no longer says it has no region on the map; the breadcrumb shows its World root crumb alone (#907).
 - Genre tree: the floating busy ring is gone; loading feedback now shows on the control that causes it (size toggle, Make pop/core, artist chip), and the tree stays on screen while it loads or refetches (#833).
@@ -153,7 +262,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/admin` renders again for signed-out visitors (HTTP 500 since `@behindthemusictree/ui` 0.34.0): depend on `@behindthemusictree/ui` `0.34.2`, which attaches a click handler only while a button is pending (#843).
 - Sentry: API contract mismatches (a 400 from a query, a 400 from a mutation without field errors, a response that fails its schema) are reported with their paths and codes, not their values; form validation errors are not reported (#815).
 - Genre tree: going from the region map back to the tree keeps the World subtree choice, the zoomed genre and the viewport.
-- Phones: the compact portrait genre detail sheet has no vertical header padding around its handle and title, on the tree and the map; the landscape phone sheet keeps it.
+- Phones: every compact portrait detail sheet (genre, artist, song, region, tradition), on the tree and the map, shares one header: the title and action circles sit at the top under the handle, the actions and Close are grouped as circles, and the handle ends where the panel's rounded corner ends. The landscape phone sheet keeps the library padding. All five sheets offer “Extend panel” in that header on phones, and in landscape an extended sheet uses the full width instead of half. Depends on `@behindthemusictree/ui` 0.41.0 (BehindTheMusicTree/ui#150, BehindTheMusicTree/ui#155, #878).
 - CI: the image build logs in to Docker Hub before pulling the Buildx builder and the node base image, so staging and prod deploys no longer fail on Docker Hub's anonymous pull rate limit (#817).
 - Sentry: unexpected backend failures (5xx, and `BAC5000` without a response) from queries and mutations are now reported, with their route model and status only; handled errors are not reported.
 - Reads retry a transient failure before showing an error; a 404, an expired session, an invalid input or a response that breaks its schema is not retried. Playback and search requests keep their own retry policy (#814).
@@ -367,6 +476,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Header**: the region map link's icon is now a globe that rotates through Africa, the Americas and Asia every few seconds (static under reduced motion).
 - **Dev tooling**: `./scripts/dev-up.sh` now targets read-only staging by default; pass `--local` to start the local grow-api (`--restore`/`--no-restore` require `--local`).
 - **Dev tooling**: `next dev` no longer rewrites `AGENTS.md` (`agentRules: false`); the Next.js guidance is now a hand-maintained section, so Next upgrades no longer leave a modified `AGENTS.md` that blocks `git pull`.
+
+### Security
+
+- Bump `vite` to 7.3.8, `cross-spawn` to 7.1.2 and the `postcss` copy pinned by Next 15 to 8.5.23 for published advisories.
+- Clear the remaining dependency advisories: raise or add overrides for `ws`, `parse5`, `semver`, `terser`, `postcss-selector-parser`, `minimatch` (9 and 10 move to 11, which has the only patched releases) and `glob` (13 to 14).
 
 ## [3.22.1] - 2026-11-25
 

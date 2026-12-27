@@ -3,7 +3,12 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { createServerFailure, INLINE_ERROR_META, useValidatedMutation } from "@behindthemusictree/grow-core/transport";
+import {
+  AuthRequired,
+  fetchWrapper,
+  INLINE_ERROR_META,
+  useValidatedMutation,
+} from "@behindthemusictree/grow-core/transport";
 import {
   Button,
   Pagination,
@@ -16,6 +21,7 @@ import {
 } from "@behindthemusictree/ui";
 import { AbsoluteTime, formatDuration } from "@components/features/import-runs/importedOn";
 import { KIND_LABELS, asLatest, isPipelineRunActive, originOf } from "@components/features/pipeline-runs/labels";
+import { notifyBackendFailure } from "@lib/backend-error-toast";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import {
   PIPELINE_RUN_LATEST_QUERY_KEY,
@@ -29,13 +35,13 @@ import {
 class RecoveryRefused extends Error {}
 
 const STATUS_LABELS: Record<PipelineRunRequest["status"], string> = {
-  queued: "En file d'attente",
-  running: "En cours",
-  succeeded: "Réussi",
-  failed: "Échec",
-  superseded: "Remplacé par le nightly",
-  cancelled: "Annulé",
-  expired: "Expiré",
+  queued: "Queued",
+  running: "Running",
+  succeeded: "Succeeded",
+  failed: "Failed",
+  superseded: "Superseded by the nightly",
+  cancelled: "Cancelled",
+  expired: "Expired",
 };
 
 export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage }) {
@@ -53,27 +59,29 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
     inputSchema: z.string().uuid(),
     outputSchema: PipelineRunRequestSchema,
     meta: { blocking: false, ...INLINE_ERROR_META },
-    mutationFn: async (sourceRunUuid) => {
-      const response = await fetch(`${getGrowBackendBaseUrl()}/pipeline/runs/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "sync_artists", sourceRunUuid }),
-      });
-      if (response.ok) return response.json();
-      if (response.status === 409) {
-        const conflict = PipelineRunConflictSchema.safeParse(await response.json());
-        if (conflict.success) throw new RecoveryRefused(conflict.data.details.message);
-      }
-      if (response.status >= 500) throw createServerFailure(response.status, "pipeline/runs/");
-      throw new Error(`Grow returned HTTP ${response.status}`);
-    },
+    mutationFn: (sourceRunUuid) =>
+      fetchWrapper(
+        `${getGrowBackendBaseUrl()}/pipeline/runs/`,
+        { method: "POST", body: JSON.stringify({ kind: "sync_artists", sourceRunUuid }) },
+        undefined,
+        false,
+        getGrowBackendBaseUrl(),
+        // The transport drops the body of a 409, which carries the reason to show.
+        async (response) => {
+          if (response.status !== 409) return;
+          const conflict = PipelineRunConflictSchema.safeParse(await response.json());
+          if (conflict.success) throw new RecoveryRefused(conflict.data.details.message);
+        },
+      ),
     onSuccess: async (updated) => {
       await queryClient.cancelQueries({ queryKey: PIPELINE_RUN_LATEST_QUERY_KEY });
       queryClient.setQueryData<PipelineRunLatest | null>(PIPELINE_RUN_LATEST_QUERY_KEY, (cached) =>
         asLatest(updated, cached),
       );
     },
-    onError: () => {
+    onError: (error) => {
+      // The refresh below redirects to sign-in, which would take an inline message with it.
+      if (error instanceof AuthRequired) notifyBackendFailure(error);
       void queryClient.invalidateQueries({ queryKey: PIPELINE_RUN_LATEST_QUERY_KEY });
       router.refresh();
     },
@@ -90,16 +98,16 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
   return (
     <div className="flex flex-col gap-2">
       {runs.results.length === 0 ? (
-        <p>Aucun run pour l&apos;instant</p>
+        <p>No run yet</p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Type</TableHead>
-              <TableHead>Origine</TableHead>
-              <TableHead>Statut</TableHead>
-              <TableHead>Durée</TableHead>
+              <TableHead>Origin</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Duration</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -114,7 +122,7 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
                   <div className="flex flex-col items-start gap-1">
                     <span>{STATUS_LABELS[run.status]}</span>
                     {run.artistsRecovery?.songsApplied && !run.artistsRecovery.artistsApplied && (
-                      <span>Chansons importées · Artistes en attente</span>
+                      <span>Songs imported · Artists pending</span>
                     )}
                     {run.artistsRecovery?.eligible ? (
                       <Button
@@ -125,16 +133,16 @@ export default function PipelineRunHistory({ runs }: { runs: PipelineRunsPage })
                         pending={recovery.isPending && recovery.variables === run.uuid}
                         onClick={() => recovery.mutate(run.uuid)}
                       >
-                        Importer les artistes de ce Gold
+                        Import the artists of this Gold
                       </Button>
                     ) : (
                       run.artistsRecovery?.reason && <span>{run.artistsRecovery.reason}</span>
                     )}
-                    {recovery.isError && recovery.variables === run.uuid && (
+                    {recovery.isError && !(recovery.error instanceof AuthRequired) && recovery.variables === run.uuid && (
                       <span role="alert">
                         {recovery.error instanceof RecoveryRefused
                           ? recovery.error.message
-                          : "Impossible de demander l’import des artistes."}
+                          : "Could not request the artist import."}
                       </span>
                     )}
                   </div>

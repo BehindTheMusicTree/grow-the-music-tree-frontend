@@ -22,10 +22,6 @@ vi.mock("@behindthemusictree/grow-core/transport", async (importOriginal) => ({
   usePlaybackContext: playbackMock,
 }));
 
-vi.mock("@behindthemusictree/grow-core/auth", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useSession: () => ({ session: { accessToken: "token" }, sessionRestored: true }),
-}));
 
 import { GenreSelectionTracks } from "./GenreSelectionTracks";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
@@ -59,7 +55,12 @@ describe("GenreSelectionTracks", () => {
     vi.clearAllMocks();
     playbackMock.mockReturnValue({ key: null, ready: true });
     useTrackListMock.mockReturnValue({ fetchGenreSelectionTracksPage, playNewTrackListFromGenreSelection });
-    usePlayerMock.mockReturnValue({ playerTrackObject: null, playState: PlayStates.STOPPED, handlePlayPauseAction });
+    usePlayerMock.mockReturnValue({
+      playerTrackObject: null,
+      playState: PlayStates.STOPPED,
+      handlePlayPauseAction,
+      hasPlaybackFailure: () => false,
+    });
     vi.stubGlobal(
       "IntersectionObserver",
       vi.fn(function (this: unknown, callback: IntersectionObserverCallback) {
@@ -90,6 +91,22 @@ describe("GenreSelectionTracks", () => {
         />
       </QueryClientProvider>,
     );
+
+  it("greys out the current song that failed and a song the player remembers as failed", async () => {
+    usePlayerMock.mockReturnValue({
+      playerTrackObject: { track: { id: "current" }, loadError: "Video unavailable" },
+      playState: PlayStates.STOPPED,
+      handlePlayPauseAction,
+      hasPlaybackFailure: (videoId: string) => videoId === "v-failed",
+    });
+    const song = (uuid: string) => ({ uuid, title: uuid, artists: null, youtubeVideo: { id: `v-${uuid}`, unplayableReason: null } });
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([song("current"), song("failed"), song("fine")]));
+    renderTracks();
+
+    expect(await screen.findByRole("button", { name: "Play current" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Play failed" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Play fine" })).toBeEnabled();
+  });
 
   it("lists the selection's catalogue page by page and queues from the clicked song", async () => {
     fetchGenreSelectionTracksPage
@@ -532,7 +549,7 @@ describe("GenreSelectionTracks", () => {
     expect(screen.queryByText("Private video")).not.toBeInTheDocument();
     expect(button.querySelector(".track-placeholder-icon")).toBeInTheDocument();
     expect(button).toHaveClass("opacity-40");
-    expect(button.closest(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(button.closest(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
     fireEvent.click(button);
     expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
@@ -563,7 +580,7 @@ describe("GenreSelectionTracks", () => {
   });
 
   it("renders the leading, actions and toolbar slots around each song", async () => {
-    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(2, "a")));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(2, "a").map((song) => ({ ...song, genre: { uuid: "g", name: "House" } }))));
 
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -582,6 +599,9 @@ describe("GenreSelectionTracks", () => {
     expect(screen.getByRole("button", { name: "Link tracks" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Select Song a1 #1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlink Song a1" })).toBeInTheDocument();
+    // On a narrow list, the selection control takes the genre column: the genre follows the artist.
+    expect(screen.getByText("Song a1").closest(".track-item")?.querySelector(".genre-name-container")).toHaveClass("hidden");
+    expect(screen.getByText("Song a1").closest(".track-item")?.querySelector(".inline-genre-name")).toHaveTextContent("House");
   });
 
   it("renders no slot content by default", async () => {
@@ -603,6 +623,5 @@ describe("GenreSelectionTracks", () => {
 
     expect(current.closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
     expect(other.closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
-    expect(other.closest(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
   });
 });

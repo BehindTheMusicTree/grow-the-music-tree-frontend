@@ -85,7 +85,7 @@ _Note: Contributors can submit fixes for critical issues via feature branches. M
 
 - Suggest changes to auto-labeling configuration (`.github/labeler.yml`) via PRs, especially when adding new features/components
 - Suggest improvements or report issues with automation via GitHub Issues
-- Add/remove labels on their own issues and PRs (type labels like `bug`, `enhancement`, priority labels, etc.)
+- Add/remove labels on their own issues and PRs (type labels like `bug`, `enhancement`, etc.)
 - Discuss automation behavior in discussions or issues
 
 **What contributors cannot do:**
@@ -235,6 +235,7 @@ We follow **strict Git Flow** with the following branch structure:
 - When ready, open a PR from `release/*` to `main` (no direct merge), then check the automated tag on `main` after the PR merge
 - After tagging, open a PR from `main` to `develop` for the required back-merge (no direct merge)
 - Release grow-api to prod first. A PR that consumes a new grow-api field pins the `@behindthemusictree/grow-api` prerelease that carries it; `pnpm grow-api:resolve` sets the stable pin and `growApi.minVersion` when the release is prepared (see [VERSIONING.md](docs/VERSIONING.md)). The `grow-api contract (prod)` check on PRs to `main` and the prod deploy job fail while prod is older
+- The API change must be on staging before the frontend PR that needs it reaches `develop`: `grow-api contract (staging)` and the staging deploy job fail otherwise. If the API was still deploying, rerun the failed job
 
 #### Hotfix Branches (`hotfix/<name>`) _(For Maintainers)_
 
@@ -538,7 +539,6 @@ This repository uses a comprehensive labeling system to categorize issues and pu
 ### Label Categories
 
 - **Type** - bug, enhancement, feature, documentation, refactor, performance, accessibility, security
-- **Priority** - critical, high, medium, low
 - **Component** - player, genre-tree, track-list, playlist, auth, api, ui
 - **Technology** - react, nextjs, typescript, tailwind, d3
 - **Status** - needs-triage, needs-info, in-progress, blocked, ready, won't-fix
@@ -568,7 +568,7 @@ This repository uses automated workflows to apply labels:
 1. **File-based PR labeling** ([labeler.yml](.github/workflows/labeler.yml)) - Labels PRs based on changed files (components, technologies, documentation)
 2. **PR size labeling** ([pr-size-labeler.yml](.github/workflows/pr-size-labeler.yml)) - Calculates and labels PR size (xs/s/m/l/xl) with line counts
 3. **PR type labeling** ([pr-type-labeler.yml](.github/workflows/pr-type-labeler.yml)) - Detects type from title/description (feat, fix, docs, breaking changes)
-4. **Issue labeling** ([issue-labeler.yml](.github/workflows/issue-labeler.yml)) - Auto-labels issues by type, component, platform, priority
+4. **Issue labeling** ([issue-labeler.yml](.github/workflows/issue-labeler.yml)) - Auto-labels issues by type, component, platform
 
 These workflows reduce manual labeling overhead and ensure consistent label application across all issues and PRs.
 

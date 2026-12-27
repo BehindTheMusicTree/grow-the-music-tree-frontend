@@ -8,7 +8,7 @@ export function useSetGenreRoot() {
     inputSchema: SetGenreRootInputSchema,
     outputSchema: SetGenreRootOutputSchema,
     request: (fetch, { uuid }) =>
-      fetch(`genres/${uuid}/`, true, false, { method: "PUT", body: JSON.stringify({ parent: null }) }),
+      fetch(`genres/${uuid}/`, true, { method: "PUT", body: JSON.stringify({ parent: null }) }),
     message: ({ name }) => `Made ${name} a root`,
     pendingLabel: ({ name }) => `Making ${name} a root…`,
   });

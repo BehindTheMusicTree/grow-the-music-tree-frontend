@@ -64,6 +64,7 @@ describe("TrackItem", () => {
     usePlayerMock.mockReturnValue({
       handlePlayPauseAction,
       playerTrackObject: null,
+      hasPlaybackFailure: () => false,
     });
     useTrackListMock.mockReturnValue({
       selectedTrack: null,
@@ -169,6 +170,7 @@ describe("TrackItem", () => {
 
   it("calls handlePlayPauseAction when this track is already loaded", () => {
     usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false,
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
     });
@@ -232,6 +234,7 @@ describe("TrackItem", () => {
 
   it("does not restart the playing track on a touch tap and resumes a paused one", () => {
     usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false,
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
       playState: PlayStates.PLAYING,
@@ -242,6 +245,7 @@ describe("TrackItem", () => {
     unmount();
 
     usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false,
       handlePlayPauseAction,
       playerTrackObject: { track: { id: "track-1" } },
       playState: PlayStates.PAUSED,
@@ -251,10 +255,23 @@ describe("TrackItem", () => {
     expect(handlePlayPauseAction).toHaveBeenCalledTimes(1);
   });
 
-  it("greys out an unplayable track without showing the reason or a play control", () => {
+  it("disables a song the player remembers as failed, whatever list is playing", () => {
+    usePlayerMock.mockReturnValue({
+      handlePlayPauseAction,
+      playerTrackObject: null,
+      hasPlaybackFailure: (videoId: string) => videoId === "v1",
+    });
+
+    render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: null } })} />);
+
+    expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
+  });
+
+  it("disables an unplayable track without showing the reason or a play control", () => {
     const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: { id: "v1", unplayableReason: "not_embeddable" } })} />);
 
-    expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(container.querySelector(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(container.querySelector(".track-item")).not.toHaveClass("group/row");
     expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
     expect(screen.queryByText("Embedding disabled")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "play-pause" })).not.toBeInTheDocument();
@@ -263,10 +280,11 @@ describe("TrackItem", () => {
     fireEvent.click(button);
   });
 
-  it("greys out a song without a video without showing the availability reason", () => {
+  it("disables a song without a video without showing the availability reason", () => {
     const { container } = render(<TrackItem track={makeTrack({ youtubeVideo: null, musicbrainzRecordingId: null })} />);
 
-    expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(container.querySelector(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(container.querySelector(".track-item")).not.toHaveClass("group/row");
     expect(screen.getByRole("button", { name: /^Play My Song/ })).toBeDisabled();
     expect(screen.queryByText("No video available")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "play-pause" })).not.toBeInTheDocument();
@@ -295,15 +313,17 @@ describe("TrackItem", () => {
   });
 
   it("scopes the hover play control to its own row, not to any `group` ancestor", () => {
-    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: null });
+    usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false, handlePlayPauseAction, playerTrackObject: null });
     const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(container.querySelector(".track-item")).toHaveClass("group/row");
   });
 
-  it.each(["compact", "comfortable"] as const)("highlights the current title of a playable %s row on its surface", (density) => {
-    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } } });
-    const { container } = render(<TrackItem track={makeTrack()} density={density} />);
+  it("highlights the current title of a playable row on its surface", () => {
+    usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false, handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" } } });
+    const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(screen.getByText("My Song").closest("[data-row-tap-title]")).toHaveClass("text-[var(--color-primary)]");
     expect(container.querySelector(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
@@ -311,10 +331,20 @@ describe("TrackItem", () => {
   });
 
   it("does not highlight a current track that fails to play", () => {
-    usePlayerMock.mockReturnValue({ handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" }, loadError: true } });
+    usePlayerMock.mockReturnValue({
+      hasPlaybackFailure: () => false, handlePlayPauseAction, playerTrackObject: { track: { id: "track-1" }, loadError: true } });
     const { container } = render(<TrackItem track={makeTrack()} />);
 
     expect(screen.getByText("My Song").closest("[data-row-tap-title]")).not.toHaveClass("text-[var(--color-primary)]");
-    expect(container.querySelector(".track-item")).toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(container.querySelector(".track-item")).not.toHaveClass("bg-[var(--color-surface-muted)]");
+    expect(container.querySelector(".track-item")).not.toHaveClass("group/row");
+  });
+
+  it("shows the album only when asked to", () => {
+    const { rerender } = render(<TrackItem track={makeTrack()} />);
+    expect(screen.queryByText("My Album")).not.toBeInTheDocument();
+
+    rerender(<TrackItem track={makeTrack()} showAlbum />);
+    expect(screen.getByText("My Album")).toBeInTheDocument();
   });
 });

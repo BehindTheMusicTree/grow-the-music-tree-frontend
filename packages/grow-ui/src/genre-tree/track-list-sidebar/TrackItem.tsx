@@ -5,16 +5,17 @@ import { ReactNode } from "react";
 import { usePlayer } from "@behindthemusictree/grow-core/player";
 import { PlayStates } from "@behindthemusictree/grow-core/player";
 import { useTrackList } from "@behindthemusictree/grow-core/genre-tree";
-import TrackRow, { type TrackRowDensity } from "../TrackRow";
+import TrackRow from "../TrackRow";
+import { useIsTrackUnplayable } from "../useIsTrackUnplayable";
 import { TrackBase } from "@behindthemusictree/grow-core/genre-tree";
-import { isSong, songUnplayableReason } from "@behindthemusictree/grow-core/genre-tree";
+import { isSong } from "@behindthemusictree/grow-core/genre-tree";
 import { MusicBrainzRecordingLink } from "../MusicBrainzRecordingLink";
 import type { RenderSongLink } from "@behindthemusictree/grow-core/genre-tree";
 import { ArtistNames, RenderArtistLink } from "@behindthemusictree/grow-core/genre-tree";
 
 export interface TrackItemProps<T extends TrackBase> {
   track: T;
-  density?: TrackRowDensity;
+  showAlbum?: boolean;
   renderDuration?: (track: T) => ReactNode;
   renderActions?: (track: T) => ReactNode;
   /** When set, artist names render through it (e.g. a router `Link`). */
@@ -27,7 +28,7 @@ export interface TrackItemProps<T extends TrackBase> {
 
 export default function TrackItem<T extends TrackBase>({
   track,
-  density = "comfortable",
+  showAlbum = false,
   renderDuration,
   renderActions,
   renderArtistLink,
@@ -35,13 +36,10 @@ export default function TrackItem<T extends TrackBase>({
   onPlay,
 }: TrackItemProps<T>) {
   const { handlePlayPauseAction, playerTrackObject, playState } = usePlayer();
-  const { selectedTrack, playTrack, runtimeUnplayableTrackIds } = useTrackList<T>();
+  const { selectedTrack, playTrack } = useTrackList<T>();
+  const isTrackUnplayable = useIsTrackUnplayable();
   const isCurrentTrack = playerTrackObject?.track.id === track.uuid;
-  const hasPlaybackError = isCurrentTrack && !!playerTrackObject?.loadError;
-  const isUnplayable =
-    hasPlaybackError ||
-    runtimeUnplayableTrackIds?.has(track.uuid) === true ||
-    (isSong(track) && songUnplayableReason(track) !== null);
+  const isUnplayable = isTrackUnplayable(track);
 
   const startTrack = () => {
     if (onPlay) {
@@ -67,11 +65,9 @@ export default function TrackItem<T extends TrackBase>({
     ? isCurrentTrackActive ? null : handlePlayPauseAction
     : startTrack;
   const artistNames = track.artists?.map((artist) => artist.name).join(", ");
-  const genreName = track.genre?.name;
 
   return (
     <TrackRow
-      density={density}
       uuid={track.uuid}
       label={artistNames ? `${track.title} — ${artistNames}` : track.title}
       isCurrent={isCurrentTrack}
@@ -91,18 +87,8 @@ export default function TrackItem<T extends TrackBase>({
         )
       }
       artists={track.artists?.length ? <ArtistNames artists={track.artists} renderArtistLink={renderArtistLink} /> : null}
-      detail={
-        density === "compact" ? (
-          genreName && <span className="genre-name max-w-[30%] shrink-0 truncate text-caption font-bold">{genreName}</span>
-        ) : (
-          // Kept when empty so that the columns of the rows stay aligned.
-          <div className="genre-name-container flex w-[21.6%] min-w-0 shrink-0 items-center justify-start">
-            {genreName && (
-              <div className="genre-name max-w-full whitespace-normal break-words p-1 text-caption font-bold">{genreName}</div>
-            )}
-          </div>
-        )
-      }
+      genreName={track.genre?.name}
+      album={showAlbum ? (track.album?.name ?? null) : undefined}
       duration={renderDuration?.(track)}
       actions={renderActions?.(track)}
     />

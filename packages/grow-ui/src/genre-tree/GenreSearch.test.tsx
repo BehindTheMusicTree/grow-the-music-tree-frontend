@@ -5,7 +5,7 @@ import type { GenreSelectionNode } from "@behindthemusictree/grow-core/genre-tre
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 
 const makeNode = (name: string): GenreSelectionNode => ({
-  uuid: makeGenreUuid(name), name, treeName: "global", displayParentId: null, rootId: makeGenreUuid("root"),
+  uuid: makeGenreUuid(name), name, treeName: "global", displayParentId: null, rootId: makeGenreUuid("root"), classificationRootId: null,
   scene: null, isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0,
 });
 

@@ -15,30 +15,42 @@ import {
 
 type Snapshot = Record<string, string | boolean | null>;
 
-/** `parent_item_id` and the former labels only occur in history recorded before edges were typed. */
-const EDGE_GENRE_COLUMNS = ["item_id", "target_item_id", "parent_item_id"];
+/**
+ * Genre columns of retired lists and edge rules, former ones included: no current list declares their kind for those
+ * snapshots. `parent_item_id` and the former labels below only occur in history recorded before edges were typed.
+ */
+const FORMER_GENRE_COLUMNS = [
+  "item_id",
+  "target_item_id",
+  "parent_id",
+  "parent_item_id",
+  "child_item_id",
+  "origin_item_id",
+  "expression_item_id",
+  "style_item_id",
+];
 const FORMER_EDGE_RELATIONS: Partial<Record<string, string>> = {
-  canonical_parent: "Parent canonique",
-  regional_genre_parent: "Parent régional",
-  regional_overview: "Vue régionale",
-  secondary_parent: "Parent secondaire",
+  canonical_parent: "Canonical parent",
+  regional_genre_parent: "Regional parent",
+  regional_overview: "Regional overview",
+  secondary_parent: "Secondary parent",
 };
-const FORMER_EDGE_ACTIONS: Partial<Record<string, string>> = { add: "Ajouter", remove: "Retirer" };
+const FORMER_EDGE_ACTIONS: Partial<Record<string, string>> = { add: "Add", remove: "Remove" };
 
 const ACTION_LABELS: Partial<Record<string, string>> = {
-  created: "Ajout",
-  parent_changed: "Parent modifié",
-  renamed: "Renommage",
-  side_changed: "Côté modifié",
-  excluded: "Exclusion",
-  genre_changed: "Genre modifié",
-  updated: "Modification",
-  deleted: "Suppression",
-  name_conflict_resolved: "Conflit de nom résolu",
-  root_accepted: "Racine acceptée",
+  created: "Added",
+  parent_changed: "Parent changed",
+  renamed: "Renamed",
+  side_changed: "Side changed",
+  excluded: "Excluded",
+  genre_changed: "Genre changed",
+  updated: "Updated",
+  deleted: "Deleted",
+  name_conflict_resolved: "Name conflict resolved",
+  root_accepted: "Root accepted",
 };
 
-const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
   timeZone: "Europe/Paris",
@@ -67,15 +79,15 @@ function Value({ column, snapshot, lists, labels }: Context & { column: string; 
   const value = snapshot[column];
   const list = findList(lists, snapshot.list_name);
   const isEdge = typeof snapshot.relation === "string";
-  const kind =
-    isEdge && EDGE_GENRE_COLUMNS.includes(column)
+  const isFormerGenreColumn = FORMER_GENRE_COLUMNS.includes(column) && !list?.columns.includes(column);
+  const kind = isFormerGenreColumn
       ? "item_id"
       : isEdge && column === "exclude_other_parents" && value !== null
         ? "bool"
         : list
           ? curationColumnKind(list, column)
           : "text";
-  if (kind === "bool") return value === true || value === "true" ? "Oui" : "Non";
+  if (kind === "bool" || typeof value === "boolean") return value === true || value === "true" ? "Yes" : "No";
   if (kind === "item_id" && typeof value === "string" && value) {
     return <GenreRef id={value} label={labels[value]} showQid />;
   }
@@ -114,7 +126,7 @@ function Subject({ snapshot, lists }: { snapshot: Snapshot; lists: CurationList[
       </Link>
     );
   }
-  if (typeof listName !== "string") return "liste inconnue";
+  if (typeof listName !== "string") return "unknown list";
   const title = curationListTitle(currentListName(listName));
   const list = findList(lists, listName);
   if (!list) return title;
@@ -144,7 +156,7 @@ function HistoryItem({ item, lists, labels }: Context & { item: CurationHistoryI
         </span>
       </p>
       {unreadable && (
-        <p className="text-body text-gray-600">Détail illisible pour cette version de l&apos;interface.</p>
+        <p className="text-body text-gray-600">Details unreadable for this version of the interface.</p>
       )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         {(unreadable ? [] : changedColumns(item, before, after)).map((column) => (
@@ -173,7 +185,7 @@ function HistoryItem({ item, lists, labels }: Context & { item: CurationHistoryI
 }
 
 export default function CurationHistory({ items, lists, labels }: Context & { items: CurationHistoryItem[] }) {
-  if (items.length === 0) return <p className="text-gray-600">Aucune modification enregistrée.</p>;
+  if (items.length === 0) return <p className="text-gray-600">No change recorded.</p>;
   return (
     <ol className="flex flex-col gap-3">
       {items.map((item) => (

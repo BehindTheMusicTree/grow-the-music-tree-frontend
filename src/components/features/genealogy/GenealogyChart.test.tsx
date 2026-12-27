@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { zoomIdentity, zoomTransform } from "d3";
 import fixture from "@schemas/api/genealogy.fixture.json";
 import { GenealogySchema } from "@schemas/api/genealogy";
 import GenealogyChart from "./GenealogyChart";
@@ -18,8 +19,10 @@ afterEach(() => {
   mocks.isAdmin = true;
 });
 
+const chartProps = { focus: null, getInset: () => ({}) };
+
 function renderChart(selectedId: string | null = null, onSelect = vi.fn()) {
-  const { container } = render(<GenealogyChart data={data} selectedId={selectedId} onSelect={onSelect} />);
+  const { container } = render(<GenealogyChart {...chartProps} data={data} selectedId={selectedId} onSelect={onSelect} />);
   return { container, onSelect };
 }
 
@@ -63,6 +66,7 @@ describe("GenealogyChart", () => {
     const [link] = data.traditionLinks;
     const { container } = render(
       <GenealogyChart
+        {...chartProps}
         data={{ ...data, traditionLinks: [...data.traditionLinks, { ...link, kind: "future" }] }}
         selectedId={null}
         onSelect={vi.fn()}
@@ -91,9 +95,9 @@ describe("GenealogyChart", () => {
     Object.defineProperty(SVGElement.prototype, "clientWidth", { configurable: true, get: () => 5000 });
     Object.defineProperty(SVGElement.prototype, "clientHeight", { configurable: true, get: () => 5000 });
     const onSelect = vi.fn();
-    const first = render(<GenealogyChart data={data} selectedId={null} onSelect={onSelect} />);
+    const first = render(<GenealogyChart {...chartProps} data={data} selectedId={null} onSelect={onSelect} />);
     const placedId = first.container.querySelector("[data-tradition]")!.getAttribute("data-tradition")!;
-    first.rerender(<GenealogyChart data={data} selectedId={placedId} onSelect={onSelect} />);
+    first.rerender(<GenealogyChart {...chartProps} data={data} selectedId={placedId} onSelect={onSelect} />);
     const { container } = first;
     const label = container.querySelector<SVGTextElement>("[data-tradition-label]")!;
     expect(label).not.toBeNull();
@@ -119,6 +123,55 @@ describe("GenealogyChart", () => {
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Zoom out" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Fit to frame" })).toBeTruthy();
+  });
+
+  it("moves to a picked tradition once it is selected, once per request", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    Object.defineProperty(SVGElement.prototype, "clientWidth", { configurable: true, get: () => 1000 });
+    Object.defineProperty(SVGElement.prototype, "clientHeight", { configurable: true, get: () => 700 });
+    const getInset = vi.fn(() => ({}));
+    const focus = { id: "Q100307135", seq: 1 };
+    const element = (selectedId: string | null, request = focus) => (
+      <GenealogyChart data={data} selectedId={selectedId} onSelect={vi.fn()} focus={request} getInset={getInset} />
+    );
+    const { rerender } = render(element(null));
+    expect(getInset).not.toHaveBeenCalled();
+
+    rerender(element(focus.id));
+    rerender(element(focus.id, { ...focus }));
+    expect(getInset).toHaveBeenCalledTimes(1);
+
+    rerender(element(focus.id, { ...focus, seq: 2 }));
+    expect(getInset).toHaveBeenCalledTimes(2);
+  });
+
+  it("has fitted the chart before moving to a tradition picked while it was loading", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    Object.defineProperty(SVGElement.prototype, "clientWidth", { configurable: true, get: () => 1000 });
+    Object.defineProperty(SVGElement.prototype, "clientHeight", { configurable: true, get: () => 700 });
+    const transforms: string[] = [];
+    const getInset = vi.fn(() => {
+      transforms.push(String(zoomTransform(screen.getByRole("img", { name: "Genealogy of music traditions" }))));
+      return {};
+    });
+    render(
+      <GenealogyChart data={data} selectedId="Q100307135" onSelect={vi.fn()} focus={{ id: "Q100307135", seq: 1 }} getInset={getInset} />,
+    );
+
+    expect(transforms).toHaveLength(1);
+    expect(transforms[0]).not.toBe(String(zoomIdentity));
+  });
+
+  it("does not move for a tradition without a marker", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    Object.defineProperty(SVGElement.prototype, "clientWidth", { configurable: true, get: () => 1000 });
+    Object.defineProperty(SVGElement.prototype, "clientHeight", { configurable: true, get: () => 700 });
+    const getInset = vi.fn(() => ({}));
+    render(
+      <GenealogyChart data={data} selectedId="Q105762622" onSelect={vi.fn()} focus={{ id: "Q105762622", seq: 1 }} getInset={getInset} />,
+    );
+
+    expect(getInset).not.toHaveBeenCalled();
   });
 
   it("shows the label and years of a hovered tradition", () => {
