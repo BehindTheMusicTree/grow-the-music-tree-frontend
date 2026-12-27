@@ -191,6 +191,19 @@ describe("regionBounds", () => {
     ]);
   });
 
+  it("frames a point city by the districts below it", () => {
+    const town: Region = {
+      ...france, id: "town", kind: "city", bbox: [0, 0, 0, 0], mainBbox: [0, 0, 0, 0],
+      childIds: [], cityIds: ["inner"], drillable: true,
+    };
+    const inner: Region = { ...town, id: "inner", childIds: ["west", "east"], cityIds: [] };
+    const west: Region = { ...member(france, [-3, -1, 0, 1]), id: "west", kind: "district" };
+    const east: Region = { ...member(france, [0, -2, 4, 2]), id: "east", kind: "district" };
+    const withDistricts = new Map([inner, west, east].map((region) => [region.id, region]));
+
+    expect(regionBounds(town, withDistricts)).toEqual([[-3, -2], [4, 2]]);
+  });
+
   it.each(["macro_region", "cultural_region"] as const)("frames a %s by the admin members reached through nested areas", (kind) => {
     const zone: Region = { ...europe, kind, childIds: ["west", "east"], mainBbox: [-180, -90, 180, 90] };
     const west: Region = { ...zone, id: "west", childIds: ["france", "east"] };

@@ -160,11 +160,28 @@ function* zoneMembers(zone: Region, regions: ReadonlyMap<string, Region>): Gener
   }
 }
 
-/** The boxes to frame for a region: a zone's members (its own box spans the antimeridian through overseas members). */
+function* cityDistrictBoxes(city: Region, regions: ReadonlyMap<string, Region>): Generator<Bbox> {
+  const seen = new Set([city.id]);
+  const pending = [...city.childIds, ...city.cityIds];
+  while (pending.length > 0) {
+    const id = pending.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const child = regions.get(id);
+    if (!child) continue;
+    if (child.mainBbox && drawingFamily(child) === "regions") yield child.mainBbox;
+    else pending.push(...child.childIds, ...child.cityIds);
+  }
+}
+
+/** A zone frames its members, and a point city frames its districts rather than zooming to a single point. */
 export function regionBoxes(region: Region, regions: ReadonlyMap<string, Region>): Bbox[] {
   if (region.mainBbox === null) return [];
-  const members =
-    isArea(region) ? Array.from(zoneMembers(region, regions)).flatMap(({ mainBbox }) => (mainBbox ? [mainBbox] : [])) : [];
+  const members = isArea(region)
+    ? Array.from(zoneMembers(region, regions)).flatMap(({ mainBbox }) => (mainBbox ? [mainBbox] : []))
+    : drawingFamily(region) === "cities" && region.drillable
+      ? Array.from(cityDistrictBoxes(region, regions))
+      : [];
   return members.length > 0 ? members : [region.mainBbox];
 }
 
@@ -388,7 +405,11 @@ function depthExpression(drawings: MapDrawings, { layer, historical }: Variant):
   const fallback = historical ? 0 : depth;
   if (!moved) return fallback;
   const byDepth = new Map<number, string[]>();
-  moved.forEach((value, id) => byDepth.set(value, [...(byDepth.get(value) ?? []), id]));
+  moved.forEach((value, id) => {
+    const ids = byDepth.get(value);
+    if (ids) ids.push(id);
+    else byDepth.set(value, [id]);
+  });
   return [
     "match",
     ["get", "id"],
@@ -439,8 +460,9 @@ export function yearUpdates(drawings: MapDrawings): LayerUpdates {
     return drawings.openBand.length === 0 ? inBand : ["any", inBand, ["all", byMinZoom, isOneOf(drawings.openBand)]];
   };
   // Dissolved states over subdivisions that still exist are filled below the current fill, the others above it.
+  const underlay = new Set(drawings.underlay);
   const stacked = (variant: Variant, under: boolean) => {
-    const ids = ownedIds(drawings, variant.layer).filter((id) => drawings.underlay.includes(id) === under);
+    const ids = ownedIds(drawings, variant.layer).filter((id) => underlay.has(id) === under);
     return (ids.length === 0 ? idFilter(null) : ["all", byMinZoom, isOneOf(ids)]) as ExpressionSpecification;
   };
 

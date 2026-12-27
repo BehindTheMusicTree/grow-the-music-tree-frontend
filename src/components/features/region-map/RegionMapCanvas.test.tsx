@@ -864,7 +864,10 @@ describe("RegionMapCanvas", () => {
       ],
     });
 
-    mount({ projection: projectRegionMap(nested, 2000) });
+    const projection = projectRegionMap(nested, 2000);
+    expect(projection.regions.get("land")?.drillable).toBe(true);
+    expect(projection.regions.get("hamlet")?.drillable).toBe(false);
+    mount({ projection });
 
     expect(screen.getByRole("button", { name: /^Quarter/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Town/ })).toBeTruthy();

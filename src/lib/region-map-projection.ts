@@ -103,8 +103,12 @@ function projectRegions(snapshot: RegionMapSnapshot, { parents, start, end, area
 
   // An administrative region also belongs to the areas of its subdivisions and cities.
   const zones = areasAbove.slice();
+  const drillable = new Set<string>();
   for (let position = order.length - 1; position >= 0; position--) {
     const at = order[position];
+    if (children.has(at) || cities.get(at)?.some((id) => drillable.has(id))) {
+      drillable.add(snapshot.regions[at].id);
+    }
     if (area[at]) continue;
     for (const { index: parent } of kept[at]) {
       if (parent < 0 || area[parent]) continue;
@@ -135,7 +139,7 @@ function projectRegions(snapshot: RegionMapSnapshot, { parents, start, end, area
       cityIds: cities.get(at) ?? [],
       zoneIds: Array.from(zones[at], (id) => snapshot.regions[id].id),
       depth: depth[at],
-      drillable: childIds.length > 0,
+      drillable: drillable.has(region.id),
     });
   });
   return { regions, rootIds };

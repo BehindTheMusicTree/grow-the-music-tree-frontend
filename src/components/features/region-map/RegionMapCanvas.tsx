@@ -535,12 +535,6 @@ type TreeProps = {
   renderButton: (region: Region) => React.ReactNode;
 };
 
-/** The point cities under a region are listed only when something hangs below them, so that it can be reached. */
-function subdivisionIds(region: Region, regions: ReadonlyMap<string, Region>): string[] {
-  const passages = region.cityIds.filter((id) => subdivisionIds(regions.get(id)!, regions).length > 0);
-  return [...region.childIds, ...passages];
-}
-
 /** The admin hierarchy as nested lists, for a device that cannot draw the map. */
 function RegionTree({ ids, regions, renderButton }: TreeProps) {
   const level = ids.flatMap((id) => regions.get(id) ?? []).sort(byName);
@@ -548,7 +542,7 @@ function RegionTree({ ids, regions, renderButton }: TreeProps) {
   return (
     <ul className="max-h-64 overflow-y-auto bg-white p-1 text-body">
       {level.map((region) => {
-        const below = subdivisionIds(region, regions);
+        const below = [...region.childIds, ...region.cityIds.filter((id) => regions.get(id)?.drillable)];
         return (
           <li key={region.id}>
             {renderButton(region)}
