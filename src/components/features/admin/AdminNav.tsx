@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/admin/curation", label: "Curation" },
   { href: "/admin/curation/edges", label: "Edges" },
   { href: "/admin/curation/history", label: "History" },
+  { href: "/admin/curation/source-differences", label: "Source differences" },
   { href: "/admin/curation-review", label: "Curation review" },
   { href: "/admin/root-review", label: "Root review" },
   { href: "/admin/to-refine", label: "To refine" },

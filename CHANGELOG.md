@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Admin page listing the source differences of the place registry, filtered by field and source, with the date and count of the last report (#1090).
 - Curation shows the genre origins list under Géohistoire, with a titled place column (#1010).
 - Curation admin: a pending genre creation can be cancelled from its genre addition entry, in place of "Delete", which Grow refuses for it. The action follows the entry's `pendingGenreCreation` flag (Grow API client `19.0.0-next.19`) (#1039).
 - The region map credits its geographic data: the OpenStreetMap and geoBoundaries credit shows when the map opens, and About lists every source and license with the ODbL data download (#533).
@@ -57,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Genre panel: Ancestors draws genres with the same round markers as Family, the selected genre keeping its icon, and links them with smooth curves; Family centers the selected genre on its relatives, by at most 120px.
+- A genre selection loads 30 songs first (then 100 per page), so genres with few playable songs open sooner; track lists load the next page a few rows before the end, also after being collapsed and reopened (#1088).
+- Contributing guide: the staging contract check is advisory on PRs, and a refused staging deploy is rerun by hand.
 - Genre panel: playable songs are listed first, then the others (#1077).
 - Map labels: a tileset label can ask to sit above or below its point, so France and metropolitan France show together, each selecting its own region.
 - Tree browser checks cover labels during a drag that reverses with the pointer down and during a zoom-out in progress (#986).
@@ -80,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Grow API client `19.0.0-next.14`: genres no longer carry `hasNameConflict` (#1024).
 - Grow API client `19.0.0-next.17`: creating a genre now records it in the curation, so it appears after the next graph import; the popup confirms it and can cancel it (#967).
 - `AGENTS.md`: checks an agent cannot do locally, typically those that need a Google session, go to one shared issue labelled `non-local-checks` (#1051).
+- Grow API client `19.0.0-next.23`: in the curation lists `entity_additions` and `entity_period_splits`, the `entity_kind` value `admin_unit` is now `subdivision` (#1087).
 
 ### Removed
 

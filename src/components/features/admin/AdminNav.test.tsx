@@ -30,4 +30,13 @@ describe("AdminNav", () => {
 
     expect(screen.getAllByRole("link", { current: "page" }).map((link) => link.textContent)).toEqual(["History"]);
   });
+
+  it("marks source differences, not curation", () => {
+    pathname = "/admin/curation/source-differences";
+    render(<AdminNav />);
+
+    expect(screen.getAllByRole("link", { current: "page" }).map((link) => link.textContent)).toEqual([
+      "Source differences",
+    ]);
+  });
 });

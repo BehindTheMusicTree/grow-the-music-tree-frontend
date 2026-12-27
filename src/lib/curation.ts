@@ -9,9 +9,11 @@ import {
   CurationReviewItemsSchema,
   CurationRulesSchema,
   CurationStatusSchema,
+  SourceDifferencesPageSchema,
   type CurationList,
   type CurationOrdering,
   type EdgeRelation,
+  type SourceDifferenceFilter,
 } from "@schemas/api/curation";
 
 export const CURATION_PAGE_SIZE = 100;
@@ -67,6 +69,18 @@ export async function fetchCurationHistory(
   if (itemId) query.set("item_id", itemId);
   const response = await fetchAsAdmin(`curation/history/?${query}`);
   return response.ok ? CurationHistoryPageSchema.parse(await response.json()) : null;
+}
+
+/** Null when `page` is past the last page, or when this Grow has no source differences route. */
+export async function fetchSourceDifferences(
+  { field, source }: SourceDifferenceFilter,
+  { page, pageSize }: { page: number; pageSize: number },
+) {
+  const query = new URLSearchParams({ object_type: "place", page: String(page), page_size: String(pageSize) });
+  if (field) query.set("field", field);
+  if (source) query.set("source", source);
+  const response = await fetchAsAdmin(`curation/source-differences/?${query}`);
+  return response.ok ? SourceDifferencesPageSchema.parse(await response.json()) : null;
 }
 
 export async function fetchCurationStatus() {
