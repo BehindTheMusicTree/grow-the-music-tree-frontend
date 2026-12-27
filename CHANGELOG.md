@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A genre selection loads 30 songs first (then 100 per page), so genres with few playable songs open sooner; track lists load the next page a few rows before the end, also after being collapsed and reopened (#1088).
 - Contributing guide: the staging contract check is advisory on PRs, and a refused staging deploy is rerun by hand.
 - Genre panel: playable songs are listed first, then the others (#1077).
 - Map labels: a tileset label can ask to sit above or below its point, so France and metropolitan France show together, each selecting its own region.

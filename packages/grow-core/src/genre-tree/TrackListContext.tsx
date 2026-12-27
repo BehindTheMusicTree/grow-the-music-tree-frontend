@@ -41,6 +41,9 @@ import { genreSelectionTrackParams, getGenreSelectionCursor, type GenreSelection
 import { assertReferenceScope, type GenreScope } from "./lib/reference-scope";
 
 const TRACKS_PAGE_SIZE = 100;
+// A genre selection's first page is read cold, and sparse genres read far fewer database pages for fewer songs. Its
+// cursor holds no size, so later pages can be larger; page-numbered lists need one size.
+const GENRE_SELECTION_FIRST_PAGE_SIZE = 30;
 // Load the next page once the selected track is this close to the end of what's loaded, so
 // auto-advance and next-track never run out.
 const AUTO_LOAD_REMAINING_TRACKS = 10;
@@ -406,8 +409,9 @@ export function TrackListProvider<T extends TrackBase>({
       mode: GenreSelectionMode,
       options: { ordering?: GenreSelectionOrdering; from?: string; cursor?: string; withTotal?: boolean } = {},
     ): Promise<GenreSelectionTracksPage<T>> => {
-      const params = genreSelectionTrackParams(selection, mode, { pageSize: TRACKS_PAGE_SIZE, ...options });
       const isFirstPage = options.cursor === undefined;
+      const pageSize = isFirstPage ? GENRE_SELECTION_FIRST_PAGE_SIZE : TRACKS_PAGE_SIZE;
+      const params = genreSelectionTrackParams(selection, mode, { pageSize, ...options });
       const response = await (isFirstPage ? fetchLatest : fetchBound)(
         libraryEndpoints.reference.songs.selection(),
         true,

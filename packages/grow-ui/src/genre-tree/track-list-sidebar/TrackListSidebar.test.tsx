@@ -270,7 +270,7 @@ describe("TrackListSidebar", () => {
       useTrackListMock.mockReturnValue({ trackList: makeTrackList({ nextPage: 2 }), loadMore });
 
       const { unmount } = render(<TrackListSidebar />);
-      expect(observe).toHaveBeenCalledTimes(1);
+      expect(observe).toHaveBeenCalledTimes(2);
 
       intersect(false);
       expect(loadMore).not.toHaveBeenCalled();
@@ -279,6 +279,27 @@ describe("TrackListSidebar", () => {
 
       unmount();
       expect(disconnect).toHaveBeenCalled();
+    });
+
+    it("observes the rows again after the list is collapsed and reopened", () => {
+      useTrackListMock.mockReturnValue({ trackList: makeTrackList({ nextPage: 2 }), loadMore: vi.fn() });
+      const { rerender } = render(<TrackListSidebar />);
+
+      rerender(<TrackListSidebar isCollapsed />);
+      observe.mockClear();
+      rerender(<TrackListSidebar />);
+
+      expect(observe).toHaveBeenCalled();
+      expect(observe.mock.calls.every(([element]) => (element as Element).isConnected)).toBe(true);
+    });
+
+    it("observes the row five from the end, before the end marker", () => {
+      const tracks = Array.from({ length: 8 }, (_, index) => ({ ...makeTrackList().tracks[0], uuid: `n${index}` }));
+      useTrackListMock.mockReturnValue({ trackList: makeTrackList({ nextPage: 2, tracks }), loadMore: vi.fn() });
+
+      render(<TrackListSidebar />);
+
+      expect(observe.mock.calls[0][0]).toHaveAttribute("data-track-uuid", "n3");
     });
 
     it("logs when loadMore rejects", async () => {
