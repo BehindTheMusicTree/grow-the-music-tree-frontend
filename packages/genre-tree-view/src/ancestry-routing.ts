@@ -1,10 +1,12 @@
 import { assignTurnSlots, type GenreAncestryLink } from "./ancestry-layout";
 
+import { MINI_NODE_DIAMETER } from "./constants";
+
 export const LANE_WIDTH = 12;
-export const LANE_TURN = 6;
+export const LANE_TURN = 12;
 export const LANE_STEP = 4;
 const CARD_CLEARANCE = 2;
-const PORT_MARGIN = 8;
+const RADIUS = MINI_NODE_DIAMETER / 2;
 
 export interface AncestryAnchor {
   left: number;
@@ -12,6 +14,26 @@ export interface AncestryAnchor {
   x: number;
   top: number;
   bottom: number;
+}
+
+/** An outer link can take the same S shape as adjacent-row links, finished high enough to pass beside the
+ * intervening nodes, then drop straight. Returns where that S ends, or null when a node is in the way of the drop. */
+function outerSweepEnd(parent: AncestryAnchor, x: number, y: number, cards: AncestryAnchor[]) {
+  if (x === parent.x) return null;
+  const direction = Math.sign(x - parent.x);
+  let end = y;
+  for (const card of cards) {
+    if (card.top < parent.bottom || card.bottom > y) continue;
+    const edge = direction > 0 ? card.right + CARD_CLEARANCE : card.left - CARD_CLEARANCE;
+    // Share of the horizontal travel needed to pass the card.
+    const across = (edge - parent.x) / (x - parent.x);
+    if (across >= 1) return null;
+    if (across <= 0) continue;
+    // With both controls at mid height, x progresses as 3t² - 2t³ (inverted here) and y as 1.5t(1 - t) + t³.
+    const t = 0.5 - Math.sin(Math.asin(1 - 2 * across) / 3);
+    end = Math.min(end, parent.bottom + (card.top - parent.bottom) / (1.5 * t * (1 - t) + t ** 3));
+  }
+  return end;
 }
 
 /**
@@ -52,8 +74,8 @@ export function routeAncestryLinks(
   for (const [childId, group] of incoming) {
     group.sort((a, b) => routes.get(a)!.approachX - routes.get(b)!.approachX || a.parentId.localeCompare(b.parentId));
     const child = anchors.get(childId)!;
-    // Ports spread over the card's width so that many parents stay distinguishable.
-    const spacing = Math.min(12, (child.right - child.left - 2 * PORT_MARGIN) / Math.max(1, group.length - 1));
+    // Spread incoming branches along the upper arc, leaving the sides clear.
+    const spacing = Math.min(10, (MINI_NODE_DIAMETER - 4) / Math.max(1, group.length - 1));
     group.forEach((link, index) => targetX.set(link, child.x + (index - (group.length - 1) / 2) * spacing));
   }
 
@@ -79,14 +101,22 @@ export function routeAncestryLinks(
     const parent = anchors.get(link.parentId)!;
     const child = anchors.get(link.childId)!;
     const x = targetX.get(link)!;
+    const y = child.top + RADIUS - Math.sqrt(RADIUS ** 2 - (x - child.x) ** 2);
+    const start = `M${parent.x},${parent.bottom}`;
     if (link.lane === null) {
       const bend = (parent.bottom + child.top) / 2;
-      return `M${parent.x},${parent.bottom} C${parent.x},${bend} ${x},${bend} ${x},${child.top}`;
+      return `${start} C${parent.x},${bend} ${x},${bend} ${x},${y}`;
     }
-    const { blocked, laneX } = routes.get(link)!;
+    const { blocked, approachX } = routes.get(link)!;
+    const sweepEnd = blocked ? outerSweepEnd(parent, x, y, cards) : null;
+    if (sweepEnd !== null) {
+      const bend = (parent.bottom + sweepEnd) / 2;
+      return `${start} C${parent.x},${bend} ${x},${bend} ${x},${sweepEnd} V${y}`;
+    }
     const turnY = child.top - (LANE_TURN + endSlot.get(keyOf(link))! * LANE_STEP);
-    if (!blocked) return `M${parent.x},${parent.bottom} V${turnY} H${x} V${child.top}`;
-    const startTurn = LANE_TURN + startSlot.get(keyOf(link))! * LANE_STEP;
-    return `M${parent.x},${parent.bottom} v${startTurn} H${laneX} V${turnY} H${x} V${child.top}`;
+    const finish = `V${turnY - LANE_TURN} C${approachX},${turnY} ${x},${turnY} ${x},${y}`;
+    if (!blocked) return `${start} ${finish}`;
+    const startY = parent.bottom + LANE_TURN + startSlot.get(keyOf(link))! * LANE_STEP;
+    return `${start} C${parent.x},${startY} ${approachX},${startY} ${approachX},${startY + LANE_TURN} ${finish}`;
   });
 }

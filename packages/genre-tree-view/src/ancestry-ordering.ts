@@ -11,17 +11,26 @@ const TURN = 0.25;
 const columnsOf = (rows: Rows) => new Map(rows.flatMap((row) => row.map(({ id }, index) => [id, index - (row.length - 1) / 2] as const)));
 const rowsOf = (rows: Rows) => new Map(rows.flatMap((row, index) => row.map(({ id }) => [id, index] as const)));
 
-/** Sends each link on a direct curve, or on a lane on the side of its parent that has the fewer cards before it. */
+/** A centred parent fans out around the intervening row, in destination order. */
 export function assignLanes(rows: Rows, parentsByChild: ReadonlyMap<string, readonly string[]>) {
   const column = columnsOf(rows);
   const rowOf = rowsOf(rows);
   const laneCounts = { left: 0, right: 0 };
-  const links = rows.flatMap((row) => row.flatMap(({ id: childId }) => parentsByChild.get(childId)!.map((parentId): GenreAncestryLink => {
-    if (rowOf.get(childId)! - rowOf.get(parentId)! === 1) return { parentId, childId, lane: null };
-    const position = column.get(parentId)!;
-    const side: keyof typeof laneCounts = position < 0 || (position === 0 && laneCounts.left < laneCounts.right) ? "left" : "right";
-    return { parentId, childId, lane: { side, index: laneCounts[side]++ } };
-  })));
+  const links = rows.flatMap((row, rowIndex) => {
+    const direct = row.filter(({ id }) => parentsByChild.get(id)!.some((parent) => rowOf.get(parent) === rowIndex - 1));
+    const axis = direct.length ? (column.get(direct[0].id)! + column.get(direct[direct.length - 1].id)!) / 2 : 0;
+    const leftStart = laneCounts.left;
+    const rowLinks = row.flatMap(({ id: childId }) => parentsByChild.get(childId)!.map((parentId): GenreAncestryLink => {
+      if (rowIndex - rowOf.get(parentId)! === 1) return { parentId, childId, lane: null };
+      const position = column.get(parentId)! || column.get(childId)! - axis;
+      const side = position < 0 || (position === 0 && laneCounts.left < laneCounts.right) ? "left" : "right";
+      return { parentId, childId, lane: { side, index: laneCounts[side]++ } };
+    }));
+    // Lane zero is innermost on either side, but destinations are visited left to right.
+    return rowLinks.map((link) => link.lane?.side === "left"
+      ? { ...link, lane: { ...link.lane, index: leftStart + laneCounts.left - 1 - link.lane.index } }
+      : link);
+  });
   return { links, laneCounts };
 }
 

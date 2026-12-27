@@ -200,7 +200,7 @@ describe("GenreDetailPanel", () => {
     expect(graph.getAllByRole("listitem")).toHaveLength(4);
     expect(graph.getByRole("button", { name: left.name })).toHaveAccessibleDescription(`Parents: ${root.name}`);
     expect(graph.getByRole("button", { name: right.name })).toHaveAccessibleDescription(`Parents: ${root.name}`);
-    const current = graph.getByText(detail.name);
+    const current = graph.getByText(detail.name).parentElement;
     expect(current).toHaveAttribute("aria-current", "true");
     expect(current).toHaveAccessibleDescription(`Parents: ${left.name}, ${right.name}`);
     fireEvent.click(shared);

@@ -25,14 +25,14 @@ test("lays the Family children out as a compact column whose labels use its widt
       // 0.25rem above and below each chip; a coarse pointer only grows the chip to its touch target.
       rowPadding: Math.round(box(items[1]).height - box(items[1].querySelector("button")!).height),
       dotsEvenlySpaced: new Set(dots.slice(1, 10).map((dot, i) => Math.round(dot.top - dots[i].top))).size === 1,
-      nodeOnFirstChildRow: Math.round(current.top - dots[0].top),
+      nodeNearTop: current.top > dots[0].top && current.top <= dots[0].top + 120,
     };
   });
-  expect(geometry).toEqual({ shortOnOneLine: true, longWraps: true, longInsidePanel: true, rowPadding: 8, dotsEvenlySpaced: true, nodeOnFirstChildRow: 0 });
+  expect(geometry).toEqual({ shortOnOneLine: true, longWraps: true, longInsidePanel: true, rowPadding: 8, dotsEvenlySpaced: true, nodeNearTop: true });
 });
 
 for (const width of ["grow", "narrow"]) {
-  test(`keeps the three columns and the first dots aligned in a ${width} panel`, async ({ page }) => {
+  test(`centers the selected dot and connects relatives with curves in a ${width} panel`, async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
     await page.goto("/?family");
     // Consumers such as Grow load Tailwind's preflight, which makes every box border-box.
@@ -42,32 +42,27 @@ for (const width of ["grow", "narrow"]) {
     const layout = (name: string) =>
       page.getByRole("region", { name }).evaluate((section) => {
         const tree = section.querySelector(".gtv-info-panel-mini-tree")!.getBoundingClientRect();
-        const dots = Array.from(section.querySelectorAll(".gtv-info-panel-mini-tree li:first-child, .gtv-info-panel-mini-tree-node"))
-          .map((element) => element.querySelector(".gtv-info-panel-mini-dot")!.getBoundingClientRect());
+        const dots = Array.from(section.querySelectorAll("li .gtv-info-panel-mini-dot"), (dot) => dot.getBoundingClientRect());
         const nodeElement = section.querySelector(".gtv-info-panel-mini-tree-node")!;
         const node = nodeElement.getBoundingClientRect();
         const labels = Array.from(section.querySelectorAll(".gtv-info-panel-mini-label")).map((element) =>
           element.getBoundingClientRect(),
         );
-        const connectorMeetsDot = (element: Element, pseudo: "::before" | "::after") => {
-          const styles = getComputedStyle(element, pseudo);
-          if (styles.content === "none") return true;
-          const dot = element.querySelector(".gtv-info-panel-mini-dot")!.getBoundingClientRect();
-          return Math.round(element.getBoundingClientRect().top + parseFloat(styles.top)) === Math.round(dot.top + dot.height / 2);
-        };
-        const connectorsMeetDots = [
-          ...Array.from(section.querySelectorAll(".gtv-info-panel-mini-tree-parent li:first-child"), (element) =>
-            connectorMeetsDot(element, "::before"),
-          ),
-          ...["::before", "::after"].map((pseudo) => connectorMeetsDot(nodeElement, pseudo as "::before" | "::after")),
-          ...Array.from(section.querySelectorAll(".gtv-info-panel-mini-tree-children li:first-child"), (element) =>
-            connectorMeetsDot(element, "::before"),
-          ),
-        ];
+        const current = nodeElement.querySelector(".gtv-info-panel-mini-dot")!.getBoundingClientRect();
+        const svg = section.querySelector(".gtv-family-links")!;
+        const origin = svg.getBoundingClientRect();
+        const paths = Array.from(svg.querySelectorAll("path"));
+        const meets = (point: DOMPoint, dot: DOMRect) =>
+          Math.abs(point.y + origin.top - dot.top - dot.height / 2) < 1 &&
+          Math.abs(Math.abs(point.x + origin.left - dot.left - dot.width / 2) - dot.width / 2) < 1;
+        const tops = dots.map((dot) => dot.top).sort((a, b) => a - b);
+        const middle = (tops[Math.floor(tops.length / 2)] + tops[Math.floor((tops.length - 1) / 2)]) / 2;
+        const expected = Math.min(tops[0] + 120, middle);
         return {
           nodeColumn: [Math.round(node.left - tree.left), Math.round(node.width)],
-          firstDotTops: new Set(dots.map((dot) => Math.round(dot.top))).size,
-          connectorsMeetDots: connectorsMeetDots.every(Boolean),
+          centered: Math.abs(current.top - expected) < 1,
+          connectorsMeetDots: paths.length === dots.length && paths.every((path, i) =>
+            path.getAttribute("d")!.includes("C") && meets(path.getPointAtLength(0), dots[i]) && meets(path.getPointAtLength(path.getTotalLength()), current)),
           labelsInside: labels.every((label) => label.left >= tree.left && label.right <= tree.right),
         };
       });
@@ -75,7 +70,7 @@ for (const width of ["grow", "narrow"]) {
     const names = ["Parent + 47 children", "Root (no parent) + 12 children", "Three parents with long names", "Leaf (parent, no children)"];
     const layouts = await Promise.all(names.map(layout));
     for (const result of layouts) {
-      expect(result).toEqual({ nodeColumn: layouts[0].nodeColumn, firstDotTops: 1, connectorsMeetDots: true, labelsInside: true });
+      expect(result).toEqual({ nodeColumn: layouts[0].nodeColumn, centered: true, connectorsMeetDots: true, labelsInside: true });
     }
   });
 }

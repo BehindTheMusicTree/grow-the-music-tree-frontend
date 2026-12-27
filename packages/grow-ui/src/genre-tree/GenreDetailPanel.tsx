@@ -217,7 +217,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
     />
   );
   const ancestors = view.referenceAncestry && (
-    <GenreNodeAncestryGraph currentId={view.node.id} {...view.referenceAncestry} onSelectNode={selectGenre} />
+    <GenreNodeAncestryGraph currentId={view.node.id} currentIcon={renderOverviewIcon(view.node)} {...view.referenceAncestry} onSelectNode={selectGenre} />
   );
 
   const shareTarget = band?.shareTarget?.kind === "genre" ? { ...band.shareTarget, name: detail.name } : band?.shareTarget;
