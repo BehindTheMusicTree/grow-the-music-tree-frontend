@@ -79,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Grow API client `19.0.0-next.14`: genres no longer carry `hasNameConflict` (#1024).
 - Grow API client `19.0.0-next.17`: creating a genre now records it in the curation, so it appears after the next graph import; the popup confirms it and can cancel it (#967).
 - `AGENTS.md`: checks an agent cannot do locally, typically those that need a Google session, go to one shared issue labelled `non-local-checks` (#1051).
+- Grow API client `19.0.0-next.23`: in the curation lists `entity_additions` and `entity_period_splits`, the `entity_kind` value `admin_unit` is now `subdivision` (#1087).
 
 ### Removed
 
