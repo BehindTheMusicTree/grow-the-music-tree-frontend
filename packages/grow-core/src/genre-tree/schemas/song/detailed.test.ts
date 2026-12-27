@@ -16,7 +16,6 @@ const withVideo = {
   uuid,
   title: "Karma Police",
   genre: { uuid, name: "Rock" },
-  playlists: [],
   playCount: 0,
   createdOn: "2024-01-01T00:00:00.000Z",
   youtubeVideo: { id: "abc123", unplayableReason: null },

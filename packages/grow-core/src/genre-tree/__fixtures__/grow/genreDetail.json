@@ -48,16 +48,6 @@
       "isOverview": false
     }
   ],
-  "criteriaPlaylist": {
-    "uuid": "97864037-5707-4f7b-99d9-2b648a15814b",
-    "name": "Disco",
-    "genreOnlyTracksCount": 3770,
-    "genreAndSubgenresTracksCount": {
-      "global": 4387,
-      "regional": 4187,
-      "all": 4804
-    }
-  },
   "tracksCount": 34154,
   "side": "pop",
   "essentialSongs": [],

@@ -90,7 +90,7 @@ vi.mock("../../../grow-core/src/genre-tree/useGenre", async (importOriginal) => 
   useFetchGenreDetail: (id: string | null) => {
     if (id && genreDetails.has(id)) return { status: "success", genre: genreDetails.get(id) };
     if (id === sharedChild) return { status: "success", genre: sharedChildDetail };
-    const playlist = playlists.find((p) => p.criteria.uuid === id);
+    const playlist = treeGenres.find((p) => p.criteria.uuid === id);
     if (!playlist) return { status: "not-found" };
     return { status: "success", genre: { uuid: id, name: playlist.name,
       classificationRoot: playlist.criteria, classificationParents: [], children: [], ascendants: [], ancestorEdges: [],
@@ -112,12 +112,12 @@ vi.mock("./tree/TreeWheelRadialPopCore", async (importOriginal) => {
 
 const counts = { genreOnlyTracksCount: 3, genreAndSubgenresTracksCount: { global: 3, regional: 3, all: 3 } };
 
-const playlists = [
+const treeGenres = [
   { uuid: "pop", name: "Mainstream Pop", root: { uuid: "pop" }, parent: null, tracksCount: 3, ...counts, criteria: { uuid: makeGenreUuid("pop-criteria"), name: "Mainstream Pop" } },
   { uuid: "rock", name: "Rock", root: { uuid: "rock" }, parent: null, tracksCount: 3, ...counts, criteria: { uuid: makeGenreUuid("rock-criteria"), name: "Rock" } },
 ];
 
-const rock = playlists[1].criteria.uuid;
+const rock = treeGenres[1].criteria.uuid;
 // One child under two parents: selected by its UUID, never by a playlist.
 const primary = "11111111-1111-4111-8111-111111111111";
 const secondary = "22222222-2222-4222-8222-222222222222";
@@ -179,7 +179,7 @@ function deferredOverview(id: string) {
 }
 
 function overview(id: string, withImage = true): CriteriaOverview {
-  const name = id === sharedChild ? sharedChildDetail.name : playlists.find((p) => p.criteria.uuid === id)!.name;
+  const name = id === sharedChild ? sharedChildDetail.name : treeGenres.find((p) => p.criteria.uuid === id)!.name;
   // `side` and `essentialSongs` are required by the generated reference overview schema.
   return {
     side: "left", essentialSongs: [],
@@ -212,9 +212,9 @@ describe("GenreTreeView with the real renderer", () => {
     localStorage.setItem("session", JSON.stringify({ accessToken: "test-token", refreshToken: null, expiresAt: null }));
     fetchMock = vi.fn((input: string) => {
       const { pathname } = new URL(input);
-      if (pathname === "/genres/tree/") return Promise.resolve(Response.json(selectionTree(playlists.map((p) => treeNode(p.criteria.uuid, p.name)), [])));
+      if (pathname === "/genres/tree/") return Promise.resolve(Response.json(selectionTree(treeGenres.map((p) => treeNode(p.criteria.uuid, p.name)), [])));
       if (pathname === "/genres/selection-counts/") return Promise.resolve(Response.json({ genreId: new URL(input).searchParams.get("genre"), catalogueCount: 3, playableCount: 3 }));
-      if (pathname === "/genres/selection-counts/grouped/") return countsGate.then(() => Response.json(groupedCounts(playlists.map((p) => p.criteria.uuid))));
+      if (pathname === "/genres/selection-counts/grouped/") return countsGate.then(() => Response.json(groupedCounts(treeGenres.map((p) => p.criteria.uuid))));
       const match = pathname.match(/^\/(?:me\/)?genres\/([^/]+)\/overview\/$/);
       if (!match) throw new Error(`Unexpected request: ${input}`);
       return overviewResponses.get(match[1]) ?? Promise.resolve(Response.json(overview(match[1], false)));
@@ -354,7 +354,7 @@ describe("GenreTreeView with the real renderer", () => {
   });
 
   it("shares one deferred overview between cover and body, and clears both on refetch without committing the tree", async () => {
-    const id = playlists[0].criteria.uuid;
+    const id = treeGenres[0].criteria.uuid;
     const resolve = deferredOverview(id);
     let releaseCounts!: () => void;
     countsGate = new Promise<void>((release) => { releaseCounts = release; });
@@ -388,8 +388,8 @@ describe("GenreTreeView with the real renderer", () => {
   });
 
   it("ignores a late previous selection and clears a cached cover on a no-image selection", async () => {
-    const pop = playlists[0].criteria.uuid;
-    const rock = playlists[1].criteria.uuid;
+    const pop = treeGenres[0].criteria.uuid;
+    const rock = treeGenres[1].criteria.uuid;
     const resolvePop = deferredOverview(pop);
     const resolveRock = deferredOverview(rock);
     const view = render(<GenreTreeView {...coverProps} selectedGenreUuid={pop} />);

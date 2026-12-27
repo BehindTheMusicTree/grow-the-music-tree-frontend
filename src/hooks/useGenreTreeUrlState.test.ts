@@ -209,10 +209,10 @@ describe("useGenreTreeUrlState writes not yet rendered", () => {
 
 describe("genre entity URL boundary", () => {
   it("keeps a valid UUID for endpoint resolution without interpreting playlist identity", () => {
-    const oldPlaylistUuid = "822dfe9b-a34d-4a5c-8b85-e845e91b9543";
-    setSearch(`genre=${oldPlaylistUuid}&view=1,2,3`);
+    const oldLinkUuid = "822dfe9b-a34d-4a5c-8b85-e845e91b9543";
+    setSearch(`genre=${oldLinkUuid}&view=1,2,3`);
     const { result } = renderState();
-    expect(result.current.selectedGenreUuid).toBe(oldPlaylistUuid);
+    expect(result.current.selectedGenreUuid).toBe(oldLinkUuid);
   });
 
   it.each(["genre=&view=1,2,3", "genre=%20&view=1,2,3"])("treats an empty entity param as no selection (%s)", (query) => {

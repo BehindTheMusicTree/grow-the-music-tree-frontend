@@ -130,7 +130,7 @@ describe("EntityDetailPanel", () => {
     expect(onSelectGenre).toHaveBeenCalledWith(song.genre);
   });
 
-  it("opens a genre playlist from the tree lineage when the host has a tree", () => {
+  it("opens a genre from the tree lineage when the host has a tree", () => {
     useSongMock.mockReturnValue({ status: "success", song });
     const onSelectGenreNode = vi.fn();
     renderPanel({ songUuid: "s1" }, { getGenrePaths: () => [[rock]] as never, onSelectGenreNode });

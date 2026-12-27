@@ -17,16 +17,6 @@
   },
   "rating": null,
   "language": null,
-  "playlists": [
-    {
-      "uuid": "97864037-5707-4f7b-99d9-2b648a15814b",
-      "name": "Disco"
-    },
-    {
-      "uuid": "98cc58fb-4878-4993-b8c2-769c4441a38a",
-      "name": "Disco/Funk (grouping)"
-    }
-  ],
   "playCount": 0,
   "youtubeVideo": {
     "id": "dS2qn9SwlIQ",
