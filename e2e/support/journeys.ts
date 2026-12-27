@@ -80,7 +80,7 @@ const popDetail = wire(ReferenceGenreDetailedSchema, {
     { parentUuid: journey.rock, childUuid: journey.left }, { parentUuid: journey.rock, childUuid: journey.right },
     { parentUuid: journey.left, childUuid: journey.pop }, { parentUuid: journey.right, childUuid: journey.pop },
   ],
-  children: [], classificationParents: [leftRef, rightRef].map((ref) => ({ ...ref, type: "classification" })), classificationRoot: rockRef, catalogue: counts, criteriaPlaylist: { uuid: journey.pop, name: journeyNames.pop, ...counts },
+  children: [], classificationParents: [leftRef, rightRef].map((ref) => ({ ...ref, type: "classification" })), classificationRoot: rockRef, catalogue: counts,
   essentialSongs: [], locations: [], regions: [], tracksCount: 0,
 });
 
@@ -88,7 +88,7 @@ const rockDetail = wire(ReferenceGenreDetailedSchema, {
   ...criteria(journey.rock, journeyNames.rock), side: null, createdOn: NOW, updatedOn: null,
   summary: `${journeyNames.rock} summary. `.repeat(100), parent: null, root: { ...rockRef, wikidataId: null },
   ascendants: [], ancestorEdges: [], children: [leftRef, rightRef], classificationParents: [], classificationRoot: rockRef, catalogue: counts,
-  criteriaPlaylist: { uuid: journey.rock, name: journeyNames.rock, ...counts }, essentialSongs: [], locations: [], regions: [], tracksCount: 0,
+  essentialSongs: [], locations: [], regions: [], tracksCount: 0,
 });
 
 const overview = (genreUuid: string, name: string, withImage: boolean) => wire(CriteriaOverviewSchema, {
@@ -97,7 +97,7 @@ const overview = (genreUuid: string, name: string, withImage: boolean) => wire(C
 });
 
 const searchResult = (genreUuid: string, name: string) => ({
-  uuid: genreUuid, name, wikidataId: null, tmtId: null, treeName: "global", genrePlaylistUuid: uuid(100 + Number(genreUuid.slice(-12))), root: { uuid: journey.rock, name: journeyNames.rock, wikidataId: null, tmtId: null },
+  uuid: genreUuid, name, wikidataId: null, tmtId: null, treeName: "global", root: { uuid: journey.rock, name: journeyNames.rock, wikidataId: null, tmtId: null },
   classificationRoot: null, isUmbrella: false, viewsCount: 0,
 });
 

@@ -23,16 +23,12 @@ const identity = { uuid: "ec29efb8-3fc6-4e3b-9f24-98e9974d7979", name: "Jazz" };
 const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 139, regional: 2, all: 140 } };
 const wikidataIdentity = { ...identity, wikidataId: "Q8341" };
 const detail = {
-  ...wikidataIdentity, summary: "Jazz", catalogue: counts, criteriaPlaylist: { ...identity, ...counts },
+  ...wikidataIdentity, summary: "Jazz", catalogue: counts,
   tmtId: null, isOverview: false, parent: null, root: { ...wikidataIdentity, tmtId: null }, children: [], ascendants: [], ancestorEdges: [], classificationParents: [], classificationRoot: null, side: "left",
   essentialSongs: [], locations: [], regions: [], tracksCount: 0, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };
 
 describe("reference genre contracts", () => {
-  it("drops the playlist the API still sends on detail responses", () => {
-    expect(ReferenceGenreDetailedSchema.parse(detail)).not.toHaveProperty("criteriaPlaylist");
-  });
-
   it("distinguishes an explicit root from missing or malformed ancestry", () => {
     expect(ReferenceGenreDetailedSchema.parse(detail).ancestorEdges).toEqual([]);
     expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, ancestorEdges: undefined }).success).toBe(false);
@@ -93,28 +89,6 @@ describe("refined reference schemas accept the captured responses", () => {
     ["songDetail", ReferenceSongSchema],
   ])("%s", (name, schema) => {
     const result = schema.safeParse(fixture(name));
-    expect(result.error?.issues ?? []).toEqual([]);
-  });
-});
-
-describe("accept responses without playlist fields", () => {
-  const without = (row: object, field: string) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== field));
-
-  it.each([
-    ["genreDetail", "criteriaPlaylist", ReferenceGenreDetailedSchema],
-    ["songDetail", "playlists", ReferenceSongSchema],
-  ])("%s without %s", (name, field, schema) => {
-    const result = schema.safeParse(without(fixture(name), field));
-    expect(result.error?.issues ?? []).toEqual([]);
-  });
-
-  it.each([
-    ["searchGenres", GenreSearchResultsSchema],
-    ["regionGenres", RegionGenreLexiconSchema],
-  ])("%s without genrePlaylistUuid", (name, schema) => {
-    const rows: object[] = fixture(name);
-    expect(rows.length).toBeGreaterThan(0);
-    const result = schema.safeParse(rows.map((row) => without(row, "genrePlaylistUuid")));
     expect(result.error?.issues ?? []).toEqual([]);
   });
 });

@@ -25,7 +25,6 @@ const entry = (itemId: string, wikidataId: string, uuid: string) => ({
   uuid,
   name: `Genre ${itemId}`,
   treeName: "regional",
-  genrePlaylistUuid: null,
   isUmbrella: false,
   viewsCount: 3,
 });

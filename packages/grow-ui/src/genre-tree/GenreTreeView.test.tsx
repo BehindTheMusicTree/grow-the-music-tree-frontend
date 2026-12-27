@@ -264,7 +264,7 @@ describe("GenreTreeView", () => {
     useArtistMock.mockImplementation((uuid: string | null) => (uuid === null ? { status: "idle" } : { status: "loading" }));
   });
 
-  it("shows the wheel skeleton while the genre playlists are loading", () => {
+  it("shows the wheel skeleton while the genre tree is loading", () => {
     useVisibleGenresMock.mockReturnValue({
       data: undefined,
       isPending: true,
@@ -747,7 +747,7 @@ describe("GenreTreeView", () => {
         const tabWrapper = () =>
           screen.getByLabelText("Hide panel").closest("[data-detail-panel]") as HTMLElement;
 
-        it("opens the selected entity while the genre playlists load", () => {
+        it("opens the selected entity while the genre tree loads", () => {
           useVisibleGenresMock.mockReturnValue({ data: undefined, isPending: true });
           renderView({ ...tabProps });
           expect(screen.getByLabelText("Hide panel")).toBeInTheDocument();
