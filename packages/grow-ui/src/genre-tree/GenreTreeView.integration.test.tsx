@@ -90,10 +90,10 @@ vi.mock("../../../grow-core/src/genre-tree/useGenre", async (importOriginal) => 
   useFetchGenreDetail: (id: string | null) => {
     if (id && genreDetails.has(id)) return { status: "success", genre: genreDetails.get(id) };
     if (id === sharedChild) return { status: "success", genre: sharedChildDetail };
-    const playlist = treeGenres.find((p) => p.criteria.uuid === id);
-    if (!playlist) return { status: "not-found" };
-    return { status: "success", genre: { uuid: id, name: playlist.name,
-      classificationRoot: playlist.criteria, classificationParents: [], children: [], ascendants: [], ancestorEdges: [],
+    const treeGenre = treeGenres.find((p) => p.criteria.uuid === id);
+    if (!treeGenre) return { status: "not-found" };
+    return { status: "success", genre: { uuid: id, name: treeGenre.name,
+      classificationRoot: treeGenre.criteria, classificationParents: [], children: [], ascendants: [], ancestorEdges: [],
       catalogue: counts, tracksCount: 3,
     } };
   },

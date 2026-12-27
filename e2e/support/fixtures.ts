@@ -39,12 +39,6 @@ export const ids = {
   pop: uuid(4),
   world: uuid(5),
   andes: uuid(6),
-  rockPlaylist: uuid(11),
-  punkPlaylist: uuid(12),
-  jazzPlaylist: uuid(13),
-  popPlaylist: uuid(14),
-  worldPlaylist: uuid(15),
-  andesPlaylist: uuid(16),
   artist: uuid(21),
   song: uuid(31),
   tileset: "a".repeat(64),
@@ -88,7 +82,6 @@ const criteria = (key: GenreKey) => ({
   tmtId: null,
   isOverview: false,
 });
-const playlistRef = (key: GenreKey) => ({ uuid: ids[`${key}Playlist`], name: names[key] });
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
 const catalogue = counts;
 
@@ -124,7 +117,6 @@ const genreDetail = (key: GenreKey, parent: GenreKey | null, root: GenreKey) => 
   root: criteria(root),
   children: (childrenByKey[key] ?? []).map(criteria),
   catalogue,
-  criteriaPlaylist: { ...playlistRef(key), ...counts },
   essentialSongs: [],
   locations: [],
   regions: [],
@@ -197,7 +189,6 @@ export const song = wire(zV1LibrarySongsRetrieveResponse, {
   genre: criteria("punk"),
   rating: null,
   language: null,
-  playlists: [],
   playCount: 0,
   youtubeVideo: {
     id: "dQw4w9WgXcQ",
@@ -221,7 +212,6 @@ export const lexicon = zRegionMapGenresResponse.parse([
     uuid: ids.punk,
     name: names.punk,
     treeName: "global",
-    genrePlaylistUuid: ids.punkPlaylist,
     isUmbrella: false,
     viewsCount: 1,
   },
