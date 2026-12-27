@@ -235,7 +235,7 @@ We follow **strict Git Flow** with the following branch structure:
 - When ready, open a PR from `release/*` to `main` (no direct merge), then check the automated tag on `main` after the PR merge
 - After tagging, open a PR from `main` to `develop` for the required back-merge (no direct merge)
 - Release grow-api to prod first. A PR that consumes a new grow-api field pins the `@behindthemusictree/grow-api` prerelease that carries it; `pnpm grow-api:resolve` sets the stable pin and `growApi.minVersion` when the release is prepared (see [VERSIONING.md](docs/VERSIONING.md)). The `grow-api contract (prod)` check on PRs to `main` and the prod deploy job fail while prod is older
-- The API change must be on staging before the frontend PR that needs it reaches `develop`: `grow-api contract (staging)` and the staging deploy job fail otherwise. If the API was still deploying, rerun the failed job
+- `grow-api contract (staging)` is advisory on PRs to `develop`: it fails while staging's API cannot serve the client, but does not block the merge. Read a failure before merging: either staging is behind (the API change is not deployed yet) or the client is outdated (breaking changes, bump the `@behindthemusictree/grow-api` pin). The staging deploy job still refuses both, without retry or alert: once staging's API can serve the client, rerun the latest `develop` run of `build-and-deploy.yml`, not an older one ([#1096](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend/issues/1096))
 
 #### Hotfix Branches (`hotfix/<name>`) _(For Maintainers)_
 
