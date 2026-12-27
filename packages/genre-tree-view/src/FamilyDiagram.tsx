@@ -55,10 +55,18 @@ export function FamilyDiagram({ children }: { children: ReactNode }) {
       setPaths(paths);
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    let frame = 0;
+    // The offsets resize the observed tree: applying them inside the callback raises a ResizeObserver loop error.
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
     observer.observe(tree);
     tree.querySelectorAll("li, .gtv-info-panel-mini-tree-node").forEach((item) => observer.observe(item));
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [children]);
   return (
     <div ref={ref} className="gtv-info-panel-mini-tree">

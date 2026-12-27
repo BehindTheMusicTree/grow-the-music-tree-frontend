@@ -24,6 +24,9 @@ function outerSweepEnd(parent: AncestryAnchor, x: number, y: number, cards: Ance
   let end = y;
   for (const card of cards) {
     if (card.top < parent.bottom || card.bottom > y) continue;
+    const near = direction > 0 ? card.left - CARD_CLEARANCE : card.right + CARD_CLEARANCE;
+    // Past the destination column, neither the S nor the drop can reach it.
+    if (direction * (near - x) > 0) continue;
     const edge = direction > 0 ? card.right + CARD_CLEARANCE : card.left - CARD_CLEARANCE;
     // Share of the horizontal travel needed to pass the card.
     const across = (edge - parent.x) / (x - parent.x);

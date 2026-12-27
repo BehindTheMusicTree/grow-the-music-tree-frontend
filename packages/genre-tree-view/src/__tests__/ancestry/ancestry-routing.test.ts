@@ -45,6 +45,12 @@ describe("routeAncestryLinks", () => {
     });
   });
 
+  it("ignores a node lying past the destination column", () => {
+    const boxes = anchors({ W: card(150, 0), E: card(150, 62), F: card(320, 62), A: card(250, 120) });
+    const links: GenreAncestryLink[] = [{ parentId: "W", childId: "A", lane: { side: "right", index: 0 } }];
+    expect(routeAncestryLinks(links, boxes, none, 400)[0]).toMatch(/^M150,30 C150,[\d.]+ 250,[\d.]+ 250,[\d.]+ V120$/);
+  });
+
   it("routes a link through a side lane when a card blocks the straight descent", () => {
     const boxes = anchors({ M: card(150, 0), A: card(150, 62), G: card(150, 124) });
     const right: GenreAncestryLink[] = [{ parentId: "M", childId: "G", lane: { side: "right", index: 0 } }];

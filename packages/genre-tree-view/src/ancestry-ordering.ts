@@ -62,6 +62,9 @@ export function countAncestryCrossings(rows: Rows, parentsByChild: ReadonlyMap<s
     const [px, py, cx, cy] = [column.get(parentId)!, rowOf.get(parentId)!, column.get(childId)!, rowOf.get(childId)!];
     if (lane === null) return build(link, [[px, py], [cx, cy]]);
     const blocked = rows.slice(py + 1, cy).some((row) => row.some(({ id }) => Math.abs(column.get(id)! - px) <= 0.5));
+    // An outer link whose own column is free below the parent turns in the first gap and drops straight.
+    const drops = cx !== px && !rows.slice(py + 1, cy).some((row) => row.some(({ id }) => Math.abs(column.get(id)! - cx) <= 0.5));
+    if (blocked && drops) return build(link, [[px, py], [cx, py + TURN], [cx, cy]]);
     const end: Point[] = [[cx, cy - TURN], [cx, cy]];
     if (!blocked) return build(link, [[px, py], [px, cy - TURN], ...end]);
     const laneX = (lane.side === "left" ? -1 : 1) * (half + TURN * (lane.index + 1));
