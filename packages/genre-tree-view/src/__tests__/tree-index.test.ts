@@ -49,4 +49,16 @@ describe("buildTreeIndex", () => {
       expect(index.ancestorsOf(node.id).slice(0, -1)).toEqual(computeAncestorChain(NODES, node.parentId));
     }
   });
+
+  it("lists every occurrence of a genre in nodes order", () => {
+    const shared = buildTreeIndex([
+      { id: "r", parentId: null, name: "Root", itemCount: 0 },
+      { id: "c-a", parentId: "r", genreId: "c", name: "C", itemCount: 0 },
+      { id: "a", parentId: "r", name: "A", itemCount: 0 },
+      { id: "c-b", parentId: "a", genreId: "c", name: "C", itemCount: 0 },
+    ]);
+    expect(shared.occurrencesOf("c-b").map((n) => n.id)).toEqual(["c-a", "c-b"]);
+    expect(shared.occurrencesOf("a").map((n) => n.id)).toEqual(["a"]);
+    expect(shared.occurrencesOf("unknown")).toEqual([]);
+  });
 });

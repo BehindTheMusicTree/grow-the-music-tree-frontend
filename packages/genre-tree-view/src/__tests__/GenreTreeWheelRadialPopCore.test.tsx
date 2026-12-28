@@ -1801,6 +1801,58 @@ describe("GenreTreeWheelRadialPopCore", () => {
       expect(queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
     });
 
+    const DIAMOND: GenreTreeNode[] = [
+      CENTER_NODE,
+      { id: "rock", parentId: null, name: "Rock", itemCount: 4 },
+      { id: "left", parentId: "rock", name: "Left", itemCount: 2 },
+      { id: "right", parentId: "rock", name: "Right", itemCount: 2 },
+      { id: "pop-left", parentId: "left", genreId: "shared", name: "Shared", itemCount: 1 },
+      { id: "pop-right", parentId: "right", genreId: "shared", name: "Shared", itemCount: 1 },
+      { id: "child-left", parentId: "pop-left", genreId: "child", name: "Child", itemCount: 0 },
+      { id: "child-right", parentId: "pop-right", genreId: "child", name: "Child", itemCount: 0 },
+    ];
+
+    it("draws every path to a genre with several parents in one branching breadcrumb", () => {
+      const onFocusChange = vi.fn();
+      const onSelectedNodeChange = vi.fn();
+      const { getByRole } = render(
+        <GenreTreeWheelRadialPopCore
+          nodes={DIAMOND}
+          focusNodeId="pop-left"
+          onFocusChange={onFocusChange}
+          onSelectedNodeChange={onSelectedNodeChange}
+        />,
+      );
+      const nav = getByRole("navigation", { name: "Breadcrumb" });
+      expect(nav.classList.contains("gtv-wheel-breadcrumb")).toBe(true);
+      expect(nav.classList.contains("gtv-branching-breadcrumb")).toBe(true);
+      const crumbs = within(nav);
+      fireEvent.click(crumbs.getByRole("button", { name: "Alternative paths" }));
+      expect(crumbs.getAllByRole("button", { name: "Rock" })).toHaveLength(1);
+      expect(crumbs.getAllByRole("button", { name: "Shared" })).toHaveLength(1);
+      expect(crumbs.getByRole("button", { name: "Left" })).toBeDefined();
+
+      fireEvent.click(crumbs.getByRole("button", { name: "Shared" }));
+      expect(onSelectedNodeChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: "pop-left" }));
+      fireEvent.click(crumbs.getByRole("button", { name: "Right" }));
+      expect(onFocusChange).toHaveBeenLastCalledWith("right", "back");
+      expect(onSelectedNodeChange).toHaveBeenLastCalledWith(null);
+    });
+
+    it("marks a single-path breadcrumb passed through renderBreadcrumb as not branching", () => {
+      const { getByRole } = render(
+        <GenreTreeWheelRadialPopCore
+          nodes={DIAMOND}
+          focusNodeId="left"
+          onFocusChange={vi.fn()}
+          renderBreadcrumb={(breadcrumb) => breadcrumb}
+        />,
+      );
+      const nav = getByRole("navigation", { name: "Breadcrumb" });
+      expect(nav.classList.contains("gtv-branching-breadcrumb")).toBe(false);
+      expect(within(nav).queryByRole("button", { name: "Alternative paths" })).toBeNull();
+    });
+
     it.each([
       ["default placement", undefined],
       ["renderBreadcrumb", (breadcrumb: ReactElement) => breadcrumb],

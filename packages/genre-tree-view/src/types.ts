@@ -10,8 +10,8 @@ export interface GenreTreeNode {
   id: string;
   parentId: string | null;
   /** Shared identity of a genre that appears under several parents: each occurrence keeps its own
-   * `id` and `parentId` and carries the same `genreId`. Omit it for a genre with a single occurrence;
-   * no renderer reads it. */
+   * `id` and `parentId` and carries the same `genreId`. Omit it for a genre with a single occurrence.
+   * The wheel renderer's breadcrumb draws every occurrence's path when it is zoomed on one of them. */
   genreId?: string;
   name: string;
   /** Subtree total: this node's own items plus all its descendants'. Parents must already include

@@ -602,6 +602,8 @@ export function usePanZoom(
     }
 
     const handleWheel = (event: WheelEvent) => {
+      // A tall branching breadcrumb scrolls itself; ctrl/meta still zoom the tree rather than the page.
+      if (!event.ctrlKey && !event.metaKey && (event.target as Element).closest(".gtv-branching-breadcrumb")) return;
       operationRef.current += 1;
       if (wheelZoom === "modifier" && !event.ctrlKey && !event.metaKey) {
         // A horizontal-dominant swipe has no page scroll to yield to — passing it through would
@@ -1140,7 +1142,7 @@ export function usePanZoom(
     // pinch that starts on top of content, the common case since the tree fills most of the screen,
     // would never be recognized as a pinch at all.
     const target = event.target as Element;
-    const isInteractive = target.closest('.gtv-toolbar, .gtv-wheel-floating-controls, .gtv-zoom-controls, input, select, textarea, a, [contenteditable="true"], button:not(.gtv-wheel-chip)') !== null;
+    const isInteractive = target.closest('.gtv-toolbar, .gtv-wheel-floating-controls, .gtv-zoom-controls, .gtv-branching-breadcrumb, input, select, textarea, a, [contenteditable="true"], button:not(.gtv-wheel-chip)') !== null;
     const nodeEl = target.closest("g.node, .gtv-wheel-chip, .gtv-root-label");
     const isNode = nodeEl !== null;
     // Root labels carry data-gtv-node-id; dots and chips carry id="group-<nodeId>".
