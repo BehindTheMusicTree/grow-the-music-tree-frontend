@@ -1845,8 +1845,10 @@ describe("GenreTreeWheelRadialPopCore", () => {
         { id: "shared", parentId: "pop", name: "Root", itemCount: 2 },
         { id: "left", parentId: "shared", name: "Left", itemCount: 1 },
         { id: "right", parentId: "shared", name: "Right", itemCount: 1 },
-        { id: "target-left", parentId: "left", genreId: "shared", name: "Target", itemCount: 0 },
-        { id: "target-right", parentId: "right", genreId: "shared", name: "Target", itemCount: 0 },
+        { id: "target-left", parentId: "left", genreId: "shared", name: "Target", itemCount: 1 },
+        { id: "target-right", parentId: "right", genreId: "shared", name: "Target", itemCount: 1 },
+        { id: "child-left", parentId: "target-left", genreId: "child", name: "Child", itemCount: 0 },
+        { id: "child-right", parentId: "target-right", genreId: "child", name: "Child", itemCount: 0 },
       ];
       const { getByRole } = render(
         <GenreTreeWheelRadialPopCore nodes={nodes} focusNodeId="target-left" onFocusChange={vi.fn()} />,
