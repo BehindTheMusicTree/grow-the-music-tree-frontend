@@ -87,7 +87,7 @@ describe("useSongSearch", () => {
     expect(result.current.pending).toBe(true);
   });
 
-  it("keeps the previous results while the next query loads, and clears them below two characters", () => {
+  it("clears the previous results as soon as the text changes", () => {
     const { result, rerender } = renderHook(({ text }) => useSongSearch(getBackendBaseUrl, text), {
       initialProps: { text: "taylor" },
     });
@@ -98,27 +98,25 @@ describe("useSongSearch", () => {
 
     rerender({ text: "taylor s" });
 
-    expect(useQueryWithParseMock.mock.calls.at(-1)?.[0].placeholderData("previous")).toBe("previous");
-    expect(result.current.songs).toEqual([swift]);
+    expect(result.current.songs).toEqual([]);
+    expect(result.current.pending).toBe(true);
     expect(result.current.settled).toBe(false);
 
     rerender({ text: "t" });
 
     expect(result.current.songs).toEqual([]);
+    expect(result.current.pending).toBe(false);
   });
 
-  it("drops previous results when the genre filter changes, and keeps them otherwise", () => {
-    useQueryWithParseMock.mockReturnValue({ data: [swift], isFetching: false, isError: false, isPlaceholderData: false });
+  it("keys the request by genre filter", () => {
     const { rerender } = renderHook(
       ({ genre }: { genre: "any" | "without" }) => useSongSearch(getBackendBaseUrl, "taylor", { genre }),
       { initialProps: { genre: "any" } },
     );
-    const placeholder = () => useQueryWithParseMock.mock.calls.at(-1)?.[0].placeholderData("previous");
-    expect(placeholder()).toBe("previous");
-
-    useQueryWithParseMock.mockReturnValue({ data: undefined, isFetching: true, isError: false, isPlaceholderData: true });
+    const key = () => useQueryWithParseMock.mock.calls.at(-1)?.[0].queryKey;
+    const before = key();
     rerender({ genre: "without" });
-    expect(placeholder()).toBeUndefined();
+    expect(key()).not.toEqual(before);
   });
 
   it("reports a failed playback context as an error instead of waiting", () => {

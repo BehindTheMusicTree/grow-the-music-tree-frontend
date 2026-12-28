@@ -36,7 +36,6 @@ export function useGenreRemoteSearch(
     schema: GenreSearchResultsSchema,
     context: "useGenreRemoteSearch",
     text: enabled === false ? "" : text,
-    scope: JSON.stringify([treeName ?? null, limit]),
   });
   return { genres: results, isError, settled, pending, retry };
 }

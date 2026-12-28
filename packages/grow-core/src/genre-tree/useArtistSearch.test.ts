@@ -84,7 +84,7 @@ describe("useArtistSearch", () => {
     expect(result.current.pending).toBe(true);
   });
 
-  it("keeps the previous results while the next query loads, and clears them below two characters", () => {
+  it("clears the previous results as soon as the text changes", () => {
     const { result, rerender } = renderHook(({ text }) => useArtistSearch(getBackendBaseUrl, text), {
       initialProps: { text: "taylor" },
     });
@@ -95,13 +95,14 @@ describe("useArtistSearch", () => {
 
     rerender({ text: "taylor s" });
 
-    expect(useQueryWithParseMock.mock.calls.at(-1)?.[0].placeholderData("previous")).toBe("previous");
-    expect(result.current.artists).toEqual([swift]);
+    expect(result.current.artists).toEqual([]);
+    expect(result.current.pending).toBe(true);
     expect(result.current.settled).toBe(false);
 
     rerender({ text: "t" });
 
     expect(result.current.artists).toEqual([]);
+    expect(result.current.pending).toBe(false);
   });
 
   it("reports errors and is not settled while fetching", () => {
