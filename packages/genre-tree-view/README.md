@@ -46,7 +46,9 @@ mutations, and popups/dialogs are the consumer's responsibility.
   an ancestor when the host floats its own controls over the top edge, for example
   `style={{ "--gtv-breadcrumb-top": "4rem" } as CSSProperties}` on the container of the tree.
 - `renderBreadcrumb` on the pop-core wheel places the zoom breadcrumb in the host's own layout: it receives the
-  unpositioned trail and returns the node to render (or `null` to hide it).
+  unpositioned trail and returns the node to render (or `null` to hide it). Zoomed on a genre with several
+  parents, the trail is a branching diagram of every path, with the `gtv-branching-breadcrumb` class; a plain
+  wheel and a drag over it scroll the diagram instead of moving the tree.
 - `breadcrumbHomeIcon` on the pop-core wheel replaces the house in the breadcrumb's root crumb with a
   decorative (`aria-hidden`), host-sized icon.
 

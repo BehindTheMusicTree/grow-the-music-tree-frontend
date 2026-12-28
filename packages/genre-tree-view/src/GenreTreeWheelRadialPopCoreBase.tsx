@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Breadcrumb, LABEL_CHAR_WIDTH_RATIO, labelHaloColor } from "@behindthemusictree/ui";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { BranchingBreadcrumb, Breadcrumb, LABEL_CHAR_WIDTH_RATIO, labelHaloColor } from "@behindthemusictree/ui";
 import { LABEL_HALO_STROKE_EM } from "./label-halo-style";
 import * as d3 from "d3";
 
@@ -86,8 +86,8 @@ import {
   UNDERGROUND_DARKEN_RATIO,
 } from "./constants";
 
-/** Why `onFocusChange` fired: the info panel's "Zoom in" button or a node double-click, the parent ("back") /
- * root-view buttons and breadcrumb, a `selectedNodeId` outside the current zoom (e.g. a search result), or a
+/** Why `onFocusChange` fired: the info panel's "Zoom in" button or a node double-click, an ancestor ("back", from any path's
+ * breadcrumb) / root-view buttons and breadcrumb, a `selectedNodeId` outside the current zoom (e.g. a search result), or a
  * `focusNodeId` that isn't zoomable (see `isZoomableNode`). */
 export type FocusChangeReason =
   | "zoom-in"
@@ -108,7 +108,7 @@ export type PopCoreFocusProps =
        * `onFocusChange(null, "rejected")` once. */
       focusNodeId: string | null;
       /** Fired with the node to focus and why: any zoomable node from its info panel's "Zoom in"
-       * or a double-click on it or its label (`"zoom-in"`), the focus node's parent (`"back"`), null for the whole tree (`"root"`),
+       * or a double-click on it or its label (`"zoom-in"`), an ancestor from the breadcrumb, on any of its paths (`"back"`), null for the whole tree (`"root"`),
        * the selection's top-level root — or null when that root is Mainstream Pop or the selection
        * is itself a root — when `selectedNodeId` lies outside the zoom (`"search"`), and null when
        * `focusNodeId` isn't zoomable (`"rejected"`), and null when folding a collapsible root takes the focused subtree away (`"collapse"`). Omit both props to hide the zoom-in and back
@@ -322,6 +322,8 @@ export function WheelRadialPopCoreCore({
     setRotationTopRootId(groups[0]?.root.id ?? null);
   }
   const viewportRef = useRef<HTMLDivElement>(null);
+  const breadcrumbOwner = useId();
+  const portalBreadcrumbClass = renderBreadcrumb && focusNodeId !== null ? `gtv-breadcrumb-owner-${breadcrumbOwner}` : undefined;
   const stageRef = useRef<HTMLDivElement>(null);
   const dotRadiusMemoryRef = useRef(new Map<string, number>());
   const viewportFrame = useMemo(
@@ -351,7 +353,7 @@ export function WheelRadialPopCoreCore({
     const deferred = activationClickRef.current;
     return deferred.cancel;
   }, []);
-  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, centeringInset, centeringRevision, onViewportChange, createFitLabels, frameKey: viewportFrame, cancelPendingActivation: () => activationClickRef.current.cancel() });
+  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, centeringInset, centeringRevision, onViewportChange, createFitLabels, frameKey: viewportFrame, portalBreadcrumbClass, cancelPendingActivation: () => activationClickRef.current.cancel() });
   // Shared across every mounted sector (ring roots' pop/core branches, and the center subtree) —
   // exactly one hook instance for the whole component instance, so only one panel is ever open at
   // a time regardless of which sector's node was clicked.
@@ -1382,28 +1384,48 @@ export function WheelRadialPopCoreCore({
     });
   }, [groups, continuousAngleByRootId, sectorSpanByRootId, index, coreLayoutsByRootId]);
 
-  const zoomBreadcrumb = onFocusChange && focusNodeId !== null ? (className?: string) => (
-    <Breadcrumb
-      className={className}
-      home={{
+  const breadcrumbRoutes = useMemo(
+    () =>
+      focusNodeId === null
+        ? []
+        : index.occurrencesOf(focusNodeId).map((occurrence) => ({
+            occurrenceId: occurrence.id,
+            items: [...index.ancestorsOf(occurrence.id), occurrence].map(({ id, genreId, name }) => ({
+              key: genreId === undefined ? `occurrence:${id}` : `genre:${genreId}`,
+              id,
+              label: name,
+            })),
+          })),
+    [index, focusNodeId],
+  );
+
+  const zoomBreadcrumb = onFocusChange && focusNodeId !== null ? (className?: string) => {
+    const shared = {
+      home: {
         label: "All genres",
         icon: breadcrumbHomeIcon,
         onSelect: () => {
           closeNodeInfo();
           onFocusChange(null, "root");
         },
-      }}
-      items={[
-        ...index.ancestorsOf(focusNodeId),
-        ...(index.byId.has(focusNodeId) ? [index.byId.get(focusNodeId)!] : []),
-      ].map(({ id, name }) => ({ id, label: name }))}
-      onSelect={(id) => {
+      },
+      onSelect: (id: string) => {
         closeNodeInfo();
         onFocusChange(id, "back");
-      }}
-      onSelectCurrent={reparentingNodeId ? undefined : () => selectNode(focusNodeId)}
-    />
-  ) : undefined;
+      },
+      onSelectCurrent: reparentingNodeId ? undefined : () => selectNode(focusNodeId),
+    };
+    return breadcrumbRoutes.length > 1 ? (
+      <BranchingBreadcrumb
+        {...shared}
+        className={["gtv-branching-breadcrumb", portalBreadcrumbClass && "gtv-host-breadcrumb", portalBreadcrumbClass, className].filter(Boolean).join(" ")}
+        routes={breadcrumbRoutes}
+        activeOccurrenceId={focusNodeId}
+      />
+    ) : (
+      <Breadcrumb {...shared} className={className} items={breadcrumbRoutes[0]?.items ?? []} />
+    );
+  } : undefined;
 
   return (
     <div

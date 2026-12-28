@@ -459,6 +459,94 @@ describe("usePanZoom", () => {
     document.body.removeChild(viewport);
   });
 
+  const branchingBreadcrumbIn = (viewport: HTMLElement) => {
+    const nav = document.createElement("nav");
+    nav.className = "gtv-branching-breadcrumb";
+    const label = document.createElement("span");
+    nav.appendChild(label);
+    viewport.appendChild(nav);
+    return label;
+  };
+
+  it("leaves a plain wheel over the branching breadcrumb to its own scrolling", async () => {
+    const viewport = document.createElement("div");
+    document.body.appendChild(viewport);
+    const target = branchingBreadcrumbIn(viewport);
+    const { result } = renderHook(() => usePanZoom({ current: viewport }, undefined, noStage));
+    const event = new WheelEvent("wheel", { deltaY: -2, bubbles: true, cancelable: true });
+
+    act(() => {
+      target.dispatchEvent(event);
+    });
+
+    expect(event.defaultPrevented).toBe(false);
+    await settle();
+    expect(result.current.zoomScale).toBe(1);
+    document.body.removeChild(viewport);
+  });
+
+  it.each([
+    { modifier: { ctrlKey: true }, insideOtherViewport: false },
+    { modifier: { metaKey: true }, insideOtherViewport: true },
+  ])("routes $modifier + wheel from a portaled breadcrumb to its owning tree only", async ({ modifier, insideOtherViewport }) => {
+    const viewport = document.createElement("div");
+    const otherViewport = document.createElement("div");
+    document.body.append(viewport, otherViewport);
+    viewport.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1200, bottom: 750, width: 1200, height: 750 }) as DOMRect;
+    otherViewport.getBoundingClientRect = viewport.getBoundingClientRect;
+    const target = branchingBreadcrumbIn(insideOtherViewport ? otherViewport : document.body);
+    target.parentElement?.classList.add("gtv-host-breadcrumb", "owner-one");
+    const { result: other } = renderHook(() => usePanZoom({ current: otherViewport }, undefined, noStage, { portalBreadcrumbClass: "owner-two" }));
+    const { result } = renderHook(() => usePanZoom({ current: viewport }, undefined, noStage, { portalBreadcrumbClass: "owner-one" }));
+    const event = new WheelEvent("wheel", { ...modifier, deltaY: -2, clientX: 50, clientY: 50, bubbles: true, cancelable: true });
+
+    act(() => {
+      target.dispatchEvent(event);
+    });
+
+    expect(event.defaultPrevented).toBe(true);
+    await settle();
+    expect(result.current.zoomScale).toBeGreaterThan(1);
+    expect(other.current.zoomScale).toBe(1);
+    target.parentElement?.remove();
+    viewport.remove();
+    otherViewport.remove();
+  });
+
+  it("does not pan on a drag that starts on the branching breadcrumb", async () => {
+    const viewport = document.createElement("div");
+    document.body.appendChild(viewport);
+    const stage = document.createElement("div");
+    const target = branchingBreadcrumbIn(viewport);
+    const { result } = renderHook(() => usePanZoom({ current: viewport }, undefined, { current: stage }));
+    const preventDefault = vi.fn();
+
+    act(() => {
+      result.current.handlePointerDown({
+        pointerId: 1,
+        pointerType: "touch",
+        button: 0,
+        clientX: 100,
+        clientY: 100,
+        target,
+        preventDefault,
+      } as unknown as React.PointerEvent);
+    });
+    act(() => {
+      window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 110, clientY: 130 }));
+    });
+
+    expect(preventDefault).not.toHaveBeenCalled();
+    await nextFrame();
+    expect(liveView(stage).panX).toBe(0);
+    expect(liveView(stage).panY).toBe(0);
+
+    act(() => {
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 }));
+    });
+    document.body.removeChild(viewport);
+  });
+
   it("wheelZoom \"modifier\": two lone touch pointers still pinch-zoom", async () => {
     const viewport = document.createElement("div");
     document.body.appendChild(viewport);
@@ -1085,7 +1173,7 @@ describe("usePanZoom", () => {
     viewportRef.current = viewport;
     rerender();
     expect(viewport.querySelector<HTMLElement>(".gtv-gesture-shield")?.hidden).toBe(true);
-    const wheel = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, cancelable: true });
+    const wheel = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, bubbles: true, cancelable: true });
     act(() => { viewport.dispatchEvent(wheel); });
     expect(wheel.defaultPrevented).toBe(true);
     unmount();
@@ -1122,7 +1210,7 @@ describe("usePanZoom", () => {
     const stale = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, cancelable: true });
     first.dispatchEvent(stale);
     expect(stale.defaultPrevented).toBe(false);
-    const live = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, cancelable: true });
+    const live = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, bubbles: true, cancelable: true });
     act(() => { second.dispatchEvent(live); });
     expect(live.defaultPrevented).toBe(true);
     unmount();

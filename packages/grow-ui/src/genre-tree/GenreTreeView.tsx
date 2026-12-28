@@ -838,10 +838,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                 searchTrailingAction ? "max-md:top-[max(var(--layout-panel-inset),env(safe-area-inset-top))]" : "max-md:top-[var(--layout-band-top)]",
               ].join(" ")
             : "left-5 top-5"
-        }`}
+        } ${showBreadcrumbSlot ? "pointer-events-none [&>:not(:last-child)]:pointer-events-auto" : ""}`}
       >
         {actions}
-        {showBreadcrumbSlot && <div ref={setBreadcrumbSlot} className="flex w-full justify-center" />}
+        {showBreadcrumbSlot && <div ref={setBreadcrumbSlot} className="pointer-events-none flex w-full justify-center" />}
       </div>
       {!isLoading && !isError && filterArtist && (
         <div
