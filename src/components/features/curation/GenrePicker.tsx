@@ -80,17 +80,22 @@ export default function GenrePicker({
     enabled: enabled && picksOnly,
     retry: false,
   });
-  const isFetching = genres.pending || items.isFetching || targets.isFetching;
   const toOption = ({ id, label }: { id: string; label: string }): Option => ({
     key: id,
     name: label,
     itemId: id,
     isUmbrella: false,
   });
+  // During the debounce, the catalog and alias queries still hold the previous text's results.
+  const typed = text.trim();
+  const current = search === typed;
+  const debouncing =
+    !current && open && source !== "global" && typed.length >= 2 && (picksOnly || !ITEM_ID_PATTERN.test(typed));
+  const isFetching = genres.pending || debouncing || items.isFetching || targets.isFetching;
   const options: Option[] = {
-    catalog: () => (items.data?.results ?? []).map(toOption),
+    catalog: () => ((current && items.data?.results) || []).map(toOption),
     aliasTargets: () =>
-      (targets.data?.results ?? []).map((target) => ({ ...toOption(target), tree: TREE_LABELS[target.tree] ?? target.tree })),
+      ((current && targets.data?.results) || []).map((target) => ({ ...toOption(target), tree: TREE_LABELS[target.tree] ?? target.tree })),
     global: () =>
       genres.results.flatMap((genre): Option[] =>
         genre.wikidataId === null
