@@ -1164,7 +1164,7 @@ describe("usePanZoom", () => {
     viewportRef.current = viewport;
     rerender();
     expect(viewport.querySelector<HTMLElement>(".gtv-gesture-shield")?.hidden).toBe(true);
-    const wheel = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, cancelable: true });
+    const wheel = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, bubbles: true, cancelable: true });
     act(() => { viewport.dispatchEvent(wheel); });
     expect(wheel.defaultPrevented).toBe(true);
     unmount();
@@ -1201,7 +1201,7 @@ describe("usePanZoom", () => {
     const stale = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, cancelable: true });
     first.dispatchEvent(stale);
     expect(stale.defaultPrevented).toBe(false);
-    const live = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, cancelable: true });
+    const live = new WheelEvent("wheel", { deltaY: -WHEEL_TICK_DELTA, ctrlKey: true, bubbles: true, cancelable: true });
     act(() => { second.dispatchEvent(live); });
     expect(live.defaultPrevented).toBe(true);
     unmount();

@@ -1841,7 +1841,8 @@ describe("GenreTreeWheelRadialPopCore", () => {
 
     it("keeps occurrence and genre keys distinct when their strings collide", () => {
       const nodes: GenreTreeNode[] = [
-        { id: "shared", parentId: null, name: "Root", itemCount: 2 },
+        CENTER_NODE,
+        { id: "shared", parentId: "pop", name: "Root", itemCount: 2 },
         { id: "left", parentId: "shared", name: "Left", itemCount: 1 },
         { id: "right", parentId: "shared", name: "Right", itemCount: 1 },
         { id: "target-left", parentId: "left", genreId: "shared", name: "Target", itemCount: 0 },
