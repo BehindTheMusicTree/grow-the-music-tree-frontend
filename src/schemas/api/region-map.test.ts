@@ -45,6 +45,17 @@ describe("RegionMapIndexSchema", () => {
     expect(withRegion(region).success).toBe(false);
   });
 
+  // A grow-api ahead of the pinned client may already send them; they are displayed by #638.
+  it("ignores the historical outline fields", () => {
+    const snapshot = parse({
+      historicalTileset: "a".repeat(64),
+      historicalAttribution: "Cliopatria",
+      regions: graph.regions.map((region) => ({ ...region, outlinePeriods: [[1600, 1713]] })),
+    });
+
+    expect(snapshot.data).toEqual(RegionMapIndexSchema.parse(graph));
+  });
+
   it("rejects a duplicate region id", () => {
     expect(parse({ regions: [...graph.regions, a] }).success).toBe(false);
   });

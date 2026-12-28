@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useState, type ComponentType, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import type { GenreUuid } from "@behindthemusictree/grow-core/genre-tree";
 import GenreSearch, { type GenreSearchProps } from "./GenreSearch";
 import { useArtistSearchGroup, useSongSearchGroup, type SearchGroup } from "./search";
@@ -30,9 +30,8 @@ export function GenreTreeSearch({
 }: Props) {
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
-  const deferredQuery = useDeferredValue(query);
-  const artistGroup = useArtistSearchGroup(artistBaseUrl, deferredQuery, onArtistSelect, artistSearch);
-  const songGroup = useSongSearchGroup(songBaseUrl, deferredQuery, onSongSelect, songSearch);
+  const artistGroup = useArtistSearchGroup(artistBaseUrl, query, onArtistSelect, artistSearch);
+  const songGroup = useSongSearchGroup(songBaseUrl, query, onSongSelect, songSearch);
   const render = (hostGroups: SearchGroup[]) => (
     <GenreSearch
       {...props}
@@ -48,6 +47,6 @@ export function GenreTreeSearch({
     />
   );
   return SearchGroups
-    ? <SearchGroups query={deferredQuery} focused={focused} onSelectGenre={onSelectGenre}>{render}</SearchGroups>
+    ? <SearchGroups query={query} focused={focused} onSelectGenre={onSelectGenre}>{render}</SearchGroups>
     : render([]);
 }

@@ -1,12 +1,13 @@
 import { FieldList, PanelSection } from "@behindthemusictree/ui";
 import { ReactNode, useMemo } from "react";
 
+import { MINI_NODE_DIAMETER } from "./constants";
+import { FamilyDiagram } from "./FamilyDiagram";
 import { buildTreeIndex } from "./tree-index";
 import { GenreNodeStyle, GenreNodeStyleResolver, GenreTreeNode } from "./types";
 
 // Hosts only know the selected node's real count, not its relatives', so Family and Ancestors draw
 // every node at one size instead of scaling by count.
-const MINI_NODE_DIAMETER = 32;
 const MINI_NODE_FONT_SIZE = 14;
 
 /** Draws a node's icon in place of its dot in the Family mini tree. `null`, `undefined`, a boolean or
@@ -58,8 +59,8 @@ export function useGenreNodeRelations(
   }, [index, nodeId, resolveStyle]);
 }
 
-function miniNodeContent(
-  target: GenreTreeNode,
+export function miniNodeContent(
+  target: Pick<GenreTreeNode, "name">,
   background: string,
   icon?: ReactNode,
 ) {
@@ -162,7 +163,7 @@ export interface GenreNodeFamilyProps extends GenreNodeStyle {
 }
 
 /** Collapsible "Family" section: a mini tree in three fixed columns (parents, node, children), all
- * starting on one row so the node stays in view whatever the number of children.
+ * centered on the selected node up to a limit that keeps it in view for large families.
  * Children are sorted by `itemCount`, with `isOverview` children after the others. */
 export function GenreNodeFamily({
   node,
@@ -173,17 +174,10 @@ export function GenreNodeFamily({
   renderNodeIcon,
 }: GenreNodeFamilyProps) {
   const sortedChildNodes = [...childNodes].sort(byOverviewThenCount);
-  const nodeClassName = [
-    "gtv-info-panel-mini-tree-node",
-    parentNodes.length > 0 && "gtv-info-panel-mini-tree-node--has-parent",
-    childNodes.length > 0 && "gtv-info-panel-mini-tree-node--has-child",
-  ]
-    .filter(Boolean)
-    .join(" ");
 
   return (
     <PanelSection title="Family">
-      <div className="gtv-info-panel-mini-tree">
+      <FamilyDiagram>
         {parentNodes.length > 0 && (
           <ul className="gtv-info-panel-mini-tree-parent" aria-label="Parents">
             {parentNodes.map((parent) => (
@@ -193,7 +187,7 @@ export function GenreNodeFamily({
             ))}
           </ul>
         )}
-        <div className={nodeClassName}>
+        <div className="gtv-info-panel-mini-tree-node">
           <CurrentNodeChip node={node} fill={fill} renderNodeIcon={renderNodeIcon} />
         </div>
         <span className="gtv-info-panel-mini-tree-children-title">
@@ -208,7 +202,7 @@ export function GenreNodeFamily({
             ))}
           </ul>
         )}
-      </div>
+      </FamilyDiagram>
     </PanelSection>
   );
 }

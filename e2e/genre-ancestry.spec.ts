@@ -22,7 +22,7 @@ for (const mobile of [false, true]) {
       const panel = page.locator("[data-detail-panel]");
       const graph = panel.getByRole("list", { name: "Genre ancestry" });
       const shared = graph.getByRole("button", { name: journeyNames.rock });
-      const current = graph.getByText(journeyNames.pop, { exact: true });
+      const current = graph.locator("[aria-current]").filter({ hasText: journeyNames.pop });
       const connectors = panel.locator(".gtv-ancestry-edge");
 
       await expect(graph.getByRole("listitem")).toHaveCount(4);

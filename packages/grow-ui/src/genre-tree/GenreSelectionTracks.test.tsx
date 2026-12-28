@@ -160,6 +160,15 @@ describe("GenreSelectionTracks", () => {
     expect(screen.queryByRole("button", { name: "Play Song old0" })).not.toBeInTheDocument();
   });
 
+  it("watches the row five from the end, so the next page loads before the bottom", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(30, "a"), { nextPage: "CUR2", total: 250 }));
+
+    renderTracks();
+    await screen.findByRole("button", { name: "Play Song a29" });
+
+    expect(observe.mock.calls[0][0]).toHaveTextContent("Song a25");
+  });
+
   it("keeps loading further pages after the section is collapsed and reopened", async () => {
     fetchGenreSelectionTracksPage
       .mockResolvedValueOnce(songsPage(makeTracks(2, "a"), { nextPage: "CUR2", total: 250 }))

@@ -11,6 +11,8 @@ import {
   zRelationEnum,
   zV1CurationListsListResponse,
   zV1CurationReviewListResponse,
+  zV1CurationSourceDifferencesRetrieveQuery,
+  zV1CurationSourceDifferencesRetrieveResponse,
   zV1GenresUpdateResponse,
   zV1CurationGenreAliasTargetsRetrieveResponse,
 } from "@behindthemusictree/grow-api";
@@ -108,6 +110,30 @@ export const CurationHistoryPageSchema = zGrowResponseCurationHistoryPage;
 
 export type CurationHistoryPage = z.infer<typeof CurationHistoryPageSchema>;
 export type CurationHistoryItem = CurationHistoryPage["results"][number];
+
+export const SourceDifferencesPageSchema = zV1CurationSourceDifferencesRetrieveResponse;
+
+export type SourceDifferencesPage = z.infer<typeof SourceDifferencesPageSchema>;
+export type SourceDifference = SourceDifferencesPage["results"][number];
+export type SourceDifferenceField = NonNullable<z.infer<typeof zV1CurationSourceDifferencesRetrieveQuery>["field"]>;
+export type SourceDifferenceFilter = { field?: SourceDifferenceField; source?: string };
+
+export const SOURCE_DIFFERENCE_FIELDS: Record<SourceDifferenceField, string> = {
+  label: "Label",
+  kind: "Kind",
+  start_year: "Start year",
+  end_year: "End year",
+  parents: "Parents",
+  periods: "Periods",
+  existence: "Existence",
+  id: "Identifier",
+};
+
+export const isSourceDifferenceField = (value: string): value is SourceDifferenceField =>
+  Object.hasOwn(SOURCE_DIFFERENCE_FIELDS, value);
+
+/** The `source_differences` contract's source pattern and length. */
+export const SOURCE_NAME_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
 
 /** A history snapshot's row; `list_name` sits next to the columns. */
 export const CurationSnapshotSchema = z.record(z.string(), z.union([z.string(), z.boolean(), z.null()]));
@@ -302,7 +328,7 @@ export const UpdateGenreParentInputSchema = z.object({
 });
 export type UpdateGenreParentInput = z.infer<typeof UpdateGenreParentInputSchema>;
 // The PUT answers a full genre; only `uuid` is kept, which also drops its int64 fields parsed as bigint.
-export const UpdateGenreOutputSchema = zV1GenresUpdateResponse.omit({ criteriaPlaylist: true }).transform(({ uuid }) => ({ uuid }));
+export const UpdateGenreOutputSchema = zV1GenresUpdateResponse.transform(({ uuid }) => ({ uuid }));
 
 export const SetGenreRootInputSchema = z.object({ uuid: GenreUuidSchema, name: z.string() });
 export type SetGenreRootInput = z.infer<typeof SetGenreRootInputSchema>;

@@ -24,6 +24,12 @@ describe("GenreNodeAncestryGraph", () => {
     expect(onSelectNode).toHaveBeenCalledWith("D");
   });
 
+  it("draws the host icon on the current genre only", () => {
+    render(<GenreNodeAncestryGraph currentId="G" currentIcon={<svg role="img" aria-label="Globe" />} nodes={nodes} edges={edges} onSelectNode={vi.fn()} />);
+    expect(screen.getAllByRole("img", { name: "Globe", hidden: true })).toHaveLength(1);
+    expect(screen.getAllByRole("listitem").at(-1)).toContainElement(screen.getByRole("img", { name: "Globe", hidden: true }));
+  });
+
   it("keeps shortcut edges and sorts independently of input order", () => {
     const relations = [...edges, { parentId: "D", childId: "G" }];
     const result = layout(relations);
@@ -47,6 +53,20 @@ describe("GenreNodeAncestryGraph", () => {
     expect(result.links.map(({ parentId, childId }) => ({ parentId, childId }))).toEqual(
       expect.arrayContaining(relations),
     );
+  });
+
+  it("routes the Americas to the right of the Mediterranean without crossing the European branch", () => {
+    const relations = [
+      ["World", "Europe"], ["Europe", "Western Europe"], ["World", "the Americas"], ["World", "Mediterranea"],
+      ["Western Europe", "France"], ["Mediterranea", "France"], ["the Americas", "South America"], ["the Americas", "the Caribbean"],
+      ["France", "Guiana"], ["South America", "Guiana"], ["the Caribbean", "Guiana"],
+    ].map(([parentId, childId]) => ({ parentId, childId }));
+    const ids = new Set(relations.flatMap(({ parentId, childId }) => [parentId, childId]));
+    const graph = layoutAncestry("Guiana", Array.from(ids, (id) => ({ ...nodes[0], id, name: id })), relations);
+    expect(countAncestryCrossings(graph.rows, graph.parentsByChild)).toBe(0);
+    expect(graph.links.filter(({ lane }) => lane).map(({ childId, lane }) => [childId, lane?.side])).toEqual([
+      ["Mediterranea", "left"], ["the Americas", "right"],
+    ]);
   });
 
   it("gives lanes from opposite sides distinct turn slots when they end in the same row", () => {

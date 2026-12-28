@@ -49,7 +49,6 @@ function makeTrack(overrides: Record<string, unknown> = {}) {
     album: { name: "My Album", uuid: "album-1" },
     genre: { name: "Rock", uuid: makeGenreUuid("genre-1") },
     createdOn: "2024-01-01T00:00:00.000Z",
-    playlists: [],
     playCount: 0,
     ...overrides,
   };

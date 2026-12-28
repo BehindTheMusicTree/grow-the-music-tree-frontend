@@ -1,11 +1,13 @@
 import { PanelSection } from "@behindthemusictree/ui";
-import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { miniNodeContent } from "./GenreNodePanelContent";
 import { layoutAncestry, type GenreAncestryEdge, type GenreAncestryNode } from "./ancestry-layout";
 import { LANE_STEP, LANE_TURN, LANE_WIDTH, routeAncestryLinks } from "./ancestry-routing";
 
 export interface GenreNodeAncestryGraphProps {
   currentId: string;
+  currentIcon?: ReactNode;
   nodes: readonly GenreAncestryNode[];
   edges: readonly GenreAncestryEdge[];
   onSelectNode: (id: string) => void;
@@ -13,7 +15,7 @@ export interface GenreNodeAncestryGraphProps {
 
 type Layout = ReturnType<typeof layoutAncestry>;
 
-function AncestryDiagram({ currentId, layout, onSelectNode }: Pick<GenreNodeAncestryGraphProps, "currentId" | "onSelectNode"> & { layout: Layout }) {
+function AncestryDiagram({ currentId, currentIcon, layout, onSelectNode }: Pick<GenreNodeAncestryGraphProps, "currentId" | "currentIcon" | "onSelectNode"> & { layout: Layout }) {
   const { rows, links, parentsByChild, laneCounts, turnSlots } = layout;
   const canvas = useRef<HTMLDivElement>(null);
   const descriptionId = useId();
@@ -53,17 +55,17 @@ function AncestryDiagram({ currentId, layout, onSelectNode }: Pick<GenreNodeAnce
           {paths.map((path, index) => <path className="gtv-ancestry-edge" key={index} d={path} />)}
         </svg>
         <ul className="gtv-ancestry-nodes" role="list" aria-label="Genre ancestry" style={{ rowGap }}>
-          {rows.flatMap((row, rowIndex) => row.map(({ id, name, fill, textColor }, columnIndex) => {
+          {rows.flatMap((row, rowIndex) => row.map(({ id, name, fill }, columnIndex) => {
             const current = id === currentId;
             const parents = parentsByChild.get(id)!;
             const description = parents.length ? `${descriptionId}-${rowIndex}-${columnIndex}` : undefined;
-            const style = { background: fill, color: textColor };
+            const content = miniNodeContent({ name }, fill, current ? currentIcon : null);
             return (
               <li key={id} data-ancestry-id={id} style={{ gridRow: rowIndex + 1, gridColumn: `${columns - row.length + columnIndex * 2 + 1} / span 2` }}>
                 {current ? (
-                  <span className="gtv-ancestry-node" aria-current="true" aria-describedby={description} style={style}>{name}</span>
+                  <span className="gtv-ancestry-node" aria-current="true" aria-describedby={description}>{content}</span>
                 ) : (
-                  <button type="button" className="gtv-ancestry-node" aria-describedby={description} style={style} onClick={() => onSelectNode(id)}>{name}</button>
+                  <button type="button" className="gtv-ancestry-node" aria-describedby={description} onClick={() => onSelectNode(id)}>{content}</button>
                 )}
                 {description && <span id={description} hidden>Parents: {parents.map((parentId) => names.get(parentId)).join(", ")}</span>}
               </li>
@@ -76,12 +78,12 @@ function AncestryDiagram({ currentId, layout, onSelectNode }: Pick<GenreNodeAnce
 }
 
 /** A vertical graph of direct parent links. Each genre occurs once, including the current genre. */
-export function GenreNodeAncestryGraph({ currentId, nodes, edges, onSelectNode }: GenreNodeAncestryGraphProps) {
+export function GenreNodeAncestryGraph({ currentId, currentIcon, nodes, edges, onSelectNode }: GenreNodeAncestryGraphProps) {
   const layout = useMemo(() => layoutAncestry(currentId, nodes, edges), [currentId, nodes, edges]);
   if (layout.links.length === 0) return null;
   return (
     <PanelSection title="Ancestors">
-      <AncestryDiagram currentId={currentId} layout={layout} onSelectNode={onSelectNode} />
+      <AncestryDiagram currentId={currentId} currentIcon={currentIcon} layout={layout} onSelectNode={onSelectNode} />
     </PanelSection>
   );
 }

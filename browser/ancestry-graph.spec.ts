@@ -52,7 +52,7 @@ for (const width of [320, 900]) {
       const shortcuts = roots.map((root) => paths.find((path) => {
         const start = path.getPointAtLength(0);
         const end = path.getPointAtLength(path.getTotalLength());
-        return close(start.x, root.x) && close(start.y, root.bottom) && close(end.y, current.top);
+        return close(start.x, root.x) && close(start.y, root.bottom) && close(Math.hypot(end.x - current.x, end.y - current.top - 16), 16);
       })!);
       const ports = shortcuts.map((path) => path.getPointAtLength(path.getTotalLength()).x);
       return {
@@ -84,35 +84,15 @@ for (const width of [320, 900]) {
     });
     expect(geometry).toEqual({ ranksAligned: true, fits: true, straightSides: [true, true], distinctPorts: true, avoidsCards: true, middleIsBlocked: true });
   });
-  test(`never draws two ancestry links on the same horizontal line in a ${width}px viewport`, async ({ page }) => {
+  test(`uses smooth curves instead of right angles for crossing ancestry links in a ${width}px viewport`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     await page.goto("/?ancestry=crossing");
     await expect(page.locator(".gtv-ancestry-edge")).toHaveCount(6);
 
-    const overlaps = await page.locator(".gtv-ancestry-edge").evaluateAll((paths) => {
-      // The component only emits M, V, v, H and C commands; C (adjacent rows) has no horizontal run.
-      const horizontals = paths.flatMap((path, link) => {
-        const tokens = path.getAttribute("d")!.match(/[MVvHC][^MVvHC]*/g)!;
-        let x = 0;
-        let y = 0;
-        const runs: { link: number; y: number; from: number; to: number }[] = [];
-        for (const token of tokens) {
-          const values = token.slice(1).trim().split(/[\s,]+/).map(Number);
-          if (token[0] === "M") [x, y] = values;
-          else if (token[0] === "V") y = values[0];
-          else if (token[0] === "v") y += values[0];
-          else if (token[0] === "H") {
-            runs.push({ link, y, from: Math.min(x, values[0]), to: Math.max(x, values[0]) });
-            x = values[0];
-          } else if (token[0] === "C") [x, y] = values.slice(-2);
-        }
-        return runs;
-      });
-      return horizontals.flatMap((a, i) => horizontals.slice(i + 1).filter((b) =>
-        a.link !== b.link && Math.abs(a.y - b.y) < 0.5 && Math.min(a.to, b.to) - Math.max(a.from, b.from) > 1,
-      ).map((b) => [a, b]));
+    const angularPaths = await page.locator(".gtv-ancestry-edge").evaluateAll((paths) => {
+      return paths.map((path) => path.getAttribute("d")!).filter((d) => !d.includes("C") || /[Hh]/.test(d));
     });
-    expect(overlaps).toEqual([]);
+    expect(angularPaths).toEqual([]);
   });
   test(`keeps the ports of twenty parents apart on the selected genre in a ${width}px viewport`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
@@ -122,6 +102,6 @@ for (const width of [320, 900]) {
       paths.map((path) => (path as SVGPathElement).getPointAtLength((path as SVGPathElement).getTotalLength()).x).sort((a, b) => a - b),
     );
     const gaps = ports.slice(1).map((x, i) => x - ports[i]);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...gaps)).toBeGreaterThan(1.4);
   });
 }

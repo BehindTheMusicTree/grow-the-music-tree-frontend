@@ -39,7 +39,6 @@ export function useSongSearch(
     text,
     enabled: playback.ready,
     gateFailed: playback.error !== null,
-    scope: JSON.stringify([playback.key, genre ?? null, playable ?? null, limit]),
   });
   return { songs: results, isError, settled, pending, retry };
 }

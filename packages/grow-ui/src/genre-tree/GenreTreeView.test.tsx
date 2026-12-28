@@ -264,7 +264,7 @@ describe("GenreTreeView", () => {
     useArtistMock.mockImplementation((uuid: string | null) => (uuid === null ? { status: "idle" } : { status: "loading" }));
   });
 
-  it("shows the wheel skeleton while the genre playlists are loading", () => {
+  it("shows the wheel skeleton while the genre tree is loading", () => {
     useVisibleGenresMock.mockReturnValue({
       data: undefined,
       isPending: true,
@@ -747,7 +747,7 @@ describe("GenreTreeView", () => {
         const tabWrapper = () =>
           screen.getByLabelText("Hide panel").closest("[data-detail-panel]") as HTMLElement;
 
-        it("opens the selected entity while the genre playlists load", () => {
+        it("opens the selected entity while the genre tree loads", () => {
           useVisibleGenresMock.mockReturnValue({ data: undefined, isPending: true });
           renderView({ ...tabProps });
           expect(screen.getByLabelText("Hide panel")).toBeInTheDocument();
@@ -1251,9 +1251,9 @@ describe("GenreTreeView", () => {
         expect(sectionOrder()).toEqual(["Summary", "Family", "Ancestors", "Essential tracks"]);
         if (scope === "reference") {
           const graph = within(screen.getByRole("list", { name: "Genre ancestry" }));
-          expect(graph.getByText("Bebop")).toHaveAccessibleDescription("Parents: Jazz");
+          expect(graph.getByText("Bebop").parentElement).toHaveAccessibleDescription("Parents: Jazz");
           const jazz = graph.getByRole("button", { name: "Jazz" });
-          expect(jazz).toHaveStyle({ "background-color": "#336699", color: "#ffffff" });
+          expect(within(jazz).getByText("Jazz").previousElementSibling).toHaveStyle({ "background-color": "#336699" });
           fireEvent.click(jazz);
           expect(onSelectedGenreUuidChange).toHaveBeenLastCalledWith(makeGenreUuid("c1"));
         } else {

@@ -272,8 +272,8 @@ describe("GenreTreePage", () => {
     regionMapMock.mockReturnValue({ data: projected(regionMapFixture), isPending: false, isError: false });
     lexiconMock.mockReturnValue({
       entries: [
-        { itemId: "Q1", uuid: "g-regional", name: "Fra regional", treeName: "regional", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 1 },
-        { itemId: "Q2", uuid: "g-canonical", name: "Fra canonical", treeName: "canonical", genrePlaylistUuid: null, isUmbrella: false, viewsCount: 1 },
+        { itemId: "Q1", uuid: "g-regional", name: "Fra regional", treeName: "regional", isUmbrella: false, viewsCount: 1 },
+        { itemId: "Q2", uuid: "g-canonical", name: "Fra canonical", treeName: "canonical", isUmbrella: false, viewsCount: 1 },
       ],
       isPending: false,
       isError: false,
@@ -550,7 +550,7 @@ describe("GenreTreePage", () => {
     });
   });
 
-  it("shows the pop-core view while genre playlists are still loading", async () => {
+  it("shows the pop-core view while the genre tree is still loading", async () => {
     useVisibleGenresMock.mockReturnValue({ nodes: [], isLoading: true });
     hasMainstreamPopRootMock.mockReturnValue(false);
 
@@ -576,7 +576,7 @@ describe("GenreTreePage", () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it("does not blame a missing Mainstream Pop root when the genre playlists fetch failed", async () => {
+  it("does not blame a missing Mainstream Pop root when the genre tree fetch failed", async () => {
     useVisibleGenresMock.mockReturnValue({ nodes: [], isLoading: false });
     hasMainstreamPopRootMock.mockReturnValue(false);
 
@@ -845,7 +845,7 @@ describe("GenreTreePage", () => {
       expect(replaceState).not.toHaveBeenCalled();
     });
 
-    it("keeps a known ?genre= and waits for the playlists before judging it", async () => {
+    it("keeps a known ?genre= and waits for the tree before judging it", async () => {
       setSearch(`genre=${makeGenreUuid("rock")}`);
       useVisibleGenresMock.mockReturnValue({ nodes: [], isLoading: true });
 
