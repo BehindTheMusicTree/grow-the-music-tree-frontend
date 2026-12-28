@@ -24,7 +24,7 @@
     "bench": "vitest bench --run"
   },
   "peerDependencies": {
-    "@behindthemusictree/ui": "^0.45.1",
+    "@behindthemusictree/ui": "^0.45.4",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"
   },

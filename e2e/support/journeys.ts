@@ -23,6 +23,7 @@ export const journey = {
   rock: uuid(2),
   left: uuid(3),
   right: uuid(4),
+  popChild: uuid(5),
   artist: ids.artist,
 } as const;
 export const journeyNames = {
@@ -101,20 +102,28 @@ const searchResult = (genreUuid: string, name: string) => ({
   classificationRoot: null, isUmbrella: false, viewsCount: 0,
 });
 
+/** `journeyTree` with a child under the pop genre, which makes it zoomable. */
+export const zoomableJourneyTree = wire(zV1GenresTreeRetrieveResponse, {
+  ...journeyTree,
+  nodes: [...journeyTree.nodes, treeNode(journey.popChild, "Picture Pop child")],
+  edges: [...journeyTree.edges, { parentId: journey.pop, childId: journey.popChild, type: "classification" }],
+});
+
 function wire<T>(schema: { parse: (input: unknown) => unknown }, input: T): T {
   schema.parse(input);
   return input;
 }
 
 /** Installs the frozen API world, then the journey genres on top (later routes win). */
-export async function installJourneyWorld(page: Page) {
+export async function installJourneyWorld(page: Page, { tree = journeyTree }: { tree?: typeof journeyTree } = {}) {
   const { unstubbed } = await installApi(page);
   const json = (data: unknown) => ({ json: data });
   await page.route("https://images.test/**", (route) => route.fulfill({ contentType: "image/svg+xml",
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#589e80"/></svg>' }));
-  await page.route(/\/api\/grow-proxy\/genres\/tree\/?(\?.*)?$/, (route) => route.fulfill(json(journeyTree)));
+  await page.route(/\/api\/grow-proxy\/genres\/tree\/?(\?.*)?$/, (route) => route.fulfill(json(tree)));
   await page.route(/\/api\/grow-proxy\/genres\/selection-counts\/grouped\/?(\?.*)?$/, (route) => route.fulfill(json({
-    results: [journey.pop, journey.rock, journey.left, journey.right].map((genreId) => ({ genreId, catalogueCount: 0, playableCount: 0 })),
+    results: tree.nodes.filter(({ uuid }) => uuid !== ids.pop)
+      .map(({ uuid: genreId }) => ({ genreId, catalogueCount: 0, playableCount: 0 })),
   })));
   await page.route(/\/api\/grow-proxy\/genres\/search\/?(\?.*)?$/, (route) => {
     const q = (new URL(route.request().url()).searchParams.get("q") ?? "").toLowerCase();

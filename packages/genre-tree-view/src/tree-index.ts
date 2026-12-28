@@ -10,6 +10,9 @@ export interface TreeIndex {
   /** `id`'s ancestors, root-first, excluding `id` itself — stops at a dangling `parentId`. Empty
    * for a root or an unknown id. */
   ancestorsOf: (id: string) => GenreTreeNode[];
+  /** Every node of `id`'s genre (same `genreId`), in `nodes` order: just the node itself without a
+   * `genreId`, empty for an unknown id. */
+  occurrencesOf: (id: string) => readonly GenreTreeNode[];
 }
 
 /** One O(n) pass over `nodes` building every lookup the renderers need, so per-node queries
@@ -18,7 +21,13 @@ export function buildTreeIndex(nodes: readonly GenreTreeNode[]): TreeIndex {
   const byId = new Map(nodes.map((node) => [node.id, node]));
 
   const childrenByParentId = new Map<string, GenreTreeNode[]>();
+  const nodesByGenreId = new Map<string, GenreTreeNode[]>();
   for (const node of nodes) {
+    if (node.genreId !== undefined) {
+      const occurrences = nodesByGenreId.get(node.genreId);
+      if (occurrences) occurrences.push(node);
+      else nodesByGenreId.set(node.genreId, [node]);
+    }
     if (node.parentId === null) continue;
     const siblings = childrenByParentId.get(node.parentId);
     if (siblings) siblings.push(node);
@@ -48,5 +57,11 @@ export function buildTreeIndex(nodes: readonly GenreTreeNode[]): TreeIndex {
     return ancestors.reverse();
   };
 
-  return { byId, childrenByParentId, rootIdById, ancestorsOf };
+  const occurrencesOf = (id: string): readonly GenreTreeNode[] => {
+    const node = byId.get(id);
+    if (!node) return [];
+    return node.genreId === undefined ? [node] : nodesByGenreId.get(node.genreId)!;
+  };
+
+  return { byId, childrenByParentId, rootIdById, ancestorsOf, occurrencesOf };
 }
