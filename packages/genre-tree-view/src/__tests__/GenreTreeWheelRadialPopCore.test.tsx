@@ -1856,7 +1856,7 @@ describe("GenreTreeWheelRadialPopCore", () => {
         </>,
       );
       const [first, second] = slots.map((slot) => within(slot).getByRole("navigation", { name: "Breadcrumb" }));
-      const ownerClass = (nav: HTMLElement) => [...nav.classList].find((name) => name.startsWith("gtv-breadcrumb-owner-"));
+      const ownerClass = (nav: HTMLElement) => nav.className.split(" ").find((name) => name.startsWith("gtv-breadcrumb-owner-"));
       expect(ownerClass(first)).toBeDefined();
       expect(ownerClass(first)).not.toBe(ownerClass(second));
 
