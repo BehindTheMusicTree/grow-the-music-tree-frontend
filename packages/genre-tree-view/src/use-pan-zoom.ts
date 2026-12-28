@@ -62,6 +62,8 @@ export interface UsePanZoomOptions {
   /** Called once per fit solve; the returned function gives the label bounds at a candidate scale. */
   createFitLabels?: (view: PanZoomView, viewport: DOMRect) => ((scale: number) => Box | undefined) | undefined;
   onViewportChange?: (viewport: GenreTreeViewport) => void;
+  /** Unique class of this tree's branching breadcrumb when its host places it outside the viewport. */
+  portalBreadcrumbClass?: string;
   /** Called once when a double-tap pairs, so a node activation still pending from the first tap never fires. */
   cancelPendingActivation?: () => void;
 }
@@ -601,12 +603,15 @@ export function usePanZoom(
       return;
     }
 
+    const portalBreadcrumbClass = options.portalBreadcrumbClass;
     const handleWheel = (event: WheelEvent) => {
-      const target = event.target as Element;
-      const overBreadcrumb = target.closest(".gtv-branching-breadcrumb") !== null;
-      if (!viewport.contains(target) && !overBreadcrumb) return;
-      // A tall branching breadcrumb scrolls itself; ctrl/meta still zoom the tree rather than the page.
-      if (!event.ctrlKey && !event.metaKey && overBreadcrumb) return;
+      const breadcrumb = (event.target as Element).closest?.(".gtv-branching-breadcrumb");
+      if (breadcrumb) {
+        if (breadcrumb.classList.contains("gtv-host-breadcrumb") &&
+          !(portalBreadcrumbClass && breadcrumb.classList.contains(portalBreadcrumbClass))) return;
+        // A tall branching breadcrumb scrolls itself; ctrl/meta still zoom the tree rather than the page.
+        if (!event.ctrlKey && !event.metaKey) return;
+      }
       operationRef.current += 1;
       if (wheelZoom === "modifier" && !event.ctrlKey && !event.metaKey) {
         // A horizontal-dominant swipe has no page scroll to yield to — passing it through would
@@ -642,11 +647,21 @@ export function usePanZoom(
       }
     };
 
-    // A host may portal the breadcrumb outside the viewport. Delegate at document level so modifier
-    // wheel zoom still reaches the tree from that portal without capturing unrelated page wheels.
-    document.addEventListener("wheel", handleWheel, { passive: false });
-    return () => document.removeEventListener("wheel", handleWheel);
-  }, [animateZoomTo, zoomAtPoint, viewportElement, clampPanAxis, scheduleFrame, wheelZoom]);
+    const handlePortalWheel = (event: WheelEvent) => {
+      if (!portalBreadcrumbClass || (!event.ctrlKey && !event.metaKey) || event.defaultPrevented) return;
+      const target = event.target as Element;
+      if (viewport.contains(target)) return;
+      if (target.closest?.(".gtv-branching-breadcrumb")?.classList.contains(portalBreadcrumbClass)) handleWheel(event);
+    };
+    // Host placement may use a portal; keep delegation scoped to this tree's own breadcrumb.
+    const ownerDocument = viewport.ownerDocument;
+    viewport.addEventListener("wheel", handleWheel, { passive: false });
+    if (portalBreadcrumbClass) ownerDocument.addEventListener("wheel", handlePortalWheel, { passive: false });
+    return () => {
+      viewport.removeEventListener("wheel", handleWheel);
+      ownerDocument.removeEventListener("wheel", handlePortalWheel);
+    };
+  }, [animateZoomTo, zoomAtPoint, viewportElement, options.portalBreadcrumbClass, clampPanAxis, scheduleFrame, wheelZoom]);
 
   // Under "pan-y" the browser may claim a two-finger pinch whose fingers drift vertically as a page
   // scroll (firing pointercancel and killing the pinch). Cancelling touchmove once a second finger

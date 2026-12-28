@@ -485,12 +485,19 @@ describe("usePanZoom", () => {
     document.body.removeChild(viewport);
   });
 
-  it.each([{ ctrlKey: true }, { metaKey: true }])("zooms the tree, not the page, on %o + wheel over the branching breadcrumb, including a portal", async (modifier) => {
+  it.each([
+    { modifier: { ctrlKey: true }, insideOtherViewport: false },
+    { modifier: { metaKey: true }, insideOtherViewport: true },
+  ])("routes $modifier + wheel from a portaled breadcrumb to its owning tree only", async ({ modifier, insideOtherViewport }) => {
     const viewport = document.createElement("div");
-    document.body.appendChild(viewport);
+    const otherViewport = document.createElement("div");
+    document.body.append(viewport, otherViewport);
     viewport.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1200, bottom: 750, width: 1200, height: 750 }) as DOMRect;
-    const target = branchingBreadcrumbIn(document.body);
-    const { result } = renderHook(() => usePanZoom({ current: viewport }, undefined, noStage));
+    otherViewport.getBoundingClientRect = viewport.getBoundingClientRect;
+    const target = branchingBreadcrumbIn(insideOtherViewport ? otherViewport : document.body);
+    target.parentElement?.classList.add("gtv-host-breadcrumb", "owner-one");
+    const { result: other } = renderHook(() => usePanZoom({ current: otherViewport }, undefined, noStage, { portalBreadcrumbClass: "owner-two" }));
+    const { result } = renderHook(() => usePanZoom({ current: viewport }, undefined, noStage, { portalBreadcrumbClass: "owner-one" }));
     const event = new WheelEvent("wheel", { ...modifier, deltaY: -2, clientX: 50, clientY: 50, bubbles: true, cancelable: true });
 
     act(() => {
@@ -500,8 +507,10 @@ describe("usePanZoom", () => {
     expect(event.defaultPrevented).toBe(true);
     await settle();
     expect(result.current.zoomScale).toBeGreaterThan(1);
+    expect(other.current.zoomScale).toBe(1);
     target.parentElement?.remove();
-    document.body.removeChild(viewport);
+    viewport.remove();
+    otherViewport.remove();
   });
 
   it("does not pan on a drag that starts on the branching breadcrumb", async () => {

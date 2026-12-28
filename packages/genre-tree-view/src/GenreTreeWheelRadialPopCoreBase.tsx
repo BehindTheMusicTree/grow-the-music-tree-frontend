@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { BranchingBreadcrumb, Breadcrumb, LABEL_CHAR_WIDTH_RATIO, labelHaloColor } from "@behindthemusictree/ui";
 import { LABEL_HALO_STROKE_EM } from "./label-halo-style";
 import * as d3 from "d3";
@@ -322,6 +322,8 @@ export function WheelRadialPopCoreCore({
     setRotationTopRootId(groups[0]?.root.id ?? null);
   }
   const viewportRef = useRef<HTMLDivElement>(null);
+  const breadcrumbOwner = useId();
+  const portalBreadcrumbClass = renderBreadcrumb && focusNodeId !== null ? `gtv-breadcrumb-owner-${breadcrumbOwner}` : undefined;
   const stageRef = useRef<HTMLDivElement>(null);
   const dotRadiusMemoryRef = useRef(new Map<string, number>());
   const viewportFrame = useMemo(
@@ -351,7 +353,7 @@ export function WheelRadialPopCoreCore({
     const deferred = activationClickRef.current;
     return deferred.cancel;
   }, []);
-  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, centeringInset, centeringRevision, onViewportChange, createFitLabels, frameKey: viewportFrame, cancelPendingActivation: () => activationClickRef.current.cancel() });
+  const panZoom = usePanZoom(viewportRef, wheelZoom, stageRef, { defaultViewport, viewportRestore, selectedNodeId: selectedNodeId, obscuredInset, centeringInset, centeringRevision, onViewportChange, createFitLabels, frameKey: viewportFrame, portalBreadcrumbClass, cancelPendingActivation: () => activationClickRef.current.cancel() });
   // Shared across every mounted sector (ring roots' pop/core branches, and the center subtree) —
   // exactly one hook instance for the whole component instance, so only one panel is ever open at
   // a time regardless of which sector's node was clicked.
@@ -1416,7 +1418,7 @@ export function WheelRadialPopCoreCore({
     return breadcrumbRoutes.length > 1 ? (
       <BranchingBreadcrumb
         {...shared}
-        className={["gtv-branching-breadcrumb", className].filter(Boolean).join(" ")}
+        className={["gtv-branching-breadcrumb", portalBreadcrumbClass && "gtv-host-breadcrumb", portalBreadcrumbClass, className].filter(Boolean).join(" ")}
         routes={breadcrumbRoutes}
         activeOccurrenceId={focusNodeId}
       />
