@@ -177,6 +177,7 @@ describe("GenrePicker over alias targets", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Target" }), { target: { value: "bebop" } });
 
     expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(screen.getByText(/searching…/)).toBeInTheDocument();
   });
 
   it("looks a typed id up and picks nothing until a result is chosen", async () => {

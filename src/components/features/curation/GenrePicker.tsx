@@ -80,7 +80,6 @@ export default function GenrePicker({
     enabled: enabled && picksOnly,
     retry: false,
   });
-  const isFetching = genres.pending || items.isFetching || targets.isFetching;
   const toOption = ({ id, label }: { id: string; label: string }): Option => ({
     key: id,
     name: label,
@@ -88,7 +87,11 @@ export default function GenrePicker({
     isUmbrella: false,
   });
   // During the debounce, the catalog and alias queries still hold the previous text's results.
-  const current = search === text.trim();
+  const typed = text.trim();
+  const current = search === typed;
+  const debouncing =
+    !current && open && source !== "global" && typed.length >= 2 && (picksOnly || !ITEM_ID_PATTERN.test(typed));
+  const isFetching = genres.pending || debouncing || items.isFetching || targets.isFetching;
   const options: Option[] = {
     catalog: () => ((current && items.data?.results) || []).map(toOption),
     aliasTargets: () =>
