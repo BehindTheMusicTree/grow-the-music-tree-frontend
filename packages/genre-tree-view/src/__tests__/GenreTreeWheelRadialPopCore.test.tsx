@@ -1839,6 +1839,24 @@ describe("GenreTreeWheelRadialPopCore", () => {
       expect(onSelectedNodeChange).toHaveBeenLastCalledWith(null);
     });
 
+    it("keeps occurrence and genre keys distinct when their strings collide", () => {
+      const nodes: GenreTreeNode[] = [
+        { id: "shared", parentId: null, name: "Root", itemCount: 2 },
+        { id: "left", parentId: "shared", name: "Left", itemCount: 1 },
+        { id: "right", parentId: "shared", name: "Right", itemCount: 1 },
+        { id: "target-left", parentId: "left", genreId: "shared", name: "Target", itemCount: 0 },
+        { id: "target-right", parentId: "right", genreId: "shared", name: "Target", itemCount: 0 },
+      ];
+      const { getByRole } = render(
+        <GenreTreeWheelRadialPopCore nodes={nodes} focusNodeId="target-left" onFocusChange={vi.fn()} />,
+      );
+      const crumbs = within(getByRole("navigation", { name: "Breadcrumb" }));
+      fireEvent.click(crumbs.getByRole("button", { name: "Alternative paths" }));
+      expect(crumbs.getByRole("button", { name: "Root" })).toBeDefined();
+      expect(crumbs.getByRole("button", { name: "Right" })).toBeDefined();
+      expect(crumbs.getByRole("button", { name: "Target" })).toBeDefined();
+    });
+
     it("marks a single-path breadcrumb passed through renderBreadcrumb as not branching", () => {
       const { getByRole } = render(
         <GenreTreeWheelRadialPopCore

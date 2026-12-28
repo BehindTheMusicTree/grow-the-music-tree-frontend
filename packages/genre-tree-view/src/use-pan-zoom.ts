@@ -602,8 +602,11 @@ export function usePanZoom(
     }
 
     const handleWheel = (event: WheelEvent) => {
+      const target = event.target as Element;
+      const overBreadcrumb = target.closest(".gtv-branching-breadcrumb") !== null;
+      if (!viewport.contains(target) && !overBreadcrumb) return;
       // A tall branching breadcrumb scrolls itself; ctrl/meta still zoom the tree rather than the page.
-      if (!event.ctrlKey && !event.metaKey && (event.target as Element).closest(".gtv-branching-breadcrumb")) return;
+      if (!event.ctrlKey && !event.metaKey && overBreadcrumb) return;
       operationRef.current += 1;
       if (wheelZoom === "modifier" && !event.ctrlKey && !event.metaKey) {
         // A horizontal-dominant swipe has no page scroll to yield to — passing it through would
@@ -639,8 +642,10 @@ export function usePanZoom(
       }
     };
 
-    viewport.addEventListener("wheel", handleWheel, { passive: false });
-    return () => viewport.removeEventListener("wheel", handleWheel);
+    // A host may portal the breadcrumb outside the viewport. Delegate at document level so modifier
+    // wheel zoom still reaches the tree from that portal without capturing unrelated page wheels.
+    document.addEventListener("wheel", handleWheel, { passive: false });
+    return () => document.removeEventListener("wheel", handleWheel);
   }, [animateZoomTo, zoomAtPoint, viewportElement, clampPanAxis, scheduleFrame, wheelZoom]);
 
   // Under "pan-y" the browser may claim a two-finger pinch whose fingers drift vertically as a page

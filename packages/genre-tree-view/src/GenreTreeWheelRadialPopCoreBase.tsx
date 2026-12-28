@@ -1389,7 +1389,7 @@ export function WheelRadialPopCoreCore({
         : index.occurrencesOf(focusNodeId).map((occurrence) => ({
             occurrenceId: occurrence.id,
             items: [...index.ancestorsOf(occurrence.id), occurrence].map(({ id, genreId, name }) => ({
-              key: genreId ?? id,
+              key: genreId === undefined ? `occurrence:${id}` : `genre:${genreId}`,
               id,
               label: name,
             })),
