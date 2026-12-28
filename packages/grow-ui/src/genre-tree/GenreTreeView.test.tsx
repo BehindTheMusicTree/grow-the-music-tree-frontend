@@ -1251,9 +1251,9 @@ describe("GenreTreeView", () => {
         expect(sectionOrder()).toEqual(["Summary", "Family", "Ancestors", "Essential tracks"]);
         if (scope === "reference") {
           const graph = within(screen.getByRole("list", { name: "Genre ancestry" }));
-          expect(graph.getByText("Bebop")).toHaveAccessibleDescription("Parents: Jazz");
+          expect(graph.getByText("Bebop").parentElement).toHaveAccessibleDescription("Parents: Jazz");
           const jazz = graph.getByRole("button", { name: "Jazz" });
-          expect(jazz).toHaveStyle({ "background-color": "#336699", color: "#ffffff" });
+          expect(within(jazz).getByText("Jazz").previousElementSibling).toHaveStyle({ "background-color": "#336699" });
           fireEvent.click(jazz);
           expect(onSelectedGenreUuidChange).toHaveBeenLastCalledWith(makeGenreUuid("c1"));
         } else {

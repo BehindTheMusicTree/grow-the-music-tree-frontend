@@ -56,6 +56,7 @@ export const TOOLBAR_GAP = 2;
 export const MENU_WIDTH = 130;
 
 export const ACCENT_DOT_SIZE = 4;
+export const MINI_NODE_DIAMETER = 32;
 
 // Portion of a tree's root color mixed into SURFACE_FILL for its nodes' background tint (see
 // tintSurface) — matches ACCENT_TINT_FILL's 0.08 alpha above so both read as the same "subtle

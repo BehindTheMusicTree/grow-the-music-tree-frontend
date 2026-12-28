@@ -135,8 +135,11 @@ and its subtrees.
   Ancestors section. Its input is a connected, acyclic graph rooted at the selected genre,
   with unique genre IDs. Shared ancestors occur once, all parentless genres share the top row,
   and the selected genre is alone at the bottom. Direct links that skip rows descend straight
-  from their parent when the way is clear, and use a side lane when a card blocks the way.
-  Horizontal runs that turn in the same row gap take distinct heights, the longest closest to the card.
+  from their parent when the way is clear. Otherwise they take the S shape of adjacent-row links, finished
+  high enough to pass beside the intervening nodes, then drop straight into the child; a side lane is used
+  only when a node is in the way of that drop.
+  Nodes share Family's circular markers and labels. Incoming curves meet the upper arc of the marker;
+  side lanes use Bézier bends at distinct heights, the longest closest to the node.
   Cards within a row are ordered to reduce link crossings (`ancestry-ordering.ts`): barycenter sweeps over
   parents and children, then swaps of adjacent cards, scored by a crossing count that mirrors the routing.
   The order by name, then ID, is only the deterministic starting order.
@@ -146,7 +149,9 @@ and its subtrees.
   Other content-only pieces for the host's panel live in `GenreNodePanelContent.tsx`:
   `useGenreNodeRelations(nodes, nodeId, resolver)` (node, parent, children, root-first ancestors, each
   styled), `GenreNodeAncestors`, `GenreNodeFamily` (the mini tree: three fixed columns for the parents, the node and its
-  children, all starting on the same row; children sorted by `itemCount`,
+  children, joined by SVG curves. `FamilyDiagram` measures the markers after wrapping and centers the
+  shorter columns on the middle markers, limiting the downward shift to 120px for large families;
+  children sorted by `itemCount`,
   `GenreTreeNode.isOverview` children last; parent and node labels wrap under their dots, child labels beside theirs; the
   playground's `/?family` page renders its cases for visual checks; its optional `renderNodeIcon` draws a host-supplied icon in
   place of a chip's dot, at the dot's size with the node's fill as `color`, so a host can inject an
