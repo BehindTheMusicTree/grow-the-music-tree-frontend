@@ -1839,6 +1839,37 @@ describe("GenreTreeWheelRadialPopCore", () => {
       expect(onSelectedNodeChange).toHaveBeenLastCalledWith(null);
     });
 
+    it("handles ctrl+wheel only for its own portaled branching breadcrumb", () => {
+      const slots = [document.createElement("div"), document.createElement("div")];
+      document.body.append(...slots);
+      const { unmount } = render(
+        <>
+          {slots.map((slot, index) => (
+            <GenreTreeWheelRadialPopCore
+              key={index}
+              nodes={DIAMOND}
+              focusNodeId="pop-left"
+              onFocusChange={vi.fn()}
+              renderBreadcrumb={(breadcrumb) => createPortal(breadcrumb, slot)}
+            />
+          ))}
+        </>,
+      );
+      const [first, second] = slots.map((slot) => within(slot).getByRole("navigation", { name: "Breadcrumb" }));
+      const ownerClass = (nav: HTMLElement) => [...nav.classList].find((name) => name.startsWith("gtv-breadcrumb-owner-"));
+      expect(ownerClass(first)).toBeDefined();
+      expect(ownerClass(first)).not.toBe(ownerClass(second));
+
+      const event = new WheelEvent("wheel", { ctrlKey: true, deltaY: -2, bubbles: true, cancelable: true });
+      act(() => {
+        first.dispatchEvent(event);
+      });
+      expect(event.defaultPrevented).toBe(true);
+
+      unmount();
+      slots.forEach((slot) => slot.remove());
+    });
+
     it("keeps occurrence and genre keys distinct when their strings collide", () => {
       const nodes: GenreTreeNode[] = [
         CENTER_NODE,
