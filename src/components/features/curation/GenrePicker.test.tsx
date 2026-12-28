@@ -170,6 +170,15 @@ describe("GenrePicker over alias targets", () => {
     expect(lastSearch().text).toBe("");
   });
 
+  it("drops the previous targets as soon as the text changes", async () => {
+    type("swing");
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2));
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Target" }), { target: { value: "bebop" } });
+
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+  });
+
   it("looks a typed id up and picks nothing until a result is chosen", async () => {
     type("Q1");
 

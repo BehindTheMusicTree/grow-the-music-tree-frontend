@@ -32,7 +32,9 @@ const renderSearch = (initialProps: Props) =>
         params: (q) => ({ q }),
         schema: z.array(z.string()),
         context: "test",
-        ...props,
+        text: props.text,
+        enabled: props.enabled,
+        gateFailed: props.gateFailed,
       }),
     { wrapper, initialProps },
   );
@@ -71,15 +73,16 @@ describe("useRemoteSearch lifecycle", () => {
     expect(result.current).toMatchObject({ results: ["ab-1"], pending: false });
   });
 
-  it("keeps previous results visible while a delayed update loads", async () => {
+  it("hides results from the previous query during debounce and network loading", async () => {
     const { result, rerender } = renderSearch({ text: "ab" });
     await requested("ab");
     act(() => respond("ab"));
     await waitFor(() => expect(result.current.settled).toBe(true));
 
     rerender({ text: "abc" });
+    expect(result.current).toMatchObject({ results: [], pending: true, settled: false });
     await requested("abc");
-    expect(result.current).toMatchObject({ results: ["ab-1"], pending: true, settled: false });
+    expect(result.current).toMatchObject({ results: [], pending: true, settled: false });
 
     act(() => respond("abc"));
     await waitFor(() => expect(result.current.results).toEqual(["abc-1"]));
@@ -96,10 +99,23 @@ describe("useRemoteSearch lifecycle", () => {
     rerender({ text: "abcd" });
     await requested("abcd");
     expect(fetchMock.mock.calls.map(([, , , params]) => params.q)).not.toContain("abc");
-    expect(result.current).toMatchObject({ results: ["ab-1"], settled: false });
+    expect(result.current).toMatchObject({ results: [], pending: true, settled: false });
 
     act(() => respond("abcd"));
     await waitFor(() => expect(result.current.results).toEqual(["abcd-1"]));
+  });
+
+  it("does not replace the current results with a late response from the previous query", async () => {
+    const { result, rerender } = renderSearch({ text: "ab" });
+    await requested("ab");
+
+    rerender({ text: "abc" });
+    await requested("abc");
+    act(() => respond("abc"));
+    await waitFor(() => expect(result.current.results).toEqual(["abc-1"]));
+
+    await act(async () => respond("ab"));
+    expect(result.current).toMatchObject({ results: ["abc-1"], pending: false, settled: true });
   });
 
   it("drops previous results when the scope changes, until the new scope resolves", async () => {

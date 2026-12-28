@@ -87,10 +87,12 @@ export default function GenrePicker({
     itemId: id,
     isUmbrella: false,
   });
+  // During the debounce, the catalog and alias queries still hold the previous text's results.
+  const current = search === text.trim();
   const options: Option[] = {
-    catalog: () => (items.data?.results ?? []).map(toOption),
+    catalog: () => ((current && items.data?.results) || []).map(toOption),
     aliasTargets: () =>
-      (targets.data?.results ?? []).map((target) => ({ ...toOption(target), tree: TREE_LABELS[target.tree] ?? target.tree })),
+      ((current && targets.data?.results) || []).map((target) => ({ ...toOption(target), tree: TREE_LABELS[target.tree] ?? target.tree })),
     global: () =>
       genres.results.flatMap((genre): Option[] =>
         genre.wikidataId === null

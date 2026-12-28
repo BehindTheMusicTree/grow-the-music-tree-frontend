@@ -1,8 +1,8 @@
 "use client";
 
-import { keepPreviousData, type QueryKey } from "@tanstack/react-query";
+import type { QueryKey } from "@tanstack/react-query";
 import { INLINE_ERROR_META } from "../transport/lib/inline-error-meta";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { z } from "zod";
 
 import { useFetchWrapper } from "../transport/useFetchWrapper";
@@ -25,11 +25,6 @@ export interface UseRemoteSearchOptions<TSchema extends z.ZodTypeAny> {
   enabled?: boolean;
   /** True when the `enabled` gate cannot open (e.g. the playback context failed); reported as an error, not a wait. */
   gateFailed?: boolean;
-  /**
-   * Everything other than the query text that changes the results (filters, tree, playback key). Previous results
-   * stay visible while the next query loads only while this scope is unchanged.
-   */
-  scope?: string;
   /** Replaces the plain fetch, e.g. `usePlaybackFetch`'s `fetchBound` for country-dependent endpoints. */
   fetch?: ReturnType<typeof useFetchWrapper>["fetch"];
 }
@@ -40,7 +35,7 @@ export interface UseRemoteSearchResult<T> {
   retry: () => void;
   /**
    * True once the debounced query has caught up with the typed one and its fetch has finished. Empty `results`
-   * while settled is the only "no results" state; while pending, `results` may be the previous same-scope query.
+   * while settled is the only "no results" state.
    */
   settled: boolean;
   /** True from the first typed character past the minimum until results arrive or the search fails; covers the debounce. */
@@ -51,7 +46,7 @@ export interface UseRemoteSearchResult<T> {
 export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
   getBackendBaseUrl: () => string,
   {
-    queryKey, endpoint, params, schema, context, text, enabled: extraEnabled = true, gateFailed = false, scope = "", fetch: fetchOverride,
+    queryKey, endpoint, params, schema, context, text, enabled: extraEnabled = true, gateFailed = false, fetch: fetchOverride,
   }: UseRemoteSearchOptions<TSchema>,
 ): UseRemoteSearchResult<z.infer<TSchema>[number]> {
   const { fetch: plainFetch } = useFetchWrapper(getBackendBaseUrl);
@@ -63,10 +58,9 @@ export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
     return () => clearTimeout(timer);
   }, [trimmed]);
 
-  const dataScope = useRef<string | null>(null);
-
-  const enabled = query.length >= SEARCH_QUERY_MIN_LENGTH && extraEnabled;
-  const { data, isFetching, isError, isPlaceholderData, refetch } = useQueryWithParse({
+  const long = trimmed.length >= SEARCH_QUERY_MIN_LENGTH;
+  const enabled = long && query === trimmed && extraEnabled;
+  const { data, isFetching, isError, refetch } = useQueryWithParse({
     queryKey: queryKey(query),
     queryFn: ({ signal }) => fetch(endpoint, true, { signal }, params(query)),
     schema,
@@ -75,18 +69,13 @@ export function useRemoteSearch<TSchema extends z.ZodType<unknown[]>>(
     // Each keystroke re-issues the search, so a failed one fails at once instead of waiting out a retry.
     retry: false,
     meta: INLINE_ERROR_META,
-    placeholderData: (previous) => (dataScope.current === scope ? keepPreviousData(previous) : undefined),
   });
-  useEffect(() => {
-    if (data !== undefined && !isPlaceholderData) dataScope.current = scope;
-  }, [data, isPlaceholderData, scope]);
 
-  const settled = enabled && !isFetching && query === trimmed;
-  const long = trimmed.length >= SEARCH_QUERY_MIN_LENGTH;
+  const settled = enabled && !isFetching;
   const failed = (enabled && isError) || (long && !extraEnabled && gateFailed);
 
   return {
-    results: long ? ((data ?? []) as z.infer<TSchema>[number][]) : [],
+    results: enabled ? ((data ?? []) as z.infer<TSchema>[number][]) : [],
     isError: failed,
     retry: refetch,
     settled,
