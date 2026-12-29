@@ -82,7 +82,7 @@ export default function GenreSearch<T extends GenreSelectionNode = GenreSelectio
     ...extraGroups.map((group) =>
       active
         ? group
-        : { ...group, items: [], status: "", loading: false },
+        : { ...group, items: [], status: "", loading: false, onRetry: undefined },
     ),
   ];
 

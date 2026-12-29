@@ -11,7 +11,7 @@ type CurationColumn = ListColumns[keyof CurationExport];
 /** Keyed by the API client's row types, so a client bump that adds or retires a column fails the type check. */
 const COLUMN_TITLES: Record<CurationColumn, string> = {
   item_id: "Genre",
-  label: "Name (new item)",
+  label: "Name",
   genre_item_id: "Genre",
   place_id: "Place",
   reason: "Reason",
@@ -49,7 +49,7 @@ const COLUMN_TITLES: Record<CurationColumn, string> = {
   is_default: "Default",
   is_open_ended: "No end date",
   is_open_start: "No start date",
-  kind: "Link type",
+  kind: "Type",
   member_entity_id: "Member entity",
   musicbrainz_recording_id: "MusicBrainz recording ID",
   musicbrainz_tag_name: "MusicBrainz tag",
@@ -69,6 +69,11 @@ const COLUMN_TITLES: Record<CurationColumn, string> = {
   to_wikidata_id: "To tradition",
   unplayable_reason: "Unplayable reason",
   youtube_video_id: "YouTube video ID",
+  period_id: "Identity period",
+  adjective: "Adjective",
+  definition: "Definition",
+  source: "Source",
+  language_code: "ISO 639-3 code",
 };
 
 /** Columns of former list shapes, which only older history snapshots still carry. */
