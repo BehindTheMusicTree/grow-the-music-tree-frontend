@@ -6,11 +6,10 @@ export type GenreMusicSelection =
 
 export type GenreMusicCounts = Pick<GenreCatalogueCounts, "genreOnlyTracksCount" | "genreAndSubgenresTracksCount">;
 
-export function defaultGenreMusicSelection(counts: GenreMusicCounts): GenreMusicSelection {
-  return { coverage: "genreAndSubgenres", subgenres: "global" in counts.genreAndSubgenresTracksCount ? "global" : "all" };
-}
+/** What a genre plays and counts when the user has not chosen a coverage. */
+export const DEFAULT_GENRE_MUSIC_SELECTION: GenreMusicSelection = { coverage: "genreAndSubgenres", subgenres: "all" };
 
-export function genreMusicCount(counts: GenreMusicCounts, selection = defaultGenreMusicSelection(counts)): number {
+export function genreMusicCount(counts: GenreMusicCounts, selection = DEFAULT_GENRE_MUSIC_SELECTION): number {
   if (selection.coverage === "genreOnly") return counts.genreOnlyTracksCount;
   const scopes = counts.genreAndSubgenresTracksCount;
   if (selection.subgenres === "all") return scopes.all;

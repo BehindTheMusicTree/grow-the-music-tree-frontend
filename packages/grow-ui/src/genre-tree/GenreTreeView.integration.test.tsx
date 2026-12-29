@@ -259,14 +259,18 @@ describe("GenreTreeView with the real renderer", () => {
     await waitFor(() => expect(onSelectedGenreUuidChange).toHaveBeenCalledWith(child));
   });
 
-  it("reads and queues a child of two parents by UUID, paging the list and the queue without a playlist route", async () => {
+  // A link from a song can name a genre the served tree does not carry: its detail alone places it under its parents.
+  it.each([
+    ["in", true],
+    ["absent from", false],
+  ])("reads and queues a child of two parents %s the tree by UUID, without a playlist route", async (_, inTree) => {
     const child = sharedChild;
-    // The catalogue's default coverage, derived from the child's counts.
-    const selection = { genre: child, selection: { coverage: "genreAndSubgenres" as const, subgenres: "global" as const } };
+    const selection = { genre: child, selection: { coverage: "genreAndSubgenres" as const, subgenres: "all" as const } };
     const edges = [primary, secondary].map((parentId) => ({ parentId, childId: child, type: "classification" as const }));
-    const tree = selectionTree([
-      treeNode(primary, "Mainstream Pop"), treeNode(secondary, "Secondary"), treeNode(child, "Shared", primary),
-    ], edges);
+    const parents = [treeNode(primary, "Mainstream Pop"), treeNode(secondary, "Secondary")];
+    const tree = inTree
+      ? selectionTree([...parents, treeNode(child, "Shared", primary)], edges)
+      : selectionTree(parents, []);
     const song = (uuid: string) => ({ uuid, title: `Song ${uuid}`, artists: null });
     fetchMock.mockImplementation((input: string) => {
       switch (new URL(input).pathname) {
@@ -281,6 +285,7 @@ describe("GenreTreeView with the real renderer", () => {
       }
     });
     fetchGenreSelectionTracksPageMock
+      .mockReset()
       .mockResolvedValueOnce({ tracks: Array.from({ length: 12 }, (_, i) => song(`a${i}`)), total: 13, nextPage: "a+b" })
       .mockResolvedValueOnce({ tracks: [song("b0")], total: 13, nextPage: null });
     // Each page sentinel is observed by the list; the test scrolls it into view to request the next page.
@@ -294,6 +299,9 @@ describe("GenreTreeView with the real renderer", () => {
 
     expect(await screen.findByRole("button", { name: "Play Song a0" })).toBeInTheDocument();
     expect(screen.getByText("Tracks (13)")).toBeInTheDocument();
+    const ancestry = within(screen.getByRole("list", { name: "Genre ancestry" }));
+    expect(ancestry.getByRole("button", { name: "Mainstream Pop" })).toBeInTheDocument();
+    expect(ancestry.getByRole("button", { name: "Secondary" })).toBeInTheDocument();
     expect(fetchGenreSelectionTracksPageMock).toHaveBeenLastCalledWith(selection, "catalogue", {});
 
     await act(async () => {
