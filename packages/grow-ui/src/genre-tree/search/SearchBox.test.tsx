@@ -37,16 +37,40 @@ describe("SearchBox", () => {
     expect(screen.getByText("No artists found. Search failed")).toBeInTheDocument();
   });
 
-  it("re-runs a failed group's search from Retry, leaving the input usable", () => {
+  it("keeps results and the query open when retrying a failed group by keyboard", () => {
     const onRetry = vi.fn();
-    const groups: SearchGroup[] = [{ key: "a", items: [], status: "Search failed", onRetry }];
-    render(<Harness groups={groups} />);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "zz" } });
-
-    fireEvent.click(screen.getByRole("button", { name: "Retry search" }));
-
+    const onPicked = vi.fn();
+    const groups: SearchGroup[] = [
+      { key: "artists", label: "Artists", items: [{ key: "retry", content: "Cydonia", onSelect: vi.fn() }] },
+      { key: "songs", label: "Songs", items: [], status: "Search failed", onRetry },
+    ];
+    render(<Harness groups={groups} onPicked={onPicked} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "cydonia" } });
+    expect(screen.getByRole("group", { name: "Songs" })).toContainElement(
+      screen.getByRole("option", { name: /Search failed.*Retry/ }),
+    );
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
     expect(onRetry).toHaveBeenCalledOnce();
-    expect(screen.getByRole("combobox")).toBeEnabled();
+    expect(onPicked).not.toHaveBeenCalled();
+    expect(input).toHaveValue("cydonia");
+    expect(screen.getByRole("option", { name: "Cydonia" })).toBeVisible();
+  });
+
+  it("shows each error when all groups fail and retries only the chosen group", () => {
+    const artists = vi.fn();
+    const songs = vi.fn();
+    render(<Harness groups={[
+      { key: "artists", label: "Artists", items: [], status: "Search failed", onRetry: artists },
+      { key: "songs", label: "Songs", items: [], status: "Search failed", onRetry: songs },
+    ]} />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "zz" } });
+    const retries = screen.getAllByRole("option", { name: /Search failed.*Retry/ });
+    expect(retries).toHaveLength(2);
+    fireEvent.mouseDown(retries[1]);
+    expect(songs).toHaveBeenCalledOnce();
+    expect(artists).not.toHaveBeenCalled();
   });
 
   it("calls onClear from the clear button", () => {
