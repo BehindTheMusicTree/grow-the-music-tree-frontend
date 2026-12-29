@@ -61,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Genre panel: Ancestors draws genres with the same round markers as Family, the selected genre keeping its icon, and links them with smooth curves; Family centers the selected genre on its relatives, by at most 120px.
 - Grow API client `19.0.0-next.26`, which drops the retired playlist fields; `grow-core` now requires at least that version (#1095).
 - Grow API client `19.0.0-next.27`, which drops the refused `POST /v1/genres/` route, so staging accepts the deploy again (#1101).
+- Grow API client `19.0.0-next.30`: curation gains the cultural identity periods, places and languages lists under Geohistory, so staging accepts the deploy again (#1100, #1110).
 - A genre selection loads 30 songs first (then 100 per page), so genres with few playable songs open sooner; track lists load the next page a few rows before the end, also after being collapsed and reopened (#1088).
 - Contributing guide: the staging contract check is advisory on PRs, and a refused staging deploy is rerun by hand.
 - Genre panel: playable songs are listed first, then the others (#1077).
