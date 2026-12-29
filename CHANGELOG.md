@@ -101,6 +101,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Search shows a retry option inside each failed result group without clearing the query or other results (#1108).
 - Search clears matches from the previous query as soon as the text changes (#1104).
 - Curation history: `item_id` of retired lists is a genre link instead of a raw id (#1079).
 - Curation history: style and expression of former `expression_styles` entries are genre links instead of raw ids (#1074).

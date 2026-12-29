@@ -3,7 +3,10 @@
 import { useState, type ReactNode } from "react";
 import { SearchCombobox } from "@behindthemusictree/ui";
 
-import type { SearchGroup } from "./SearchGroup";
+import { SEARCH_FAILED_STATUS, type SearchGroup } from "./SearchGroup";
+
+const RETRY_KEY = "retry";
+const resultKey = (key: string) => `result:${key}`;
 
 export type SearchBoxProps = {
   /** Accessible name of the input and the list. */
@@ -50,9 +53,16 @@ export default function SearchBox({
     .join(". ");
 
   const handlePick = (groupKey: string, itemKey: string) => {
+    const group = groups.find((candidate) => candidate.key === groupKey);
+    if (itemKey === RETRY_KEY) {
+      group?.onRetry?.();
+      return;
+    }
+    const item = group?.items.find((candidate) => resultKey(candidate.key) === itemKey);
+    if (!item) return;
     setOpen(false);
-    groups.find((group) => group.key === groupKey)?.items.find((item) => item.key === itemKey)?.onSelect();
-    onPicked?.(groupKey, itemKey);
+    item.onSelect();
+    onPicked?.(groupKey, item.key);
   };
 
   return (
@@ -65,7 +75,13 @@ export default function SearchBox({
         groups={groups.map((group) => ({
           key: group.key,
           label: group.label,
-          options: group.items.map((item) => ({ key: item.key, content: item.content })),
+          options: [
+            ...group.items.map((item) => ({ key: resultKey(item.key), content: item.content })),
+            ...(group.onRetry ? [{
+              key: RETRY_KEY,
+              content: <span>{SEARCH_FAILED_STATUS} · <span className="underline">Retry</span></span>,
+            }] : []),
+          ],
         }))}
         open={open}
         onOpenChange={setOpen}
@@ -80,11 +96,6 @@ export default function SearchBox({
         trailingActionBreakpoint={trailingActionBreakpoint}
         inputClassName="focus-visible:ring-0"
       />
-      {groups.some((group) => group.onRetry) && (
-        <button type="button" className="text-body text-[var(--color-primary)] underline" onClick={() => groups.forEach((group) => group.onRetry?.())}>
-          Retry search
-        </button>
-      )}
     </div>
   );
 }
