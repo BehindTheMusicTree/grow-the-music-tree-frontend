@@ -55,7 +55,7 @@ describe("GenreDangerZone", () => {
     expect(setRoot).not.toHaveBeenCalled();
     const [renderPopup] = openDialog.mock.calls[0];
     render(renderPopup(vi.fn()));
-    expect(screen.getByText(/no longer be under Roots/)).toBeInTheDocument();
+    expect(screen.getByText(/no longer be under Roots after the next graph import\. It then stays a root on every import\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Set as root" }));
 
     expect(setRoot).toHaveBeenCalledWith({ uuid: genre.uuid, name: "Folk" }, expect.any(Object));

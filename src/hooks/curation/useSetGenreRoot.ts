@@ -9,7 +9,7 @@ export function useSetGenreRoot() {
     outputSchema: SetGenreRootOutputSchema,
     request: (fetch, { uuid }) =>
       fetch(`genres/${uuid}/`, true, { method: "PUT", body: JSON.stringify({ parent: null }) }),
-    message: ({ name }) => `Made ${name} a root`,
-    pendingLabel: ({ name }) => `Making ${name} a root…`,
+    message: ({ name }) => `${name} will be a root after the next graph import`,
+    pendingLabel: ({ name }) => `Saving ${name} as a root…`,
   });
 }
