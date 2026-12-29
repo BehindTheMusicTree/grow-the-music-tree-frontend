@@ -292,6 +292,9 @@ importers:
 
   apps/region-map-playground:
     dependencies:
+      '@behindthemusictree/brand':
+        specifier: 'catalog:'
+        version: 12.18.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@behindthemusictree/region-map':
         specifier: workspace:*
         version: link:../../packages/region-map

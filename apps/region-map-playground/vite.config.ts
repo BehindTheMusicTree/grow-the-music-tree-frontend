@@ -15,7 +15,12 @@ export default defineConfig({
         // The app's tokens, scanning only what this playground builds.
         tailwindcss({
           ...appTailwindConfig,
-          content: [fromHere("./index.html"), fromHere("./src/**/*.tsx"), fromHere("../../packages/region-map/src/**/*.tsx")],
+          content: [
+            fromHere("./index.html"),
+            fromHere("./src/**/*.tsx"),
+            fromHere("../../packages/region-map/src/**/*.tsx"),
+            fromHere("./node_modules/@behindthemusictree/ui/dist/**/*.{js,cjs}"),
+          ],
         }),
         autoprefixer(),
       ],

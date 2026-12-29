@@ -116,7 +116,7 @@ Browser journeys (`e2e/entity-url.spec.ts`):
 - `e2e/support/invariants.ts` is asserted after each step: no `at`/`region` on `/`, no `view`/`zoom` on `/map`, tab title and panel match the URL. The title must hold its expected value for 500 ms, because Next briefly drops `<title>` on client navigation and a title read early can match a transient value.
 - Not covered by a journey: the title observer in `useEntityDocumentTitle` (unit-tested); Next's metadata commit does not race the hook on the production build.
 
-Region map playground (`apps/region-map-playground/e2e/offline.spec.ts`): `pnpm --filter region-map-playground build && pnpm test:map`. It blocks every request to another origin and draws the map from the committed fixture, so it needs no backend or tile server.
+Region map playground (`apps/region-map-playground/e2e/offline.spec.ts`): `pnpm --filter region-map-playground build && pnpm test:map`. It blocks every request to another origin and draws the map from the committed fixture, so it needs no backend or tile server. It also checks that attribution is visible without expanding the full credits and that the styled zoom controls work.
 
 ---
 

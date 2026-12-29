@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@behindthemusictree/brand": "catalog:",
     "@behindthemusictree/region-map": "workspace:*",
     "@behindthemusictree/ui": "catalog:",
     "react": "19.1.0",

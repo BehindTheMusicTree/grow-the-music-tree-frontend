@@ -18,6 +18,16 @@ test("draws and selects regions from the committed fixture alone", async ({ cont
 
   await page.goto("/");
   await expect(page.locator("main")).toHaveAttribute("data-drawn", "true");
+  const attribution = page.getByRole("link", { name: "© OpenStreetMap contributors" });
+  await expect(attribution).toBeInViewport();
+  await expect(attribution).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+
+  const controls = page.getByRole("group", { name: "Zoom controls" });
+  await expect(controls).toBeInViewport();
+  await expect(controls).toHaveCSS("display", "flex");
+  await expect(controls).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await controls.getByRole("button", { name: "Zoom in" }).click();
+  await expect(page.getByRole("status", { name: "Camera" })).toHaveText(/zoom \d/);
   const algeria = page.getByRole("list", { name: "Regions on the map" }).getByRole("button", { name: /^Algeria · / });
   await algeria.press("Enter");
   await expect(algeria).toHaveAttribute("aria-pressed", "true");

@@ -10,7 +10,7 @@ export type FixtureIndex = {
     notice: string;
     databaseLicense: { name: string; url: string };
     dataOffer: { url: string } | null;
-    credits: { credit: string; license: string }[];
+    credits: { credit: string; license: string; licenseUrl: string | null }[];
   };
 };
 
@@ -21,6 +21,8 @@ export function App({ index }: { index: FixtureIndex }) {
   const [nightMode, setNightMode] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const { notice, databaseLicense, dataOffer, credits } = index.geography;
+  const osmCopyrightUrl = "https://www.openstreetmap.org/copyright";
+  const hasOsmCredit = credits.some(({ licenseUrl }) => licenseUrl === osmCopyrightUrl);
 
   return (
     <main className="flex h-dvh flex-col gap-2 p-2" data-drawn={drawn || undefined}>
@@ -52,6 +54,11 @@ export function App({ index }: { index: FixtureIndex }) {
           onWebglFailed={() => setDrawn(false)}
         />
       </div>
+      {hasOsmCredit && (
+        <p className="text-caption">
+          <a href={osmCopyrightUrl} className="underline">© OpenStreetMap contributors</a>
+        </p>
+      )}
       <details className="max-h-48 overflow-y-auto text-body">
         <summary>Geographic data credits</summary>
         <p>{notice}</p>
