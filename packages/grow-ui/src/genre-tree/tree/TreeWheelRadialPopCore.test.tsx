@@ -220,7 +220,7 @@ describe("GenreTreeWheelRadialPopCore", () => {
 
       await vi.waitFor(() => expect(playGenreMock).toHaveBeenCalled());
       expect(playGenreMock).toHaveBeenCalledWith(
-        { genre: ROCK, selection: { coverage: "genreAndSubgenres", subgenres: "global" } },
+        { genre: ROCK, selection: { coverage: "genreAndSubgenres", subgenres: "all" } },
         "reference",
         { label: "Rock" },
       );

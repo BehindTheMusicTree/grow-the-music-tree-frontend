@@ -15,7 +15,7 @@ import { usePlayer } from "@behindthemusictree/grow-core/player";
 
 import {
   TrackBase,
-  defaultGenreSelectionMusic,
+  DEFAULT_GENRE_MUSIC_SELECTION,
   occurrencePathOf,
   toCriteriaMinimum,
   type CriteriaMinimum,
@@ -159,7 +159,7 @@ export default function GenreTreeWheelRadialPopCore<T extends TrackBase>(
       // Catalogue songs can be unplayable: only the playable count decides whether a play has anything to queue.
       if ((countsByGenreId.get(genre.uuid)?.playableCount ?? 0) === 0) return;
 
-      void play(genre, defaultGenreSelectionMusic(genre.treeName));
+      void play(genre, DEFAULT_GENRE_MUSIC_SELECTION);
     },
     [findGenre, countsByGenreId, playing, isPlaying, setIsPlaying, play],
   );
