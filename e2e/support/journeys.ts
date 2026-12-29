@@ -51,7 +51,7 @@ const leftRef = criteria(journey.left, journeyNames.left);
 const rightRef = criteria(journey.right, journeyNames.right);
 
 const treeNode = (genreUuid: string, name: string) => ({
-  uuid: genreUuid, name, treeName: "global", displayParentId: null, rootId: null, classificationRootId: journey.rock, scene: null,
+  uuid: genreUuid, name, treeName: "global", classificationRootId: journey.rock, scene: null,
   isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0,
 });
 
@@ -74,8 +74,7 @@ export const journeyTree = wire(zV1GenresTreeRetrieveResponse, {
 
 const popDetail = wire(ReferenceGenreDetailedSchema, {
   ...criteria(journey.pop, journeyNames.pop), side: null, createdOn: NOW, updatedOn: null,
-  summary: `${journeyNames.pop} summary. `.repeat(100), parent: leftRef,
-  root: { ...rockRef, wikidataId: null },
+  summary: `${journeyNames.pop} summary. `.repeat(100),
   ascendants: [{ ascendant: leftRef, degree: 1 }, { ascendant: rightRef, degree: 1 }, { ascendant: rockRef, degree: 2 }],
   ancestorEdges: [
     { parentUuid: journey.rock, childUuid: journey.left }, { parentUuid: journey.rock, childUuid: journey.right },
@@ -87,7 +86,7 @@ const popDetail = wire(ReferenceGenreDetailedSchema, {
 
 const rockDetail = wire(ReferenceGenreDetailedSchema, {
   ...criteria(journey.rock, journeyNames.rock), side: null, createdOn: NOW, updatedOn: null,
-  summary: `${journeyNames.rock} summary. `.repeat(100), parent: null, root: { ...rockRef, wikidataId: null },
+  summary: `${journeyNames.rock} summary. `.repeat(100),
   ascendants: [], ancestorEdges: [], children: [leftRef, rightRef], classificationParents: [], classificationRoot: rockRef, catalogue: counts,
   essentialSongs: [], locations: [], regions: [], tracksCount: 0,
 });
@@ -98,7 +97,7 @@ const overview = (genreUuid: string, name: string, withImage: boolean) => wire(C
 });
 
 const searchResult = (genreUuid: string, name: string) => ({
-  uuid: genreUuid, name, wikidataId: null, tmtId: null, treeName: "global", root: { uuid: journey.rock, name: journeyNames.rock, wikidataId: null, tmtId: null },
+  uuid: genreUuid, name, wikidataId: null, tmtId: null, treeName: "global",
   classificationRoot: null, isUmbrella: false, viewsCount: 0,
 });
 

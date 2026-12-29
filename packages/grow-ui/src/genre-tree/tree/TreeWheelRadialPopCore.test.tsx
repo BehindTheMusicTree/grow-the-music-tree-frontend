@@ -51,8 +51,6 @@ function makeNode(overrides: Partial<GenreSelectionNode> = {}): GenreSelectionNo
     uuid: ROCK,
     name: "Rock",
     treeName: "global",
-    displayParentId: null,
-    rootId: null,
     classificationRootId: null,
     scene: null,
     isUnacceptedRoot: false,

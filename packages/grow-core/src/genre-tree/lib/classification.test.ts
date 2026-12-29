@@ -28,7 +28,7 @@ describe("genre classification", () => {
     expect(all.map((o) => o.id)).toEqual(EXPECTED);
   });
 
-  it("lists both occurrences of a genre with two paths, and places neither an untyped child nor an unaccepted root", () => {
+  it("lists both occurrences of a genre with two paths, and places neither a child without a placement edge nor an unaccepted root", () => {
     const classification = build();
     const { idsByGenre } = expandOccurrences(classification);
     expect(idsByGenre.get(classificationUuid("X"))).toEqual([occurrenceOf("W", "F", "X"), occurrenceOf("W", "B", "X")]);

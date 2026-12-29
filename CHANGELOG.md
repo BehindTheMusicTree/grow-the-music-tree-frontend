@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Update `@behindthemusictree/grow-api` to `19.0.0-next.32`, which adds the `song_origins` and `combined_genre_targets` curation lists.
+- Genre tree, detail and search responses no longer need the retired display placement fields from the Grow API (#1109).
 - Admin parent changes now say that the tree changes after the next graph import, and the published parent can be picked again to cancel a pending move.
 - Zoomed on a genre with several parents, the wheel's breadcrumb shows every path to it in one branching diagram, each genre clickable (#992, #758).
 - Genre panel: Ancestors draws genres with the same round markers as Family, the selected genre keeping its icon, and links them with smooth curves; Family centers the selected genre on its relatives, by at most 120px.

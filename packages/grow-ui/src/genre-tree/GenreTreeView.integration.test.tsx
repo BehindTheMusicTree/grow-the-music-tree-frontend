@@ -141,7 +141,7 @@ const sharedChildDetail = {
 const getBackendBaseUrl = () => "https://backend.test";
 const REVISION = "00000000-0000-4000-8000-000000000001";
 const treeNode = (uuid: string, name: string, classificationRootId: string = uuid) => ({
-  uuid, name, treeName: "global", displayParentId: null, rootId: null, classificationRootId,
+  uuid, name, treeName: "global", classificationRootId,
   scene: null, isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false,
   wikidataId: null, viewsCount: 0,
 });
