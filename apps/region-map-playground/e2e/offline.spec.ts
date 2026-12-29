@@ -26,8 +26,14 @@ test("draws and selects regions from the committed fixture alone", async ({ cont
   await expect(controls).toBeInViewport();
   await expect(controls).toHaveCSS("display", "flex");
   await expect(controls).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await controls.getByRole("button", { name: "Zoom in" }).click();
-  await expect(page.getByRole("status", { name: "Camera" })).toHaveText(/zoom \d/);
+  const zoomIn = controls.getByRole("button", { name: "Zoom in" });
+  const camera = page.getByRole("status", { name: "Camera" });
+  const readZoom = async () => Number((await camera.innerText()).split(", zoom ")[1]);
+  await zoomIn.click();
+  await expect(camera).toHaveText(/zoom \d/);
+  const zoom = await readZoom();
+  await zoomIn.click();
+  await expect.poll(readZoom).toBeGreaterThan(zoom);
   const algeria = page.getByRole("list", { name: "Regions on the map" }).getByRole("button", { name: /^Algeria · / });
   await algeria.press("Enter");
   await expect(algeria).toHaveAttribute("aria-pressed", "true");
