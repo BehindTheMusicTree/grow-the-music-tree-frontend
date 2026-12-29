@@ -10,7 +10,7 @@ import { replayClosure } from "./android-replay-closure.mjs";
 export const COMPARED = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml"];
 
 // True only while the playground depends on no other workspace package, which a test enforces.
-const EXEMPT_PREFIXES = ["src/", "public/", "e2e/", "docs/", "bruno/", ".agents/", ".githooks/", ".vscode/", ".claude/", "packages/grow-core/", "packages/grow-ui/"];
+const EXEMPT_PREFIXES = ["src/", "public/", "e2e/", "docs/", "bruno/", ".agents/", ".githooks/", ".vscode/", ".claude/", "packages/grow-core/", "packages/grow-ui/", "packages/region-map/", "apps/region-map-playground/"];
 const EXEMPT_FILES = new Set([
   "LICENSE",
   "packages/genre-tree-view/LICENSE",
@@ -27,6 +27,7 @@ const EXEMPT_FILES = new Set([
   "vitest.config.ts",
   "vitest.setup.ts",
   "playwright.config.ts",
+  "playwright.region-map.config.ts",
   "tsconfig.json",
   "renovate.json",
   // The validated phones change which results count, not what renders.

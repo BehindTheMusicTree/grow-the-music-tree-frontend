@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import fixture from "@schemas/api/region-map.fixture.json";
-import { RegionMapIndexSchema } from "@schemas/api/region-map";
+import { index } from "./test-regions";
 
 type Handler = (event: unknown) => void;
 
@@ -112,9 +111,6 @@ vi.mock("maplibre-gl", () => {
   return { Map: FakeMap, setWorkerUrl: hoisted.setWorkerUrl, addProtocol: hoisted.addProtocol };
 });
 
-let nightModeMock = false;
-vi.mock("@contexts/NightModeProvider", () => ({ useNightMode: () => ({ nightMode: nightModeMock, toggleNightMode: vi.fn() }) }));
-
 import RegionMapCanvas, { pickFeatureId } from "./RegionMapCanvas";
 import { MOON_LAYER, NIGHT_LAYER, STARFIELD_LAYER, SUN_LAYER, supranationalZoneIds, zoneFilters } from "./regionMapLayers";
 
@@ -131,7 +127,6 @@ type Fake = {
 };
 const fakeMap = (): Fake => hoisted.instances[hoisted.instances.length - 1] as Fake;
 
-const index = RegionMapIndexSchema.parse(fixture);
 const regions = new Map(index.regions.map((region) => [region.id, region]));
 
 type Props = React.ComponentProps<typeof RegionMapCanvas>;
@@ -140,6 +135,8 @@ const mount = (props: Partial<Props> = {}) => {
   const handlers = { onRegionClick: vi.fn(), onClearSelection: vi.fn(), onCameraChange: vi.fn(), onDrawn: vi.fn(), onWebglFailed: vi.fn() };
   const element = (overrides: Partial<Props>) => (
     <RegionMapCanvas
+      tilesBaseUrl="https://tiles.example.com"
+      nightMode={false}
       tileset={index.tileset}
       regions={regions}
       rootIds={index.worldChildIds}
@@ -163,7 +160,6 @@ const feature = (layer: string, properties: Record<string, unknown>) => ({ layer
 beforeEach(() => {
   hoisted.instances.length = 0;
   hoisted.failConstruction = false;
-  nightModeMock = false;
 });
 afterEach(cleanup);
 
@@ -361,6 +357,8 @@ describe("RegionMapCanvas", () => {
     document.body.append(host);
     const view = render(
       <RegionMapCanvas
+        tilesBaseUrl="https://tiles.example.com"
+        nightMode={false}
         tileset={index.tileset}
         regions={regions}
         rootIds={index.worldChildIds}
@@ -383,6 +381,8 @@ describe("RegionMapCanvas", () => {
     await act(() => map.emit("style.load"));
     view.rerender(
       <RegionMapCanvas
+        tilesBaseUrl="https://tiles.example.com"
+        nightMode={false}
         tileset={index.tileset}
         regions={regions}
         rootIds={index.worldChildIds}
@@ -609,21 +609,17 @@ describe("RegionMapCanvas", () => {
     await act(() => map.emit("style.load"));
     expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "viewport" });
 
-    nightModeMock = true;
-    rerender({});
+    rerender({ nightMode: true });
 
     expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "map" });
   });
 
   describe("sky tick", () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-      nightModeMock = true;
-    });
+    beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
     it("moves the light then repaints every 10 s once loaded, and stops on unmount", async () => {
-      const { unmount } = mount();
+      const { unmount } = mount({ nightMode: true });
       const map = fakeMap();
       await act(() => map.emit("style.load"));
       expect(map.calls.setLight).toHaveLength(1);
@@ -659,8 +655,7 @@ describe("RegionMapCanvas", () => {
       map.calls.setFilter.length = 0;
       expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
 
-      nightModeMock = true;
-      rerender({ selectedId: "Q183" });
+      rerender({ nightMode: true, selectedId: "Q183" });
       act(() => {
         vi.advanceTimersByTime(30_000);
       });

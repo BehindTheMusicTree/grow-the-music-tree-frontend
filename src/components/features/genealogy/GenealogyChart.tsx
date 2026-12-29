@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { linkVertical, select, zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from "d3";
 import { labelHalo, ZoomControls, type ObscuredInset } from "@behindthemusictree/ui";
-import { useHoverTooltip } from "@hooks/useHoverTooltip";
+import { useHoverTooltip } from "@behindthemusictree/region-map/use-hover-tooltip";
 import { useIsAdmin } from "@hooks/useIsAdmin";
 import { TRADITION_LINK_KINDS, type Genealogy, type GenealogyLane, type GenealogyTradition } from "@schemas/api/genealogy";
 import GenealogyColumnHeader from "./GenealogyColumnHeader";

@@ -1,0 +1,28 @@
+{
+  "name": "region-map-playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@behindthemusictree/brand": "catalog:",
+    "@behindthemusictree/region-map": "workspace:*",
+    "@behindthemusictree/ui": "catalog:",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "18.2.66",
+    "@types/react-dom": "18.2.22",
+    "@vitejs/plugin-react": "5.1.1",
+    "autoprefixer": "10.4.21",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.3",
+    "vite": "^7.3.6"
+  }
+}

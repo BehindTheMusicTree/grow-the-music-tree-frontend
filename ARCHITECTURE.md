@@ -95,6 +95,13 @@ See [docs/frontend-auth.md](docs/frontend-auth.md).
   `PlayerPanelProvider` (player panel layout). The genre tree always renders the pop-core view.
 - No Redux/Zustand/Jotai — nothing beyond React Query + the above context providers.
 
+## Region map
+
+Rendering lives in the private workspace package `packages/region-map` (`@behindthemusictree/region-map`);
+the app keeps fetching and validating the index, selection, URL state, credits and night mode, in
+`src/components/features/region-map/`. See the package [README](packages/region-map/README.md).
+`apps/region-map-playground` runs it offline from a committed fixture.
+
 ## Build/deploy
 
 Multi-stage `Dockerfile`: a `builder` stage (`node:26-alpine`, pnpm, `pnpm build` against
@@ -123,4 +130,4 @@ Vitest + Testing Library (happy-dom environment), tests co-located next to sourc
 `*.test.ts(x)`. Config: [`vitest.config.ts`](vitest.config.ts) — notably
 `server.deps.inline: ["@behindthemusictree/grow-core"]` (grow-core ships un-prebundled ESM that needs
 inlining under Vitest) and a coverage gate (`v8` provider, thresholds in the `coverage.thresholds`
-block). Full strategy, mocking conventions, and directory rules: [docs/testing.md](docs/testing.md).
+block). The region map package has its own Vitest run, part of `pnpm test:kit`. Full strategy, mocking conventions, and directory rules: [docs/testing.md](docs/testing.md).

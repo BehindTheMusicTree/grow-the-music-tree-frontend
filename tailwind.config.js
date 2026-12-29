@@ -12,6 +12,7 @@ const config = {
     "./packages/grow-core/src/**/*.{ts,tsx}",
     "./packages/grow-ui/src/**/*.{ts,tsx}",
     "./packages/genre-tree-view/src/**/*.{ts,tsx}",
+    "./packages/region-map/src/**/*.{ts,tsx}",
     "./node_modules/@behindthemusictree/*/dist/**/*.{js,cjs}",
   ],
   theme: {

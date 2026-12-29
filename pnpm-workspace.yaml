@@ -5,6 +5,8 @@ packages:
 catalog:
   "@behindthemusictree/brand": 12.18.0
   "@behindthemusictree/ui": 0.45.4
+  "maplibre-gl": 6.15.0
+  "pmtiles": 4.5.0
 
 overrides:
   "@csstools/css-parser-algorithms@<4.0.3": "^4.0.3"

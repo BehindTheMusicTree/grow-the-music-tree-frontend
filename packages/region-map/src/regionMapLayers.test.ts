@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import fixture from "@schemas/api/region-map.fixture.json";
-import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
+import { index } from "./test-regions";
+import type { MapRegion } from "./types";
 import {
   ancestry,
   selectedFillId,
@@ -28,7 +28,6 @@ import { sunDirectionAt, sunLightPosition } from "./sun";
 
 const SUN = sunDirectionAt(new Date("2024-11-03T12:00:00Z"));
 
-const index = RegionMapIndexSchema.parse(fixture);
 const regions = new Map(index.regions.map((region) => [region.id, region]));
 const france = regions.get("Q142")!;
 const brittany = regions.get("Q12130")!;
@@ -170,8 +169,8 @@ describe("regionBounds", () => {
   });
 
   it("frames a zone by the union of its members", () => {
-    const zone: Region = { ...regions.get("Q236626")!, childIds: ["Q142", "Q183"], mainBbox: [-180, -90, 180, 90] };
-    const germany: Region = { ...regions.get("Q183")!, mainBbox: [6, 47, 15, 55] };
+    const zone: MapRegion = { ...regions.get("Q236626")!, childIds: ["Q142", "Q183"], mainBbox: [-180, -90, 180, 90] };
+    const germany: MapRegion = { ...regions.get("Q183")!, mainBbox: [6, 47, 15, 55] };
     const withMembers = new Map(regions).set("Q183", germany);
 
     expect(regionBounds(zone, withMembers)).toEqual([
@@ -181,10 +180,10 @@ describe("regionBounds", () => {
   });
 
   it("frames a zone by the admin members reached through nested and overlapping zones", () => {
-    const zone: Region = { ...regions.get("Q236626")!, childIds: ["west", "east"], mainBbox: [-180, -90, 180, 90] };
-    const west: Region = { ...zone, id: "west", childIds: ["Q142", "east"] };
-    const east: Region = { ...zone, id: "east", childIds: ["Q142", "Q183"] };
-    const germany: Region = { ...regions.get("Q183")!, mainBbox: [6, 47, 15, 55] };
+    const zone: MapRegion = { ...regions.get("Q236626")!, childIds: ["west", "east"], mainBbox: [-180, -90, 180, 90] };
+    const west: MapRegion = { ...zone, id: "west", childIds: ["Q142", "east"] };
+    const east: MapRegion = { ...zone, id: "east", childIds: ["Q142", "Q183"] };
+    const germany: MapRegion = { ...regions.get("Q183")!, mainBbox: [6, 47, 15, 55] };
     const withMembers = new Map(regions).set("west", west).set("east", east).set("Q183", germany);
 
     expect(regionBounds(zone, withMembers)).toEqual([
@@ -195,14 +194,14 @@ describe("regionBounds", () => {
 });
 
 describe("boundsOf", () => {
-  const at = (id: string, mainBbox: Region["mainBbox"], boundaryStatus: Region["boundaryStatus"] = "available"): Region => ({
+  const at = (id: string, mainBbox: MapRegion["mainBbox"], boundaryStatus: MapRegion["boundaryStatus"] = "available"): MapRegion => ({
     ...france,
     id,
     kind: "country",
     mainBbox,
     boundaryStatus,
   });
-  const none = new Map<string, Region>();
+  const none = new Map<string, MapRegion>();
 
   it("joins two disjoint boxes", () => {
     expect(boundsOf([at("a", [-5, 40, 8, 51]), at("b", [70, 20, 80, 30])], none)).toEqual([

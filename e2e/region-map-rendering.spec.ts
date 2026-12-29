@@ -13,7 +13,7 @@ import {
   REGION_SELECTED_FILL_LAYER,
   REGIONS_SOURCE_LAYER,
   ZONE_LABEL_LAYER,
-} from "@components/features/region-map/regionMapLayers";
+} from "@behindthemusictree/region-map/layers";
 import { installApi } from "./support/api";
 import { ids, names } from "./support/fixtures";
 import { installMapTiles } from "./support/map-tiles";
