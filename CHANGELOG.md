@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Genre panels and wheel playback include songs from both global and regional subgenres by default. The separate Global and Regional play buttons remain available (#1089).
 - Update `@behindthemusictree/grow-api` to `19.0.0-next.32`, which adds the `song_origins` and `combined_genre_targets` curation lists.
 - Admin parent changes now say that the tree changes after the next graph import, and the published parent can be picked again to cancel a pending move.
 - Zoomed on a genre with several parents, the wheel's breadcrumb shows every path to it in one branching diagram, each genre clickable (#992, #758).

@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenreMusicSelection, genreMusicCount, genreMusicQueryParams, genreMusicSelectionKey } from "./genre-music-selection";
+import { DEFAULT_GENRE_MUSIC_SELECTION, genreMusicCount, genreMusicQueryParams, genreMusicSelectionKey } from "./genre-music-selection";
 
 const global = { genreOnlyTracksCount: 2, genreAndSubgenresTracksCount: { global: 5, regional: 7, all: 9 } };
 const regional = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 4 } };
 
 describe("genre music selections", () => {
-  it("uses global scope for global genres and all for regional genres", () => {
-    expect(defaultGenreMusicSelection(global)).toEqual({ coverage: "genreAndSubgenres", subgenres: "global" });
-    expect(defaultGenreMusicSelection(regional)).toEqual({ coverage: "genreAndSubgenres", subgenres: "all" });
-    expect(genreMusicCount(global)).toBe(5);
+  it("defaults to all songs for global and regional genres", () => {
+    expect(DEFAULT_GENRE_MUSIC_SELECTION).toEqual({ coverage: "genreAndSubgenres", subgenres: "all" });
+    expect(genreMusicCount(global)).toBe(9);
     expect(genreMusicCount(regional)).toBe(4);
   });
 

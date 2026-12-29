@@ -18,7 +18,7 @@ import InlineError from "../feedback/InlineError";
 
 import {
   useFetchGenreDetail,
-  defaultGenreMusicSelection,
+  DEFAULT_GENRE_MUSIC_SELECTION,
   genreMusicCount,
   GenreCatalogueCountsSchema,
   useGenrePlayCountsState,
@@ -245,7 +245,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
         playDetail={playCounts.counts}
         isOverview={detail.isOverview}
         playUnavailable={playCounts.failed ? { onRetry: playCounts.retry } : null}
-        selection={catalogueCounts ? defaultGenreMusicSelection(catalogueCounts) : undefined}
+        selection={catalogueCounts ? DEFAULT_GENRE_MUSIC_SELECTION : undefined}
         wikidataId={detail.wikidataId}
         scope={scope}
         getBackendBaseUrl={getBackendBaseUrl}
