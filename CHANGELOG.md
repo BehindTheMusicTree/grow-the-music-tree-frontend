@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The region map rendering is a private workspace package, `@behindthemusictree/region-map`, with an offline playground and browser check. No visible change in the app (#949).
 - Admin page listing the source differences of the place registry, filtered by field and source, with the date and count of the last report (#1090).
 - Curation shows the genre origins list under Géohistoire, with a titled place column (#1010).
 - Curation admin: a pending genre creation can be cancelled from its genre addition entry, in place of "Delete", which Grow refuses for it. The action follows the entry's `pendingGenreCreation` flag (Grow API client `19.0.0-next.19`) (#1039).

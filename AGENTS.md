@@ -29,6 +29,7 @@ no `youtube_unplayable_reason`).
 - `pnpm test` — Vitest run; `pnpm test:watch` / `pnpm test:coverage` for iterating
 - `pnpm test:kit` — package and playground tests and the replay script tests; `pnpm kit:check` — package checks
 - `pnpm --filter genre-tree-view-playground build && pnpm test:tree` — tree browser checks
+- `pnpm --filter region-map-playground build && pnpm test:map` — offline region map browser check
 - Validation before calling anything done: `pnpm lint && pnpm typecheck && pnpm build && pnpm test`
 
 ## Structure
@@ -36,9 +37,11 @@ no `youtube_unplayable_reason`).
 - `src/app/` — App Router pages (route group `(app)/`)
 - `src/components/` — `ui/` (incl. `popup/`; local, unrelated to the `@behindthemusictree/ui` package), `features/`
 - `src/api/domains/` — API client modules per domain
-- `packages/` — workspace packages: `grow-core`, `grow-ui` and `genre-tree-view` (the D3 tree library;
-  read its `AGENTS.md` before touching it)
+- `packages/` — workspace packages: `grow-core`, `grow-ui`, `genre-tree-view` (the D3 tree library;
+  read its `AGENTS.md` before touching it) and `region-map` (MapLibre rendering of the region map; read its `README.md`)
 - `apps/genre-tree-view-playground/` — Vite playground of the tree library
+- `apps/region-map-playground/` — offline Vite playground of the region map, with a committed fixture
+  (`scripts/region-map-fixture.mts`)
 - `browser/` — Playwright checks of the tree against the playground, desktop and Android
 - `src/hooks/`, `src/lib/`, `src/models/`, `src/schemas/`, `src/types/`, `src/utils/`
 - Tests are co-located next to source as `*.test.ts(x)` — no separate test dir

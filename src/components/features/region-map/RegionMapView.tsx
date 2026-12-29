@@ -26,14 +26,16 @@ import type { GenreTreeShareTarget } from "@behindthemusictree/grow-ui/genre-tre
 import type { Region, RegionMapIndex } from "@schemas/api/region-map";
 import RegionDetailPanel from "./RegionDetailPanel";
 import RegionMapSearch from "./RegionMapSearch";
-import type { FocusRequest } from "./RegionMapCanvas";
+import type { FocusRequest } from "@behindthemusictree/region-map";
 import { RegionMapCreditLabel, RegionMapSources } from "./RegionMapCredits";
-import { ancestry, homeCenter } from "./regionMapLayers";
+import { ancestry, homeCenter } from "@behindthemusictree/region-map/layers";
+import { useNightMode } from "@contexts/NightModeProvider";
+import { publicEnv } from "@lib/env";
 import { serializeCamera, useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
 import { useViewState } from "@contexts/ViewStateProvider";
 import { WORLD_ROOT_WIKIDATA_ID } from "@hooks/useGenreTreeUrlState";
 
-const RegionMapCanvas = dynamic(() => import("./RegionMapCanvas"), {
+const RegionMapCanvas = dynamic(() => import("@behindthemusictree/region-map"), {
   ssr: false,
   loading: () => <RegionMapSkeleton />,
 });
@@ -64,6 +66,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
     };
   }, [sourceIndex]);
   const isAdmin = useIsAdmin();
+  const { nightMode } = useNightMode();
   const { state, update } = useRegionMapUrlState();
   const pathname = usePathname();
   const regions = regionMapLookup(index);
@@ -197,7 +200,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
   // Panning is not navigation: the camera replaces the history entry instead of adding one.
   const onCameraChange = useCallback((at: Camera) => update({ at }, "replace"), [update]);
 
-  const select = (region: Region) => { setCollapsed(false); update({ region: region.id, genre: null }); };
+  const select = (region: Pick<Region, "id">) => { setCollapsed(false); update({ region: region.id, genre: null }); };
   const clearSelection = () => {
     if (state.region !== null || state.genre !== null || state.artist !== null || state.song !== null) {
       update({ region: null, genre: null, artist: null, song: null });
@@ -263,6 +266,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
     <div className="h-full">
       <DetailPanelSearchLayout ref={sheetRootRef} className="relative h-full max-md:[&_[data-detail-panel][data-sheet-full=true]]:z-30 [[data-sheet-viewport]_&]:[&_[data-detail-panel][data-sheet-full=true]]:z-30">
         <RegionMapCanvas
+          tilesBaseUrl={publicEnv.NEXT_PUBLIC_TILES_BASE_URL}
+          nightMode={nightMode}
           tileset={index.tileset}
           regions={regions}
           rootIds={index.worldChildIds}

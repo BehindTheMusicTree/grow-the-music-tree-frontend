@@ -41,6 +41,10 @@ test("a change the playground does not build is exempt", () => {
   for (const path of [
     "src/app/page.tsx",
     "packages/grow-ui/src/index.ts",
+    "packages/region-map/src/RegionMapCanvas.tsx",
+    "packages/region-map/package.json",
+    "apps/region-map-playground/src/App.tsx",
+    "playwright.region-map.config.ts",
     "README.md",
     "packages/genre-tree-view/CHANGELOG.md",
     "docs/a.png",

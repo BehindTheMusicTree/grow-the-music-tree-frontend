@@ -1,3 +1,4 @@
+import type { RegionMapCanvasProps } from "@behindthemusictree/region-map";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,17 +12,7 @@ import { ViewStateProvider, useViewState } from "@contexts/ViewStateProvider";
 const index = RegionMapIndexSchema.parse(fixture);
 let data: typeof index | null = index;
 let chartMounts = 0;
-type ChartProps = {
-  tileset: string;
-  zoneId: string | null;
-  selectedId: string | null;
-  initialCamera: { lng: number; lat: number; zoom: number } | null;
-  homeCenter: [number, number] | null;
-  focus: { ids: readonly string[]; seq: number } | null;
-  highlightIds: readonly string[];
-  onCameraChange: (camera: { lng: number; lat: number; zoom: number }) => void;
-  onWebglFailed: () => void;
-};
+type ChartProps = Omit<RegionMapCanvasProps, "regions" | "onRegionClick">;
 let lastProps: ChartProps;
 let indexPending = false;
 let playback: { country: string | null; ready: boolean; error: Error | null } = { country: null, ready: true, error: null };
@@ -45,6 +36,8 @@ function SnapshotProbe() {
 vi.mock("@behindthemusictree/grow-core/transport", () => ({
   usePlaybackContext: () => playback,
 }));
+const useNightModeMock = vi.fn(() => ({ nightMode: false }));
+vi.mock("@contexts/NightModeProvider", () => ({ useNightMode: () => useNightModeMock() }));
 const useIsAdminMock = vi.fn(() => false);
 vi.mock("@hooks/useIsAdmin", () => ({ useIsAdmin: () => useIsAdminMock() }));
 let playerExpanded = false;
@@ -128,10 +121,7 @@ vi.mock("next/dynamic", () => ({
       regions,
       onRegionClick,
       ...props
-    }: ChartProps & {
-      regions: Map<string, Region>;
-      onRegionClick: (region: Region) => void;
-    }) {
+    }: RegionMapCanvasProps) {
       lastProps = props;
       useEffect(() => {
         chartMounts += 1;
@@ -173,7 +163,18 @@ afterEach(() => {
 });
 
 describe("RegionMapView", () => {
-  beforeEach(() => useIsAdminMock.mockReturnValue(false));
+  beforeEach(() => {
+    useIsAdminMock.mockReturnValue(false);
+    useNightModeMock.mockReturnValue({ nightMode: false });
+  });
+
+  it("passes the configured tile origin and night mode to the canvas", () => {
+    useNightModeMock.mockReturnValue({ nightMode: true });
+    render(<ViewStateProvider><RegionMapView /></ViewStateProvider>);
+
+    expect(lastProps.tilesBaseUrl).toBe("https://tiles.example.com");
+    expect(lastProps.nightMode).toBe(true);
+  });
 
   it("keeps former countries out of the present-day map and ignores a deep link to one", async () => {
     const country = current.regions.find((region) => region.kind === "country")!;

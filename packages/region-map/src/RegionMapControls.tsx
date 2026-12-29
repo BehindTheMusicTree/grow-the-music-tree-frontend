@@ -1,7 +1,6 @@
 "use client";
 
 import { ZoomControls } from "@behindthemusictree/ui";
-import { cn } from "@lib/utils";
 
 type Props = {
   canZoomIn: boolean;
@@ -14,14 +13,14 @@ type Props = {
 export function RegionMapControls({ canZoomIn, canZoomOut, onZoomIn, onZoomOut, onFit }: Props) {
   return (
     <div
-      className={cn(
+      className={[
         "absolute bottom-[calc(0.75rem+var(--mobile-player-overlap,0px))] right-3 z-10 flex flex-col items-end gap-2 transition-[right] duration-200 md:flex-row motion-reduce:transition-none",
         // Clears an open right detail panel or the mobile sheet; :has() reads the panel's own state, which lives in each page.
         // Class names must stay literal so Tailwind's scanner can see them.
         "group-has-[[data-detail-panel][data-side=right]:not([data-collapsed=true])]:md:right-[calc(var(--layout-detail-panel-w)+0.75rem)]",
         "group-has-[[data-detail-panel][data-sheet=true]:not([data-collapsed=true])]:max-md:bottom-[calc(var(--region-sheet-inset,0px)+0.75rem)]",
         "group-has-[[data-detail-panel][data-sheet-full=true]]:max-md:hidden",
-      )}
+      ].join(" ")}
     >
       <ZoomControls
         className="[@media(pointer:coarse)]:hidden"

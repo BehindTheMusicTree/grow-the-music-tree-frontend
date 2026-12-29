@@ -1,9 +1,11 @@
 import { hcl, interpolateYlGnBu, scaleSequentialSqrt } from "d3";
 import type { ExpressionSpecification, LightSpecification, LngLatBoundsLike, StyleSpecification } from "maplibre-gl";
 import { labelHalo } from "@behindthemusictree/ui";
-import { WORLD_ID, type Region } from "@schemas/api/region-map";
+import type { MapRegion } from "./types";
 import type { Vec3 } from "./moon";
 import { sunLightPosition } from "./sun";
+
+export const WORLD_ID = "world";
 
 export const EMPTY_FILL = "#e5e7eb";
 export const MAX_ZOOM = 11;
@@ -45,12 +47,12 @@ export const WORLD_BOUNDS: LngLatBoundsLike = [
   [180, 84],
 ];
 
-export const describe = (region: Region) => `${region.name} · ${region.songCount} songs · ${region.genreCount} genres`;
+export const describe = (region: MapRegion) => `${region.name} · ${region.songCount} songs · ${region.genreCount} genres`;
 
-const isAdmin = (region: Region) => region.kind === "country" || region.kind === "admin_unit";
+const isAdmin = (region: MapRegion) => region.kind === "country" || region.kind === "admin_unit";
 
 /** Distance of an admin region below the world: 0 for a country, 1 for its subdivisions… */
-export function depthOf(region: Region, regions: ReadonlyMap<string, Region>): number {
+export function depthOf(region: MapRegion, regions: ReadonlyMap<string, MapRegion>): number {
   let depth = 0;
   for (let parent = region.parentId; parent !== null && parent !== WORLD_ID; depth++) {
     const next = regions.get(parent);
@@ -73,8 +75,8 @@ const songsScale = (max: number) =>
  * Square-root scale over the songs of the admin regions of the same depth: countries are compared with countries and
  * subdivisions with subdivisions worldwide, so a country's rolled-up total does not flatten its own subdivisions.
  */
-export function depthColors(regions: ReadonlyMap<string, Region>): Map<string, string> {
-  const byDepth = new Map<number, Region[]>();
+export function depthColors(regions: ReadonlyMap<string, MapRegion>): Map<string, string> {
+  const byDepth = new Map<number, MapRegion[]>();
   for (const region of Array.from(regions.values())) {
     if (!isAdmin(region)) continue;
     const depth = depthOf(region, regions);
@@ -100,7 +102,7 @@ export function depthColors(regions: ReadonlyMap<string, Region>): Map<string, s
  * Admin regions with songs, painted with the lightest tint once zoomed past their band: the parts of a country its
  * drawn subdivisions do not cover still read as having songs instead of falling back to the grey land.
  */
-export function backdropColors(regions: ReadonlyMap<string, Region>): Map<string, string> {
+export function backdropColors(regions: ReadonlyMap<string, MapRegion>): Map<string, string> {
   const colors = new Map<string, string>();
   for (const region of Array.from(regions.values())) {
     if (isAdmin(region) && region.songCount > 0) colors.set(region.id, ZONE_ONLY_FILL);
@@ -135,7 +137,7 @@ export function fillColorExpression(colors: ReadonlyMap<string, string>): string
  * Where to centre the opening globe for a visitor in `country` (ISO alpha-2): the middle of the country's main box,
  * not its centroid, which overseas territories drag away. `null` when the index does not know the country.
  */
-export function homeCenter(country: string | null, regions: ReadonlyMap<string, Region>): [number, number] | null {
+export function homeCenter(country: string | null, regions: ReadonlyMap<string, MapRegion>): [number, number] | null {
   if (country === null) return null;
   const region = Array.from(regions.values()).find((candidate) => candidate.kind === "country" && candidate.isoCode === country);
   const box = region?.mainBbox ?? region?.bbox ?? null;
@@ -146,9 +148,9 @@ export function homeCenter(country: string | null, regions: ReadonlyMap<string, 
   return [lng, (box[1] + box[3]) / 2];
 }
 
-type Bbox = NonNullable<Region["mainBbox"]>;
+type Bbox = NonNullable<MapRegion["mainBbox"]>;
 
-function* zoneMembers(zone: Region, regions: ReadonlyMap<string, Region>): Generator<Region> {
+function* zoneMembers(zone: MapRegion, regions: ReadonlyMap<string, MapRegion>): Generator<MapRegion> {
   const seen = new Set([zone.id]);
   const pending = [...zone.childIds];
   while (pending.length > 0) {
@@ -162,7 +164,7 @@ function* zoneMembers(zone: Region, regions: ReadonlyMap<string, Region>): Gener
 }
 
 /** The boxes to frame for a region: a zone's members (its own box spans the antimeridian through overseas members). */
-export function regionBoxes(region: Region, regions: ReadonlyMap<string, Region>): Bbox[] {
+export function regionBoxes(region: MapRegion, regions: ReadonlyMap<string, MapRegion>): Bbox[] {
   if (region.mainBbox === null) return [];
   const members =
     region.kind === "zone" ? Array.from(zoneMembers(region, regions)).flatMap(({ mainBbox }) => (mainBbox ? [mainBbox] : [])) : [];
@@ -170,7 +172,7 @@ export function regionBoxes(region: Region, regions: ReadonlyMap<string, Region>
 }
 
 /** The smallest box around the regions, going the short way round the antimeridian; the world when none has a box. */
-export function boundsOf(list: readonly Region[], regions: ReadonlyMap<string, Region>): LngLatBoundsLike {
+export function boundsOf(list: readonly MapRegion[], regions: ReadonlyMap<string, MapRegion>): LngLatBoundsLike {
   const boxes = list.flatMap((region) => regionBoxes(region, regions));
   if (boxes.length === 0) return WORLD_BOUNDS;
   const south = Math.min(...boxes.map((box) => box[1]));
@@ -197,10 +199,10 @@ export function boundsOf(list: readonly Region[], regions: ReadonlyMap<string, R
   ];
 }
 
-export const regionBounds = (region: Region | undefined, regions: ReadonlyMap<string, Region>): LngLatBoundsLike =>
+export const regionBounds = (region: MapRegion | undefined, regions: ReadonlyMap<string, MapRegion>): LngLatBoundsLike =>
   region ? boundsOf([region], regions) : WORLD_BOUNDS;
 
-export function selectedFillId(region: Region | undefined, hiddenIds: readonly string[] = []): string | null {
+export function selectedFillId(region: MapRegion | undefined, hiddenIds: readonly string[] = []): string | null {
   return region && isAdmin(region) && region.boundaryStatus !== "missing" && !hiddenIds.includes(region.id)
     ? region.id
     : null;
@@ -218,7 +220,7 @@ export function greyed(colors: ReadonlyMap<string, string>): Map<string, string>
 }
 
 /** A zone's own colour, on the same square-root scale as its peer zones, to fill its outline while in focus. */
-export function zoneColor(zoneId: string | null, regions: ReadonlyMap<string, Region>): string | null {
+export function zoneColor(zoneId: string | null, regions: ReadonlyMap<string, MapRegion>): string | null {
   const zone = zoneId === null ? undefined : regions.get(zoneId);
   if (!zone) return null;
   if (zone.songCount === 0) return ZONE_ONLY_FILL;
@@ -227,7 +229,7 @@ export function zoneColor(zoneId: string | null, regions: ReadonlyMap<string, Re
 }
 
 /** The region and its ancestors up to the world, outermost first. */
-export function ancestry(region: Region, regions: ReadonlyMap<string, Region>): Region[] {
+export function ancestry<R extends MapRegion>(region: R, regions: ReadonlyMap<string, R>): R[] {
   const chain = [region];
   for (let parent = region.parentId; parent !== null && parent !== WORLD_ID; ) {
     const next = regions.get(parent);
@@ -280,7 +282,7 @@ export const inBand: ExpressionSpecification = [
 export const zoneLineFilter = (zoneId: string | null): ExpressionSpecification => ["any", inBand, idFilter(zoneId)];
 
 /** Zones spanning several countries: their outline is only drawn while hovered or selected. */
-export const supranationalZoneIds = (regions: ReadonlyMap<string, Region>): string[] =>
+export const supranationalZoneIds = (regions: ReadonlyMap<string, MapRegion>): string[] =>
   Array.from(regions.values())
     .filter((r) => r.kind === "zone" && Array.from(zoneMembers(r, regions)).some((member) => member.kind === "country"))
     .map((r) => r.id);
