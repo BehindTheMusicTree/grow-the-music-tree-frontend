@@ -25,6 +25,9 @@ describe("curationGroups", () => {
     ["global_genre_pop_side", "Pop side of roots"],
     ["global_roots", "Accepted roots"],
     ["genre_origins", "Genre origins"],
+    ["identity_periods", "Cultural identity periods"],
+    ["identity_places", "Places of cultural identities"],
+    ["identity_languages", "Languages of cultural identities"],
   ])("titles %s", (name, title) => {
     expect(curationListTitle(name)).toBe(title);
   });
