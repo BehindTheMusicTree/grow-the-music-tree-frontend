@@ -38,8 +38,6 @@ describe("GenreTreeWheelRadialPopCore focus (real genre-tree-view)", () => {
         uuid: "gp1",
         name: "Mainstream Pop",
         treeName: "global",
-        displayParentId: null,
-        rootId: "gp1",
         scene: null,
         isUnacceptedRoot: false,
         tmtId: null,

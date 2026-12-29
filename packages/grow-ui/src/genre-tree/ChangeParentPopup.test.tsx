@@ -19,7 +19,7 @@ const BLUES = makeGenreUuid("blues");
 const SOUL = makeGenreUuid("soul");
 
 const makeGenre = (uuid: string, name: string, rootUuid: string = uuid): GenreSelectionNode => ({
-  uuid, name, treeName: "global", displayParentId: null, rootId: null, classificationRootId: rootUuid,
+  uuid, name, treeName: "global", classificationRootId: rootUuid,
   scene: null, isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0,
 });
 

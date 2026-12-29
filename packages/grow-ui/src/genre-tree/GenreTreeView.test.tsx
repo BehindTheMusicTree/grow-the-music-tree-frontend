@@ -224,7 +224,7 @@ function toVisibleGenres({ data, isPending = false, isError = false, isFetching 
     return current.uuid;
   };
   const nodes = genres.map((genre) => ({
-    uuid: genre.uuid, name: genre.name, treeName: "global", displayParentId: null, rootId: null,
+    uuid: genre.uuid, name: genre.name, treeName: "global",
     classificationRootId: rootOf(genre),
     scene: null, isUnacceptedRoot: genre.isUnacceptedRoot, tmtId: null, side: genre.side ?? null, isUmbrella: false,
     wikidataId: genre.wikidataId ?? null, viewsCount: genre.viewsCount,
