@@ -31,6 +31,8 @@ export type GenreActionBandProps = {
   toggleSideDisabledReason?: string;
   /** When true, the side toggle shows a spinner and is disabled until the tree shows the new side. */
   toggleSidePending?: boolean;
+  /** When set, shows why the last side change of this genre was refused. */
+  toggleSideError?: string;
   additionalActions?: (node: GenreTreeNode) => GenreTreeAction[];
   shareTarget?: GenreTreeShareTarget;
   shareUrl?: string;
@@ -57,6 +59,7 @@ export default function GenreActionBand({
   onToggleSide,
   toggleSideDisabledReason,
   toggleSidePending = false,
+  toggleSideError,
   additionalActions,
   shareTarget,
   shareUrl,
@@ -112,6 +115,7 @@ export default function GenreActionBand({
   ) : null;
 
   return (
+    <>
     <PanelBleed>
     <ActionBand
       className="genre-action-band"
@@ -122,5 +126,7 @@ export default function GenreActionBand({
       {shareTarget && shareUrl && <ShareActionButton target={shareTarget} url={shareUrl} />}
     </ActionBand>
     </PanelBleed>
+    {toggleSideError && <p role="alert" className="text-body text-[var(--color-red-500)]">{toggleSideError}</p>}
+    </>
   );
 }

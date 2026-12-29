@@ -7,6 +7,7 @@ import { useAssignSongGenre } from "@hooks/curation/useAssignSongGenre";
 import { useEssentialSongs } from "@hooks/curation/useEssentialSongs";
 import { useExcludeGenre } from "@hooks/curation/useExcludeGenre";
 import { useSetGenreRoot } from "@hooks/curation/useSetGenreRoot";
+import { useUpdateGenreParent } from "@hooks/curation/useUpdateGenreParent";
 import { useUpdateGenreSummary } from "@hooks/curation/useUpdateGenreSummary";
 import { useUpdateSongVideo } from "@hooks/curation/useUpdateSongVideo";
 import { AssignSongGenreOutputSchema } from "@schemas/api/curation";
@@ -91,11 +92,22 @@ describe("curation hooks", () => {
     fetchMock.mockResolvedValueOnce(genreDetailed(makeGenreUuid("g1"), null));
     const { result } = setup(useSetGenreRoot);
     const [message, options] = await run(result, { uuid: makeGenreUuid("g1"), name: "Folk" });
-    expect(message).toBe("Made Folk a root");
+    expect(message).toBe("Folk will be a root after the next graph import");
     expect(options.action).toBeUndefined();
     expect(fetchMock.mock.calls[0][0]).toBe(`genres/${makeGenreUuid("g1")}/`);
     expect(fetchMock.mock.calls[0][2].method).toBe("PUT");
     expect(JSON.parse(fetchMock.mock.calls[0][2].body)).toEqual({ parent: null });
+  });
+
+  it("says a parent change waits for the next graph import", async () => {
+    fetchMock.mockResolvedValueOnce(genreDetailed(makeGenreUuid("g1"), null));
+    const { result } = setup(useUpdateGenreParent);
+    const [message] = await run(result, {
+      uuid: makeGenreUuid("g1"),
+      parent: { uuid: makeGenreUuid("g2"), name: "Music" },
+      previous: null,
+    });
+    expect(message).toBe("Parent set to Music for the next graph import");
   });
 
   it("reports an error when the genre PUT answers an incomplete genre", async () => {

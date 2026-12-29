@@ -346,7 +346,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     onLayoutChange?.(next);
   };
 
-  const { mutate: updateGenre, updatingUuids } = useUpdateGenre(scope, getBackendBaseUrl);
+  const { mutate: updateGenre, updatingUuids, rejectedUpdate } = useUpdateGenre(scope, getBackendBaseUrl);
   // The artist detail can load after the filtered counts, so use the UUID as the filter state.
   const isArtistFiltered = artistUuid !== null;
   const canSizeByViews = !isArtistFiltered;
@@ -636,6 +636,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       toggleSideDisabledReason: popSibling
         ? `${popSibling.name} is already the pop side of ${parentNode?.name}`
         : undefined,
+      toggleSideError: rejectedUpdate && rejectedUpdate.uuid === criteria?.uuid ? rejectedUpdate.message : undefined,
       additionalActions,
     },
     extras: { criteriaOverviewSchema, renderGenreDetailExtras, renderArtistLink,

@@ -48,7 +48,7 @@ function SetRootPopup({ genre, parent, onClose }: PopupProps & { parent: { name:
       onClose={onClose}
     >
       <p className="max-w-md">
-        {genre.name} and its descendants will no longer be under {parent.name}. It stays a root on every import.
+        {genre.name} and its descendants will no longer be under {parent.name} after the next graph import. It then stays a root on every import.
       </p>
     </BasePopup>
   );

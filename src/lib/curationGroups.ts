@@ -42,6 +42,7 @@ const LISTS: Record<CurationListName, { group: GroupTitle; title: string }> = {
   synthetic_overview_resolutions: { group: "Regional", title: "Removed generated regional overviews" },
   place_anchorings: { group: "Regional", title: "Place anchorings" },
   regional_anchorings: { group: "Regional", title: "Regional anchorings (frozen list)" },
+  combined_genre_targets: { group: "Regional", title: "Genres of songs by genre and place" },
   region_overrides: { group: "Geohistory", title: "Regions of genealogy columns" },
   location_aliases: { group: "Geohistory", title: "Location aliases" },
   iso_3166_qids: { group: "Geohistory", title: "ISO 3166 code QIDs" },
@@ -73,6 +74,7 @@ const LISTS: Record<CurationListName, { group: GroupTitle; title: string }> = {
   song_genre: { group: "Songs", title: "Genres assigned to songs" },
   recording_youtube_video: { group: "Songs", title: "Song YouTube videos" },
   essential_songs: { group: "Songs", title: "Essential songs" },
+  song_origins: { group: "Songs", title: "Places songs come from" },
 };
 
 export const CURATION_GROUPS: { title: string; lists: Record<string, string> }[] = GROUP_TITLES.map((title) => ({

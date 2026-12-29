@@ -3,8 +3,8 @@ import type { GenreSelectionNode } from "../useGenreSelection";
 import { getDescendantUuids, occurrenceIdOf, type GenreClassification } from "./classification";
 
 /**
- * Genres a genre can move under: global ones, not itself, not a direct parent, and not a descendant through any
- * path (which would form a cycle).
+ * Genres a genre can move under: global ones, not itself, and not a descendant through any path (which would form
+ * a cycle). A direct parent stays allowed: a move only shows after the next import, so picking it cancels one.
  */
 export const getReparentCandidates = (
   classification: GenreClassification,
@@ -12,7 +12,6 @@ export const getReparentCandidates = (
 ): GenreSelectionNode[] => {
   const excluded = new Set<string>([
     genreUuid,
-    ...(classification.parentIdsByChild.get(genreUuid) ?? []),
     ...getDescendantUuids(classification, genreUuid),
   ]);
   return Array.from(classification.nodesByUuid.values()).filter(
