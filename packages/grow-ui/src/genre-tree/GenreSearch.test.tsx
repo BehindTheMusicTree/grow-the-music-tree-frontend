@@ -186,6 +186,21 @@ describe("GenreSearch", () => {
       expect(screen.getByRole("combobox")).toHaveValue("");
     });
 
+    it("drops an extra group's retry while the input shows the selected name", () => {
+      render(
+        <GenreSearch
+          nodes={nodes}
+          onSelect={vi.fn()}
+          selectedName="Ambient"
+          extraGroups={[{ key: "songs", label: "Songs", items: [], onRetry: vi.fn() }]}
+        />,
+      );
+
+      fireEvent.focus(screen.getByRole("combobox"));
+
+      expect(screen.queryByRole("option", { name: /Retry/ })).not.toBeInTheDocument();
+    });
+
     it("does not report the query when the selected name refills the input", () => {
       const onQueryChange = vi.fn();
       const { rerender } = render(
