@@ -11,7 +11,7 @@ type CurationColumn = ListColumns[keyof CurationExport];
 /** Keyed by the API client's row types, so a client bump that adds or retires a column fails the type check. */
 const COLUMN_TITLES: Record<CurationColumn, string> = {
   item_id: "Genre",
-  label: "Name (new item)",
+  label: "Name",
   genre_item_id: "Genre",
   place_id: "Place",
   reason: "Reason",

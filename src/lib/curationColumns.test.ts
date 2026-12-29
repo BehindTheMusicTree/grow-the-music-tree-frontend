@@ -6,6 +6,10 @@ describe("curationColumnTitle", () => {
     expect(curationColumnTitle("youtube_video_id")).toBe("YouTube video ID");
   });
 
+  it("titles the name column neutrally, as added genres and identity periods share it", () => {
+    expect(curationColumnTitle("label")).toBe("Name");
+  });
+
   it("titles a column only older history snapshots carry", () => {
     expect(curationColumnTitle("style_item_id")).toBe("Style");
   });
