@@ -45,11 +45,16 @@ test("centers each child's label block on its dot, on one or several lines", asy
       };
       const label = item.querySelector(".gtv-info-panel-mini-label")!;
       const lines = Math.round(label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight));
-      return { lines, offset: center(label) - center(item.querySelector(".gtv-info-panel-mini-dot")!) };
+      const dot = item.querySelector(".gtv-info-panel-mini-dot")!;
+      // The row's top padding is 0.25rem: a one-line child's dot stays there, however tall the touch target is.
+      return { lines, offset: center(label) - center(dot), dotFromTop: dot.getBoundingClientRect().top - item.getBoundingClientRect().top };
     }),
   );
   expect(offsets.some((entry) => entry.lines > 1)).toBe(true);
-  for (const entry of offsets) expect(Math.abs(entry.offset)).toBeLessThan(1);
+  for (const entry of offsets) {
+    expect(Math.abs(entry.offset)).toBeLessThan(1);
+    if (entry.lines === 1) expect(entry.dotFromTop).toBeLessThan(8);
+  }
 });
 
 for (const width of ["grow", "narrow"]) {
