@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { useState } from "react";
 import SearchBox from "./SearchBox";
 import { searchStatus, type SearchGroup } from "./SearchGroup";
@@ -9,7 +9,17 @@ function Harness({ groups, onPicked, onClear }: { groups: SearchGroup[]; onPicke
   return <SearchBox label="Search" value={value} onValueChange={setValue} groups={groups} onPicked={onPicked} onClear={onClear} />;
 }
 
+function mockCoarsePointer() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    ...matchMedia(query),
+    matches: query === "(pointer: coarse)",
+  }));
+}
+
 describe("SearchBox", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("lists every group's items and calls the picked item's onSelect", () => {
     const onPlace = vi.fn();
     const onPicked = vi.fn();
@@ -27,6 +37,34 @@ describe("SearchBox", () => {
     expect(onPicked).toHaveBeenCalledWith("places", "br");
   });
 
+  it("blurs the search input when a result is picked on a touch device", () => {
+    mockCoarsePointer();
+    const onSelect = vi.fn();
+    render(<Harness groups={[{ key: "places", items: [{ key: "br", content: "Brazil", onSelect }] }]} />);
+    const input = screen.getByRole("combobox");
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "br" } });
+    expect(input).toHaveFocus();
+
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Brazil" }));
+
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(input).not.toHaveFocus();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("keeps focus when Enter picks a result on desktop", () => {
+    const onSelect = vi.fn();
+    render(<Harness groups={[{ key: "places", items: [{ key: "br", content: "Brazil", onSelect }] }]} />);
+    const input = screen.getByRole("combobox");
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "br" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(input).toHaveFocus();
+  });
+
   it("joins the groups' statuses", () => {
     const groups: SearchGroup[] = [
       { key: "a", items: [], status: "No artists found" },
@@ -38,6 +76,7 @@ describe("SearchBox", () => {
   });
 
   it("keeps results and the query open when retrying a failed group by keyboard", () => {
+    mockCoarsePointer();
     const onRetry = vi.fn();
     const onPicked = vi.fn();
     const groups: SearchGroup[] = [
@@ -46,6 +85,7 @@ describe("SearchBox", () => {
     ];
     render(<Harness groups={groups} onPicked={onPicked} />);
     const input = screen.getByRole("combobox");
+    act(() => input.focus());
     fireEvent.change(input, { target: { value: "cydonia" } });
     expect(screen.getByRole("group", { name: "Songs" })).toContainElement(
       screen.getByRole("option", { name: /Search failed.*Retry/ }),
@@ -55,6 +95,7 @@ describe("SearchBox", () => {
     expect(onRetry).toHaveBeenCalledOnce();
     expect(onPicked).not.toHaveBeenCalled();
     expect(input).toHaveValue("cydonia");
+    expect(input).toHaveFocus();
     expect(screen.getByRole("option", { name: "Cydonia" })).toBeVisible();
   });
 
