@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, test } from "@playwright/test";
-import { summarizeTileBatch, TILE_GESTURES, withinTileBudget } from "../../../scripts/android-replay-tiles.mjs";
+import { hasNoMissingTiles, summarizeTileBatch, TILE_GESTURES } from "../../../scripts/android-replay-tiles.mjs";
 import { POST_TRACE_MS, replay, traceStream, withPhoneTab } from "./phone";
 import { pinch } from "./recorded-pinch";
 
@@ -69,5 +69,5 @@ test("a recorded Android zoom-out paints without missing tiles", async () => {
   expect(dataLossOccurred, "Trace must be complete").toBe(false);
   expect(weakest.after.scale, "Invalid replay: the wheel did not zoom out").toBeLessThan(weakest.before.scale * 0.4);
   expect(gestures.every((gesture) => gesture.missing.length > 0), "Every trace must contain render passes with tile counts").toBe(true);
-  expect(withinTileBudget(batch), `Missing tiles during the pinches (per gesture: ${batch.gestureTotals.join(", ")}; after the first pass: ${batch.lateTotal})`).toBe(true);
+  expect(hasNoMissingTiles(batch), `Missing tiles during the pinches (per gesture: ${batch.gestureTotals.join(", ")}; after the first pass: ${batch.lateTotal})`).toBe(true);
 });

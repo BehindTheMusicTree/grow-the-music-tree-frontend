@@ -107,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A pinch on the genre tree no longer leaves a missing tile on its first frame on Android: the gesture shield has its own compositor layer. The `Android / missing tiles` check now fails on any missing tile (#1120).
 - Selecting a search result on a phone dismisses the on-screen keyboard (#1122).
 - `Android / missing tiles` no longer fails on the single missing tile Chrome sporadically counts on an unchanged tree: it replays three gestures and tolerates one first-pass tile (#1120).
 - A refused "Make pop" / "Make core" change now shows its reason in the genre panel instead of failing silently.

@@ -994,6 +994,9 @@ button.gtv-ancestry-node {
   position: absolute;
   inset: 0;
   z-index: 3;
+  /* Without its own layer, showing the shield merges the overlays painted above it into a new
+     viewport-sized layer that must raster on the first gesture frame, leaving a missing tile (#1120). */
+  will-change: transform;
 }
 
 .gtv-gesture-shield[hidden] {

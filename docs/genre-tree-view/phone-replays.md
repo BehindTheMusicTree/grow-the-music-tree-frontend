@@ -7,11 +7,8 @@ affected build the check is validated on:
 - `Android / missing tiles` (BehindTheMusicTree/genre-tree-view#475): `browser/android/physical/pinch-missing-tiles.spec.ts`
   replays `recorded-pinch.ts` (a Redmi Note 9 Pro pinch) and counts the missing tiles
   Chrome reports in its trace. It always replays three gestures, each in a fresh tab, and
-  tolerates at most one missing tile across the three, on a first render pass only
-  (`scripts/android-replay-tiles.mjs`); a larger count, a later pass or a second tile fails.
-  Baseline `067dc249`, where the third pass misses 380 tiles. The tolerance covers a count
-  Chrome sporadically reports on an unchanged tree (BehindTheMusicTree/grow-the-music-tree-frontend#1120);
-  it can hide a real isolated tile.
+  any missing tile on any render pass fails it (`scripts/android-replay-tiles.mjs`).
+  Baseline `067dc249`, where the third pass misses 380 tiles.
 - `Android / pinch jank` (BehindTheMusicTree/genre-tree-view#465, BehindTheMusicTree/genre-tree-view#516): `browser/android/physical/pinch-jank.spec.ts`
   replays `recorded-pinch-jank.ts` and fails when a commit blocks the main thread for
   50 ms or more during a pinch. Dropped frames are reported in the check but do not
@@ -84,7 +81,7 @@ Retries: an invalid replay that measured nothing (no phone, locked phone, lost f
 ADB error, a viewport or setup failure before any measurement) may be retried on the same
 commit once its cause is fixed, at most once more. Keep each attempt's log. A replay that
 measured a regression is not retried on the same commit; that includes an interrupted
-missing-tiles batch whose printed gestures already exceed its budget. Two consecutive invalid replays
+missing-tiles batch whose printed gestures already contain a missing tile. Two consecutive invalid replays
 on one commit stop the retries: diagnose the setup before trying again.
 
 To replay a PR, from a clean checkout of `origin/develop` with dependencies installed
