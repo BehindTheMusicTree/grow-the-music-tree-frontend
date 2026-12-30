@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import {
   artist,
   artistSongsPage,
+  emptySearchResults,
   genreDetails,
   genreKeys,
   genreOverview,
@@ -45,6 +46,9 @@ export async function installApi(page: Page) {
   await page.route(proxy("genres/[^/]+/history"), (route) => route.fulfill({ json: [] }));
   // Registered after the generic genre-detail matcher, which also matches these paths (Playwright prefers the last route).
   await page.route(proxy("genres/tree"), (route) => route.fulfill({ json: tree }));
+  for (const [path, json] of Object.entries(emptySearchResults)) {
+    await page.route(proxy(path), (route) => route.fulfill({ json }));
+  }
   await page.route(proxy("genres/selection-counts/grouped"), (route) => route.fulfill({ json: groupedCounts }));
   await page.route(proxy("genres/selection-counts"), (route) => {
     const genre = new URL(route.request().url()).searchParams.get("genre");

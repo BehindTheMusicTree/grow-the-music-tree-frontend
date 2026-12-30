@@ -1,11 +1,14 @@
 import {
   zRegionMapGenresResponse,
   zV1ArtistsRetrieveResponse,
+  zV1ArtistsSearchListResponse,
   zV1GenresOverviewRetrieveResponse,
+  zV1GenresSearchListResponse,
   zV1GenresSelectionCountsGroupedRetrieveResponse,
   zV1GenresSelectionCountsRetrieveResponse,
   zV1GenresTreeRetrieveResponse,
   zV1LibrarySongsRetrieveResponse,
+  zV1LibrarySongsSearchListResponse,
   zV1LibrarySongsSelectionRetrieveResponse,
 } from "@behindthemusictree/grow-api";
 import {
@@ -28,6 +31,12 @@ const wire = <T>(schema: { parse: (input: unknown) => unknown }, input: T): T =>
  * Frozen API world for the browser journeys. Each payload is parsed with the schema the app parses it with, so a
  * fixture that drifts from the contract fails here instead of surfacing as a confusing panel error.
  */
+
+export const emptySearchResults = {
+  "artists/search": wire(zV1ArtistsSearchListResponse, []),
+  "genres/search": wire(zV1GenresSearchListResponse, []),
+  "library/songs/search": wire(zV1LibrarySongsSearchListResponse, []),
+};
 
 const NOW = "2026-01-01T00:00:00.000Z";
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
