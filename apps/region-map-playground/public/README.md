@@ -7,7 +7,8 @@ Only world tiles at zooms 0–4 and the 4 glyph ranges used by the world view ar
 Beyond that coverage, tiles and labels may be missing. The region index retains all regions but only rendering fields.
 The region index is a version 2 snapshot converted once from the version 1 index of the tileset above, as staging served
 no version 2 then: every region is dated to all years (2026 is the only selectable one), zones became macro regions or
-cultural regions, and memberships became cultural parent links. Refreshing with the generator replaces the conversion.
+cultural regions, and memberships became cultural parent links. Zones with no parent link directly to the world so the
+fallback region list can reach their members. Refreshing with the generator replaces the conversion.
 
 To refresh intentionally (from the repository root, with the local staging wrapper configured):
 

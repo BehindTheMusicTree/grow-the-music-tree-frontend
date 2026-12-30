@@ -41,3 +41,20 @@ test("draws and selects regions from the committed fixture alone", async ({ cont
 
   expect({ foreign, failed, errors }).toEqual({ foreign: [], failed: [], errors: [] });
 });
+
+test("keeps countries reachable by region when WebGL is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply: (original, canvas, args) =>
+        typeof args[0] === "string" && args[0].includes("webgl") ? null : Reflect.apply(original, canvas, args),
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toHaveText(/Use the region list instead/);
+  const europe = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Europe · / }) });
+  await europe.getByText("Subdivisions of Europe", { exact: true }).click();
+  await europe.getByText("Subdivisions of Western Europe", { exact: true }).click();
+  await europe.getByRole("button", { name: /^France · / }).click();
+  await expect(page.getByRole("status", { name: "Selected region" })).toHaveText("France");
+});
