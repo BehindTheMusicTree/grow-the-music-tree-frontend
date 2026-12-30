@@ -9,9 +9,9 @@ import { background, frame, matrix, touch, viewportSelector } from "./gesture-ge
 
 interface Layer { layerId: string; backendNodeId?: number; drawsContent: boolean }
 
-const scenes: { name: string; path?: string; hostOverlay?: boolean }[] = [
+const scenes: { name: string; path?: string; hostOverlay?: boolean; breadcrumb?: boolean }[] = [
   { name: "the wheel" },
-  { name: "a focused wheel with its breadcrumb", path: "/?fixture=control&zoom=rock-music" },
+  { name: "a focused wheel with its breadcrumb", path: "/?fixture=control&zoom=rock-music", breadcrumb: true },
   { name: "the merged layout", path: "/?merged" },
   { name: "the wheel under a host overlay", hostOverlay: true },
 ];
@@ -42,7 +42,7 @@ async function pinchOut(page: Page, cdp: CDPSession, whileHeld: () => Promise<vo
   await page.waitForTimeout(1500);
 }
 
-for (const { name, path, hostOverlay } of scenes) {
+for (const { name, path, hostOverlay, breadcrumb } of scenes) {
   test(`a pinch creates and destroys no layer on ${name}`, async ({ page, context, isMobile }) => {
     test.skip(!isMobile, "touch pinch only");
     if (path) await page.goto(path);
@@ -50,6 +50,7 @@ for (const { name, path, hostOverlay } of scenes) {
     const viewport = page.locator(viewportSelector);
     await viewport.scrollIntoViewIfNeeded();
     await expect(page.locator(".gtv-node-dot").first()).toBeAttached();
+    if (breadcrumb) await expect(page.locator(".gtv-wheel-breadcrumb")).toBeVisible();
     await expect.poll(async () => (await matrix(page)).k).toBeGreaterThan(0);
     if (hostOverlay) {
       await viewport.evaluate((element) => {
