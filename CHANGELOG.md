@@ -107,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Android / missing tiles` no longer fails on the single missing tile Chrome sporadically counts on an unchanged tree: it replays three gestures and tolerates one first-pass tile (#1120).
 - A refused "Make pop" / "Make core" change now shows its reason in the genre panel instead of failing silently.
 - Search shows a retry option inside each failed result group without clearing the query or other results (#1108).
 - Search clears matches from the previous query as soon as the text changes (#1104).
