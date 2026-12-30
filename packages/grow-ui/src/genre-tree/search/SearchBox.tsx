@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { SearchCombobox } from "@behindthemusictree/ui";
 
 import { SEARCH_FAILED_STATUS, type SearchGroup } from "./SearchGroup";
@@ -46,6 +46,7 @@ export default function SearchBox({
   onFocus,
 }: SearchBoxProps) {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const loading = groups.some((group) => group.loading);
   const status = groups
     .map((group) => group.status)
@@ -61,12 +62,19 @@ export default function SearchBox({
     const item = group?.items.find((candidate) => resultKey(candidate.key) === itemKey);
     if (!item) return;
     setOpen(false);
+    // The combobox keeps focus during option presses; release it to dismiss the soft keyboard.
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      const input = rootRef.current?.ownerDocument.activeElement;
+      if (input instanceof HTMLInputElement && input.role === "combobox" && rootRef.current?.contains(input)) {
+        input.blur();
+      }
+    }
     item.onSelect();
     onPicked?.(groupKey, item.key);
   };
 
   return (
-    <div className={className} onFocusCapture={onFocus}>
+    <div ref={rootRef} className={className} onFocusCapture={onFocus}>
       <SearchCombobox
         ariaLabel={label}
         listLabel={`${label} results`}
