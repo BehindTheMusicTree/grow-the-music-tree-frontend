@@ -14,6 +14,7 @@ export function summarizeTileBatch(gestures) {
   return {
     gestures: gestures.length,
     renderPasses: passes.length,
+    gesturePasses: gestures.map((counts) => counts.length),
     total: sum(passes),
     peak: Math.max(0, ...passes),
     lateTotal: sum(gestures.flatMap((counts) => counts.slice(1))),

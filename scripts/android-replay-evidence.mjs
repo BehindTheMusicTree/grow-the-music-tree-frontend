@@ -18,6 +18,7 @@ export const MAX_COMMIT_MS = 50;
 const MAX_BYTES = 4096;
 
 const int = (v) => Number.isSafeInteger(v) && v >= 0;
+const perGesture = (v) => Array.isArray(v) && v.length === TILE_GESTURES && v.every(int);
 const positive = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
 const millis = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 600_000;
 
@@ -50,16 +51,18 @@ export const CHECKS = {
       total: int,
       peak: int,
       lateTotal: int,
-      gestureTotals: (v) => Array.isArray(v) && v.length === TILE_GESTURES && v.every(int),
+      gesturePasses: perGesture,
+      gestureTotals: perGesture,
     },
     baselineValue: (e) => e.peak,
     describe: (e) => `total ${e.total}, peak ${e.peak}, after the first pass ${e.lateTotal}`,
     outcome(e) {
       if (!(e.afterScale < e.beforeScale * MIN_ZOOM_OUT)) return invalid("the replay did not zoom out");
       if (e.gestures !== TILE_GESTURES) return invalid("incomplete batch of gestures");
-      if (e.renderPasses < e.gestures) return invalid("no render passes in the trace");
-      const gestureSum = e.gestureTotals.reduce((sum, count) => sum + count, 0);
-      if (e.peak > e.total || e.lateTotal > e.total || gestureSum !== e.total || (e.peak === 0) !== (e.total === 0)) return invalid("inconsistent tile counts");
+      if (e.gesturePasses.includes(0)) return invalid("no render passes in a trace");
+      const sumOf = (counts) => counts.reduce((sum, count) => sum + count, 0);
+      if (sumOf(e.gesturePasses) !== e.renderPasses) return invalid("inconsistent render pass counts");
+      if (e.peak > e.total || e.lateTotal > e.total || sumOf(e.gestureTotals) !== e.total || (e.peak === 0) !== (e.total === 0)) return invalid("inconsistent tile counts");
       if (withinTileBudget(e)) return e.exitCode === 0 ? { outcome: "passed", reason: e.total === 0 ? "no missing tiles" : "one tolerated first-pass tile" } : invalid(`command failed (exit ${e.exitCode})`);
       return e.exitCode !== 0 ? { outcome: "missing_tiles", reason: "missing tiles" } : invalid("missing tiles but the command succeeded");
     },

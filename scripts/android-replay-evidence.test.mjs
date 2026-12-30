@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CHECKS, VALIDATED, MAX_COMMIT_MS, outcomeOf, parseEnvelope, report, validatedModels } from "./android-replay-evidence.mjs";
+import { summarizeTileBatch } from "./android-replay-tiles.mjs";
 
 const SHA = "a".repeat(40);
 const common = {
@@ -8,7 +9,7 @@ const common = {
   model: "Redmi Note 9 Pro", chromeMajor: 131, durationMs: 2400,
   beforeScale: 1, afterScale: 0.3, dataLossOccurred: false,
 };
-const tiles = { ...common, check: "missing-tiles", gestures: 3, renderPasses: 36, total: 0, peak: 0, lateTotal: 0, gestureTotals: [0, 0, 0] };
+const tiles = { ...common, check: "missing-tiles", gestures: 3, renderPasses: 36, gesturePasses: [12, 12, 12], total: 0, peak: 0, lateTotal: 0, gestureTotals: [0, 0, 0] };
 const red = { ...tiles, exitCode: 1, total: 1188, peak: 380, lateTotal: 1188, gestureTotals: [396, 396, 396] };
 const jank = {
   ...common, check: "pinch-jank", expectedGestures: 16, gestures: 16, frames: 400, dropped: 40,
@@ -37,13 +38,15 @@ test("nothing turns into a pass without a complete, real measurement", () => {
     { model: "Pixel 8" },            // phone not validated for this check
     { total: 1 },                    // inconsistent counts
     { gestures: 2 },                 // incomplete batch
-    { renderPasses: 2 },             // a gesture without render passes
+    { gesturePasses: [24, 12, 0] },  // a gesture without render passes
+    { renderPasses: 35 },            // pass counts disagree
   ]) assert.equal(outcomeOf(env(over)).outcome, "invalid", JSON.stringify(over));
 });
 test("missing tiles need a failed command and consistent counts", () => {
   assert.equal(outcomeOf(env({ ...red, exitCode: 0 })).outcome, "invalid");
   assert.equal(outcomeOf(env({ ...red, total: 10, peak: 380 })).outcome, "invalid");
-  assert.equal(outcomeOf(env({ ...red, renderPasses: 0 })).outcome, "invalid");
+  assert.equal(outcomeOf(env({ ...red, renderPasses: 0, gesturePasses: [0, 0, 0] })).outcome, "invalid");
+  assert.equal(outcomeOf(env({ ...red, gesturePasses: [24, 12, 0] })).outcome, "invalid");
 });
 test("the batch tolerates one first-pass tile and nothing else", () => {
   const one = { total: 1, peak: 1, gestureTotals: [0, 1, 0] };
@@ -55,6 +58,10 @@ test("the batch tolerates one first-pass tile and nothing else", () => {
     { total: 2, peak: 2, gestureTotals: [2, 0, 0] },               // larger peak
     { total: 2, peak: 1, gestureTotals: [1, 1, 0] },               // recurrence
   ]) assert.equal(outcomeOf(env({ ...over, exitCode: 1 })).outcome, "missing_tiles", JSON.stringify(over));
+});
+test("the batch the spec writes is evidence the publisher accepts", () => {
+  assert.equal(outcomeOf(env(summarizeTileBatch([[1, 0], [0], [0, 0]]))).outcome, "passed");
+  assert.equal(outcomeOf(env({ ...summarizeTileBatch([[1, 0], [1], []]), exitCode: 1 })).outcome, "invalid");
 });
 test("pinch jank needs every gesture, frame reports and a real zoom-out", () => {
   for (const over of [
@@ -85,6 +92,7 @@ test("the envelope rejects unknown, missing or ill-typed fields", () => {
   assert.throws(() => env({ total: -1 }), /total/);
   assert.throws(() => env({ total: 1.5 }), /total/);
   assert.throws(() => env({ gestureTotals: [0, 0] }), /gestureTotals/);
+  assert.throws(() => env({ gesturePasses: [12, 24] }), /gesturePasses/);
   assert.throws(() => env({ gestureTotals: [0, 0, "serial"] }), /gestureTotals/);
   assert.throws(() => jankEnv({ worstCommitMs: -1 }), /worstCommitMs/);
   assert.throws(() => jankEnv({ expectedGestures: 0, gestures: 0 }), /expectedGestures/);

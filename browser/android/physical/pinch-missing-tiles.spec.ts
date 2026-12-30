@@ -10,8 +10,7 @@ const GESTURE_TIMEOUT_MS = 60_000;
 /** Replays the pinch once in a fresh tab and returns the missing tiles of each render pass. */
 async function measureGesture(gesture: number) {
   const info = test.info();
-  let measured;
-  await withPhoneTab(pinch, "missing-tiles", async ({ serial, fingerprint, model, browser, page, cdp, state, phase, remainingMs }) => {
+  return withPhoneTab(pinch, "missing-tiles", async ({ serial, fingerprint, model, browser, page, cdp, state, phase, remainingMs }) => {
     const before = await phase("readiness", async () => {
       await expect.poll(async () => Math.abs((await state()).scale - pinch.stage.scale)).toBeLessThan(0.005);
       // Let the initial compositing and raster work settle before starting the capture.
@@ -43,12 +42,12 @@ async function measureGesture(gesture: number) {
       .sort((a, b) => a.ts - b.ts)
       .map((event) => event.args?.["missing tiles"])
       .filter((count): count is number => typeof count === "number" && Number.isFinite(count));
-    measured = { serial, fingerprint, model, chrome: browser.version(), before, after, elapsed, dataLossOccurred, missing };
+    const measured = { serial, fingerprint, model, chrome: browser.version(), before, after, elapsed, dataLossOccurred, missing };
     await info.attach(`pinch-tile-counts-${gesture}`, { contentType: "application/json", body: JSON.stringify(measured, null, 2) });
     // Printed so that an interrupted batch still shows what its completed gestures measured.
     console.info(`Gesture ${gesture}/${TILE_GESTURES}: missing tiles per render pass ${missing.join(",")}`);
+    return measured;
   }, GESTURE_TIMEOUT_MS);
-  return measured!;
 }
 
 test("a recorded Android zoom-out paints without missing tiles", async () => {
