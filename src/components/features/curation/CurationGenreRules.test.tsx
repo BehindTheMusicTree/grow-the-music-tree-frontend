@@ -50,6 +50,7 @@ const rule = {
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
   pendingGenreCreation: false,
+  placeResolution: null,
 };
 
 describe("CurationGenreRules", () => {

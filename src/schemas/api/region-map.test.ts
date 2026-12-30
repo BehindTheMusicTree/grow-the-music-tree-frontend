@@ -45,12 +45,12 @@ describe("RegionMapIndexSchema", () => {
     expect(withRegion(region).success).toBe(false);
   });
 
-  // A grow-api ahead of the pinned client may already send them; they are displayed by #638.
-  it("ignores the historical outline fields", () => {
+  // The year projection does not display outlines; that is tracked in #638.
+  it("ignores the outline fields", () => {
     const snapshot = parse({
       historicalTileset: "a".repeat(64),
       historicalAttribution: "Cliopatria",
-      regions: graph.regions.map((region) => ({ ...region, outlinePeriods: [[1600, 1713]] })),
+      regions: graph.regions.map((region) => ({ ...region, outline: "ready", outlinePeriods: [[1600, 1713]] })),
     });
 
     expect(snapshot.data).toEqual(RegionMapIndexSchema.parse(graph));
