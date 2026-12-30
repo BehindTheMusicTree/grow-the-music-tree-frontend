@@ -393,7 +393,7 @@ nav.gtv-wheel-breadcrumb {
 }
 
 .gtv-info-panel-mini-tree-children .gtv-info-panel-child {
-  align-items: flex-start;
+  align-items: center;
 }
 
 .gtv-info-panel-mini-dot {
@@ -432,11 +432,6 @@ nav.gtv-wheel-breadcrumb {
   padding: 0 0.25rem;
   box-sizing: border-box;
   text-align: center;
-}
-
-/* One line of label is centered on its dot; more lines grow downwards. */
-.gtv-info-panel-mini-tree-children .gtv-info-panel-mini-label {
-  margin-top: calc(16px - 0.575em);
 }
 
 .gtv-info-panel-mini-tree-current {
