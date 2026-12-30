@@ -31,6 +31,32 @@ test("lays the Family children out as a compact column whose labels use its widt
   expect(geometry).toEqual({ shortOnOneLine: true, longWraps: true, longInsidePanel: true, rowPadding: 8, dotsEvenlySpaced: true, nodeNearTop: true });
 });
 
+test("centers each child's label block on its dot, on one or several lines", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto("/?family");
+  const panel = page.getByRole("region", { name: "Parent + 47 children" });
+  await expect(panel.getByRole("list", { name: "Children" }).getByRole("listitem")).toHaveCount(47);
+
+  const offsets = await panel.evaluate((section) =>
+    Array.from(section.querySelectorAll(".gtv-info-panel-mini-tree-children li"), (item) => {
+      const center = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      const label = item.querySelector(".gtv-info-panel-mini-label")!;
+      const lines = Math.round(label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight));
+      const dot = item.querySelector(".gtv-info-panel-mini-dot")!;
+      // The row's top padding is 0.25rem: a one-line child's dot stays there, however tall the touch target is.
+      return { lines, offset: center(label) - center(dot), dotFromTop: dot.getBoundingClientRect().top - item.getBoundingClientRect().top };
+    }),
+  );
+  expect(offsets.some((entry) => entry.lines > 1)).toBe(true);
+  for (const entry of offsets) {
+    expect(Math.abs(entry.offset)).toBeLessThan(1);
+    if (entry.lines === 1) expect(entry.dotFromTop).toBeLessThan(8);
+  }
+});
+
 for (const width of ["grow", "narrow"]) {
   test(`centers the selected dot and connects relatives with curves in a ${width} panel`, async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
