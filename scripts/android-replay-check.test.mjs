@@ -9,7 +9,7 @@ const JANK = "pinch-jank";
 const SHA = "b".repeat(40);
 const envelope = (measuredAt, over = {}) => parseEnvelope(JSON.stringify({
   schemaVersion: 2, check: TILES, headSha: SHA, measuredAt, exitCode: 1, model: "Redmi Note 9 Pro", chromeMajor: 131,
-  durationMs: 2400, renderPasses: 120, total: 396, peak: 380, beforeScale: 1, afterScale: 0.3, dataLossOccurred: false, ...over,
+  durationMs: 2400, gestures: 3, renderPasses: 36, gesturePasses: [12, 12, 12], total: 1188, peak: 380, lateTotal: 1188, gestureTotals: [396, 396, 396], beforeScale: 1, afterScale: 0.3, dataLossOccurred: false, ...over,
 }));
 const required = { required: true, reason: "packages/genre-tree-view/src/radial.ts can affect rendering" };
 const exempt = { required: false, reason: "documentation only" };

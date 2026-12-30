@@ -14,8 +14,9 @@ import {
   REGION_UNDERLAY_LAYER,
   selectedFillId,
   ZONE_LABEL_LAYER,
-} from "@components/features/region-map/regionMapLayers";
-import { projectRegionMap, type RegionMapProjection } from "@lib/region-map-projection";
+} from "@behindthemusictree/region-map/layers";
+import { projectRegionMap } from "@behindthemusictree/region-map/projection";
+import type { RegionMapProjection } from "@schemas/api/region-map";
 import { RegionMapIndexSchema } from "../src/schemas/api/region-map";
 import { installApi } from "./support/api";
 import { graph, graphRegion, ids, names, regionIndex } from "./support/fixtures";

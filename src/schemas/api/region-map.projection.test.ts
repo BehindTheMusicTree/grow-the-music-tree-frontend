@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import graph from "@schemas/api/region-map.v2.fixture.json";
 import { RegionMapIndexSchema, type ParentRelation, type RegionKind } from "@schemas/api/region-map";
-import { defaultYear, projectRegionMap } from "./region-map-projection";
+import { defaultYear, projectRegionMap } from "@behindthemusictree/region-map/projection";
 
 const snapshot = RegionMapIndexSchema.parse(graph);
 

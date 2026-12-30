@@ -6,7 +6,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/grow-core/package.json packages/grow-core/
 COPY packages/grow-ui/package.json packages/grow-ui/
 COPY packages/genre-tree-view/package.json packages/genre-tree-view/
+COPY packages/region-map/package.json packages/region-map/
 COPY apps/genre-tree-view-playground/package.json apps/genre-tree-view-playground/
+COPY apps/region-map-playground/package.json apps/region-map-playground/
 RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile

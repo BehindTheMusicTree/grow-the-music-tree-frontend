@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import graph from "@schemas/api/region-map.v2.fixture.json";
 import { RegionMapIndexSchema, type ParentRelation, type RegionKind } from "@schemas/api/region-map";
-import { drawingBase, drawingLayer } from "./region-map-drawings";
-import { projectRegionMap } from "./region-map-projection";
+import { drawingBase, drawingLayer } from "@behindthemusictree/region-map/drawings";
+import { projectRegionMap } from "@behindthemusictree/region-map/projection";
 
 type Spec = { kind?: RegionKind; parents?: [string, ParentRelation][]; from?: number; to?: number; drawingId?: string | null };
 

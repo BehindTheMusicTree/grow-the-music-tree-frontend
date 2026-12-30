@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RegionGenreLexiconEntry } from "@behindthemusictree/grow-core/genre-tree";
-import { projectRegionMap } from "@lib/region-map-projection";
+import { projectRegionMap } from "@behindthemusictree/region-map/projection";
 import fixture from "@schemas/api/region-map.world.fixture.json";
 import { RegionMapIndexSchema } from "@schemas/api/region-map";
 import { buildRegionGenreEntries } from "./useRegionGenreIndex";

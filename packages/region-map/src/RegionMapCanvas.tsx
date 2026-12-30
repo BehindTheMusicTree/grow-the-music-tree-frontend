@@ -10,11 +10,9 @@ import {
   type MapLayerMouseEvent,
 } from "maplibre-gl";
 import { Protocol } from "pmtiles";
-import { useHoverTooltip } from "@hooks/useHoverTooltip";
-import { publicEnv } from "@lib/env";
-import { drawingFamily, drawingLayer, type DrawingLayer } from "@lib/region-map-drawings";
-import type { RegionMapProjection } from "@lib/region-map-projection";
-import type { Region } from "@schemas/api/region-map";
+import { useHoverTooltip } from "./useHoverTooltip";
+import { drawingFamily, drawingLayer, type DrawingLayer } from "./drawings";
+import type { RegionMapProjection } from "./projection";
 import {
   backdropColors,
   boundsOf,
@@ -47,17 +45,15 @@ import { containerFitPadding } from "./panelInset";
 import { RegionMapControls } from "./RegionMapControls";
 import { createMoonLayer } from "./moonLayer";
 import { createNightLayer, type NightState } from "./nightLayer";
-import { useNightMode } from "@contexts/NightModeProvider";
 import { createStarfieldLayer } from "./starfieldLayer";
 import { createSunLayer } from "./sunLayer";
 import { sunDirectionAt, type Sky } from "./sun";
-import type { Camera } from "./useRegionMapUrlState";
+import type { Camera, FocusRequest, MapRegion } from "./types";
 
-/** Asks the map to fly to a region, or to the world when `id` is null; `seq` makes a repeated request a new one. */
-/** The regions to frame; none frames the world. */
-export type FocusRequest = { ids: readonly string[]; seq: number };
-
-type Props = {
+export type RegionMapCanvasProps = {
+  /** Base URL for the tiles and glyphs, without a trailing slash. */
+  tilesBaseUrl: string;
+  nightMode: boolean;
   /** The regions of the year shown; only a new tileset rebuilds the map. */
   projection: RegionMapProjection;
   selectedId: string | null;
@@ -70,7 +66,7 @@ type Props = {
   focus: FocusRequest | null;
   /** Regions outlined for the selected genre. */
   highlightIds: readonly string[];
-  onRegionClick: (region: Region) => void;
+  onRegionClick: (region: MapRegion) => void;
   onClearSelection: () => void;
   onCameraChange: (camera: Camera) => void;
   /** The map finished drawing; called again after each later change. */
@@ -84,11 +80,10 @@ const ON_GLOBE_TOLERANCE_PX = 1;
 const FIT_PADDING = 24;
 /** The Sun moves 0.04° per tick: invisible jumps, and little repaint work. */
 const SKY_TICK_MS = 10_000;
-const TILES_BASE_URL = publicEnv.NEXT_PUBLIC_TILES_BASE_URL;
 /** The polygon carrying a region's hover state; point cities and undrawn regions have none. */
 type HoverTarget = { regionId: string; source: string; sourceLayer: DrawingLayer; id: string };
 
-function hoverTarget({ drawings }: RegionMapProjection, region: Region): HoverTarget | null {
+function hoverTarget({ drawings }: RegionMapProjection, region: MapRegion): HoverTarget | null {
   const sourceLayer = drawingFamily(region) === "cities" ? null : drawingLayer(drawings, region);
   return sourceLayer && { regionId: region.id, source: TILES_SOURCE, sourceLayer, id: region.drawingId! };
 }
@@ -140,9 +135,9 @@ function regionOf({ regions, drawings }: RegionMapProjection, { properties, sour
  * The region under the pointer: a zone or city first, then a country label drawn below the subdivision repeating it
  * (that subdivision's fill is deeper and lies under it), else the deepest region, the one drawn on top.
  */
-export function pickRegion(features: readonly PickedFeature[], projection: RegionMapProjection): Region | undefined {
-  let deepest: Region | undefined;
-  let labelled: Region | undefined;
+export function pickRegion(features: readonly PickedFeature[], projection: RegionMapProjection): MapRegion | undefined {
+  let deepest: MapRegion | undefined;
+  let labelled: MapRegion | undefined;
   for (const feature of features) {
     const region = regionOf(projection, feature);
     if (!region) continue;
@@ -153,9 +148,11 @@ export function pickRegion(features: readonly PickedFeature[], projection: Regio
   return labelled ?? deepest;
 }
 
-const byName = (a: Region, b: Region) => a.name.localeCompare(b.name);
+const byName = (a: MapRegion, b: MapRegion) => a.name.localeCompare(b.name);
 
 export default function RegionMapCanvas({
+  tilesBaseUrl,
+  nightMode,
   projection,
   selectedId,
   zoneId,
@@ -168,7 +165,7 @@ export default function RegionMapCanvas({
   onCameraChange,
   onDrawn,
   onWebglFailed,
-}: Props) {
+}: RegionMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const { tileset, regions, rootIds, drawings } = projection;
@@ -181,7 +178,6 @@ export default function RegionMapCanvas({
   const initialRef = useRef({ initialCamera, selectedId, zoneId, focus, homeCenter });
   const focusSeqRef = useRef(focus?.seq);
   const hoveredRef = useRef<HoverTarget | null>(null);
-  const { nightMode } = useNightMode();
   const nightRef = useRef<NightState>({ enabled: nightMode });
   useEffect(() => {
     nightRef.current.enabled = nightMode;
@@ -207,7 +203,7 @@ export default function RegionMapCanvas({
   const selected = selectedId === null ? undefined : regions.get(selectedId);
   const dimmed =
     selectedFillId(selected) !== null ||
-    (selected !== undefined && drawingFamily(selected) === "zones" && selected.boundaryStatus !== "missing");
+    (selected !== undefined && drawingFamily(selected) === "zones" && selected.drawingId !== null);
   const colors = useMemo(() => (dimmed ? greyed(depth) : depth), [dimmed, depth]);
   const colorsRef = useRef(colors);
   colorsRef.current = colors;
@@ -235,8 +231,8 @@ export default function RegionMapCanvas({
       map = new MapLibreMap({
         container,
         style: buildStyle({
-          tilesetUrl: `${TILES_BASE_URL}/regions/${tileset}.pmtiles`,
-          glyphsUrl: `${TILES_BASE_URL}/fonts/{fontstack}/{range}.pbf`,
+          tilesetUrl: `${tilesBaseUrl}/regions/${tileset}.pmtiles`,
+          glyphsUrl: `${tilesBaseUrl}/fonts/{fontstack}/{range}.pbf`,
           projection: initial,
           zoneId: initialZone,
           selectedId: initialSelected,
@@ -272,7 +268,7 @@ export default function RegionMapCanvas({
     // Which style layers exist depends on the tileset only.
     const hitLayers = existingLayers(HIT_LAYERS, initial.drawings);
     const listedLayers = existingLayers(LISTED_LAYERS, initial.drawings);
-    const setHover = (region: Region | null) => {
+    const setHover = (region: MapRegion | null) => {
       const next = region && hoverTarget(projectionRef.current, region);
       const current = hoveredRef.current;
       if (current?.regionId === next?.regionId) return;
@@ -378,7 +374,7 @@ export default function RegionMapCanvas({
       hoveredRef.current = null;
       setReady(false);
     };
-  }, [tileset, showTooltip, hideTooltip]);
+  }, [tileset, tilesBaseUrl, showTooltip, hideTooltip]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -426,7 +422,7 @@ export default function RegionMapCanvas({
     const map = mapRef.current;
     if (!map) return;
     const { regions } = projectionRef.current;
-    const targets = ids.flatMap((id) => regions.get(id) ?? []).filter((region) => region.boundaryStatus !== "missing");
+    const targets = ids.flatMap((id) => regions.get(id) ?? []).filter((region) => region.drawingId !== null);
     if (ids.length > 0 && targets.length === 0) return;
     const container = containerRef.current;
     const padding = container ? containerFitPadding(FIT_PADDING, container) : FIT_PADDING;
@@ -452,7 +448,7 @@ export default function RegionMapCanvas({
       .sort(byName);
   }, [visible, regions, drawings]);
 
-  const onFocusRegion = (region: Region) => {
+  const onFocusRegion = (region: MapRegion) => {
     const map = mapRef.current;
     if (!map || region.centroid === null) return;
     // Feature state throws until the style has loaded.
@@ -465,14 +461,14 @@ export default function RegionMapCanvas({
     const point = map.project(region.centroid);
     showTooltip(point.x + TOOLTIP_OFFSET, point.y + TOOLTIP_OFFSET, describe(region));
   };
-  const onBlurRegion = (region: Region) => {
+  const onBlurRegion = (region: MapRegion) => {
     const map = mapRef.current;
     if (ready && map && hoveredRef.current?.regionId === region.id) setHoverState(map, hoveredRef.current, false);
     hoveredRef.current = null;
     hideTooltip();
   };
 
-  const regionButton = (region: Region, withMapFeedback: boolean) => (
+  const regionButton = (region: MapRegion, withMapFeedback: boolean) => (
     <button
       type="button"
       aria-label={describe(region)}
@@ -531,8 +527,8 @@ export default function RegionMapCanvas({
 
 type TreeProps = {
   ids: readonly string[];
-  regions: ReadonlyMap<string, Region>;
-  renderButton: (region: Region) => React.ReactNode;
+  regions: ReadonlyMap<string, MapRegion>;
+  renderButton: (region: MapRegion) => React.ReactNode;
 };
 
 /** The admin hierarchy as nested lists, for a device that cannot draw the map. */

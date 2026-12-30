@@ -72,9 +72,10 @@ async function closeBounded(label: string, close: () => Promise<unknown>) {
   await Promise.race([close().catch((error) => console.error(`${label} failed: ${error}`)), delay(CLEANUP_STEP_MS)]);
 }
 
-export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, run: (phone: Phone) => Promise<void>) {
+/** `budgetMs` bounds this tab, cleanup included; a spec that opens several tabs passes its share of the test timeout. */
+export async function withPhoneTab<T>(capture: TouchCapture, check: PhysicalCheck, run: (phone: Phone) => Promise<T>, budgetMs = test.info().timeout): Promise<T> {
   const info = test.info();
-  const timer = createPhaseTimer({ budgetMs: info.timeout - CLEANUP_RESERVE_MS });
+  const timer = createPhaseTimer({ budgetMs: budgetMs - CLEANUP_RESERVE_MS });
   try {
     const serial = adb("get-serialno");
     const fingerprint = adb("shell", "getprop", "ro.build.fingerprint");
@@ -113,7 +114,7 @@ export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, 
             return { cdp, viewport };
           }, { timeoutMs: SETUP_MS });
           const phase = <T,>(name: string, fn: () => Promise<T>, timeoutMs: number) => timer.run(name, fn, { timeoutMs });
-          await run({ serial, fingerprint, model, browser, page, cdp, state: () => wheelState(viewport), phase, remainingMs: timer.remainingMs });
+          return await run({ serial, fingerprint, model, browser, page, cdp, state: () => wheelState(viewport), phase, remainingMs: timer.remainingMs });
         } finally {
           timer.freeze();
           await closeBounded("page close", () => page.close());

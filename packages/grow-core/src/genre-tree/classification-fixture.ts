@@ -1,8 +1,8 @@
 import type { GenreSelectionEdge, GenreSelectionNode } from "./useGenreSelection";
 import { makeGenreUuid } from "./testing";
 
-// Test fixture of every classification shape: several paths, an expression edge, a succession edge, an untyped
-// edge, and an unaccepted root sharing a child with an accepted one.
+// Test fixture of every classification shape: several paths, an expression edge, a succession edge, a child
+// without a placement edge, and an unaccepted root sharing a child with an accepted one.
 export const CLASSIFICATION_GENRES = {
   P: "Mainstream Pop",
   R: "Rock",
@@ -34,8 +34,6 @@ export const classificationNodes = (
       uuid: classificationUuid(key),
       name: CLASSIFICATION_GENRES[key],
       treeName: key === "X" ? "regional" : "global",
-      displayParentId: null,
-      rootId: null,
       classificationRootId: rootKey ? classificationUuid(rootKey) : null,
       scene: null,
       isUnacceptedRoot: key === "U",
@@ -48,7 +46,7 @@ export const classificationNodes = (
     };
   });
 
-const EDGES: [ClassificationKey, ClassificationKey, string | null][] = [
+const EDGES: [ClassificationKey, ClassificationKey, string][] = [
   ["W", "F", "classification"],
   ["W", "B", "classification"],
   ["F", "X", "classification"],
@@ -56,7 +54,7 @@ const EDGES: [ClassificationKey, ClassificationKey, string | null][] = [
   ["R", "X", "expression"],
   ["R", "K", "classification"],
   ["K", "Q", "succession"],
-  ["R", "N", null],
+  ["R", "N", "expression"],
   ["U", "V", "classification"],
   ["K", "V", "classification"],
 ];

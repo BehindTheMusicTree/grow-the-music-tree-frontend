@@ -1,11 +1,14 @@
 import {
   zRegionMapGenresResponse,
   zV1ArtistsRetrieveResponse,
+  zV1ArtistsSearchListResponse,
   zV1GenresOverviewRetrieveResponse,
+  zV1GenresSearchListResponse,
   zV1GenresSelectionCountsGroupedRetrieveResponse,
   zV1GenresSelectionCountsRetrieveResponse,
   zV1GenresTreeRetrieveResponse,
   zV1LibrarySongsRetrieveResponse,
+  zV1LibrarySongsSearchListResponse,
   zV1LibrarySongsSelectionRetrieveResponse,
 } from "@behindthemusictree/grow-api";
 import {
@@ -28,6 +31,12 @@ const wire = <T>(schema: { parse: (input: unknown) => unknown }, input: T): T =>
  * Frozen API world for the browser journeys. Each payload is parsed with the schema the app parses it with, so a
  * fixture that drifts from the contract fails here instead of surfacing as a confusing panel error.
  */
+
+export const emptySearchResults = {
+  "artists/search": wire(zV1ArtistsSearchListResponse, []),
+  "genres/search": wire(zV1GenresSearchListResponse, []),
+  "library/songs/search": wire(zV1LibrarySongsSearchListResponse, []),
+};
 
 const NOW = "2026-01-01T00:00:00.000Z";
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -89,9 +98,6 @@ const treeNode = (key: GenreKey, root: GenreKey) => ({
   uuid: ids[key],
   name: names[key],
   treeName: "global",
-  // Deprecated, still required by the response schema: the app must not read them.
-  displayParentId: null,
-  rootId: null,
   classificationRootId: ids[root],
   scene: null,
   isUnacceptedRoot: false,
@@ -109,12 +115,10 @@ const genreDetail = (key: GenreKey, parent: GenreKey | null, root: GenreKey) => 
   side: null,
   createdOn: NOW,
   summary: `${names[key]} summary.`,
-  parent: parent ? criteria(parent) : null,
   ascendants: parent ? [{ ascendant: criteria(parent), degree: 1 }] : [],
   ancestorEdges: parent ? [{ parentUuid: ids[parent], childUuid: ids[key] }] : [],
   classificationParents: parent ? [{ ...criteria(parent), type: "classification" }] : [],
   classificationRoot: criteria(root),
-  root: criteria(root),
   children: (childrenByKey[key] ?? []).map(criteria),
   catalogue,
   essentialSongs: [],

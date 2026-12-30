@@ -33,7 +33,7 @@ const PATH_SEPARATOR = ".";
 export const occurrenceIdOf = (path: readonly string[]): string => path.join(PATH_SEPARATOR);
 export const occurrencePathOf = (occurrenceId: string): string[] => occurrenceId.split(PATH_SEPARATOR);
 
-const isPlacementType = (type: string | null) => type === "classification" || type === "succession";
+const isPlacementType = (type: string) => type === "classification" || type === "succession";
 
 export function getPlacementParentIds(edges: readonly GenreSelectionEdge[]): ReadonlyMap<string, readonly string[]> {
   const parentIdsByChild = new Map<string, string[]>();

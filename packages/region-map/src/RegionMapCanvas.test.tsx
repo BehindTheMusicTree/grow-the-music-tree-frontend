@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import fixture from "@schemas/api/region-map.world.fixture.json";
-import { projectRegionMap } from "@lib/region-map-projection";
-import { RegionMapIndexSchema } from "@schemas/api/region-map";
+import { projectRegionMap } from "./projection";
+import { snapshot, world } from "./test-regions";
 
 type Handler = (event: unknown) => void;
 
@@ -116,9 +115,6 @@ vi.mock("maplibre-gl", () => {
   return { Map: FakeMap, setWorkerUrl: hoisted.setWorkerUrl, addProtocol: hoisted.addProtocol };
 });
 
-let nightModeMock = false;
-vi.mock("@contexts/NightModeProvider", () => ({ useNightMode: () => ({ nightMode: nightModeMock, toggleNightMode: vi.fn() }) }));
-
 import RegionMapCanvas, { pickRegion } from "./RegionMapCanvas";
 import { MOON_LAYER, NIGHT_LAYER, STARFIELD_LAYER, SUN_LAYER } from "./regionMapLayers";
 
@@ -135,8 +131,7 @@ type Fake = {
 };
 const fakeMap = (): Fake => hoisted.instances[hoisted.instances.length - 1] as Fake;
 
-const index = RegionMapIndexSchema.parse(fixture);
-const projection = projectRegionMap(index, 2000);
+const projection = projectRegionMap(world, 2000);
 
 type Props = React.ComponentProps<typeof RegionMapCanvas>;
 
@@ -144,6 +139,8 @@ const mount = (props: Partial<Props> = {}) => {
   const handlers = { onRegionClick: vi.fn(), onClearSelection: vi.fn(), onCameraChange: vi.fn(), onDrawn: vi.fn(), onWebglFailed: vi.fn() };
   const element = (overrides: Partial<Props>) => (
     <RegionMapCanvas
+      tilesBaseUrl="https://tiles.example.com"
+      nightMode={false}
       projection={projection}
       selectedId={null}
       zoneId={null}
@@ -170,21 +167,17 @@ const feature = (layer: string, properties: Record<string, unknown>) => ({
 beforeEach(() => {
   hoisted.instances.length = 0;
   hoisted.failConstruction = false;
-  nightModeMock = false;
 });
 afterEach(cleanup);
 
 describe("pickRegion", () => {
-  const region = { ...fixture.regions[0], startYear: null, endYear: null };
+  const [region] = world.regions;
   const shared = projectRegionMap(
-    RegionMapIndexSchema.parse({
-      ...fixture,
-      regions: [
+    snapshot([
         { ...region, id: "france", name: "France", drawingId: "france", parents: [{ id: "world", relation: "political" }] },
         { ...region, id: "metro", name: "Metro", kind: "subdivision", drawingId: "metro", parents: [{ id: "france", relation: "political" }] },
         { ...region, id: "europe", name: "Europe", kind: "macro_region", drawingId: "europe", parents: [{ id: "world", relation: "political" }] },
-      ],
-    }),
+      ]),
     2000,
   );
   const metroFill = feature("region-fill", { id: "metro" }) as never;
@@ -212,7 +205,7 @@ describe("RegionMapCanvas", () => {
 
     expect(map.options).toMatchObject({
       style: {
-        sources: { tiles: { url: `pmtiles://https://tiles.example.com/regions/${index.tileset}.pmtiles` } },
+        sources: { tiles: { url: `pmtiles://https://tiles.example.com/regions/${world.tileset}.pmtiles` } },
         glyphs: "https://tiles.example.com/fonts/{fontstack}/{range}.pbf",
       },
       bounds: [
@@ -225,14 +218,11 @@ describe("RegionMapCanvas", () => {
 
   describe("a change of year", () => {
     /** Q142 and its drawing until 1900, shared by two subdivisions; another country after. */
-    const history = RegionMapIndexSchema.parse({
-      ...fixture,
-      regions: [
-        { ...fixture.regions[0], id: "empire", name: "Empire", startYear: null, endYear: 1900, drawingId: "land" },
-        { ...fixture.regions[0], id: "vassal", name: "Vassal", kind: "subdivision", endYear: 1900, drawingId: "land", parents: [{ id: "empire", relation: "political" }] },
-        { ...fixture.regions[0], id: "kingdom", name: "Kingdom", startYear: 1900, drawingId: "crown" },
-      ],
-    });
+    const history = snapshot([
+        { ...world.regions[0], id: "empire", name: "Empire", startYear: null, endYear: 1900, drawingId: "land" },
+        { ...world.regions[0], id: "vassal", name: "Vassal", kind: "subdivision", endYear: 1900, drawingId: "land", parents: [{ id: "empire", relation: "political" }] },
+        { ...world.regions[0], id: "kingdom", name: "Kingdom", startYear: 1900, drawingId: "crown" },
+      ]);
     const at = (year: number) => projectRegionMap(history, year);
     const land = { features: [feature("region-fill", { id: "land" })], point: { x: 10, y: 20 } };
     const state = (hover: boolean) => [
@@ -416,6 +406,8 @@ describe("RegionMapCanvas", () => {
     document.body.append(host);
     const view = render(
       <RegionMapCanvas
+        tilesBaseUrl="https://tiles.example.com"
+        nightMode={false}
         projection={projection}
         selectedId={null}
         zoneId={null}
@@ -436,6 +428,8 @@ describe("RegionMapCanvas", () => {
     await act(() => map.emit("style.load"));
     view.rerender(
       <RegionMapCanvas
+        tilesBaseUrl="https://tiles.example.com"
+        nightMode={false}
         projection={projection}
         selectedId={null}
         zoneId={null}
@@ -659,21 +653,17 @@ describe("RegionMapCanvas", () => {
     await act(() => map.emit("style.load"));
     expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "viewport" });
 
-    nightModeMock = true;
-    rerender({});
+    rerender({ nightMode: true });
 
     expect(map.calls.setLight.at(-1)?.[0]).toMatchObject({ anchor: "map" });
   });
 
   describe("sky tick", () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-      nightModeMock = true;
-    });
+    beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
     it("moves the light then repaints every 10 s once loaded, and stops on unmount", async () => {
-      const { unmount } = mount();
+      const { unmount } = mount({ nightMode: true });
       const map = fakeMap();
       await act(() => map.emit("style.load"));
       expect(map.calls.setLight).toHaveLength(1);
@@ -709,8 +699,7 @@ describe("RegionMapCanvas", () => {
       map.calls.setFilter.length = 0;
       expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
 
-      nightModeMock = true;
-      rerender({ selectedId: "Q183" });
+      rerender({ nightMode: true, selectedId: "Q183" });
       act(() => {
         vi.advanceTimersByTime(30_000);
       });
@@ -824,14 +813,10 @@ describe("RegionMapCanvas", () => {
 
   it("lists a region with several parents under each in that hierarchy", () => {
     hoisted.failConstruction = true;
-    const shared = RegionMapIndexSchema.parse({
-      ...fixture,
-      regions: fixture.regions.map((region) =>
+    const shared = snapshot(world.regions.map((region) =>
         region.id === "Q12130"
           ? { ...region, parents: [{ id: "Q142", relation: "political" }, { id: "Q183", relation: "political" }] }
-          : region,
-      ),
-    });
+          : region,));
 
     mount({ projection: projectRegionMap(shared, 2000) });
 
@@ -840,29 +825,32 @@ describe("RegionMapCanvas", () => {
 
   it("reaches the districts of a point city in that hierarchy", () => {
     hoisted.failConstruction = true;
-    const [template] = fixture.regions;
-    const place = (id: string, name: string, kind: string, parent: string, bbox: number[]) => ({
+    const [template] = world.regions;
+    const place = (
+      id: string,
+      name: string,
+      kind: typeof template.kind,
+      parent: string,
+      bbox: NonNullable<typeof template.bbox>,
+    ) => ({
       ...template,
       id,
       name,
       kind,
       startYear: null,
       endYear: null,
-      parents: [{ id: parent, relation: "political" }],
+      parents: [{ id: parent, relation: "political" as const }],
       drawingId: id,
       bbox,
       mainBbox: bbox,
-      centroid: [0, 0],
+      centroid: [0, 0] as [number, number],
     });
-    const nested = RegionMapIndexSchema.parse({
-      ...fixture,
-      regions: [
+    const nested = snapshot([
         place("land", "Land", "country", "world", [0, 0, 1, 1]),
         place("town", "Town", "city", "land", [0, 0, 0, 0]),
         place("quarter", "Quarter", "district", "town", [0, 0, 1, 1]),
         place("hamlet", "Hamlet", "city", "land", [1, 1, 1, 1]),
-      ],
-    });
+      ]);
 
     const projection = projectRegionMap(nested, 2000);
     expect(projection.regions.get("land")?.drillable).toBe(true);

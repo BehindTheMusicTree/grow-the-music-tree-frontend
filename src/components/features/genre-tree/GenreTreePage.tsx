@@ -370,14 +370,14 @@ function GenreTreePageContent() {
       const nameOf = (uuid: string) => genreByUuid.get(uuid)?.name;
       const toName = to ? nameOf(to) : undefined;
       const fromName = from ? nameOf(from) : undefined;
-      // The move is already saved; a name missing from this page's filtered list only costs the Undo.
+      // The change is already saved; a name missing from this page's filtered list only costs the Undo.
       if (!to || !toName) {
-        toast.success("Parent changed");
+        toast.success("Parent change saved for the next graph import");
         return;
       }
-      toast.success(`Moved under ${toName}`, {
+      toast.success(`Parent set to ${toName} for the next graph import`, {
         action:
-          from && fromName
+          from && from !== to && fromName
             ? {
                 label: "Undo",
                 onClick: () =>

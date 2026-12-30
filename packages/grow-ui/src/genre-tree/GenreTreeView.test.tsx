@@ -43,7 +43,7 @@ const {
   useArtistMock: vi.fn(),
   playNewTrackListFromArtistMock: vi.fn(() => Promise.resolve()),
   updateGenreMock: vi.fn(),
-  updateGenreState: { updatingUuids: [] as string[] },
+  updateGenreState: { updatingUuids: [] as string[], rejectedUpdate: null as { uuid: string; message: string } | null },
 }));
 
 vi.mock("@behindthemusictree/grow-core/popup", async (importOriginal) => ({
@@ -224,7 +224,7 @@ function toVisibleGenres({ data, isPending = false, isError = false, isFetching 
     return current.uuid;
   };
   const nodes = genres.map((genre) => ({
-    uuid: genre.uuid, name: genre.name, treeName: "global", displayParentId: null, rootId: null,
+    uuid: genre.uuid, name: genre.name, treeName: "global",
     classificationRootId: rootOf(genre),
     scene: null, isUnacceptedRoot: genre.isUnacceptedRoot, tmtId: null, side: genre.side ?? null, isUmbrella: false,
     wikidataId: genre.wikidataId ?? null, viewsCount: genre.viewsCount,
@@ -1697,6 +1697,19 @@ describe("GenreTreeView", () => {
           expect(screen.queryByText("Updating side…")).not.toBeInTheDocument();
         } finally {
           updateGenreState.updatingUuids = [];
+        }
+      });
+
+      it("shows a refused side change on its genre only", () => {
+        updateGenreState.rejectedUpdate = { uuid: makeGenreUuid("c2"), message: "Not a direct child of a root" };
+        try {
+          openWheelBand(makeGenreUuid("c2"));
+          expect(screen.getByRole("alert")).toHaveTextContent("Not a direct child of a root");
+
+          openBand(makeGenreUuid("c3"));
+          expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        } finally {
+          updateGenreState.rejectedUpdate = null;
         }
       });
 

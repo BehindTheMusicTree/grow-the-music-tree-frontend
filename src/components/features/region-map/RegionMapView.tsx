@@ -9,8 +9,8 @@ import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
 import { usePlaybackContext } from "@behindthemusictree/grow-core/transport";
 import { Breadcrumb, DetailPanel, DetailPanelSearchLayout } from "@behindthemusictree/ui";
-import { drawingFamily } from "@lib/region-map-drawings";
-import { defaultYear, projectRegionMap } from "@lib/region-map-projection";
+import { drawingFamily } from "@behindthemusictree/region-map/drawings";
+import { defaultYear, projectRegionMap } from "@behindthemusictree/region-map/projection";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
 import { useIsAdmin } from "@hooks/useIsAdmin";
@@ -27,14 +27,16 @@ import type { GenreTreeShareTarget } from "@behindthemusictree/grow-ui/genre-tre
 import type { Region, RegionMapSnapshot } from "@schemas/api/region-map";
 import RegionDetailPanel from "./RegionDetailPanel";
 import RegionMapSearch from "./RegionMapSearch";
-import type { FocusRequest } from "./RegionMapCanvas";
+import type { FocusRequest } from "@behindthemusictree/region-map";
 import { RegionMapCreditLabel, RegionMapSources } from "./RegionMapCredits";
-import { homeCenter, trailOf } from "./regionMapLayers";
+import { homeCenter, trailOf } from "@behindthemusictree/region-map/layers";
+import { useNightMode } from "@contexts/NightModeProvider";
+import { publicEnv } from "@lib/env";
 import { serializeCamera, useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
 import { useViewState } from "@contexts/ViewStateProvider";
 import { WORLD_ROOT_WIKIDATA_ID } from "@hooks/useGenreTreeUrlState";
 
-const RegionMapCanvas = dynamic(() => import("./RegionMapCanvas"), {
+const RegionMapCanvas = dynamic(() => import("@behindthemusictree/region-map"), {
   ssr: false,
   loading: () => <RegionMapSkeleton />,
 });
@@ -54,6 +56,7 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
   const projection = projectRegionMap(snapshot, year);
   const { regions } = projection;
   const isAdmin = useIsAdmin();
+  const { nightMode } = useNightMode();
   const { state, update } = useRegionMapUrlState();
   const pathname = usePathname();
   const selected = state.region === null ? undefined : regions.get(state.region);
@@ -186,7 +189,7 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
   // Panning is not navigation: the camera replaces the history entry instead of adding one.
   const onCameraChange = useCallback((at: Camera) => update({ at }, "replace"), [update]);
 
-  const select = (region: Region) => { setCollapsed(false); update({ region: region.id, genre: null }); };
+  const select = (region: Pick<Region, "id">) => { setCollapsed(false); update({ region: region.id, genre: null }); };
   const clearSelection = () => {
     if (state.region !== null || state.genre !== null || state.artist !== null || state.song !== null) {
       update({ region: null, genre: null, artist: null, song: null });
@@ -257,6 +260,8 @@ function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year
     <div className="h-full">
       <DetailPanelSearchLayout ref={sheetRootRef} className="relative h-full max-md:[&_[data-detail-panel][data-sheet-full=true]]:z-30 [[data-sheet-viewport]_&]:[&_[data-detail-panel][data-sheet-full=true]]:z-30">
         <RegionMapCanvas
+          tilesBaseUrl={publicEnv.NEXT_PUBLIC_TILES_BASE_URL}
+          nightMode={nightMode}
           projection={projection}
           selectedId={selected?.id ?? null}
           zoneId={selected && drawingFamily(selected) === "zones" ? selected.id : null}

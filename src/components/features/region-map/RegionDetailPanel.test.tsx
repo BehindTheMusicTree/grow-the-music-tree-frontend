@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { projectRegionMap } from "@lib/region-map-projection";
+import { projectRegionMap } from "@behindthemusictree/region-map/projection";
 import fixture from "@schemas/api/region-map.world.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
 import RegionDetailPanel from "./RegionDetailPanel";

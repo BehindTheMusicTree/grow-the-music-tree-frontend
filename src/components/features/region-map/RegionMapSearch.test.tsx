@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import type { GenreSearchResult, RegionGenreLexiconEntry } from "@behindthemusictree/grow-core/genre-tree";
-import { projectRegionMap } from "@lib/region-map-projection";
+import { projectRegionMap } from "@behindthemusictree/region-map/projection";
 import fixture from "@schemas/api/region-map.world.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
 import { AccountHost } from "@components/features/menu/AccountHost";

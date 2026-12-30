@@ -24,7 +24,7 @@ const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global
 const wikidataIdentity = { ...identity, wikidataId: "Q8341" };
 const detail = {
   ...wikidataIdentity, summary: "Jazz", catalogue: counts,
-  tmtId: null, isOverview: false, parent: null, root: { ...wikidataIdentity, tmtId: null }, children: [], ascendants: [], ancestorEdges: [], classificationParents: [], classificationRoot: null, side: "left",
+  tmtId: null, isOverview: false, children: [], ascendants: [], ancestorEdges: [], classificationParents: [], classificationRoot: null, side: "left",
   essentialSongs: [], locations: [], regions: [], tracksCount: 0, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };
 
@@ -80,7 +80,7 @@ describe("refined reference schemas accept the captured responses", () => {
   it("preserves the direct edge in the reference detail fixture", () => {
     const genre = fixture("genreDetail");
     expect(ReferenceGenreDetailedSchema.parse(genre).ancestorEdges).toEqual([
-      { parentUuid: genre.parent.uuid, childUuid: genre.uuid },
+      { parentUuid: genre.ascendants[0].ascendant.uuid, childUuid: genre.uuid },
     ]);
   });
 
@@ -115,7 +115,7 @@ describe("reference ancestry graph invariants", () => {
   it.each([
     ["an ascendant without an edge", { ancestorEdges: [] }],
     ["an edge to a genre outside the ancestry", { ancestorEdges: [...genre.ancestorEdges, { parentUuid: identity.uuid, childUuid: genre.uuid }] }],
-    ["a cycle", { ancestorEdges: [...genre.ancestorEdges, { parentUuid: genre.uuid, childUuid: genre.parent.uuid }] }],
+    ["a cycle", { ancestorEdges: [...genre.ancestorEdges, { parentUuid: genre.uuid, childUuid: genre.ascendants[0].ascendant.uuid }] }],
     ["a repeated ascendant", { ascendants: [...genre.ascendants, ...genre.ascendants] }],
     ["the genre listed as its own ascendant", { ascendants: [...genre.ascendants, ancestor(genre.uuid, 2)] }],
   ])("rejects %s", (_name, override) => {

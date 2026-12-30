@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import graph from "@schemas/api/region-map.v2.fixture.json";
-import { RegionMapIndexSchema, type ParentRelation, type Region, type RegionKind } from "@schemas/api/region-map";
-import { projectRegionMap, type RegionMapProjection } from "@lib/region-map-projection";
+import { projectRegionMap, type RegionMapProjection } from "./projection";
+import { snapshot, world } from "./test-regions";
+import type { MapRegion, ParentRelation, RegionKind } from "./types";
 import {
   backdropColors,
   boundsOf,
@@ -42,12 +42,13 @@ type Spec = {
 };
 
 function project(specs: Record<string, Spec>, year = 2000): RegionMapProjection {
-  const snapshot = RegionMapIndexSchema.parse({
-    ...graph,
-    regions: Object.entries(specs).map(([id, spec]) => {
+  const [template] = world.regions;
+  const graph = snapshot(
+    Object.entries(specs).map(([id, spec]) => {
       const drawingId = spec.drawingId === undefined ? id : spec.drawingId;
+      const bbox: MapRegion["bbox"] = drawingId === null ? null : spec.kind === "city" ? [0.5, 0.5, 0.5, 0.5] : [0, 0, 1, 1];
       return {
-        ...graph.regions[0],
+        ...template,
         id,
         name: spec.name ?? id,
         kind: spec.kind ?? "subdivision",
@@ -55,13 +56,15 @@ function project(specs: Record<string, Spec>, year = 2000): RegionMapProjection 
         endYear: spec.to ?? null,
         parents: (spec.parents ?? [["world", "cultural"]]).map(([parent, relation]) => ({ id: parent, relation })),
         drawingId,
-        bbox: drawingId === null ? null : spec.kind === "city" ? [0.5, 0.5, 0.5, 0.5] : [0, 0, 1, 1],
+        bbox,
+        mainBbox: bbox,
         centroid: drawingId === null ? null : [0.5, 0.5],
         songCount: spec.songs ?? 0,
+        genreCount: 0,
       };
     }),
-  });
-  return projectRegionMap(snapshot, year);
+  );
+  return projectRegionMap(graph, year);
 }
 
 const WORLD: Record<string, Spec> = {
@@ -178,7 +181,7 @@ describe("homeCenter", () => {
 
 describe("regionBounds", () => {
   const europe = regions.get("europe")!;
-  const member = (region: Region, mainBbox: Region["mainBbox"]) => ({ ...region, mainBbox });
+  const member = (region: MapRegion, mainBbox: MapRegion["mainBbox"]) => ({ ...region, mainBbox });
 
   it("frames the whole world without a region", () => {
     expect(regionBounds(undefined, regions)).toEqual(WORLD_BOUNDS);
@@ -192,22 +195,22 @@ describe("regionBounds", () => {
   });
 
   it("frames a point city by the districts below it", () => {
-    const town: Region = {
+    const town: MapRegion = {
       ...france, id: "town", kind: "city", bbox: [0, 0, 0, 0], mainBbox: [0, 0, 0, 0],
       childIds: [], cityIds: ["inner"], drillable: true,
     };
-    const inner: Region = { ...town, id: "inner", childIds: ["west", "east"], cityIds: [] };
-    const west: Region = { ...member(france, [-3, -1, 0, 1]), id: "west", kind: "district" };
-    const east: Region = { ...member(france, [0, -2, 4, 2]), id: "east", kind: "district" };
+    const inner: MapRegion = { ...town, id: "inner", childIds: ["west", "east"], cityIds: [] };
+    const west: MapRegion = { ...member(france, [-3, -1, 0, 1]), id: "west", kind: "district" };
+    const east: MapRegion = { ...member(france, [0, -2, 4, 2]), id: "east", kind: "district" };
     const withDistricts = new Map([inner, west, east].map((region) => [region.id, region]));
 
     expect(regionBounds(town, withDistricts)).toEqual([[-3, -2], [4, 2]]);
   });
 
   it.each(["macro_region", "cultural_region"] as const)("frames a %s by the admin members reached through nested areas", (kind) => {
-    const zone: Region = { ...europe, kind, childIds: ["west", "east"], mainBbox: [-180, -90, 180, 90] };
-    const west: Region = { ...zone, id: "west", childIds: ["france", "east"] };
-    const east: Region = { ...zone, id: "east", childIds: ["france", "germany"] };
+    const zone: MapRegion = { ...europe, kind, childIds: ["west", "east"], mainBbox: [-180, -90, 180, 90] };
+    const west: MapRegion = { ...zone, id: "west", childIds: ["france", "east"] };
+    const east: MapRegion = { ...zone, id: "east", childIds: ["france", "germany"] };
     const withMembers = new Map(regions)
       .set("west", west)
       .set("east", east)
@@ -222,14 +225,13 @@ describe("regionBounds", () => {
 });
 
 describe("boundsOf", () => {
-  const at = (id: string, mainBbox: Region["mainBbox"], boundaryStatus: Region["boundaryStatus"] = "available"): Region => ({
+  const at = (id: string, mainBbox: MapRegion["mainBbox"]): MapRegion => ({
     ...france,
     id,
     kind: "country",
     mainBbox,
-    boundaryStatus,
   });
-  const none = new Map<string, Region>();
+  const none = new Map<string, MapRegion>();
 
   it("joins two disjoint boxes", () => {
     expect(boundsOf([at("a", [-5, 40, 8, 51]), at("b", [70, 20, 80, 30])], none)).toEqual([

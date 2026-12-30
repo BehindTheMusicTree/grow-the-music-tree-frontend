@@ -6,10 +6,6 @@
     "wikidataId": "Q11399",
     "treeName": "global",
     "isUmbrella": false,
-    "root": {
-      "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
-      "name": "Rock music"
-    },
     "viewsCount": 389939922631,
     "classificationParents": [],
     "classificationRoot": {
@@ -24,10 +20,6 @@
     "wikidataId": "Q7749",
     "treeName": "global",
     "isUmbrella": false,
-    "root": {
-      "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
-      "name": "Rock music"
-    },
     "viewsCount": 1432444917,
     "classificationParents": [
       {
@@ -48,10 +40,6 @@
     "wikidataId": "Q7354827",
     "treeName": "global",
     "isUmbrella": false,
-    "root": {
-      "uuid": "28827dab-4965-4d3e-ac58-21f29396c213",
-      "name": "Rock music"
-    },
     "viewsCount": 819280804,
     "classificationParents": [
       {

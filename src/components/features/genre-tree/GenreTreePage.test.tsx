@@ -30,7 +30,7 @@ const WORLD = makeGenreUuid("world");
 const WORLD_DESCENDANT = makeGenreUuid("andes");
 let tracklistExpanded = false;
 const setTracklistExpandedMock = vi.fn();
-import { projectRegionMap } from "@lib/region-map-projection";
+import { projectRegionMap } from "@behindthemusictree/region-map/projection";
 import { RegionMapIndexSchema } from "@schemas/api/region-map";
 import regionMapFixture from "@schemas/api/region-map.world.fixture.json";
 
@@ -200,6 +200,17 @@ vi.mock("@behindthemusictree/grow-ui/genre-tree", async (importOriginal) => {
             }
           >
             Change root parent
+          </button>
+          <button
+            onClick={() =>
+              props.onParentChanged?.({
+                genre: makeGenreUuid("criteria-dance-pop") as GenreUuid,
+                from: makeGenreUuid("criteria-pop") as GenreUuid,
+                to: makeGenreUuid("criteria-pop") as GenreUuid,
+              })
+            }
+          >
+            Pick published parent
           </button>
         </>
       )}
@@ -415,7 +426,7 @@ describe("GenreTreePage", () => {
       renderGenreTreePage();
       fireEvent.click(await screen.findByRole("button", { name: "Change parent" }));
 
-      expect(toastSuccessMock).toHaveBeenCalledWith("Moved under Core electronic", expect.anything());
+      expect(toastSuccessMock).toHaveBeenCalledWith("Parent set to Core electronic for the next graph import", expect.anything());
       toastSuccessMock.mock.calls[0][1].action.onClick();
       expect(updateGenreParentMutateMock).toHaveBeenCalledWith({
         uuid: makeGenreUuid("criteria-dance-pop"),
@@ -433,12 +444,22 @@ describe("GenreTreePage", () => {
       expect(toastSuccessMock.mock.calls[0][1].action).toBeUndefined();
     });
 
+    it("offers no Undo when the published parent was picked again", async () => {
+      useIsAdminMock.mockReturnValue(true);
+      useVisibleGenresMock.mockReturnValue({ nodes, isLoading: false });
+      renderGenreTreePage();
+      fireEvent.click(await screen.findByRole("button", { name: "Pick published parent" }));
+
+      expect(toastSuccessMock).toHaveBeenCalledWith("Parent set to Pop for the next graph import", expect.anything());
+      expect(toastSuccessMock.mock.calls[0][1].action).toBeUndefined();
+    });
+
     it("still confirms the move, without Undo, when the new parent is not in the loaded list", async () => {
       useIsAdminMock.mockReturnValue(true);
       renderGenreTreePage();
       fireEvent.click(await screen.findByRole("button", { name: "Change parent" }));
 
-      expect(toastSuccessMock).toHaveBeenCalledWith("Parent changed");
+      expect(toastSuccessMock).toHaveBeenCalledWith("Parent change saved for the next graph import");
     });
 
     it("does not pass onParentChanged to a non-admin", async () => {

@@ -81,12 +81,15 @@ export default function ChangeParentPopup({
 
   return (
     <BasePopup title={`Change parent of ${node.name}`} onClose={onClose} showCancelButton fitContent>
-      <p className="mb-3 text-body text-[var(--color-text-muted)]">Current parent: {parent?.name ?? "none"}</p>
+      <p className="mb-3 text-body text-[var(--color-text-muted)]">
+        Current parent: {parent?.name ?? "none"}. The tree changes after the next graph import.
+        {parent && ` To cancel a pending move, pick ${parent.name} again.`}
+      </p>
       {parent &&
         (confirmingRoot ? (
           <div className="mb-3 text-sm">
             <p className="mb-2">
-              {node.name} and its descendants will no longer be under {parent.name}.
+              {node.name} and its descendants will no longer be under {parent.name} after the next graph import.
             </p>
             <PopupButtons alignment="left">
               <Button pending={isPending} onClick={() => handleMove(null)}>

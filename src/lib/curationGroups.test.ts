@@ -28,6 +28,8 @@ describe("curationGroups", () => {
     ["identity_periods", "Cultural identity periods"],
     ["identity_places", "Places of cultural identities"],
     ["identity_languages", "Languages of cultural identities"],
+    ["song_origins", "Places songs come from"],
+    ["combined_genre_targets", "Genres of songs by genre and place"],
   ])("titles %s", (name, title) => {
     expect(curationListTitle(name)).toBe(title);
   });

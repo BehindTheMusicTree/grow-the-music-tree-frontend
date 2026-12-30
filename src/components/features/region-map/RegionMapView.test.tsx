@@ -1,10 +1,10 @@
+import type { RegionMapCanvasProps } from "@behindthemusictree/region-map";
 import { makeGenreUuid } from "@behindthemusictree/grow-core/genre-tree/testing";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import fixture from "@schemas/api/region-map.world.fixture.json";
 import { RegionMapIndexSchema, type Region } from "@schemas/api/region-map";
-import type { RegionMapProjection } from "@lib/region-map-projection";
 import RegionMapView from "./RegionMapView";
 import { ViewStateProvider, useViewState } from "@contexts/ViewStateProvider";
 
@@ -12,17 +12,7 @@ const index = RegionMapIndexSchema.parse(fixture);
 let data: typeof index | null = index;
 let indexRequests = 0;
 let chartMounts = 0;
-type ChartProps = {
-  projection: RegionMapProjection;
-  zoneId: string | null;
-  selectedId: string | null;
-  initialCamera: { lng: number; lat: number; zoom: number } | null;
-  homeCenter: [number, number] | null;
-  focus: { ids: readonly string[]; seq: number } | null;
-  highlightIds: readonly string[];
-  onCameraChange: (camera: { lng: number; lat: number; zoom: number }) => void;
-  onWebglFailed: () => void;
-};
+type ChartProps = Omit<RegionMapCanvasProps, "onRegionClick">;
 let lastProps: ChartProps;
 let indexPending = false;
 let playback: { country: string | null; ready: boolean; error: Error | null } = { country: null, ready: true, error: null };
@@ -46,6 +36,8 @@ function SnapshotProbe() {
 vi.mock("@behindthemusictree/grow-core/transport", () => ({
   usePlaybackContext: () => playback,
 }));
+const useNightModeMock = vi.fn(() => ({ nightMode: false }));
+vi.mock("@contexts/NightModeProvider", () => ({ useNightMode: () => useNightModeMock() }));
 const useIsAdminMock = vi.fn(() => false);
 vi.mock("@hooks/useIsAdmin", () => ({ useIsAdmin: () => useIsAdminMock() }));
 let playerExpanded = false;
@@ -131,9 +123,7 @@ vi.mock("next/dynamic", () => ({
     function Chart({
       onRegionClick,
       ...props
-    }: ChartProps & {
-      onRegionClick: (region: Region) => void;
-    }) {
+    }: RegionMapCanvasProps) {
       lastProps = props;
       useEffect(() => {
         chartMounts += 1;
@@ -176,7 +166,18 @@ afterEach(() => {
 });
 
 describe("RegionMapView", () => {
-  beforeEach(() => useIsAdminMock.mockReturnValue(false));
+  beforeEach(() => {
+    useIsAdminMock.mockReturnValue(false);
+    useNightModeMock.mockReturnValue({ nightMode: false });
+  });
+
+  it("passes the configured tile origin and night mode to the canvas", () => {
+    useNightModeMock.mockReturnValue({ nightMode: true });
+    render(<ViewStateProvider><RegionMapView /></ViewStateProvider>);
+
+    expect(lastProps.tilesBaseUrl).toBe("https://tiles.example.com");
+    expect(lastProps.nightMode).toBe(true);
+  });
 
   const datedFrance = (dates: { startYear: number | null; endYear: number | null }) =>
     RegionMapIndexSchema.parse({

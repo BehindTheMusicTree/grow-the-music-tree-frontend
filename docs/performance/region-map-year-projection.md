@@ -1,7 +1,7 @@
 # Region map: cost of a year change (#679)
 
 The map reads the dated region graph once and derives each year locally: `projectRegionMap`
-(`src/lib/region-map-projection.ts`, drawings included), then `depthColors`, `backdropColors` and `yearUpdates`
+(`packages/region-map/src/projection.ts`, drawings included), then `depthColors`, `backdropColors` and `yearUpdates`
 (`regionMapLayers.ts`). These timings exclude React, applying style updates to MapLibre, and rendering.
 
 **The 16 ms target was missed in this run**: the measured work alone took 35–48 ms at p95. The year slider (#637)

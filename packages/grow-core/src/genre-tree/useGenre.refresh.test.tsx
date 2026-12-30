@@ -7,6 +7,8 @@ const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }));
 
 vi.mock("../transport/useFetchWrapper", () => ({ useFetchWrapper: () => ({ fetch: fetchMock }) }));
 
+import { InvalidInputError } from "../transport/app-errors/app-error";
+import { ErrorCode } from "../transport/app-errors/app-error-codes";
 import { genreQueryKeys } from "./api/genres";
 import { makeGenreUuid } from "./testing";
 import { useDeleteGenre, useUpdateGenre } from "./useGenre";
@@ -47,4 +49,22 @@ it("keeps an update pending when another hook's refresh cancels its refetch, unt
   await act(async () => treeReads[2]("new"));
   await waitFor(() => expect(result.current.update.updatingUuids).toEqual([]));
   expect(result.current.tree.data).toBe("new");
+});
+
+it("reports the rejected update with its genre and clears it on retry", async () => {
+  const queryClient = new QueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  const g1 = makeGenreUuid("g1");
+  const message = 'side="pop" is only valid on a direct child of a root criteria';
+  fetchMock.mockReset();
+  fetchMock.mockRejectedValueOnce(new InvalidInputError(ErrorCode.BACKEND_INVALID_INPUT, { details: { fieldErrors: { side: [{ message }] } } }));
+  fetchMock.mockImplementation(() => new Promise(() => {}));
+  const { result } = renderHook(() => useUpdateGenre("reference", getBackendBaseUrl), { wrapper });
+
+  act(() => result.current.mutate({ uuid: g1, data: { side: "pop" } }));
+  await waitFor(() => expect(result.current.rejectedUpdate).toEqual({ uuid: g1, message }));
+  expect(result.current.updatingUuids).toEqual([]);
+
+  act(() => result.current.mutate({ uuid: g1, data: { side: "pop" } }));
+  await waitFor(() => expect(result.current.rejectedUpdate).toBeNull());
 });

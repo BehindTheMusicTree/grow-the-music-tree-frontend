@@ -10,8 +10,8 @@ const candidatesFor = (key: ClassificationKey) =>
 const sourceFor = (key: ClassificationKey) => getReparentSource(classification, classificationUuid(key));
 
 describe("getReparentCandidates", () => {
-  it("excludes the genre, its direct parent, its descendants and regional genres", () => {
-    expect(candidatesFor("K")).toEqual(["Mainstream Pop", "World", "France", "Brazil"]);
+  it("excludes the genre, its descendants and regional genres", () => {
+    expect(candidatesFor("K")).toEqual(["Mainstream Pop", "Rock", "World", "France", "Brazil"]);
   });
 
   it("excludes a descendant reached only through a second parent", () => {

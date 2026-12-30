@@ -108,6 +108,23 @@ for (const [kind, id, panel, title] of [
   });
 }
 
+test.describe("touch search", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("tapping a tree search result releases focus and opens the genre panel", async ({ page }) => {
+    await page.goto("/");
+    const search = page.getByRole("combobox", { name: /search/i });
+    await search.tap();
+    await search.fill("punk");
+    await expect(search).toBeFocused();
+
+    await page.getByRole("option", { name: names.punk, exact: true }).tap();
+
+    await expect(search).not.toBeFocused();
+    await expectState(page, { title: APP_TITLE, panel: names.punk });
+  });
+});
+
 test("genre: tree → map frames the region and keeps the genre panel", async ({ page }) => {
   await page.goto(`/?genre=${ids.punk}`);
   await expectState(page, { title: APP_TITLE, panel: names.punk });

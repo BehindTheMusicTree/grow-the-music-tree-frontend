@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { AppError, ErrorCode, INLINE_ERROR_META, useFetchWrapper, useQueryWithParse } from "@behindthemusictree/grow-core/transport";
-import { defaultYear, projectRegionMap } from "@lib/region-map-projection";
+import { defaultYear, projectRegionMap } from "@behindthemusictree/region-map/projection";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { RegionMapIndexSchema } from "@schemas/api/region-map";
 

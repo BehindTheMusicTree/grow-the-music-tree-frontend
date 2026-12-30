@@ -15,6 +15,8 @@ import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
 import { useValidatedMutation } from "../transport/lib/use-validated-mutation";
 import { assertReferenceScope, type GenreScope } from "./lib/reference-scope";
+import { fieldErrorMessages } from "../transport/lib/field-errors";
+import { BadRequestError, InvalidInputError } from "../transport/app-errors/app-error";
 import { INLINE_ERROR_META } from "../transport/lib/inline-error-meta";
 import { readRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
 import { CriteriaDetailedSchema, CriteriaDetailed } from "./schemas/criteria/detailed";
@@ -232,6 +234,8 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     const index = uuids.indexOf(uuid);
     return uuids.filter((_, i) => i !== index);
   });
+  // Unlike `formErrors`, names the genre, so the message is not shown on the one selected next.
+  const [rejectedUpdate, setRejectedUpdate] = useState<{ uuid: GenreUuid; message: string } | null>(null);
 
   const { mutate, mutateAsync, isPending, formErrors } = useValidatedMutation({
     inputSchema: z.object({
@@ -246,8 +250,17 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
       });
       return response;
     },
-    onMutate: ({ uuid }) => setUpdatingUuids((uuids) => [...uuids, uuid]),
-    onError: (_, { uuid }) => settle(uuid),
+    onMutate: ({ uuid }) => {
+      setUpdatingUuids((uuids) => [...uuids, uuid]);
+      setRejectedUpdate((rejected) => (rejected?.uuid === uuid ? null : rejected));
+    },
+    onError: (error, { uuid }) => {
+      settle(uuid);
+      // 400s are left out of the global toast; other errors already reach it or the banner.
+      if (error instanceof InvalidInputError || error instanceof BadRequestError) {
+        setRejectedUpdate({ uuid, message: fieldErrorMessages(error).join(" ") || error.message });
+      }
+    },
     onSuccess: (_, { uuid }) => {
       void refreshGenreTree({ changedUuid: uuid }).finally(() => settle(uuid));
     },
@@ -261,7 +274,7 @@ export function useUpdateGenre(scope: GenreScope, getBackendBaseUrl: () => strin
     await mutateAsync({ uuid, data: { parent: parentUuid } });
   };
 
-  return { mutate, renameGenre, updateGenreParent, isPending, updatingUuids, formErrors };
+  return { mutate, renameGenre, updateGenreParent, isPending, updatingUuids, rejectedUpdate, formErrors };
 }
 
 export function useDeleteGenre(scope: GenreScope, getBackendBaseUrl: () => string) {

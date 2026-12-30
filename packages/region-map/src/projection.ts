@@ -1,10 +1,10 @@
-import { drawingBase, drawingFamily, yearDrawings, type DrawingBase, type MapDrawings } from "@lib/region-map-drawings";
-import { WORLD_ID, type ParentRelation, type Region, type RegionMapSnapshot } from "@schemas/api/region-map";
+import { drawingBase, drawingFamily, yearDrawings, type DrawingBase, type MapDrawings } from "./drawings";
+import { WORLD_ID, type ParentRelation, type Projected, type RegionMapSnapshot, type SnapshotRegion } from "./types";
 
-export type RegionMapProjection = {
+export type RegionMapProjection<S extends SnapshotRegion = SnapshotRegion> = {
   year: number;
   tileset: string;
-  regions: ReadonlyMap<string, Region>;
+  regions: ReadonlyMap<string, Projected<S>>;
   /** Regions attached to the world only. */
   rootIds: readonly string[];
   drawings: MapDrawings;
@@ -38,7 +38,7 @@ function prepare({ regions }: RegionMapSnapshot): Prepared {
 }
 
 /** The regions of one year, keyed by id in snapshot order, and the ids attached to the world only. */
-function projectRegions(snapshot: RegionMapSnapshot, { parents, start, end, area, city }: Prepared, year: number) {
+function projectRegions<S extends SnapshotRegion>(snapshot: RegionMapSnapshot<S>, { parents, start, end, area, city }: Prepared, year: number) {
   const size = snapshot.regions.length;
   const active = snapshot.regions.map((_, at) => start[at] <= year && year < end[at]);
   const links = (at: number) => parents[at].filter((link) => link.index < 0 || active[link.index]);
@@ -126,7 +126,7 @@ function projectRegions(snapshot: RegionMapSnapshot, { parents, start, end, area
     }
   }
 
-  const regions = new Map<string, Region>();
+  const regions = new Map<string, Projected<S>>();
   const rootIds: string[] = [];
   snapshot.regions.forEach((region, at) => {
     if (!active[at]) return;
@@ -164,12 +164,16 @@ export const defaultYear = ({ minYear, maxYear }: RegionMapSnapshot, now: Date):
   Math.min(Math.max(now.getFullYear(), minYear), maxYear);
 
 /** The map of one year. A pure function of its arguments; the last year asked of each snapshot is kept. */
-export function projectRegionMap(snapshot: RegionMapSnapshot, year: number): RegionMapProjection {
+export function projectRegionMap<S extends SnapshotRegion>(
+  snapshot: RegionMapSnapshot<S>,
+  year: number,
+): RegionMapProjection<S> {
   if (year < snapshot.minYear || year > snapshot.maxYear) throw new Error(`year ${year} is outside the region map`);
   const entry = cached(snapshot);
   if (entry.last?.year !== year) {
     const { regions, rootIds } = projectRegions(snapshot, entry.prepared, year);
     entry.last = { year, tileset: snapshot.tileset, regions, rootIds, drawings: yearDrawings(entry.base, regions) };
   }
-  return entry.last;
+  // The cache is keyed by the snapshot, so what it holds was projected from regions of its type.
+  return entry.last as RegionMapProjection<S>;
 }

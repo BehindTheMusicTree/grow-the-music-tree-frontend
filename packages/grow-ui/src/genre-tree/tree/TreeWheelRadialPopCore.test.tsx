@@ -51,8 +51,6 @@ function makeNode(overrides: Partial<GenreSelectionNode> = {}): GenreSelectionNo
     uuid: ROCK,
     name: "Rock",
     treeName: "global",
-    displayParentId: null,
-    rootId: null,
     classificationRootId: null,
     scene: null,
     isUnacceptedRoot: false,
@@ -222,7 +220,7 @@ describe("GenreTreeWheelRadialPopCore", () => {
 
       await vi.waitFor(() => expect(playGenreMock).toHaveBeenCalled());
       expect(playGenreMock).toHaveBeenCalledWith(
-        { genre: ROCK, selection: { coverage: "genreAndSubgenres", subgenres: "global" } },
+        { genre: ROCK, selection: { coverage: "genreAndSubgenres", subgenres: "all" } },
         "reference",
         { label: "Rock" },
       );

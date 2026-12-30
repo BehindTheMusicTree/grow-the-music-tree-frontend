@@ -39,13 +39,11 @@ const POP_UUID = "a0000000-0000-4000-8000-000000000001";
 const DANCE_POP_UUID = "b0000000-0000-4000-8000-000000000002";
 const ARTIST_UUID = "00000000-0000-4000-8000-0000000000a1";
 
-function treeNode(uuid: string, name: string, displayParentId: string | null) {
+function treeNode(uuid: string, name: string) {
   return {
     uuid,
     name,
     treeName: "global",
-    displayParentId,
-    rootId: POP_UUID,
     classificationRootId: POP_UUID,
     scene: null,
     isUnacceptedRoot: false,
@@ -59,7 +57,7 @@ function treeNode(uuid: string, name: string, displayParentId: string | null) {
 
 const selectionTree = {
   revision: "00000000-0000-4000-8000-0000000000ff",
-  nodes: [treeNode(POP_UUID, "Mainstream Pop", null), treeNode(DANCE_POP_UUID, "Dance Pop", POP_UUID)],
+  nodes: [treeNode(POP_UUID, "Mainstream Pop"), treeNode(DANCE_POP_UUID, "Dance Pop")],
   edges: [{ parentId: POP_UUID, childId: DANCE_POP_UUID, type: "classification" }],
 };
 
@@ -70,7 +68,6 @@ const searchHit = {
   tmtId: null,
   treeName: "global",
   isUmbrella: false,
-  root: { uuid: POP_UUID, name: "Mainstream Pop" },
   classificationRoot: null,
   viewsCount: 0,
 };

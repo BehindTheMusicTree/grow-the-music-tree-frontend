@@ -1,11 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { installJourneyWorld, journey, journeyNames } from "./support/journeys";
+import { installJourneyWorld, journey, journeyNames, journeyTree } from "./support/journeys";
 
 let unstubbed: string[] = [];
-
-test.beforeEach(async ({ page }) => {
-  ({ unstubbed } = await installJourneyWorld(page));
-});
 
 test.afterEach(() => {
   expect(unstubbed, "API calls with no stub").toEqual([]);
@@ -15,6 +11,9 @@ for (const mobile of [false, true]) {
   test.describe(mobile ? "mobile" : "desktop", () => {
     // The mobile journey was a touch device project before the playground was removed.
     test.use({ isMobile: mobile, hasTouch: mobile });
+    test.beforeEach(async ({ page }) => {
+      ({ unstubbed } = await installJourneyWorld(page));
+    });
 
     test("reference ancestry keeps both branches and lets keyboard users select the shared ancestor", async ({ page }) => {
       await useViewport(page, mobile);
@@ -42,6 +41,22 @@ for (const mobile of [false, true]) {
     });
   });
 }
+
+test("a direct link to a genre outside the tree shows both parents", async ({ page }) => {
+  ({ unstubbed } = await installJourneyWorld(page, {
+    tree: {
+      ...journeyTree,
+      nodes: journeyTree.nodes.filter(({ uuid }) => uuid !== journey.pop),
+      edges: journeyTree.edges.filter(({ childId }) => childId !== journey.pop),
+    },
+  }));
+
+  await page.goto(`/?genre=${journey.pop}`);
+  const ancestry = page.getByRole("list", { name: "Genre ancestry" });
+  await expect(ancestry.getByRole("button", { name: journeyNames.left })).toBeVisible();
+  await expect(ancestry.getByRole("button", { name: journeyNames.right })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.searchParams.get("genre") === journey.pop);
+});
 
 async function useViewport(page: Page, mobile: boolean) {
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 });

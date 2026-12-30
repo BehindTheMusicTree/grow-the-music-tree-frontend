@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The region map rendering is a private workspace package, `@behindthemusictree/region-map`, with an offline playground and browser check. No visible change in the app (#949).
 - Admin page listing the source differences of the place registry, filtered by field and source, with the date and count of the last report (#1090).
 - Curation shows the genre origins list under Géohistoire, with a titled place column (#1010).
 - Curation admin: a pending genre creation can be cancelled from its genre addition entry, in place of "Delete", which Grow refuses for it. The action follows the entry's `pendingGenreCreation` flag (Grow API client `19.0.0-next.19`) (#1039).
@@ -57,6 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Genre panels and wheel playback include songs from both global and regional subgenres by default. The separate Global and Regional play buttons remain available (#1089).
+- Update `@behindthemusictree/grow-api` to `19.0.0-next.32`, which adds the `song_origins` and `combined_genre_targets` curation lists.
+- Update `@behindthemusictree/grow-api` to `19.0.0-next.33`, which retires the genre display placement fields: genre tree, detail and search code no longer reads them, and `grow-core` now requires at least that version (#1109).
+- Admin parent changes now say that the tree changes after the next graph import, and the published parent can be picked again to cancel a pending move.
 - Zoomed on a genre with several parents, the wheel's breadcrumb shows every path to it in one branching diagram, each genre clickable (#992, #758).
 - Genre panel: Ancestors draws genres with the same round markers as Family, the selected genre keeping its icon, and links them with smooth curves; Family centers the selected genre on its relatives, by at most 120px.
 - Grow API client `19.0.0-next.26`, which drops the retired playlist fields; `grow-core` now requires at least that version (#1095).
@@ -102,6 +107,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Selecting a search result on a phone dismisses the on-screen keyboard (#1122).
+- `Android / missing tiles` no longer fails on the single missing tile Chrome sporadically counts on an unchanged tree: it replays three gestures and tolerates one first-pass tile (#1120).
+- A refused "Make pop" / "Make core" change now shows its reason in the genre panel instead of failing silently.
 - Search shows a retry option inside each failed result group without clearing the query or other results (#1108).
 - Search clears matches from the previous query as soon as the text changes (#1104).
 - Curation history: `item_id` of retired lists is a genre link instead of a raw id (#1079).

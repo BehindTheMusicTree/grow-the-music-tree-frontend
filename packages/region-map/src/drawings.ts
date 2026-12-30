@@ -1,4 +1,4 @@
-import type { Region, SnapshotRegion } from "@schemas/api/region-map";
+import type { MapRegion as Region, SnapshotRegion } from "./types";
 
 export type DrawingFamily = "regions" | "zones" | "cities";
 export type DrawingLayer = DrawingFamily | `historical_${DrawingFamily}`;

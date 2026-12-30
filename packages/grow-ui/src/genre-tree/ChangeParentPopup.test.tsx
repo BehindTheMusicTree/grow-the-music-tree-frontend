@@ -19,7 +19,7 @@ const BLUES = makeGenreUuid("blues");
 const SOUL = makeGenreUuid("soul");
 
 const makeGenre = (uuid: string, name: string, rootUuid: string = uuid): GenreSelectionNode => ({
-  uuid, name, treeName: "global", displayParentId: null, rootId: null, classificationRootId: rootUuid,
+  uuid, name, treeName: "global", classificationRootId: rootUuid,
   scene: null, isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0,
 });
 
@@ -57,12 +57,14 @@ describe("ChangeParentPopup", () => {
 
   it("shows the current parent", () => {
     renderPopup();
-    expect(screen.getByText("Current parent: Rock")).toBeInTheDocument();
+    expect(screen.getByText(/Current parent: Rock\. The tree changes after the next graph import\./)).toBeInTheDocument();
+    expect(screen.getByText(/To cancel a pending move, pick Rock again\./)).toBeInTheDocument();
   });
 
   it("shows none when the genre has no parent", () => {
     renderPopup({ node: rock });
-    expect(screen.getByText("Current parent: none")).toBeInTheDocument();
+    expect(screen.getByText(/Current parent: none\./)).toBeInTheDocument();
+    expect(screen.queryByText(/To cancel a pending move/)).not.toBeInTheDocument();
   });
 
   it("closes on Escape and Cancel, ignoring other keys", () => {
@@ -86,7 +88,17 @@ describe("ChangeParentPopup", () => {
     const dialog = screen.getByRole("dialog");
 
     expect(within(dialog).getByRole("option", { name: "Soul" })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("option", { name: "Rock" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("option", { name: "Rock" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("option", { name: "Jazz" })).not.toBeInTheDocument();
+  });
+
+  it("resubmits the published parent to cancel a pending move", () => {
+    renderPopup();
+
+    fireEvent.change(screen.getByPlaceholderText("Search a new parent…"), { target: { value: "Ro" } });
+    fireEvent.mouseDown(within(screen.getByRole("dialog")).getByRole("option", { name: "Rock" }));
+
+    expect(mutateMock).toHaveBeenCalledWith({ uuid: JAZZ, data: { parent: ROCK } }, { onSuccess: expect.any(Function) });
   });
 
   it("moves the genre under the picked parent and closes on success", () => {
@@ -143,7 +155,7 @@ describe("ChangeParentPopup", () => {
       const { onClose } = renderPopup({ onParentChanged });
 
       fireEvent.click(screen.getByRole("button", { name: "Make root" }));
-      expect(screen.getByText(/Jazz and its descendants will no longer be under Rock/)).toBeInTheDocument();
+      expect(screen.getByText(/Jazz and its descendants will no longer be under Rock after the next graph import/)).toBeInTheDocument();
       expect(mutateMock).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByRole("button", { name: "Confirm" }));

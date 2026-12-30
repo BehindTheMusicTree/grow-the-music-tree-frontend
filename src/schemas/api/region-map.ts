@@ -1,19 +1,23 @@
 import { knownOrFallback, zGrowResponseRegionMapGraph } from "@behindthemusictree/grow-api";
 import { z } from "zod";
+import type { RegionMapProjection as Projection } from "@behindthemusictree/region-map/projection";
+import {
+  PARENT_RELATIONS,
+  REGION_KINDS,
+  WORLD_ID,
+  type ParentLink,
+  type Projected,
+  type RegionKind,
+} from "@behindthemusictree/region-map/types";
 
-export const WORLD_ID = "world";
+export { PARENT_RELATIONS, REGION_KINDS, WORLD_ID };
+export type { ParentLink, ParentRelation, RegionKind } from "@behindthemusictree/region-map/types";
 
-export const REGION_KINDS = ["macro_region", "country", "subdivision", "cultural_region", "district", "city"] as const;
-export const PARENT_RELATIONS = ["political", "cultural"] as const;
 export const REGION_GENRE_RELATIONS = ["global", "regional", "tradition"] as const;
 
-export type RegionKind = (typeof REGION_KINDS)[number];
-export type ParentRelation = (typeof PARENT_RELATIONS)[number];
 type KnownRegionGenreRelation = (typeof REGION_GENRE_RELATIONS)[number];
 /** Open: a value the API adds later is kept as is, and no consumer may assume the known set is exhaustive. */
 export type RegionGenreRelation = KnownRegionGenreRelation | (string & {});
-
-export type ParentLink = { id: string; relation: ParentRelation };
 
 type GraphRegion = z.output<typeof zGrowResponseRegionMapGraph>["regions"][number];
 /** Credits and licensing of the geometries the map draws. */
@@ -83,12 +87,5 @@ export type RegionMapSnapshot = z.output<typeof RegionMapIndexSchema>;
 export type SnapshotRegion = RegionMapSnapshot["regions"][number];
 
 /** A region as it stands in one year: only active links, and what they imply. */
-export type Region = SnapshotRegion & {
-  /** Active and not redundant, the preferred one first; `world` included. */
-  parents: readonly ParentLink[];
-  childIds: readonly string[];
-  cityIds: readonly string[];
-  zoneIds: readonly string[];
-  depth: number;
-  drillable: boolean;
-};
+export type Region = Projected<SnapshotRegion>;
+export type RegionMapProjection = Projection<SnapshotRegion>;
