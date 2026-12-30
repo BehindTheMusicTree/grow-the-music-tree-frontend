@@ -72,9 +72,10 @@ async function closeBounded(label: string, close: () => Promise<unknown>) {
   await Promise.race([close().catch((error) => console.error(`${label} failed: ${error}`)), delay(CLEANUP_STEP_MS)]);
 }
 
-export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, run: (phone: Phone) => Promise<void>) {
+/** `budgetMs` bounds this tab, cleanup included; a spec that opens several tabs passes its share of the test timeout. */
+export async function withPhoneTab(capture: TouchCapture, check: PhysicalCheck, run: (phone: Phone) => Promise<void>, budgetMs = test.info().timeout) {
   const info = test.info();
-  const timer = createPhaseTimer({ budgetMs: info.timeout - CLEANUP_RESERVE_MS });
+  const timer = createPhaseTimer({ budgetMs: budgetMs - CLEANUP_RESERVE_MS });
   try {
     const serial = adb("get-serialno");
     const fingerprint = adb("shell", "getprop", "ro.build.fingerprint");

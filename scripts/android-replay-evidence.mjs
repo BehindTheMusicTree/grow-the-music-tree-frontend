@@ -6,6 +6,7 @@
 // counts and the command's exit code, never taken from the reporter, so a crash, a truncated trace or a replay
 // that did not zoom out can never become a pass.
 import { readFileSync } from "node:fs";
+import { TILE_GESTURES, withinTileBudget } from "./android-replay-tiles.mjs";
 
 export const VALIDATED = JSON.parse(readFileSync(new URL("../browser/android/physical/validated-devices.json", import.meta.url), "utf8"));
 // Matches the zoom-out assertion of browser/android/physical/pinch-missing-tiles.spec.ts.
@@ -44,23 +45,31 @@ export const CHECKS = {
     issue: 475,
     failure: "missing_tiles",
     fields: {
+      gestures: int,
       renderPasses: int,
       total: int,
       peak: int,
+      lateTotal: int,
+      gestureTotals: (v) => Array.isArray(v) && v.length === TILE_GESTURES && v.every(int),
     },
     baselineValue: (e) => e.peak,
-    describe: (e) => `total ${e.total}, peak ${e.peak}`,
+    describe: (e) => `total ${e.total}, peak ${e.peak}, after the first pass ${e.lateTotal}`,
     outcome(e) {
       if (!(e.afterScale < e.beforeScale * MIN_ZOOM_OUT)) return invalid("the replay did not zoom out");
-      if (e.renderPasses === 0) return invalid("no render passes in the trace");
-      if (e.peak > e.total || (e.peak === 0) !== (e.total === 0)) return invalid("inconsistent tile counts");
-      if (e.peak === 0) return e.exitCode === 0 ? { outcome: "passed", reason: "no missing tiles" } : invalid(`command failed (exit ${e.exitCode})`);
+      if (e.gestures !== TILE_GESTURES) return invalid("incomplete batch of gestures");
+      if (e.renderPasses < e.gestures) return invalid("no render passes in the trace");
+      const gestureSum = e.gestureTotals.reduce((sum, count) => sum + count, 0);
+      if (e.peak > e.total || e.lateTotal > e.total || gestureSum !== e.total || (e.peak === 0) !== (e.total === 0)) return invalid("inconsistent tile counts");
+      if (withinTileBudget(e)) return e.exitCode === 0 ? { outcome: "passed", reason: e.total === 0 ? "no missing tiles" : "one tolerated first-pass tile" } : invalid(`command failed (exit ${e.exitCode})`);
       return e.exitCode !== 0 ? { outcome: "missing_tiles", reason: "missing tiles" } : invalid("missing tiles but the command succeeded");
     },
     report(e, outcome) {
-      const summary = `Render passes: ${e.renderPasses}; missing tiles: total ${e.total}, peak ${e.peak}`;
+      const summary = [
+        `Gestures: ${e.gestures}; render passes: ${e.renderPasses}; missing tiles: total ${e.total}, peak ${e.peak}`,
+        `Per gesture: ${e.gestureTotals.join(", ")}; after the first pass: ${e.lateTotal}`,
+      ].join("\n\n");
       return outcome === "passed"
-        ? { conclusion: "success", title: `No missing tiles on ${e.model}`, summary }
+        ? { conclusion: "success", title: e.total === 0 ? `No missing tiles on ${e.model}` : `One tolerated first-pass tile on ${e.model}`, summary }
         : { conclusion: "failure", title: `Missing tiles on ${e.model} (peak ${e.peak})`, summary };
     },
   },

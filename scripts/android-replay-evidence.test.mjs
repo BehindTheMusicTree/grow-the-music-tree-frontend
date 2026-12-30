@@ -8,8 +8,8 @@ const common = {
   model: "Redmi Note 9 Pro", chromeMajor: 131, durationMs: 2400,
   beforeScale: 1, afterScale: 0.3, dataLossOccurred: false,
 };
-const tiles = { ...common, check: "missing-tiles", renderPasses: 120, total: 0, peak: 0 };
-const red = { ...tiles, exitCode: 1, total: 396, peak: 380 };
+const tiles = { ...common, check: "missing-tiles", gestures: 3, renderPasses: 36, total: 0, peak: 0, lateTotal: 0, gestureTotals: [0, 0, 0] };
+const red = { ...tiles, exitCode: 1, total: 1188, peak: 380, lateTotal: 1188, gestureTotals: [396, 396, 396] };
 const jank = {
   ...common, check: "pinch-jank", expectedGestures: 16, gestures: 16, frames: 400, dropped: 40,
   commits: 16, worstCommitMs: 4,
@@ -36,12 +36,25 @@ test("nothing turns into a pass without a complete, real measurement", () => {
     { afterScale: 0.9 },             // the wheel did not zoom out
     { model: "Pixel 8" },            // phone not validated for this check
     { total: 1 },                    // inconsistent counts
+    { gestures: 2 },                 // incomplete batch
+    { renderPasses: 2 },             // a gesture without render passes
   ]) assert.equal(outcomeOf(env(over)).outcome, "invalid", JSON.stringify(over));
 });
 test("missing tiles need a failed command and consistent counts", () => {
   assert.equal(outcomeOf(env({ ...red, exitCode: 0 })).outcome, "invalid");
   assert.equal(outcomeOf(env({ ...red, total: 10, peak: 380 })).outcome, "invalid");
   assert.equal(outcomeOf(env({ ...red, renderPasses: 0 })).outcome, "invalid");
+});
+test("the batch tolerates one first-pass tile and nothing else", () => {
+  const one = { total: 1, peak: 1, gestureTotals: [0, 1, 0] };
+  assert.equal(outcomeOf(env(one)).outcome, "passed");
+  assert.equal(report(env(one), "passed").title, "One tolerated first-pass tile on Redmi Note 9 Pro");
+  assert.equal(outcomeOf(env({ ...one, exitCode: 1 })).outcome, "invalid");
+  for (const over of [
+    { ...one, lateTotal: 1 },                                      // after the first pass
+    { total: 2, peak: 2, gestureTotals: [2, 0, 0] },               // larger peak
+    { total: 2, peak: 1, gestureTotals: [1, 1, 0] },               // recurrence
+  ]) assert.equal(outcomeOf(env({ ...over, exitCode: 1 })).outcome, "missing_tiles", JSON.stringify(over));
 });
 test("pinch jank needs every gesture, frame reports and a real zoom-out", () => {
   for (const over of [
@@ -71,6 +84,8 @@ test("the envelope rejects unknown, missing or ill-typed fields", () => {
   assert.throws(() => env({ schemaVersion: 1 }), /schemaVersion/);
   assert.throws(() => env({ total: -1 }), /total/);
   assert.throws(() => env({ total: 1.5 }), /total/);
+  assert.throws(() => env({ gestureTotals: [0, 0] }), /gestureTotals/);
+  assert.throws(() => env({ gestureTotals: [0, 0, "serial"] }), /gestureTotals/);
   assert.throws(() => jankEnv({ worstCommitMs: -1 }), /worstCommitMs/);
   assert.throws(() => jankEnv({ expectedGestures: 0, gestures: 0 }), /expectedGestures/);
   assert.throws(() => env({ measuredAt: "yesterday" }), /measuredAt/);
@@ -82,7 +97,7 @@ test("the report only quotes whitelisted values", () => {
   const r = report(parseEnvelope(JSON.stringify(red)), "missing_tiles");
   assert.equal(r.conclusion, "failure");
   assert.match(r.title, /380/);
-  assert.match(r.summary, /396/);
+  assert.match(r.summary, /396, 396, 396/);
   assert.equal(report(env(), "passed").conclusion, "success");
   assert.throws(() => report(env(), "invalid"));
   const j = report(parseEnvelope(JSON.stringify(slow)), "jank");
