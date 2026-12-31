@@ -356,6 +356,7 @@ describe("buildStyle", () => {
       "lakes",
       "region-hit",
       "region-backdrop",
+      "region-remainder",
       "region-fill",
       "region-selected-fill",
       "zone-fill",
@@ -398,6 +399,17 @@ describe("buildStyle", () => {
     expect(layer("region-fill").paint).toMatchObject({
       "fill-color": ["match", ["get", "id"], ["Q12130"], "#123456", EMPTY_FILL],
     });
+  });
+
+  it("paints what a split region's subdivisions leave uncovered with its colour, unless it is hidden", () => {
+    expect(layer("region-remainder")).toMatchObject({
+      "source-layer": "region_remainders",
+      filter: inBand,
+      paint: layer("region-fill").paint,
+    });
+    expect(layer("region-remainder", style({ hiddenIds: ["Q142"] })).filter).toEqual(
+      layer("region-fill", style({ hiddenIds: ["Q142"] })).filter,
+    );
   });
 
   it("backs a region zoomed past its band with the lightest tint, under its subdivisions", () => {
