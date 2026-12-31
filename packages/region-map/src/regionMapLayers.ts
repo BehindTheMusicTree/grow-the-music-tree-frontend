@@ -13,6 +13,7 @@ export const MAX_ZOOM = 11;
 export const TILES_SOURCE = "tiles";
 export const REGION_HIT_LAYER = "region-hit";
 export const REGION_BACKDROP_LAYER = "region-backdrop";
+export const REGION_REMAINDER_LAYER = "region-remainder";
 export const REGION_FILL_LAYER = "region-fill";
 export const REGION_LINE_LAYER = "region-line";
 export const REGION_SELECTED_FILL_LAYER = "region-selected-fill";
@@ -32,6 +33,7 @@ export const MOON_LAYER = "moon";
 export const SUN_LAYER = "sun";
 export const NIGHT_LAYER = "night";
 export const REGIONS_SOURCE_LAYER = "regions";
+const REMAINDERS_SOURCE_LAYER = "region_remainders";
 /** The tileset's last zoom: MapLibre overzooms it up to MAX_ZOOM. */
 export const TILESET_MAX_ZOOM = 10;
 const FONT = ["Noto Sans Regular"];
@@ -337,6 +339,7 @@ export function regionVisibilityFilters(hiddenIds: readonly string[]) {
     hiddenIds.length === 0 ? filter : ["all", filter, ["!", idsFilter(hiddenIds)]];
   return {
     [REGION_HIT_LAYER]: visible(byMinZoom),
+    [REGION_REMAINDER_LAYER]: visible(inBand),
     [REGION_FILL_LAYER]: visible(inBand),
     [REGION_LINE_LAYER]: visible(byMinZoom),
     [REGION_LABEL_LAYER]: visible(inBand),
@@ -414,6 +417,17 @@ export function buildStyle({
         filter: backdropFilter(backdrop),
         layout: { "fill-sort-key": depth },
         paint: { "fill-color": fillColorExpression(backdrop) },
+      },
+      {
+        // What no subdivision tile covers once a region splits keeps the region's colour. Older tilesets lack this
+        // source layer: MapLibre ignores it silently because the PMTiles protocol declares no `vector_layers`.
+        id: REGION_REMAINDER_LAYER,
+        type: "fill",
+        source: TILES_SOURCE,
+        "source-layer": REMAINDERS_SOURCE_LAYER,
+        filter: visibility[REGION_REMAINDER_LAYER],
+        layout: { "fill-sort-key": depth },
+        paint: { "fill-color": fillColorExpression(colors) },
       },
       {
         id: REGION_FILL_LAYER,

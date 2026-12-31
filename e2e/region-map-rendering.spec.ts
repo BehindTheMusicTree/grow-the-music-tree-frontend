@@ -10,6 +10,7 @@ import {
   REGION_HIT_LAYER,
   REGION_LABEL_LAYER,
   REGION_LINE_LAYER,
+  REGION_REMAINDER_LAYER,
   REGION_SELECTED_FILL_LAYER,
   REGIONS_SOURCE_LAYER,
   ZONE_LABEL_LAYER,
@@ -54,8 +55,9 @@ function source(entries: Fixture[], polygons = false): GeoJSONSourceSpecificatio
 function fixtureStyle(
   hiddenIds: string[],
   selectedFillId: string | null = null,
-  polygons = [country, former],
+  polygons: Fixture[] = [country, former],
   colors: ReadonlyMap<string, string> = new Map(),
+  remainders: Fixture[] = [],
 ): StyleSpecification {
   const { layers, projection } = buildStyle({
     hiddenIds,
@@ -76,12 +78,13 @@ function fixtureStyle(
     projection,
     sources: {
       [REGIONS_SOURCE_LAYER]: source(polygons, true),
+      region_remainders: source(remainders, true),
       region_labels: source([country, former]),
       zone_labels: source([zone]),
     },
     // Keep the production layer definitions; substitute local GeoJSON for the vector source layers.
     layers: layers.flatMap((layer) => {
-      if (!("source-layer" in layer) || !layer["source-layer"] || ![...regionLayers, REGION_SELECTED_FILL_LAYER, ZONE_LABEL_LAYER].includes(layer.id)) return [];
+      if (!("source-layer" in layer) || !layer["source-layer"] || ![...regionLayers, REGION_REMAINDER_LAYER, REGION_SELECTED_FILL_LAYER, ZONE_LABEL_LAYER].includes(layer.id)) return [];
       const { "source-layer": source, ...rest } = layer;
       return [{ ...rest, source }];
     }),
@@ -159,6 +162,47 @@ testRendering("MapLibre renders and hit-tests only present-day countries", async
   const all = expected([country.id, former.id].sort());
   const present = expected([country.id]);
   expect(results).toEqual([all, all, present, present]);
+});
+
+testRendering("keeps a split country's colour where no subdivision covers it", async ({ fixtureUrl, page }) => {
+  await page.goto(fixtureUrl);
+  const subdivision = { id: "subdivision", name: "Subdivision", lng: country.lng - 0.5, minZoom: 5, halfSize: 0.5 };
+  const style = fixtureStyle(
+    [], null, [{ ...country, maxZoom: 5 }, subdivision], new Map([[country.id, "#123456"]]),
+    [{ ...country, lng: country.lng + 0.5, minZoom: 5, halfSize: 0.5 }],
+  );
+  style.layers = style.layers.filter(({ id }) => id !== REGION_LABEL_LAYER && id !== ZONE_LABEL_LAYER);
+  const sample = await page.evaluate(async ({ moduleUrl, styleJson, center, layer }) => {
+    const { Map }: typeof import("maplibre-gl") = await import(moduleUrl);
+    const style: StyleSpecification = JSON.parse(styleJson);
+    const map = new Map({
+      container: "map", style, center, zoom: 6, interactive: false,
+      canvasContextAttributes: { preserveDrawingBuffer: true },
+    });
+    try {
+      await map.once("idle");
+      const canvas = map.getCanvas();
+      const copy = document.createElement("canvas");
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      const context = copy.getContext("2d")!;
+      context.drawImage(canvas, 0, 0);
+      return {
+        color: Array.from(context.getImageData(copy.width / 2, copy.height / 2, 1, 1).data),
+        ids: Array.from(new Set(map.queryRenderedFeatures(map.project(center), { layers: [layer] })
+          .map(({ properties }) => properties.id))),
+      };
+    } finally {
+      map.remove();
+    }
+  }, {
+    moduleUrl: "/maplibre-gl.mjs",
+    styleJson: JSON.stringify(style),
+    center: [country.lng + 0.5, 0] as [number, number],
+    layer: REGION_REMAINDER_LAYER,
+  });
+
+  expect(sample).toEqual({ color: [18, 52, 86, 255], ids: [country.id] });
 });
 
 testRendering("renders emerald over the selected country and its subdivisions at both zoom levels", async ({ fixtureUrl, page }) => {

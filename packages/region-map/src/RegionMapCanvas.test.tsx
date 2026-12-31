@@ -563,6 +563,7 @@ describe("RegionMapCanvas", () => {
     );
     const originalPaint = fillPaint();
     expect(originalPaint).toBeDefined();
+    expect(map.calls.setPaintProperty).toContainEqual(["region-remainder", "fill-color", originalPaint?.[2]]);
 
     rerender({ selectedId: "Q183" });
 
@@ -706,6 +707,7 @@ describe("RegionMapCanvas", () => {
       const map = fakeMap();
       map.rendered = ids.map((id) => ({ properties: { id } }));
       await act(() => map.emit("idle"));
+      return map;
     };
 
     it("lists the regions drawn on the map, once each and by name, pressing the selected one", async () => {
@@ -717,6 +719,13 @@ describe("RegionMapCanvas", () => {
       expect(buttons.map((button) => button.textContent)).toEqual(["France", "Germany"]);
       expect(buttons[0].getAttribute("aria-pressed")).toBe("false");
       expect(buttons[1].getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("asks the map for the remainder layer when listing what it draws", async () => {
+      mount();
+      const map = await showRendered(["Q142"]);
+
+      expect(map.calls.queryRenderedFeatures?.at(-1)?.[0]).toEqual({ layers: expect.arrayContaining(["region-remainder"]) });
     });
 
     it("follows what the map draws as it moves", async () => {
