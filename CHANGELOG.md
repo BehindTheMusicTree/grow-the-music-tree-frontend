@@ -108,6 +108,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Region map: a split region keeps its colour where none of its subdivisions is drawn, once the tileset publishes `region_remainders` (BehindTheMusicTree/the-music-tree-pipelines#1463).
 - Selecting a search result on a phone dismisses the on-screen keyboard (#1122).
 - `Android / missing tiles` no longer fails on the single missing tile Chrome sporadically counts on an unchanged tree: it replays three gestures and tolerates one first-pass tile (#1120).
 - A refused "Make pop" / "Make core" change now shows its reason in the genre panel instead of failing silently.

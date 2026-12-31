@@ -10,6 +10,7 @@ import {
   REGION_HIT_LAYER,
   REGION_LABEL_LAYER,
   REGION_LINE_LAYER,
+  REGION_REMAINDER_LAYER,
   REGION_SELECTED_FILL_LAYER,
   REGION_UNDERLAY_LAYER,
   selectedFillId,
@@ -68,6 +69,7 @@ type StyleFixture = {
   projection: RegionMapProjection;
   current?: Shape[];
   historical?: Shape[];
+  remainders?: Shape[];
   selectedId?: string | null;
   colors?: ReadonlyMap<string, string>;
 };
@@ -75,7 +77,7 @@ type StyleFixture = {
 /** The layer and its historical counterparts, those this projection's style has. */
 const layersOf = (id: string, projection: RegionMapProjection) => existingLayers([id], projection.drawings);
 
-function fixtureStyle({ projection, current = [country], historical = [former], selectedId = null, colors = new Map() }: StyleFixture): StyleSpecification {
+function fixtureStyle({ projection, current = [country], historical = [former], remainders = [], selectedId = null, colors = new Map() }: StyleFixture): StyleSpecification {
   const style = buildStyle({
     projection,
     tilesetUrl: "unused",
@@ -91,12 +93,14 @@ function fixtureStyle({ projection, current = [country], historical = [former], 
   const kept = [
     ...[...regionLayers, REGION_SELECTED_FILL_LAYER, ZONE_LABEL_LAYER].flatMap((id) => layersOf(id, projection)),
     REGION_UNDERLAY_LAYER,
+    REGION_REMAINDER_LAYER,
   ];
   return {
     version: 8,
     projection: style.projection,
     sources: {
       regions: source(current, true),
+      region_remainders: source(remainders, true),
       region_labels: source(current),
       zone_labels: source([zone]),
       historical_regions: source(historical, true),
@@ -255,6 +259,52 @@ testRendering("renders a shared drawing once", async ({ fixtureUrl, page }) => {
   );
 
   expect(rendered).toEqual({ fill: [country.id], label: [country.id] });
+});
+
+testRendering("keeps a split country's colour where no subdivision covers it", async ({ fixtureUrl, page }) => {
+  await page.goto(fixtureUrl);
+  const subdivision = { id: "subdivision", name: "Subdivision", lng: country.lng - 0.5, minZoom: 5, halfSize: 0.5 };
+  const projection = projected([
+    graphRegion(country.id),
+    graphRegion(subdivision.id, { kind: "subdivision", parents: [{ id: country.id, relation: "political" }] }),
+  ], 2026);
+  const style = fixtureStyle({
+    projection, current: [{ ...country, maxZoom: 5 }, subdivision], historical: [],
+    remainders: [{ ...country, lng: country.lng + 0.5, minZoom: 5, halfSize: 0.5 }],
+    colors: new Map([[country.id, "#123456"]]),
+  });
+  style.layers = style.layers.filter(({ id }) => id !== REGION_LABEL_LAYER && id !== ZONE_LABEL_LAYER);
+  const sample = await page.evaluate(async ({ moduleUrl, styleJson, center, layer }) => {
+    const { Map }: typeof import("maplibre-gl") = await import(moduleUrl);
+    const style: StyleSpecification = JSON.parse(styleJson);
+    const map = new Map({
+      container: "map", style, center, zoom: 6, interactive: false,
+      canvasContextAttributes: { preserveDrawingBuffer: true },
+    });
+    try {
+      await map.once("idle");
+      const canvas = map.getCanvas();
+      const copy = document.createElement("canvas");
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      const context = copy.getContext("2d")!;
+      context.drawImage(canvas, 0, 0);
+      return {
+        color: Array.from(context.getImageData(copy.width / 2, copy.height / 2, 1, 1).data),
+        ids: Array.from(new Set(map.queryRenderedFeatures(map.project(center), { layers: [layer] })
+          .map(({ properties }) => properties.id))),
+      };
+    } finally {
+      map.remove();
+    }
+  }, {
+    moduleUrl: "/maplibre-gl.mjs",
+    styleJson: JSON.stringify(style),
+    center: [country.lng + 0.5, 0] as [number, number],
+    layer: REGION_REMAINDER_LAYER,
+  });
+
+  expect(sample).toEqual({ color: [18, 52, 86, 255], ids: [country.id] });
 });
 
 testRendering("renders emerald over the selected country and its subdivisions at both zoom levels", async ({ fixtureUrl, page }) => {

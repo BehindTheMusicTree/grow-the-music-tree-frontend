@@ -30,6 +30,7 @@ import {
   REGION_FILL_LAYER,
   REGION_HIT_LAYER,
   REGION_LABEL_LAYER,
+  REGION_REMAINDER_LAYER,
   selectedFillId,
   selectionUpdates,
   sourceDrawingLayer,
@@ -120,7 +121,7 @@ const HIT_LAYERS = [
 ];
 // A zone or city is only reachable through its label or dot, drawn over the regions it lies on.
 const POINT_FAMILIES = new Set(["zones", "cities"]);
-const LISTED_LAYERS = [REGION_FILL_LAYER, ZONE_LABEL_LAYER, CITY_LAYER];
+const LISTED_LAYERS = [REGION_REMAINDER_LAYER, REGION_FILL_LAYER, ZONE_LABEL_LAYER, CITY_LAYER];
 
 type PickedFeature = Pick<MapGeoJSONFeature, "properties" | "sourceLayer" | "layer">;
 

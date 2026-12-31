@@ -376,6 +376,7 @@ describe("buildStyle at buildYear", () => {
       "lakes",
       "region-hit",
       "region-backdrop",
+      "region-remainder",
       "region-fill",
       "region-selected-fill",
       "zone-fill",
@@ -443,6 +444,16 @@ describe("buildStyle at buildYear", () => {
     for (const id of ["region-line", "disputed", "zone-line", "zone-supra-hover", "region-selected-line"]) {
       expect(layer(built, id).layout).toMatchObject({ "line-join": "round", "line-cap": "round" });
     }
+  });
+
+  it("paints what a split region's subdivisions leave uncovered with its colour", () => {
+    expect(layer(built, "region-remainder")).toMatchObject({
+      "source-layer": "region_remainders",
+      filter: inBand,
+      layout: layer(built, "region-fill").layout,
+      paint: layer(built, "region-fill").paint,
+    });
+    expect(sourceDrawingLayer("region_remainders")).toBe("regions");
   });
 
   it("backs a region zoomed past its band with the lightest tint", () => {
@@ -564,6 +575,7 @@ describe("buildStyle away from buildYear", () => {
       ["any", inBand, ["all", byMinZoom, oneOf("a")]],
       noneOf("child"),
     ]);
+    expect(layer(now, "region-remainder").filter).toEqual(layer(now, "region-fill").filter);
     expect(layer(now, "region-labels").layout).toMatchObject({
       "text-field": ["match", ["get", "id"], "a2", "Old name", ["get", "name"]],
     });

@@ -19,6 +19,7 @@ export const MAX_ZOOM = 11;
 export const TILES_SOURCE = "tiles";
 export const REGION_HIT_LAYER = "region-hit";
 export const REGION_BACKDROP_LAYER = "region-backdrop";
+export const REGION_REMAINDER_LAYER = "region-remainder";
 export const REGION_FILL_LAYER = "region-fill";
 export const REGION_LINE_LAYER = "region-line";
 export const REGION_SELECTED_FILL_LAYER = "region-selected-fill";
@@ -38,6 +39,7 @@ export const STARFIELD_LAYER = "starfield";
 export const MOON_LAYER = "moon";
 export const SUN_LAYER = "sun";
 export const NIGHT_LAYER = "night";
+const REMAINDERS_SOURCE_LAYER = "region_remainders";
 /** The tileset's last zoom: MapLibre overzooms it up to MAX_ZOOM. */
 export const TILESET_MAX_ZOOM = 10;
 const FONT = ["Noto Sans Regular"];
@@ -378,9 +380,9 @@ function variants(id: string, drawings: MapDrawings): Variant[] {
 export const existingLayers = (ids: readonly string[], drawings: MapDrawings): string[] =>
   ids.flatMap((id) => variants(id, drawings).map((variant) => variant.id));
 
-/** The layer of drawings a tile source layer belongs to: label points share the ids of their polygons. */
+/** The layer of drawings a tile source layer belongs to: label points and remainders share the ids of their polygons. */
 export const sourceDrawingLayer = (sourceLayer: string): DrawingLayer =>
-  sourceLayer.replace(/(region|zone)_labels$/, "$1s") as DrawingLayer;
+  (sourceLayer === REMAINDERS_SOURCE_LAYER ? "regions" : sourceLayer.replace(/(region|zone)_labels$/, "$1s")) as DrawingLayer;
 
 const labelSource = (layer: DrawingLayer) => layer.replace(/(region|zone)s$/, "$1_labels");
 
@@ -502,6 +504,10 @@ export function yearUpdates(drawings: MapDrawings): LayerUpdates {
 
   const current: Variant = { id: REGION_BACKDROP_LAYER, layer: "regions", historical: false };
   updates[REGION_BACKDROP_LAYER] = { layout: { "fill-sort-key": depthExpression(drawings, current) } };
+  updates[REGION_REMAINDER_LAYER] = {
+    filter: shown(drawings, current, banded(current)),
+    layout: { "fill-sort-key": depthExpression(drawings, current) },
+  };
   if (drawings.layers.has("historical_regions")) {
     const variant: Variant = { id: REGION_UNDERLAY_LAYER, layer: "historical_regions", historical: true };
     updates[REGION_UNDERLAY_LAYER] = {
@@ -545,7 +551,7 @@ export function colorUpdates(
   for (const { id, layer } of variants(REGION_FILL_LAYER, drawings)) {
     const paint = { "fill-color": fillColorExpression(onDrawings(colors, drawings, layer)) };
     updates[id] = { paint };
-    if (layer === "historical_regions") updates[REGION_UNDERLAY_LAYER] = { paint };
+    updates[layer === "historical_regions" ? REGION_UNDERLAY_LAYER : REGION_REMAINDER_LAYER] = { paint };
   }
   // Regions kept past their band are still filled: no backdrop for them.
   const lit = onDrawings(backdrop, drawings, "regions");
@@ -659,6 +665,9 @@ function baseLayers(drawings: MapDrawings): LayerSpecification[] {
     ...drawn(REGION_HIT_LAYER, "fill", { "fill-color": EMPTY_FILL, "fill-opacity": 0 }),
     { id: REGION_BACKDROP_LAYER, type: "fill", source: TILES_SOURCE, "source-layer": "regions" },
     ...underlay,
+    // What no subdivision tile covers once a region splits keeps the region's colour. Older tilesets lack this
+    // source layer: MapLibre ignores it silently because the PMTiles protocol declares no `vector_layers`.
+    { id: REGION_REMAINDER_LAYER, type: "fill", source: TILES_SOURCE, "source-layer": REMAINDERS_SOURCE_LAYER },
     ...drawn(REGION_FILL_LAYER, "fill", {}),
     // Cover the whole selection even past its zoom band, above subdivision fills but below borders.
     ...drawn(REGION_SELECTED_FILL_LAYER, "fill", { "fill-color": REGION_SELECTED_FILL }),
