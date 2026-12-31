@@ -721,7 +721,7 @@ describe("RegionMapCanvas", () => {
       expect(buttons[1].getAttribute("aria-pressed")).toBe("true");
     });
 
-    it("lists a split region whose only drawn part is its remainder", async () => {
+    it("asks the map for the remainder layer when listing what it draws", async () => {
       mount();
       const map = await showRendered(["Q142"]);
 
