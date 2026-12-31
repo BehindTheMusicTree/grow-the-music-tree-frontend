@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import RegionMapCanvas, { type Camera, type MapRegion } from "@behindthemusictree/region-map";
+import { drawingFamily } from "@behindthemusictree/region-map/drawings";
+import { projectRegionMap } from "@behindthemusictree/region-map/projection";
+import type { RegionMapSnapshot } from "@behindthemusictree/region-map/types";
 
 /** The fixture written by `scripts/region-map-fixture.mts`. */
-export type FixtureIndex = {
-  tileset: string;
-  worldChildIds: string[];
-  regions: MapRegion[];
+export type FixtureIndex = RegionMapSnapshot & {
   geography: {
     notice: string;
     databaseLicense: { name: string; url: string };
@@ -15,7 +15,7 @@ export type FixtureIndex = {
 };
 
 export function App({ index }: { index: FixtureIndex }) {
-  const regions = useMemo(() => new Map(index.regions.map((region) => [region.id, region])), [index]);
+  const projection = useMemo(() => projectRegionMap(index, index.buildYear), [index]);
   const [selected, setSelected] = useState<MapRegion | null>(null);
   const [camera, setCamera] = useState<Camera | null>(null);
   const [nightMode, setNightMode] = useState(false);
@@ -38,11 +38,9 @@ export function App({ index }: { index: FixtureIndex }) {
         <RegionMapCanvas
           tilesBaseUrl={window.location.origin}
           nightMode={nightMode}
-          tileset={index.tileset}
-          regions={regions}
-          rootIds={index.worldChildIds}
+          projection={projection}
           selectedId={selected?.id ?? null}
-          zoneId={selected?.kind === "zone" ? selected.id : null}
+          zoneId={selected && drawingFamily(selected) === "zones" ? selected.id : null}
           initialCamera={camera}
           homeCenter={null}
           focus={null}

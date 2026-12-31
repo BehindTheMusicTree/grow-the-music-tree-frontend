@@ -1,12 +1,42 @@
-import type { MapRegion } from "./types";
+import type { ParentLink, RegionMapSnapshot, SnapshotRegion } from "./types";
 
-export const index: { tileset: string; worldChildIds: string[]; regions: MapRegion[] } = {
-  tileset: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-  worldChildIds: ["Q142","Q183"],
-  regions: [
-    {id: "Q142", name: "France", kind: "country", parentId: "world", childIds: ["Q12130"], zoneIds: ["Q236626"], bbox: [-5, 42, 8, 51], mainBbox: [-5, 42, 8, 51], centroid: [2, 46], boundaryStatus: "available", songCount: 120, genreCount: 1},
-    {id: "Q12130", name: "Brittany", kind: "admin_unit", parentId: "Q142", childIds: [], zoneIds: ["Q236626"], bbox: [-5, 42, 8, 51], mainBbox: [-5, 42, 8, 51], centroid: [2, 46], boundaryStatus: "available", songCount: 40, genreCount: 1},
-    {id: "Q183", name: "Germany", kind: "country", parentId: "world", childIds: [], zoneIds: [], bbox: [-5, 42, 8, 51], mainBbox: [-5, 42, 8, 51], centroid: [2, 46], boundaryStatus: "available", songCount: 0, genreCount: 0},
-    {id: "Q236626", name: "Celtic nations", kind: "zone", parentId: null, childIds: [], zoneIds: [], bbox: [-5, 42, 8, 51], mainBbox: [-5, 42, 8, 51], centroid: [2, 46], boundaryStatus: "available", songCount: 40, genreCount: 1},
-  ],
-};
+const BOX: [number, number, number, number] = [-5, 42, 8, 51];
+
+const political = (id: string): ParentLink => ({ id, relation: "political" });
+const cultural = (id: string): ParentLink => ({ id, relation: "cultural" });
+
+const region = (
+  id: string,
+  name: string,
+  kind: SnapshotRegion["kind"],
+  parents: ParentLink[],
+  songCount: number,
+): SnapshotRegion => ({
+  id,
+  name,
+  kind,
+  startYear: null,
+  endYear: null,
+  parents,
+  drawingId: id,
+  bbox: BOX,
+  mainBbox: BOX,
+  centroid: [2, 46],
+  songCount,
+  genreCount: songCount > 0 ? 1 : 0,
+});
+
+export const snapshot = (regions: SnapshotRegion[]): RegionMapSnapshot => ({
+  tileset: "d".repeat(64),
+  buildYear: 2026,
+  minYear: 1600,
+  maxYear: 2026,
+  regions,
+});
+
+export const world = snapshot([
+  region("Q142", "France", "country", [cultural("world")], 120),
+  region("Q12130", "Brittany", "subdivision", [political("Q142"), cultural("Q236626")], 40),
+  region("Q183", "Germany", "country", [cultural("world")], 0),
+  region("Q236626", "Celtic nations", "cultural_region", [cultural("world")], 40),
+]);

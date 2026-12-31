@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { Compression, FetchSource, PMTiles, TileType, zxyToTileId, type Header, type Source } from "pmtiles";
-import type { MapRegion } from "@behindthemusictree/region-map";
-import { RegionMapIndexSchema, type Region } from "../src/schemas/api/region-map.ts";
+import type { SnapshotRegion as FixtureRegion } from "@behindthemusictree/region-map/types";
+import { RegionMapIndexSchema, type SnapshotRegion } from "../src/schemas/api/region-map.ts";
 
 const MAX_ZOOM = 4;
 const CDN = "https://tiles.themusictree.org";
@@ -16,9 +16,9 @@ const output = new URL("../apps/region-map-playground/public/", import.meta.url)
 const command = "node scripts/region-map-fixture.mts .agent-tmp/staging-region-index.json";
 
 function trimRegion({
-  id, name, kind, parentId, isoCode, childIds, zoneIds, bbox, mainBbox, centroid, boundaryStatus, songCount, genreCount,
-}: Region): MapRegion {
-  return { id, name, kind, parentId, isoCode, childIds, zoneIds, bbox, mainBbox, centroid, boundaryStatus, songCount, genreCount };
+  id, name, kind, isoCode, startYear, endYear, parents, drawingId, bbox, mainBbox, centroid, songCount, genreCount,
+}: SnapshotRegion): FixtureRegion {
+  return { id, name, kind, isoCode, startYear, endYear, parents, drawingId, bbox, mainBbox, centroid, songCount, genreCount };
 }
 
 function varints(values: number[]) {
@@ -112,7 +112,7 @@ async function download(url: string) {
 const indexPath = process.argv[2];
 if (!indexPath || process.argv.length !== 3) throw new Error(`Usage: ${command}`);
 const rawIndex = await readFile(indexPath);
-const { regions, worldChildIds, tileset: sourceTileset, geography } = RegionMapIndexSchema.parse(JSON.parse(rawIndex.toString()));
+const { regions, buildYear, minYear, maxYear, tileset: sourceTileset, geography } = RegionMapIndexSchema.parse(JSON.parse(rawIndex.toString()));
 if (!geography?.databaseLicense || !geography.dataOffer) {
   throw new Error("Fixture requires a region index with geographic credits, database license and data offer");
 }
@@ -136,7 +136,7 @@ const [license, ...glyphs] = await Promise.all([
 await mkdir(new URL("regions/", output), { recursive: true });
 await mkdir(new URL(fontPath, output), { recursive: true });
 await writeFile(new URL(`regions/${tileset}.pmtiles`, output), archive);
-await writeFile(new URL("index.json", output), `${JSON.stringify({ tileset, worldChildIds, regions: regions.map(trimRegion), geography })}\n`);
+await writeFile(new URL("index.json", output), `${JSON.stringify({ tileset, buildYear, minYear, maxYear, regions: regions.map(trimRegion), geography })}\n`);
 await writeFile(new URL("fonts/OFL.txt", output), license);
 await Promise.all(GLYPH_RANGES.map((range, i) => writeFile(new URL(`${fontPath}${range}.pbf`, output), glyphs[i])));
 
@@ -148,7 +148,8 @@ await writeFile(new URL("README.md", output), [
   `Generated on ${new Date().toISOString().slice(0, 10)} (UTC) from staging tileset [\`${sourceTileset}\`](${sourceUrl}).`,
   `Source index SHA-256: \`${hash(rawIndex)}\`. Archive: \`regions/${tileset}.pmtiles\`.`, "",
   `Only world tiles at zooms 0–${MAX_ZOOM} and the ${GLYPH_RANGES.length} glyph ranges used by the world view are included.`,
-  "Beyond that coverage, tiles and labels may be missing. The region index retains all regions but only rendering fields.", "",
+  "Beyond that coverage, tiles and labels may be missing. The region index retains all regions but only rendering fields.",
+  "It is a version 2 snapshot of the dated region graph, converted from the version 2 response by the generator.", "",
   "To refresh intentionally (from the repository root, with the local staging wrapper configured):", "",
   "```sh", "mkdir -p .agent-tmp",
   '~/git/infrastructure/scripts/grow-api-call.sh staging GET regions/map/ --output "$PWD/.agent-tmp/staging-region-index.json"',

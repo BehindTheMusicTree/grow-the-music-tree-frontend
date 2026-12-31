@@ -8,13 +8,12 @@ import { PHONE_LANDSCAPE_QUERY, useMediaQuery } from "@hooks/useMediaQuery";
 import { useRegionGenreIndex } from "@components/features/search/useRegionGenreIndex";
 import { usePlaceSearchGroup, useRegionGenreSearchGroup } from "@components/features/search/useRegionSearchGroups";
 import { getGrowBackendBaseUrl } from "@lib/site-urls";
-import type { Region, RegionMapIndex } from "@schemas/api/region-map";
+import type { Region } from "@schemas/api/region-map";
 import { useRegionOverview } from "./useRegionOverview";
 import { useRegionLexicon } from "./useRegionLexiconEntry";
 import { SearchAccountAction } from "@components/features/menu/SearchAccountAction";
 
 type Props = {
-  index: RegionMapIndex;
   regions: ReadonlyMap<string, Region>;
   /** Opens the region (and genre) in the panel and frames the region. */
   onPick: (regionId: string | null, genreUuid: GenreUuid | null) => void;
@@ -30,10 +29,10 @@ type Props = {
 };
 
 /** Places, region genres, other genres, artists and songs in one box. The lexicon loads on the first focus. */
-export default function RegionMapSearch({ index, regions, onPick, onPickArtist, onPickSong, selectedRegion, selectedGenreUuid, selectedArtistUuid, selectedSongUuid, onClosePanel, className }: Props) {
+export default function RegionMapSearch({ regions, onPick, onPickArtist, onPickSong, selectedRegion, selectedGenreUuid, selectedArtistUuid, selectedSongUuid, onClosePanel, className }: Props) {
   const [focused, setFocused] = useState(false);
   const lexicon = useRegionLexicon(focused);
-  const entries = useRegionGenreIndex(index, lexicon.entries);
+  const entries = useRegionGenreIndex(regions, lexicon.entries);
   const source = { ready: !lexicon.isPending, isError: lexicon.isError, retry: lexicon.retry };
   const lexiconUuids = useMemo(() => new Set(entries.map((entry) => entry.genre.uuid)), [entries]);
 

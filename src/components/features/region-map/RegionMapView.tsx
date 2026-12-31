@@ -9,7 +9,8 @@ import { getGrowBackendBaseUrl } from "@lib/site-urls";
 import { collapseEdgeTab } from "@utils/collapseEdgeTab";
 import { usePlaybackContext } from "@behindthemusictree/grow-core/transport";
 import { Breadcrumb, DetailPanel, DetailPanelSearchLayout } from "@behindthemusictree/ui";
-import { regionMapLookup } from "@lib/region-map-index";
+import { drawingFamily } from "@behindthemusictree/region-map/drawings";
+import { defaultYear, projectRegionMap } from "@behindthemusictree/region-map/projection";
 import { useRegionMapIndex } from "@hooks/useRegionMap";
 import { usePlayerPanel } from "@contexts/PlayerPanelProvider";
 import { useIsAdmin } from "@hooks/useIsAdmin";
@@ -23,12 +24,12 @@ import { renderSongLink } from "@components/features/song/renderSongLink";
 import { useRegionGenreIndex } from "@components/features/search/useRegionGenreIndex";
 import { useRegionLexicon } from "./useRegionLexiconEntry";
 import type { GenreTreeShareTarget } from "@behindthemusictree/grow-ui/genre-tree";
-import type { Region, RegionMapIndex } from "@schemas/api/region-map";
+import type { Region, RegionMapSnapshot } from "@schemas/api/region-map";
 import RegionDetailPanel from "./RegionDetailPanel";
 import RegionMapSearch from "./RegionMapSearch";
 import type { FocusRequest } from "@behindthemusictree/region-map";
 import { RegionMapCreditLabel, RegionMapSources } from "./RegionMapCredits";
-import { ancestry, homeCenter } from "@behindthemusictree/region-map/layers";
+import { homeCenter, trailOf } from "@behindthemusictree/region-map/layers";
 import { useNightMode } from "@contexts/NightModeProvider";
 import { publicEnv } from "@lib/env";
 import { serializeCamera, useRegionMapUrlState, type Camera } from "./useRegionMapUrlState";
@@ -43,33 +44,21 @@ const RegionMapCanvas = dynamic(() => import("@behindthemusictree/region-map"), 
 const RegionMapSkeleton = () => <ViewSkeleton label="Loading region map" className="rounded-lg max-md:rounded-none" />;
 
 export default function RegionMapView() {
-  const { data: index, isPending, isError } = useRegionMapIndex();
+  const { data: snapshot, isPending, isError } = useRegionMapIndex();
 
   if (isPending) return <RegionMapSkeleton />;
   if (isError) return <p className="text-red-600">Could not load the region map.</p>;
-  if (index === null) return null;
-  return <LoadedRegionMap sourceIndex={index} />;
+  if (snapshot === null) return null;
+  return <LoadedRegionMap snapshot={snapshot} year={defaultYear(snapshot, new Date())} />;
 }
 
-function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
-  const { index, hiddenIds } = useMemo(() => {
-    const hiddenIds = sourceIndex.regions.filter((region) => region.isFormerState).map((region) => region.id);
-    if (hiddenIds.length === 0) return { index: sourceIndex, hiddenIds };
-    const hidden = new Set(hiddenIds);
-    return {
-      hiddenIds,
-      index: {
-        ...sourceIndex,
-        regions: sourceIndex.regions.filter((region) => !hidden.has(region.id)),
-        worldChildIds: sourceIndex.worldChildIds.filter((id) => !hidden.has(id)),
-      },
-    };
-  }, [sourceIndex]);
+function LoadedRegionMap({ snapshot, year }: { snapshot: RegionMapSnapshot; year: number }) {
+  const projection = projectRegionMap(snapshot, year);
+  const { regions } = projection;
   const isAdmin = useIsAdmin();
   const { nightMode } = useNightMode();
   const { state, update } = useRegionMapUrlState();
   const pathname = usePathname();
-  const regions = regionMapLookup(index);
   const selected = state.region === null ? undefined : regions.get(state.region);
 
   // The URL camera wins; else the selection. A selection carried in with About is dropped below, so it must not frame the globe either.
@@ -124,7 +113,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
 
   // A genre selected from anywhere (family links, URL) frames the region the map lists it under.
   const lexicon = useRegionLexicon(genreUuid !== null);
-  const genreEntries = useRegionGenreIndex(index, lexicon.entries);
+  const genreEntries = useRegionGenreIndex(regions, lexicon.entries);
   const genreRegions = useMemo(
     () => (state.genre === null ? [] : (genreEntries.find((entry) => entry.genre.uuid === state.genre)?.regions ?? [])),
     [genreEntries, state.genre],
@@ -220,7 +209,12 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
     },
     [update, flyTo, state.genre, frameIds],
   );
-  const trail = selected ? ancestry(selected, regions) : [];
+  // A region with several parents keeps the path the visitor came by.
+  const [previousTrailIds, setPreviousTrailIds] = useState<readonly string[]>([]);
+  const trail = selected ? trailOf(selected, regions, previousTrailIds) : [];
+  if (selected && trail.map((region) => region.id).join() !== previousTrailIds.join()) {
+    setPreviousTrailIds(trail.map((region) => region.id));
+  }
 
   // The mobile sheet's visible top, so map controls sit above it at every detent (title, peek, full).
   const sheetRootRef = useRef<HTMLDivElement>(null);
@@ -268,12 +262,9 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
         <RegionMapCanvas
           tilesBaseUrl={publicEnv.NEXT_PUBLIC_TILES_BASE_URL}
           nightMode={nightMode}
-          tileset={index.tileset}
-          regions={regions}
-          rootIds={index.worldChildIds}
-          hiddenIds={hiddenIds}
+          projection={projection}
           selectedId={selected?.id ?? null}
-          zoneId={selected?.kind === "zone" ? selected.id : null}
+          zoneId={selected && drawingFamily(selected) === "zones" ? selected.id : null}
           initialCamera={initial.camera}
           homeCenter={home.current.center}
           focus={focus}
@@ -284,8 +275,8 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
           onDrawn={() => setDrawn(true)}
           onWebglFailed={() => setWebglFailed(true)}
         />
-        {index.geography !== null && !webglFailed && <RegionMapCreditLabel geography={index.geography} drawn={drawn} />}
-        <RegionMapSearch index={index} regions={regions} onPick={pick} onPickArtist={(artist) => { setCollapsed(false); update({ artist }); }} onPickSong={(song) => { setCollapsed(false); update({ song }); }} selectedRegion={selected} selectedGenreUuid={state.genre} selectedArtistUuid={state.artist} selectedSongUuid={state.song} onClosePanel={clearSelection} className="absolute left-[var(--layout-search-inset)] right-[var(--layout-search-inset)] top-[max(var(--layout-search-inset),env(safe-area-inset-top))] z-20 sm:right-auto sm:w-[var(--layout-search-w)] sm:max-md:max-w-sm" />
+        {!webglFailed && <RegionMapCreditLabel geography={snapshot.geography} drawn={drawn} />}
+        <RegionMapSearch regions={regions} onPick={pick} onPickArtist={(artist) => { setCollapsed(false); update({ artist }); }} onPickSong={(song) => { setCollapsed(false); update({ song }); }} selectedRegion={selected} selectedGenreUuid={state.genre} selectedArtistUuid={state.artist} selectedSongUuid={state.song} onClosePanel={clearSelection} className="absolute left-[var(--layout-search-inset)] right-[var(--layout-search-inset)] top-[max(var(--layout-search-inset),env(safe-area-inset-top))] z-20 sm:right-auto sm:w-[var(--layout-search-w)] sm:max-md:max-w-sm" />
         {showsNoRegionNotice && (
           <p role="status" className="absolute left-1/2 top-[calc(var(--layout-search-inset)+var(--layout-search-h)+0.5rem)] z-10 max-w-[calc(100%-theme(spacing.6))] -translate-x-1/2 rounded bg-white px-3 py-1 shadow">
             This genre has no region on the map.
@@ -313,7 +304,7 @@ function LoadedRegionMap({ sourceIndex }: { sourceIndex: RegionMapIndex }) {
         )}
         {state.about ? (
           <DetailPanel title="TheMusicTree" side="left" onClose={closeAbout} collapsed={collapsed} edgeTab={collapseEdgeTab(collapsed, setCollapsed)}>
-            <AboutContent onClose={closeAbout} mapSources={index.geography !== null && <RegionMapSources geography={index.geography} />} />
+            <AboutContent onClose={closeAbout} mapSources={<RegionMapSources geography={snapshot.geography} />} />
           </DetailPanel>
         ) : state.genre !== null ? (
           <GenreDetailPanel

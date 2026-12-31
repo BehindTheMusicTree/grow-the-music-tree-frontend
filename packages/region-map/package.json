@@ -6,6 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./layers": "./src/regionMapLayers.ts",
+    "./types": "./src/types.ts",
+    "./drawings": "./src/drawings.ts",
+    "./projection": "./src/projection.ts",
     "./use-hover-tooltip": "./src/useHoverTooltip.ts"
   },
   "scripts": {

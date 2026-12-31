@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vite
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Providers from "@app/providers";
 import { AccountHost } from "@components/features/menu/AccountHost";
-import regionMapFixture from "@schemas/api/region-map.current.fixture.json";
+import regionMapFixture from "@schemas/api/region-map.world.fixture.json";
 import GenreTreePageContent from "./GenreTreePage";
 import { ViewStateProvider } from "@contexts/ViewStateProvider";
 

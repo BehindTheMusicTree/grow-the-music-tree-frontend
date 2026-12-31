@@ -61,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Genre panels and wheel playback include songs from both global and regional subgenres by default. The separate Global and Regional play buttons remain available (#1089).
 - Update `@behindthemusictree/grow-api` to `19.0.0-next.32`, which adds the `song_origins` and `combined_genre_targets` curation lists.
 - Update `@behindthemusictree/grow-api` to `19.0.0-next.33`, which retires the genre display placement fields: genre tree, detail and search code no longer reads them, and `grow-core` now requires at least that version (#1109).
+- Pin `@behindthemusictree/grow-api` to `19.0.0-next.37` to match staging's region outline and genre song selection contracts.
 - Admin parent changes now say that the tree changes after the next graph import, and the published parent can be picked again to cancel a pending move.
 - Zoomed on a genre with several parents, the wheel's breadcrumb shows every path to it in one branching diagram, each genre clickable (#992, #758).
 - Genre panel: Ancestors draws genres with the same round markers as Family, the selected genre keeping its icon, and links them with smooth curves; Family centers the selected genre on its relatives, by at most 120px.
@@ -199,6 +200,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tooling: `@behindthemusictree/genre-tree-view` is developed in this repository (`packages/genre-tree-view`, with its playground and browser tests), imported from BehindTheMusicTree/genre-tree-view with its history. The app consumes it as a workspace package instead of an npm release (#948).
 - Phones: dragging a tree or map detail panel moves it without resizing it on every frame (`@behindthemusictree/ui` `0.42.1`, #870).
 - Track rows: the genre and artist panels use the tracklist design (title with the artist below, genre column, album on a wide list; on a narrow curation list the genre follows the artist), and a non-playable song no longer has a grey background (#915, #916).
+- Region map: reads only grow-api's dated region graph (version 2) and derives the current year in the browser, so the map, search and `region` links follow the regions active that year. Needs grow-api to serve version 2. Regions gain the `district` kind and drop the `point` parent relation: a city with a boundary is drawn and listed as an area, one without as a point (#679).
 - Region map: the ocean, lakes and rivers are a darker blue, and outside night mode no face of the globe is darker.
 - Track rows share one component across the genre and artist panels and the tracklist, with the same position play control, current-track title and non-playable state. The genre panel's separate hover play button and ring loader are gone. The play icon now appears only on the hovered row, not on every row while the pointer is anywhere in the page (#886).
 - Track rows show a music note instead of the position number (#902).

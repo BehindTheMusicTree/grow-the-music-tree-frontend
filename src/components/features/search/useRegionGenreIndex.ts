@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { RegionGenreLexiconEntry } from "@behindthemusictree/grow-core/genre-tree";
-import type { Region, RegionMapIndex } from "@schemas/api/region-map";
+import type { Region } from "@schemas/api/region-map";
 
 export type RegionGenreEntry = {
   genre: RegionGenreLexiconEntry;
@@ -15,8 +15,8 @@ const UNKNOWN_RELATION_RANK = 2;
 // An overview is the region's own "Music of X": it outranks every genre listing.
 const OVERVIEW_RANK = -1;
 
-/** Resolves the index's item IDs (QIDs or `LOCAL:` graph IDs) to lexicon genres, each with all the regions that list it. */
-export function buildRegionGenreEntries(index: RegionMapIndex, lexicon: readonly RegionGenreLexiconEntry[]): RegionGenreEntry[] {
+/** Resolves the regions' item IDs (QIDs or `LOCAL:` graph IDs) to lexicon genres, each with all the regions that list it. */
+export function buildRegionGenreEntries(regions: ReadonlyMap<string, Region>, lexicon: readonly RegionGenreLexiconEntry[]): RegionGenreEntry[] {
   const byItemId = new Map(lexicon.map((entry) => [entry.itemId, entry]));
   const found = new Map<string, { genre: RegionGenreLexiconEntry; ranks: Map<Region, number> }>();
 
@@ -29,7 +29,7 @@ export function buildRegionGenreEntries(index: RegionMapIndex, lexicon: readonly
     if (previous === undefined || rank < previous) held.ranks.set(region, rank);
   };
 
-  for (const region of index.regions) {
+  for (const region of Array.from(regions.values())) {
     if (region.overviewItemId) offer(region.overviewItemId, region, OVERVIEW_RANK);
     for (const { itemId, relation } of region.genres) offer(itemId, region, RELATION_RANK[relation] ?? UNKNOWN_RELATION_RANK);
   }
@@ -42,6 +42,6 @@ export function buildRegionGenreEntries(index: RegionMapIndex, lexicon: readonly
   }));
 }
 
-export function useRegionGenreIndex(index: RegionMapIndex | null | undefined, lexicon: readonly RegionGenreLexiconEntry[]) {
-  return useMemo(() => (index ? buildRegionGenreEntries(index, lexicon) : []), [index, lexicon]);
+export function useRegionGenreIndex(regions: ReadonlyMap<string, Region> | null | undefined, lexicon: readonly RegionGenreLexiconEntry[]) {
+  return useMemo(() => (regions ? buildRegionGenreEntries(regions, lexicon) : []), [regions, lexicon]);
 }
