@@ -178,6 +178,7 @@ export const artist = wire(zV1ArtistsRetrieveResponse, {
   playableTracksCount: 1,
   image: null,
   origin: { name: "Paris", kind: "City", source: "begin_area", wikidataId: "Q90", longitude: 2.35, latitude: 48.85, regionId: "FR" },
+  places: [],
   createdOn: NOW,
   updatedOn: NOW,
 });
