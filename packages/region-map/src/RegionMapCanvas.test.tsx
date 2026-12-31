@@ -563,6 +563,7 @@ describe("RegionMapCanvas", () => {
     );
     const originalPaint = fillPaint();
     expect(originalPaint).toBeDefined();
+    expect(map.calls.setPaintProperty).toContainEqual(["region-remainder", "fill-color", originalPaint?.[2]]);
 
     rerender({ selectedId: "Q183" });
 
