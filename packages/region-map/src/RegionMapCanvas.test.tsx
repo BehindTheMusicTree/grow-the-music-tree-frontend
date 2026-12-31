@@ -707,6 +707,7 @@ describe("RegionMapCanvas", () => {
       const map = fakeMap();
       map.rendered = ids.map((id) => ({ properties: { id } }));
       await act(() => map.emit("idle"));
+      return map;
     };
 
     it("lists the regions drawn on the map, once each and by name, pressing the selected one", async () => {
@@ -718,6 +719,13 @@ describe("RegionMapCanvas", () => {
       expect(buttons.map((button) => button.textContent)).toEqual(["France", "Germany"]);
       expect(buttons[0].getAttribute("aria-pressed")).toBe("false");
       expect(buttons[1].getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("lists a split region whose only drawn part is its remainder", async () => {
+      mount();
+      const map = await showRendered(["Q142"]);
+
+      expect(map.calls.queryRenderedFeatures?.at(-1)?.[0]).toEqual({ layers: expect.arrayContaining(["region-remainder"]) });
     });
 
     it("follows what the map draws as it moves", async () => {
