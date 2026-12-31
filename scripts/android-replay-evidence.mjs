@@ -6,7 +6,7 @@
 // counts and the command's exit code, never taken from the reporter, so a crash, a truncated trace or a replay
 // that did not zoom out can never become a pass.
 import { readFileSync } from "node:fs";
-import { TILE_GESTURES, withinTileBudget } from "./android-replay-tiles.mjs";
+import { hasNoMissingTiles, TILE_GESTURES } from "./android-replay-tiles.mjs";
 
 export const VALIDATED = JSON.parse(readFileSync(new URL("../browser/android/physical/validated-devices.json", import.meta.url), "utf8"));
 // Matches the zoom-out assertion of browser/android/physical/pinch-missing-tiles.spec.ts.
@@ -63,7 +63,7 @@ export const CHECKS = {
       const sumOf = (counts) => counts.reduce((sum, count) => sum + count, 0);
       if (sumOf(e.gesturePasses) !== e.renderPasses) return invalid("inconsistent render pass counts");
       if (e.peak > e.total || e.lateTotal > e.total || sumOf(e.gestureTotals) !== e.total || (e.peak === 0) !== (e.total === 0)) return invalid("inconsistent tile counts");
-      if (withinTileBudget(e)) return e.exitCode === 0 ? { outcome: "passed", reason: e.total === 0 ? "no missing tiles" : "one tolerated first-pass tile" } : invalid(`command failed (exit ${e.exitCode})`);
+      if (hasNoMissingTiles(e)) return e.exitCode === 0 ? { outcome: "passed", reason: "no missing tiles" } : invalid(`command failed (exit ${e.exitCode})`);
       return e.exitCode !== 0 ? { outcome: "missing_tiles", reason: "missing tiles" } : invalid("missing tiles but the command succeeded");
     },
     report(e, outcome) {
@@ -72,7 +72,7 @@ export const CHECKS = {
         `Per gesture: ${e.gestureTotals.join(", ")}; after the first pass: ${e.lateTotal}`,
       ].join("\n\n");
       return outcome === "passed"
-        ? { conclusion: "success", title: e.total === 0 ? `No missing tiles on ${e.model}` : `One tolerated first-pass tile on ${e.model}`, summary }
+        ? { conclusion: "success", title: `No missing tiles on ${e.model}`, summary }
         : { conclusion: "failure", title: `Missing tiles on ${e.model} (peak ${e.peak})`, summary };
     },
   },

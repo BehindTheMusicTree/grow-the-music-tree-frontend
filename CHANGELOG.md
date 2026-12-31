@@ -61,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Genre panels and wheel playback include songs from both global and regional subgenres by default. The separate Global and Regional play buttons remain available (#1089).
 - Update `@behindthemusictree/grow-api` to `19.0.0-next.32`, which adds the `song_origins` and `combined_genre_targets` curation lists.
 - Update `@behindthemusictree/grow-api` to `19.0.0-next.33`, which retires the genre display placement fields: genre tree, detail and search code no longer reads them, and `grow-core` now requires at least that version (#1109).
+- Update `@behindthemusictree/grow-api` to `19.0.0-next.38`, whose curation entries carry their place resolution and whose artist details carry every artist place.
 - Admin parent changes now say that the tree changes after the next graph import, and the published parent can be picked again to cancel a pending move.
 - Zoomed on a genre with several parents, the wheel's breadcrumb shows every path to it in one branching diagram, each genre clickable (#992, #758).
 - Genre panel: Ancestors draws genres with the same round markers as Family, the selected genre keeping its icon, and links them with smooth curves; Family centers the selected genre on its relatives, by at most 120px.
@@ -107,9 +108,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A pinch on the genre tree no longer leaves a missing tile on its first frame on Android: the gesture shield has its own compositor layer. The `Android / missing tiles` check now fails on any missing tile (#1120).
 - Region map: a split region keeps its colour where none of its subdivisions is drawn, once the tileset publishes `region_remainders` (BehindTheMusicTree/the-music-tree-pipelines#1463).
 - Selecting a search result on a phone dismisses the on-screen keyboard (#1122).
-- `Android / missing tiles` no longer fails on the single missing tile Chrome sporadically counts on an unchanged tree: it replays three gestures and tolerates one first-pass tile (#1120).
 - A refused "Make pop" / "Make core" change now shows its reason in the genre panel instead of failing silently.
 - Search shows a retry option inside each failed result group without clearing the query or other results (#1108).
 - Search clears matches from the previous query as soon as the text changes (#1104).

@@ -15,6 +15,8 @@ describe("styles.css pointer-events", () => {
     expect(stylesCss).not.toMatch(/\.gtv-stage--composited[^{}]*\*\s*{/);
     expect(stylesCss).toMatch(/\.gtv-stage--composited\s*{\s*will-change:\s*transform;\s*}/);
     expect(stylesCss).toMatch(/\.gtv-gesture-shield\s*{[^}]*position:\s*absolute/);
+    // Its own layer keeps the overlays above it from regrouping when it appears.
+    expect(stylesCss).toMatch(/\.gtv-gesture-shield\s*{[^}]*will-change:\s*transform/);
   });
   it("keeps .gtv-wheel-pop-layer out of hit-testing so clicks fall through to the layer beneath it", () => {
     const rule = stylesCss.match(/\.gtv-wheel-pop-layer\s*{[^}]*}/);

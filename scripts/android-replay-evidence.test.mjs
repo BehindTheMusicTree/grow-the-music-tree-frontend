@@ -48,11 +48,10 @@ test("missing tiles need a failed command and consistent counts", () => {
   assert.equal(outcomeOf(env({ ...red, renderPasses: 0, gesturePasses: [0, 0, 0] })).outcome, "invalid");
   assert.equal(outcomeOf(env({ ...red, gesturePasses: [24, 12, 0] })).outcome, "invalid");
 });
-test("the batch tolerates one first-pass tile and nothing else", () => {
+test("one first-pass tile fails, as does any other count", () => {
   const one = { total: 1, peak: 1, gestureTotals: [0, 1, 0] };
-  assert.equal(outcomeOf(env(one)).outcome, "passed");
-  assert.equal(report(env(one), "passed").title, "One tolerated first-pass tile on Redmi Note 9 Pro");
-  assert.equal(outcomeOf(env({ ...one, exitCode: 1 })).outcome, "invalid");
+  assert.equal(outcomeOf(env({ ...one, exitCode: 1 })).outcome, "missing_tiles");
+  assert.equal(outcomeOf(env(one)).outcome, "invalid");
   for (const over of [
     { ...one, lateTotal: 1 },                                      // after the first pass
     { total: 2, peak: 2, gestureTotals: [2, 0, 0] },               // larger peak
@@ -60,7 +59,8 @@ test("the batch tolerates one first-pass tile and nothing else", () => {
   ]) assert.equal(outcomeOf(env({ ...over, exitCode: 1 })).outcome, "missing_tiles", JSON.stringify(over));
 });
 test("the batch the spec writes is evidence the publisher accepts", () => {
-  assert.equal(outcomeOf(env(summarizeTileBatch([[1, 0], [0], [0, 0]]))).outcome, "passed");
+  assert.equal(outcomeOf(env(summarizeTileBatch([[0, 0], [0], [0, 0]]))).outcome, "passed");
+  assert.equal(outcomeOf(env({ ...summarizeTileBatch([[1, 0], [0], [0, 0]]), exitCode: 1 })).outcome, "missing_tiles");
   assert.equal(outcomeOf(env({ ...summarizeTileBatch([[1, 0], [1], []]), exitCode: 1 })).outcome, "invalid");
 });
 test("pinch jank needs every gesture, frame reports and a real zoom-out", () => {

@@ -175,6 +175,10 @@ and its subtrees.
   transferring implicit touch capture away from nodes only when a gesture moves. Taps retain
   their normal targets. A single viewport-sized sibling shield blocks tree hover during gestures
   (including wheel input), below floating controls; it is hidden on commit and removed on unmount.
+  The shield has its own compositor layer (`will-change: transform`): without it, showing the shield merges
+  the overlays painted above it (controls, breadcrumb, host overlays) into a new viewport-sized layer that
+  must raster on the first gesture frame, which left a missing tile on Android
+  (BehindTheMusicTree/grow-the-music-tree-frontend#1120).
   Starting and ending input never changes `pointer-events` on the stage's descendants.
   The stage stays on its own compositor layer (`gtv-stage--composited`, `will-change: transform`)
   from the first commit where it is attached (even when it mounts after the hook, BehindTheMusicTree/genre-tree-view#448), so a gesture only moves an existing layer instead of rasterizing a fresh one before

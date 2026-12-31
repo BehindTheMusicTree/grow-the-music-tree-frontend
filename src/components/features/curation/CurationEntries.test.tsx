@@ -59,6 +59,7 @@ const entry = {
   createdOn: "2026-10-01T00:00:00Z",
   updatedOn: null,
   pendingGenreCreation: false,
+  placeResolution: null,
 };
 const entries = {
   overallTotal: 1,
